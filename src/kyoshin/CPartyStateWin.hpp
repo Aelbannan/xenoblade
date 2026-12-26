@@ -13,9 +13,7 @@
 #include "kyoshin/CEquipChange.hpp"
 #include "kyoshin/CSysWin.hpp"
 class CScn;
-class CWorkThread;
 class IScnRender;
-class CProc;
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 

@@ -1265,7 +1265,7 @@ int partyWarp(VMThread* vmThread) {
         if (player != nullptr) {
             cf::CtrlPc* ctrl = static_cast<cf::CtrlPc*>(player->getController());
             if (ctrl != nullptr) {
-                ctrl->mMovePc.condFullReset(1);
+                ctrl->mMovePc.requestWarp(1);
             }
         }
     }

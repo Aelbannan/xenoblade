@@ -23,7 +23,6 @@ namespace nw4r { namespace lyt {
 class AnimTransform;
 class ArcResourceAccessor;
 class Layout;
-class Pane;
 } }
 
 // The items shown by CMCGetItemBox: those of one type in the caller's list, on pages of thirty.
@@ -89,10 +88,10 @@ public:
     bool isLoaded();
     void open(u16 itemType, CItemData* entries, u8 count);
     void close();
-    void moveLeft();
-    void moveRight();
     void moveUp();
     void moveDown();
+    void moveLeft();
+    void moveRight();
     void nextPage();
     void prevPage();
     void cancel();
@@ -138,12 +137,12 @@ public:
     CCur18 mInfoCursor;                                 // 0xA0
     CSysWin mSysWin;                                    // 0xB8 help text of a detail
     CItemBoxInfo mItemInfo;                             // 0xF4
-    s8 mRow;                                            // 0x300 0 to 9
-    s8 mColumn;                                         // 0x301 0 to 2, -1 on the button
+    s8 mColumn;                                            // 0x300 0 to 9
+    s8 mRow;                                         // 0x301 0 to 2, -1 on the button
     u8 pad_302;                                         // 0x302
     bool mInInfo;                                       // 0x303 the cursor is in the details
-    s8 mInfoRow;                                        // 0x304 0 to 2
-    s8 mInfoColumn;                                     // 0x305 0 to 3
+    s8 mInfoColumn;                                        // 0x304 0 to 2
+    s8 mInfoRow;                                     // 0x305 0 to 3
     nw4r::math::VEC3 mPageCursorPos;                    // 0x308 where the page mark stands for page 1
     CMCGetItemList mList;                               // 0x314
 };

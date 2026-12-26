@@ -25,7 +25,6 @@ bool CHelp_LearnArts::isTriggered() {
         return false;
     }
     if (hasQuestWindow()) {
-        // Arts-state helper; copy its result byte into our flag.
         mLearnArtsFlag = CQuestWindow::isOpen();
         return false;
     }
@@ -36,9 +35,7 @@ bool CHelp_LearnArts::isTriggered() {
     if (mLearnArtsFlag != 0) {
         return false;
     }
-    // Clear the manager-side flag, then scan every party weapon-type row:
-    // character 1 only checks its first 8 art slots, the rest check all 16.
-    // Returns true as soon as some character knows >= mWpnTypeCount arts.
+    // Whether a character knows enough arts of his weapon. Character 1 has 8 of them, the others 16.
     cf::CHelpManager::sInstance->mLearnedArts = 0;
     threshold = mWpnTypeCount;
     for (int character = 1; character <= 13; ++character) {

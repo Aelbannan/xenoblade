@@ -1,20 +1,13 @@
 #include <types.h>
 
 #include "monolib/core.hpp"
-#include "monolib/core/CViewRectData.hpp"
+#include "monolib/core/CViewRectDataCore.hpp"
 #include "monolib/core/CSplitFrame.hpp"
 #include "monolib/device.hpp"
 #include "monolib/lib/CLib.hpp"
 #include "monolib/work/CWorkThread.hpp"
 
-/* CViewRoot::getCurrent / ::invalidCurrent come from CViewRoot.hpp
- * (monolib/core.hpp) -- no pre-mangled local spellings needed. */
-
-
 #include "decomp.h"
-
-
-
 
 CView* CView::sCurrentView;
 
@@ -33,8 +26,6 @@ inline CView* CView::getSplitView2() const {
                ? mSplitFrame->getView2()
                : nullptr;
 }
-
-// Keep the not-yet-decompiled wkStandbyLogout check-timeout message alive.
 
 ml::CCol4 CView::sSplitBorderColor(0.4f, 0.5f, 0.6f, 1.0f);
 
@@ -160,14 +151,14 @@ void CView::setDisp(bool show, bool dropCurrent) {
     }
 }
 
-s32 CView::getSplitFrameFlag() {
+s32 CView::isSplitVertical() {
     if (mSplitFrame != nullptr) {
         return mSplitFrame->mVertical;
     }
     return 0;
 }
 
-CView* CView::checkSplitActive() {
+CView* CView::getSecondSplitView() {
     if (isSplitView()) {
         return this->mSplitFrame->getView2();
     }
@@ -215,11 +206,11 @@ void CView::updateMsg() {
                     mEventList.push_back(event);
                 }
                 if (getParentView() != nullptr) {
-                    u32 eventAddr = mContextMsg.front().get<u32>();
+                    IWorkEvent* childEvent = mContextMsg.front().get<IWorkEvent*>();
                     for (reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
                         CView* view = convertToView(*it);
                         if (view != nullptr) {
-                            view->enqueueContextMsg(eventAddr);
+                            view->attachEvent(childEvent);
                         }
                     }
                 }
@@ -258,7 +249,7 @@ void CView::updateMsg() {
 bool CView::attachRenderWork(CWorkThread* pThread) {
     CMsgParam<10>& queue = mContextMsg;
     queue.enqueue(MSG_ATTACH_WORK, pThread->mWorkID);
-    queue.enqueue(MSG_ATTACH_EVENT, reinterpret_cast<u32>(pThread));
+    queue.enqueue(MSG_ATTACH_EVENT, static_cast<IWorkEvent*>(pThread));
     return true;
 }
 
@@ -280,13 +271,10 @@ bool CView::detachRenderWork(CWorkThread* pThread) {
         curr = next;
     }
 
-    // Pane 1: three-way guard into saved-reg flags, ternary select of pane 1,
-    // test, then recompute the guard and the pane for the dispatch itself.
     if (getSplitView1() != nullptr) {
         getSplitView1()->detachRenderWork(pThread);
     }
 
-    // Pane 2: same guard/ternary pair with getView2 as the dispatched pane.
     if (getSplitView2() != nullptr) {
         getSplitView2()->detachRenderWork(pThread);
     }
@@ -297,8 +285,8 @@ bool CView::detachRenderWork(CWorkThread* pThread) {
     return true;
 }
 
-// Queues `event` as an event receiver (IWorkEvent*).
-bool CView::enqueueContextMsg(u32 event) {
+// Queues `event` as an event receiver.
+bool CView::attachEvent(IWorkEvent* event) {
     mContextMsg.enqueue(MSG_ATTACH_EVENT, event);
     return true;
 }
@@ -311,7 +299,6 @@ bool CView::detachEvent(IWorkEvent* event) {
         getSplitView1()->detachEvent(event);
     }
 
-    // Pane 2: same guard/ternary pair with getView2 as the dispatched pane.
     if (getSplitView2() != nullptr) {
         getSplitView2()->detachEvent(event);
     }
@@ -327,8 +314,8 @@ CView* CView::getParentView() {
     return convertToView(wkGetParent());
 }
 
-// True when this view is neither the root current nor under it (inactive chrome).
-bool CView::hasCurrent() const {
+// True when this view is neither the current one nor a child of it.
+bool CView::isInactive() const {
     bool result = false;
     if (!CViewRoot::isCurrent(this) && !CViewRoot::isCurrentChild(this, CViewRoot::getCurrent())) {
         result = true;
@@ -423,6 +410,7 @@ void CView::sortChildViews() {
     } while (swapped);
 }
 
+// Position of the frame on the screen: the offsets of all the views above it added up.
 ml::CPnt16 CView::getScreenFramePos() const {
     ml::CPnt16 pos;
     pos.x = mFrame.getContent().x;
@@ -432,8 +420,6 @@ ml::CPnt16 CView::getScreenFramePos() const {
     }
     return pos;
 }
-
-// Position of the view on the screen: the offsets of all the views above it added up.
 
 // Origin on the screen, with the size of the view.
 ml::CRect16 CView::getScreenFrameRect() const {
@@ -499,7 +485,7 @@ void CView::wkUpdate() {
     }
 
     if (mChildren.empty() && mWorkIDList.empty() && !isSplitView()) {
-        wkSetEvent(EVT_NONE);
+        wkSetEvent(EVT_EXIT);
     }
 }
 
@@ -643,9 +629,6 @@ bool CView::wkStandbyLogin() {
 
 // Logs out once the children, the attached work and the split views are gone.
 bool CView::wkStandbyLogout() {
-    // Logout gate: every child thread gone, no attached work IDs left, and
-    // any split frame lacking both panes. Stalled logouts hit the watchdog.
-    // 30000 frames (~30s) until the check-timeout message fires.
     this->CWorkThread::wkCheckTimeout(
         30000,
         this->mChildren.empty() &&

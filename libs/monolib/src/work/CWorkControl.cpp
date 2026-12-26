@@ -58,8 +58,6 @@ bool CWorkControl::hasFlow(){
         return true;
     }
 
-    // Last flow: single getInstance call whose nonzero result is the return
-    // (retail emits the subic/subfe bool-idiom on this one call).
     return CWorkFlowSetup::getInstance() != nullptr;
 }
 
@@ -76,7 +74,6 @@ bool CWorkControl::wkStandbyLogout(){
     return false;
 }
 
-// Factory: allocate from the work heap, construct in place, register.
 inline CWorkControl* CWorkControl::create(const char* pName, CWorkThread* pParent){
     CWorkControl* pWorkControl = new (CWorkThreadSystem::getWorkMem()) CWorkControl(pName, pParent);
     CWorkUtil::entryWork(pWorkControl, pParent, false);

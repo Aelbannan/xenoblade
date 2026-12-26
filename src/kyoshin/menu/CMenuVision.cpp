@@ -130,8 +130,6 @@ static inline void menuVisionReplacePaneImage(nw4r::lyt::Pane* pane, TPLPalette*
     }
 }
 
-struct PtmfWords;
-
 CMenuVision::CMenuVision(CScn* scn) : mScn(scn) {
     for (u8 i = 0; i < 6; i++) {
         mEntries[i] = CMenuVisionEntry();
@@ -699,13 +697,13 @@ void CMenuVision::driveUpdate(int flags) {
             break;
         default:
             switch ((int)info->mAtkType) {
-            case cf::CAttackParam::ARTS_ATK_TYPE_1:
+            case cf::CAttackParam::ARTS_ATK_TYPE_PHYSICAL:
                 color1 = visionTextColorPhysical;
                 color2 = visionPaneColorPhysicalTop;
                 color3 = visionPaneColorPhysicalBottom;
                 break;
-            case cf::CAttackParam::ARTS_ATK_TYPE_2:
-            case cf::CAttackParam::ARTS_ATK_TYPE_3:
+            case cf::CAttackParam::ARTS_ATK_TYPE_ETHER:
+            case cf::CAttackParam::ARTS_ATK_TYPE_EFFECT:
                 color1 = visionTextColorEther;
                 color2 = visionPaneColorEtherTop;
                 color3 = visionPaneColorEtherBottom;
@@ -853,13 +851,13 @@ void CMenuVision::driveUpdate(int flags) {
                 break;
             default:
                 switch ((int)info->mAtkType) {
-                case cf::CAttackParam::ARTS_ATK_TYPE_1:
+                case cf::CAttackParam::ARTS_ATK_TYPE_PHYSICAL:
                     menuVisionCopyQuad(first, visionTevColorPhysicalBlack);
                     menuVisionCopyQuad(second, visionTevColorPhysicalWhite);
                     color1 = visionPaneColorPhysicalTop;
                     color2 = visionPaneColorPhysicalBottom;
                     break;
-                case cf::CAttackParam::ARTS_ATK_TYPE_2:
+                case cf::CAttackParam::ARTS_ATK_TYPE_ETHER:
                     menuVisionCopyQuad(first, visionTevColorEtherBlack);
                     menuVisionCopyQuad(second, visionTevColorEtherWhite);
                     color1 = visionPaneColorEtherTop;

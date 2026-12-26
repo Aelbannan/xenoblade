@@ -448,8 +448,8 @@ CIBLTabCur::~CIBLTabCur() {}
 
 void CIBLTabCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs07.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs07_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs07_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs07_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs07_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -459,8 +459,8 @@ CItemBoxLine::CItemBoxLine(u16 pageId, u8 mode)
       mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr), mOpen(0), mState(ITEM_LINE_STATE_CLOSED), mTagProcessor(nullptr), mReady(false),
       mIdle(true), mTabCount(0), mTabIndex(0), mSelectCur(nullptr), mRowCur(nullptr), mTabCur(nullptr), mPartyCur(nullptr),
       mInfo2(0, 0), mNumSel(1), mScrollBar(0), mSysWin(0), mCursorRow(0), mTopRow(0), mMode(mode),
-      mBuyCount(1), mPageId(pageId), mItemChosen(false), mPartyIndex(0), mInSlotSelect(false), mSlotRow(0),
-      mSlotCol(0), mSysWinChoice(1) {
+      mBuyCount(1), mPageId(pageId), mItemChosen(false), mPartyIndex(0), mInSlotSelect(false), mSlotCol(0),
+      mSlotRow(0), mSysWinChoice(1) {
     memset(mTabCategories, 0, 9);
     memset(mTabFilled, 0, 9);
     u8 kind = 0;
@@ -589,7 +589,7 @@ void CItemBoxLine::UnloadFiles() {
 bool CItemBoxLine::IsReady() {
     if (mInfo2.GetState() == 0) return false;
     if (!mNumSel.IsLoaded()) return false;
-    if (!mScrollBar.isVisible()) return false;
+    if (!mScrollBar.isReady()) return false;
     if (mSysWin.isReady()) return mReady;
     return false;
 }
@@ -622,13 +622,13 @@ void CItemBoxLine::OpenLine() {
     mInfo2.SetNamedText(0, tabs->formatTabEntryName(idx));
     u16 item = tabs->getTabEntryItem(idx);
     SetInfo2Item(item);
-    mScrollBar.InitRootPane(&nw4r::math::VEC3(276.0f, 53.0f, 0.0f));
+    mScrollBar.setRootPaneTranslate(&nw4r::math::VEC3(276.0f, 53.0f, 0.0f));
     mScrollBar.UpdateThumb(7, tabs->count);
     mScrollBar.requestScrollIn();
 }
 
 // Closes the list, the information window first.
-void CItemBoxLine::LeaveState3() {
+void CItemBoxLine::Close() {
     if (mState != ITEM_LINE_STATE_OPEN) return;
     mState = ITEM_LINE_STATE_CLOSING_INFO;
     mIdle = false;
@@ -710,7 +710,7 @@ void CItemBoxLine::TabPrev() {
 
 // Up: moves the cursor of the yes/no window or of the crystal slots, counts one up in the number window, or goes
 // one row back in the list. Above the first row the cursor goes to the tabs.
-void CItemBoxLine::CursorPageBack() {
+void CItemBoxLine::CursorUp() {
     if (mSysWin.isOpened()) {
         if (mState >= ITEM_LINE_STATE_CONFIRM_OPENING) {
             if (mSysWin.isIdle()) {
@@ -727,16 +727,16 @@ void CItemBoxLine::CursorPageBack() {
     }
     if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo2.mPage;
-        s8 a = mSlotCol - 1;
-        while (a != mSlotCol) {
+        s8 a = mSlotRow - 1;
+        while (a != mSlotRow) {
             if (a < 0) a = 3;
-            if (page->GetItemId(mSlotRow * 4 + a) != 0) {
-                mSlotCol = a;
+            if (page->GetItemId(mSlotCol * 4 + a) != 0) {
+                mSlotRow = a;
                 break;
             }
             a--;
         }
-        nw4r::math::VEC3 vec = page->GetPos(mSlotRow * 4 + mSlotCol);
+        nw4r::math::VEC3 vec = page->GetPos(mSlotCol * 4 + mSlotRow);
         mRowCur.setRootPaneTranslate(&vec);
     } else if (mNumSel.IsOpen()) {
         if (!mNumSel.IsIdle()) return;
@@ -779,8 +779,8 @@ void CItemBoxLine::CursorPageBack() {
     playUISound(1);
 }
 
-// Down: the opposite of CursorPageBack.
-void CItemBoxLine::CursorPageDown() {
+// Down: the opposite of CursorUp.
+void CItemBoxLine::CursorDown() {
     if (mSysWin.isOpened()) {
         if (mState >= ITEM_LINE_STATE_CONFIRM_OPENING) {
             if (mSysWin.isIdle()) {
@@ -797,16 +797,16 @@ void CItemBoxLine::CursorPageDown() {
     }
     if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo2.mPage;
-        s8 a = mSlotCol + 1;
-        while (a != mSlotCol) {
+        s8 a = mSlotRow + 1;
+        while (a != mSlotRow) {
             if (a >= 4) a = 0;
-            if (page->GetItemId(mSlotRow * 4 + a) != 0) {
-                mSlotCol = a;
+            if (page->GetItemId(mSlotCol * 4 + a) != 0) {
+                mSlotRow = a;
                 break;
             }
             a++;
         }
-        nw4r::math::VEC3 vec = page->GetPos(mSlotRow * 4 + mSlotCol);
+        nw4r::math::VEC3 vec = page->GetPos(mSlotCol * 4 + mSlotRow);
         mRowCur.setRootPaneTranslate(&vec);
     } else if (mNumSel.IsOpen()) {
         if (!mNumSel.IsIdle()) return;
@@ -854,20 +854,20 @@ void CItemBoxLine::CursorPageDown() {
 }
 
 // Left: moves in the crystal slots, takes ten off the number, goes a page back or to the previous tab.
-void CItemBoxLine::CursorPageUp() {
+void CItemBoxLine::CursorLeft() {
     if (mSysWin.isOpened()) return;
     if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo2.mPage;
-        s8 a = mSlotRow - 1;
-        while (a != mSlotRow) {
+        s8 a = mSlotCol - 1;
+        while (a != mSlotCol) {
             if (a < 0) a = 2;
-            if (page->GetItemId(mSlotCol + a * 4) != 0) {
-                mSlotRow = a;
+            if (page->GetItemId(mSlotRow + a * 4) != 0) {
+                mSlotCol = a;
                 break;
             }
             a--;
         }
-        nw4r::math::VEC3 vec = page->GetPos(mSlotCol + mSlotRow * 4);
+        nw4r::math::VEC3 vec = page->GetPos(mSlotRow + mSlotCol * 4);
         mRowCur.setRootPaneTranslate(&vec);
         playUISound(1);
         return;
@@ -907,21 +907,21 @@ void CItemBoxLine::CursorPageUp() {
     }
 }
 
-// Right: the opposite of CursorPageUp.
-void CItemBoxLine::CursorPageDownRow() {
+// Right: the opposite of CursorLeft.
+void CItemBoxLine::CursorRight() {
     if (mSysWin.isOpened()) return;
     if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo2.mPage;
-        s8 a = mSlotRow + 1;
-        while (a != mSlotRow) {
+        s8 a = mSlotCol + 1;
+        while (a != mSlotCol) {
             if (a >= 3) a = 0;
-            if (page->GetItemId(mSlotCol + a * 4) != 0) {
-                mSlotRow = a;
+            if (page->GetItemId(mSlotRow + a * 4) != 0) {
+                mSlotCol = a;
                 break;
             }
             a++;
         }
-        nw4r::math::VEC3 vec = page->GetPos(mSlotCol + mSlotRow * 4);
+        nw4r::math::VEC3 vec = page->GetPos(mSlotRow + mSlotCol * 4);
         mRowCur.setRootPaneTranslate(&vec);
         playUISound(1);
         return;
@@ -966,7 +966,7 @@ void CItemBoxLine::CursorPageDownRow() {
 }
 
 // Back button: closes the message or the number window, or leaves the crystal slots.
-void CItemBoxLine::ConfirmOverlayOrHint() {
+void CItemBoxLine::Cancel() {
     if (mSysWin.isOpened()) {
         if (mSysWin.isIdle()) {
             mSysWin.close();
@@ -998,7 +998,7 @@ void CItemBoxLine::ConfirmOverlayOrHint() {
 
 // Confirm button: answers the message, buys the chosen number, or opens the number window for the item under the
 // cursor.
-void CItemBoxLine::ResolveEntry() {
+void CItemBoxLine::Confirm() {
     if (mSysWin.isOpened()) {
         if (mSysWin.isIdle()) {
             mSysWin.close();
@@ -1173,7 +1173,7 @@ void CItemBoxLine::ShowDetailWin() {
             return;
         }
         CItemBoxPage* page = &mInfo2.mPage;
-        u8 idx = (u8)(mSlotCol + mSlotRow * 4);
+        u8 idx = (u8)(mSlotRow + mSlotCol * 4);
         u16 v = page->GetItemId(idx);
         if (v != 0) {
             u8 bt = page->GetKind(idx);
@@ -1194,11 +1194,11 @@ void CItemBoxLine::ShowDetailWin() {
     page2 = &mInfo2.mPage;
     if (page2->SelectFirstSlot()) {
         sel = page2->mSelSlot;
-        // Row = slot / 4, column = slot % 4.
-        f32 row = 0.25f * sel;
+        // Column = slot / 4, row = slot % 4.
+        f32 col = 0.25f * sel;
         mInSlotSelect = true;
-        mSlotRow = row;
-        mSlotCol = (u8)(sel - mSlotRow * 4);
+        mSlotCol = col;
+        mSlotRow = (u8)(sel - mSlotCol * 4);
         mTabCur.SetVisible(0);
         mSelectCur.SetVisible(0);
         mRowCur.SetVisible(1);
@@ -1211,7 +1211,7 @@ void CItemBoxLine::ShowDetailWin() {
 }
 
 // Moves the cursor from the list to the tabs.
-void CItemBoxLine::RefreshTabSelect() {
+void CItemBoxLine::CursorToTabs() {
     if (mCursorRow == -1) return;
     if (mNumSel.IsOpen()) return;
     if (mSysWin.isOpened()) return;
@@ -1226,7 +1226,7 @@ void CItemBoxLine::RefreshTabSelect() {
 }
 
 // Number of the button help.
-u8 CItemBoxLine::ResolveFocusId() {
+u8 CItemBoxLine::GetHelpRow() {
     if (mState >= ITEM_LINE_STATE_NUM_SELECT_OPENING) return 0;
     if (mNumSel.IsOpen()) return 0;
     if (mSysWin.isOpened()) return 0;

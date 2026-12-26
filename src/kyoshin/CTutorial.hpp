@@ -13,7 +13,6 @@ class Layout;
 class DrawInfo;
 class AnimTransform;
 class ArcResourceAccessor;
-class Pane;
 }
 }
 

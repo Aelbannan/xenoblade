@@ -95,15 +95,15 @@ const char* sCTaskREventNameSuffixes[174] = {
     "17100010", "17100050", "17100100", "17110100", "17130150", "17140100", "17150100", "17160100",
     "17170050", "17190100", "17200100", "17210100", "17220100", "17240100",
 };
-const char* sEvtCmdWordSuffixTable[32] = {
+const char* sOutfitEventNames[32] = {
     "01040100", "01110100", "01170100", "01180100", "02240100", "03100100", "05170100", "05210100",
     "06030100", "07160100", "09260100", "09280100", "11100100", "12040100", "14160100", "15150100",
     "16010100", "06090100", "14160100", "14160100", "14160100", "14160100", "14160100", "14160100",
     "14160100", "14160100", "14160100", "14160100", "14160100", "14160100", "14160100", "14160100",
 };
 
-// name-guess: the events FlagEvent1 looks through.
-const s16 sEventIdTable[0x20] = {
+// name-guess: the value of FLAG_SCENARIO at which each of them is recorded (FlagEvent1).
+const s16 sOutfitEventScenario[32] = {
     4, 10, 14, 15, 35, 56, 98, 101, 102, 141, 213, 214, 253, 271, 338, 357,
     358, 116, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338
 };
@@ -116,8 +116,8 @@ class CEventFile;
 
 // Dimming may start after 2 frames and the Wii Remote may sleep after 300 seconds.
 static inline void restartSleepTimers() {
-    gAutoSleepState = 2;
-    gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
+    gDimmingCountdown = 2;
+    gAutoSleepCountdown[0] = CDeviceVI::getTargetFramerate() * 300;
 }
 
 static inline void flushMapMpfBuffer() {
@@ -197,83 +197,79 @@ void setAutoSleep(u32 enable) {
     gEventMgr->setAutoSleepFlag(enable);
 }
 
-// Flag event 0x20: fills the character data of every event of the table above `oldValue`
-// and at most `value`.
+// When the story goes on: records the outfits for every event of the table above `oldValue` and at most `value`.
 void cf::CTaskREvent::FlagEvent1(int id, int value, int oldValue) {
     if (id != FLAG_SCENARIO) return;
-    for (u32 i = 0; i < 0x20; i++) {
-        s16 v = sEventIdTable[i];
-        if (v > oldValue && v <= value) {
-            evtFillCharEntry(i);
+    for (u32 i = 0; i < 32; i++) {
+        s16 scenario = sOutfitEventScenario[i];
+        if (scenario > oldValue && scenario <= value) {
+            evtStoreOutfits(i);
         }
     }
 }
 
 void CEventDataTable::init() {
-    for (int i = 0; i < 0x20; i++) {
-        mClock[i] = 0xC00;
+    for (int i = 0; i < 32; i++) {
+        mClock[i] = 12 << 8;
         mWeather[i] = 0;
         for (int k = 0; k < 8; k++) {
-            mWords[i][k] = 0;
+            mWeapons[i][k] = 0;
             for (int n = 0; n < 5; n++) {
-                mBytes[i][k][n] = 1;
+                mOutfits[i][k][n] = 1;
             }
         }
     }
 }
 
-// Fills the character data of one event: 7 rows of 5 bytes and a word for each
-// character slot, then the clock and the weather.
-void evtFillCharEntry(u32 index) {
-    // Rows and columns are numbered from 1 in the table; column 5 is the word.
-    for (s32 row = 1; row < 8; row++) {
-        for (s32 col = 0; col <= 4; col++) {
-            cf::CtrlObjectParamWork::getInstance()->eventTable.mBytes[index][row - 1][col] =
-                cf::CfGameManager::getCharSlotRes(row, col) >> 10;
+// Records what the party wears for one event, and the clock and the weather.
+void evtStoreOutfits(u32 index) {
+    // Slot 5 is the weapon.
+    for (s32 charaId = 1; charaId < 8; charaId++) {
+        for (s32 slot = 0; slot <= 4; slot++) {
+            cf::CtrlObjectParamWork::getInstance()->eventTable.mOutfits[index][charaId - 1][slot] =
+                cf::CfGameManager::getCharSlotRes(charaId, slot) >> 10;
         }
-        u32 word = cf::CfGameManager::getCharSlotRes(row, 5);
-        cf::CtrlObjectParamWork::getInstance()->eventTable.mWords[index][row - 1] = word;
+        u32 weapon = cf::CfGameManager::getCharSlotRes(charaId, 5);
+        cf::CtrlObjectParamWork::getInstance()->eventTable.mWeapons[index][charaId - 1] = weapon;
     }
-    u16 hi = 0xC;
-    u16 lo = 0;
-    cf::CfGameManager::getClockTime(&hi, &lo);
-    cf::CtrlObjectParamWork::getInstance()->eventTable.mClock[index] = (hi << 8) | lo;
+    u16 hour = 12;
+    u16 minute = 0;
+    cf::CfGameManager::getClockTime(&hour, &minute);
+    cf::CtrlObjectParamWork::getInstance()->eventTable.mClock[index] = (hour << 8) | minute;
     cf::CtrlObjectParamWork::getInstance()->eventTable.mWeather[index] = getWeather();
 }
 
-// Finds the character table entry named `key` and packs its byte for the type and
-// slot (1 when out of range) into an event command word:
-// slot, value << 10, type << 20, 0x10000000.
-u32 evtLookupCmdWord(const char* key, u32 type, u32 slot) {
-    int idx = -1;
-    for (u32 i = 0; i < 0x20; i++) {
+// Resource token of what a character wore at a recorded event; `part` counts from 1.
+u32 evtGetOutfitToken(const char* eventName, u32 charaId, u32 part) {
+    int index = -1;
+    for (u32 i = 0; i < 32; i++) {
         ml::FixStr<32> name("vs");
-        name += sEvtCmdWordSuffixTable[i];
-        if (strcmp(name.c_str(), key) == 0) {
-            idx = i;
+        name += sOutfitEventNames[i];
+        if (strcmp(name.c_str(), eventName) == 0) {
+            index = i;
             break;
         }
     }
-    u32 v = cf::CtrlObjectParamWork::getInstance()->eventTable.mBytes[idx][type - 1][slot - 1];
-    if (v == 0) v = 1;
-    if (v > 0x63) v = 1;
-    if (type == 8 && v == 1) v = 4;
-    return (type << 20) | 0x10000000 | (v << 10) | slot;
+    u32 variant = cf::CtrlObjectParamWork::getInstance()->eventTable.mOutfits[index][charaId - 1][part - 1];
+    if (variant == 0) variant = 1;
+    if (variant > 99) variant = 1;
+    if (charaId == cf::CHARA_FIORA_MECHON && variant == 1) variant = 4;
+    return (charaId << 20) | ((u32)RES_KIND_MODEL_PC << 27) | (variant << 10) | part;
 }
 
-// Same search; returns the entry's word for `slot`, 0 when the name is unknown.
-int evtLookupEntryWord(const char* key, u32 slot) {
-    int idx = -1;
-    for (u32 i = 0; i < 0x20; i++) {
+// Resource token of the weapon a character had at a recorded event, 0 when the event is unknown.
+int evtGetWeaponToken(const char* eventName, u32 charaId) {
+    int index = -1;
+    for (u32 i = 0; i < 32; i++) {
         ml::FixStr<32> name("vs");
-        name += sEvtCmdWordSuffixTable[i];
-        if (strcmp(name.c_str(), key) == 0) {
-            idx = i;
+        name += sOutfitEventNames[i];
+        if (strcmp(name.c_str(), eventName) == 0) {
+            index = i;
             break;
         }
     }
-    if (idx < 0) return 0;
-    return cf::CtrlObjectParamWork::getInstance()->eventTable.mWords[idx][slot - 1];
+    if (index < 0) return 0;
+    return cf::CtrlObjectParamWork::getInstance()->eventTable.mWeapons[index][charaId - 1];
 }
 
 bool isEventPending() {
@@ -314,8 +310,8 @@ int cf::CTaskREvent::beginShuffledSeq() {
     return 1;
 }
 
-// Fills the entry whose "vs" name is the file name of `path` without its extension.
-static inline void fillCharEntryFromPath(const char* path) {
+// Records the outfits for the event whose name is the file name of `path` without its extension.
+static inline void storeOutfitsFromPath(const char* path) {
     ml::FixStr<32> file(ml::CPathUtil::getFilePtrFromPath(path));
     int trim = 4;
     if (file.size() < 4) trim = file.size();
@@ -323,11 +319,11 @@ static inline void fillCharEntryFromPath(const char* path) {
         file.mLength -= trim;
         file.mString[file.mLength] = '\0';
     }
-    for (u32 i = 0; i < 0x20; i++) {
+    for (u32 i = 0; i < 32; i++) {
         ml::FixStr<32> name("vs");
-        name += sEvtCmdWordSuffixTable[i];
+        name += sOutfitEventNames[i];
         if (file == name.c_str()) {
-            evtFillCharEntry(i);
+            evtStoreOutfits(i);
             break;
         }
     }
@@ -355,7 +351,7 @@ int cf::CTaskREvent::startSeqFromPath(const char* path, int force, int hold) {
             CTaskREvtSequence::holdStart();
         }
         gEventMgr->mEventFlags |= cf::CTaskREvent::FLAG_SEQUENCE;
-        fillCharEntryFromPath(path);
+        storeOutfitsFromPath(path);
     }
     return 0;
 }
@@ -697,16 +693,17 @@ void cf::CTaskREvent::Move() {
         }
     }
 
-    if ((battleFade ^ ((mEventFlags >> 10) & 1)) != 0 || battleFade != 0) {
+    if ((battleFade ^ mEventFlags.test(FLAG_ACTORS_FADED)) != 0 || battleFade != 0) {
         if (battleFade != 0) {
             setPartyTransparency(0.99f);
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getEnemyList()->begin();
                  it != cf::CfGameManager::getEnemyList()->end(); it++) {
                 cf::CfObjectEne* ene = getObjectEne(*it);
                 if (ene != nullptr) {
-                    u32 type, param1, param2, param3;
-                    unpackToken(ene->mResToken, &type, &param1, &param2, &param3);
-                    if (!(param1 == 1 && param2 == 0x3b)) {
+                    u32 kind, number1, number2, number3;
+                    unpackToken(ene->mResToken, &kind, &number1, &number2, &number3);
+                    // All but the models en0159.
+                    if (!(number1 == 1 && number2 == 59)) {
                         ene->setTransparency(0.99f);
                     }
                 }
@@ -720,9 +717,10 @@ void cf::CTaskREvent::Move() {
                  it != cf::CfGameManager::getEnemyList()->end(); it++) {
                 cf::CfObjectEne* ene = getObjectEne(*it);
                 if (ene != nullptr) {
-                    u32 type, param1, param2, param3;
-                    unpackToken(ene->mResToken, &type, &param1, &param2, &param3);
-                    if (!(param1 == 1 && param2 == 0x3b)) {
+                    u32 kind, number1, number2, number3;
+                    unpackToken(ene->mResToken, &kind, &number1, &number2, &number3);
+                    // All but the models en0159.
+                    if (!(number1 == 1 && number2 == 59)) {
                         ene->setTransparency(0.0f);
                     }
                 }
@@ -740,42 +738,42 @@ void cf::CTaskREvent::Move() {
 }
 
 void cf::CTaskREvent::Draw() {
-    updateBusyDimming(0);
-    syncBusyDimming(0);
+    updateKeepAwake(0);
+    updateSceneLoading(0);
 }
 
 // Keeps the screen bright and the Wii Remote awake while the game shows something the
 // player only watches. Otherwise counts down to dimming and auto-sleep. Outside events
 // the camera gets its usual near and far planes back.
-void cf::CTaskREvent::updateBusyDimming(int force) {
-    int busy = gmGameFlags.test(GAME_FLAG_EVENT_STARTED | GAME_FLAG_EVENT | GAME_FLAG_REALTIME_EVENT);
+void cf::CTaskREvent::updateKeepAwake(int force) {
+    int isWatching = gmGameFlags.test(GAME_FLAG_EVENT_STARTED | GAME_FLAG_EVENT | GAME_FLAG_REALTIME_EVENT);
     if (gmPauseFlags.test(PAUSE_FLAG_KIZUNA_TALK)) {
-        busy = 0;
+        isWatching = 0;
     }
     if (gmPauseFlags.test(PAUSE_FLAG_PAUSE_MODE)) {
-        busy = CTaskGame::isMoveFuncActive();
+        isWatching = CTaskGame::isMoveFuncActive();
     }
-    if (busy != 0) {
+    if (isWatching != 0) {
         if (gmGameFlags.test(GAME_FLAG_EVENT_STARTED) &&
             CGameOption::getInstance()->mTalkVoiceWait == 0) {
-            busy = 0;
+            isWatching = 0;
         }
         if (!gmGameFlags.test(GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT) &&
             gmGameFlags.test(GAME_FLAG_EVENT) &&
             gmGameFlags.test(GAME_FLAG_VOICE_EVENT)) {
-            busy = 0;
+            isWatching = 0;
         }
         if (gmPauseFlags.test(PAUSE_FLAG_FIELD_VISION) || CTalkWindow::isActive()) {
-            busy = 0;
+            isWatching = 0;
         }
     }
-    if (((busy ^ ((mEventFlags >> 5) & 1)) != 0) || force != 0) {
-        if (busy != 0) {
+    if ((isWatching ^ mEventFlags.test(FLAG_KEEP_AWAKE)) != 0 || force != 0) {
+        if (isWatching != 0) {
             mEventFlags |= FLAG_KEEP_AWAKE;
         } else {
             mEventFlags &= ~FLAG_KEEP_AWAKE;
         }
-        if (busy != 0) {
+        if (isWatching != 0) {
             if ((mEventFlags & (FLAG_AUTO_SLEEP | FLAG_SCENE_LOADING)) == 0) {
                 VIEnableDimming(0);
                 mEventFlags &= ~FLAG_DIMMING;
@@ -791,9 +789,9 @@ void cf::CTaskREvent::updateBusyDimming(int force) {
         }
     }
     if ((mEventFlags & FLAG_KEEP_AWAKE) == 0 || force != 0) {
-        if (gAutoSleepState > 0) {
-            gAutoSleepState -= 1;
-            if (gAutoSleepState == 0) {
+        if (gDimmingCountdown > 0) {
+            gDimmingCountdown -= 1;
+            if (gDimmingCountdown == 0) {
                 if (!CTaskGame::isMoveFuncActive() &&
                     (mEventFlags & FLAG_DIMMING) == 0) {
                     VIEnableDimming(1);
@@ -803,9 +801,9 @@ void cf::CTaskREvent::updateBusyDimming(int force) {
                 }
             }
         }
-        if (gEventFrameCounter[0] > 0) {
-            gEventFrameCounter[0] -= 1;
-            if (gEventFrameCounter[0] == 0) {
+        if (gAutoSleepCountdown[0] > 0) {
+            gAutoSleepCountdown[0] -= 1;
+            if (gAutoSleepCountdown[0] == 0) {
                 WPADSetAutoSleepTime(5);
             }
         }
@@ -826,24 +824,24 @@ void cf::CTaskREvent::updateBusyDimming(int force) {
 
 // Takes over whether a scene is loading. When that changes, the countdowns to dimming
 // and auto-sleep start again.
-void cf::CTaskREvent::syncBusyDimming(int force) {
-    bool flag = cf::CfGameManager::isSceneStopped();
-    if ((flag ^ ((mEventFlags >> 7) & 1)) != 0 || force != 0) {
-        if (flag != 0) {
+void cf::CTaskREvent::updateSceneLoading(int force) {
+    bool isLoading = cf::CfGameManager::isSceneStopped();
+    if ((isLoading ^ ((mEventFlags >> 7) & 1)) != 0 || force != 0) {
+        if (isLoading != 0) {
             mEventFlags |= FLAG_SCENE_LOADING;
         } else {
             mEventFlags &= ~FLAG_SCENE_LOADING;
         }
-        if (flag != 0 && (mEventFlags & FLAG_AUTO_SLEEP) == 0) {
+        if (isLoading != 0 && (mEventFlags & FLAG_AUTO_SLEEP) == 0) {
             restartSleepTimers();
-            updateBusyDimming(1);
-        } else if (flag == 0 && (mEventFlags & FLAG_AUTO_SLEEP) == 0) {
+            updateKeepAwake(1);
+        } else if (isLoading == 0 && (mEventFlags & FLAG_AUTO_SLEEP) == 0) {
             restartSleepTimers();
-            updateBusyDimming(1);
+            updateKeepAwake(1);
         }
     } else {
-        if (flag != 0 || (mEventFlags & FLAG_AUTO_SLEEP) != 0) {
-            updateBusyDimming(1);
+        if (isLoading != 0 || (mEventFlags & FLAG_AUTO_SLEEP) != 0) {
+            updateKeepAwake(1);
         }
     }
 }
@@ -869,7 +867,7 @@ void cf::CTaskREvent::setAutoSleepFlag(u32 enable) {
             }
             restartSleepTimers();
         } else if (enable == 0 && (mEventFlags & FLAG_SCENE_LOADING) == 0) {
-            updateBusyDimming(1);
+            updateKeepAwake(1);
         }
     }
 }
@@ -891,13 +889,13 @@ void cf::CTaskREvent::viBeginFrame() {
     if (!CTaskGame::isStreamOpen()) return;
     if (mSequence == nullptr) return;
     if (cf::CfGameManager::isSceneStopped() || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) return;
-    int v = CTaskGame::getStreamPos();
-    if (CDeviceVI::isTvFormatPal()) v += 2;
-    if (CTaskREvtSequence::getFrame() < v) {
+    int streamPos = CTaskGame::getStreamPos();
+    if (CDeviceVI::isTvFormatPal()) streamPos += 2;
+    if (CTaskREvtSequence::getFrame() < streamPos) {
         if (mSequence->canCatchUp()) {
-            int d = v - CTaskREvtSequence::getFrame();
-            if (d > 0x3c) d = 0x3c;
-            CGame::setTaskManagerUpdateCount((u32)d);
+            int frames = streamPos - CTaskREvtSequence::getFrame();
+            if (frames > 60) frames = 60;
+            CGame::setTaskManagerUpdateCount((u32)frames);
             mEventFlags |= FLAG_CATCHING_UP;
             return;
         }
@@ -905,40 +903,39 @@ void cf::CTaskREvent::viBeginFrame() {
     mEventFlags &= ~FLAG_CATCHING_UP;
 }
 
-// The event's data file has arrived: looks for the two ids of the event in its record
-// of kind 3. The global event bit is set when they are found, otherwise it is cleared
-// and the game manager is told. Any other file event only builds the event's name.
+// The event's data file has arrived. When its map model is another map than the current one, the game goes there first;
+// otherwise the event starts.
 bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
     if (pEventFile->mFileHandle == mCheckFile) {
         mCheckFile = nullptr;
         if (pEventFile->mResult == CBM_DONE) {
             EvtSeqDecode(pEventFile->mName,
                                static_cast<EvtSeqData*>(pEventFile->mData), 0x8000);
-            EvtSeqData* buf = static_cast<EvtSeqData*>(pEventFile->mData);
-            CREvtModelParam* found = nullptr;
-            buf->FindRecord(EvtSeqData::RECORD_MODEL, found);
-            if (found != nullptr) {
-                for (u32 i = 0; i < buf->mModelCount; i++) {
-                    if (found->mKind == 1) {
-                        u32 out0, out1, out2, out3;
-                        unpackToken(found->mResId, &out0, &out1, &out2, &out3);
-                        if (out0 == 1) {
-                            if (out1 == gmMapId && out2 == gmAreaId) {
+            EvtSeqData* data = static_cast<EvtSeqData*>(pEventFile->mData);
+            CREvtModelParam* model = nullptr;
+            data->FindRecord(EvtSeqData::RECORD_MODEL, model);
+            if (model != nullptr) {
+                for (u32 i = 0; i < data->mModelCount; i++) {
+                    if (model->mKind == CREvtModelParam::KIND_MAP) {
+                        u32 kind, mapId, areaId, unused;
+                        unpackToken(model->mResId, &kind, &mapId, &areaId, &unused);
+                        if (kind == RES_KIND_MAP) {
+                            if (mapId == gmMapId && areaId == gmAreaId) {
                                 gmGameFlags |= GAME_FLAG_REALTIME_EVENT;
                                 mFileState = EVENT_FILE_STATE_START_SEQ;
                             } else {
                                 gmGameFlags &= ~GAME_FLAG_REALTIME_EVENT;
-                                ml::CVec3 v(0.0f, 0.0f, 0.0f);
+                                ml::CVec3 pos(0.0f, 0.0f, 0.0f);
                                 cf::CfGameManager::jumpMap(
-                                    (u32)(u16)out1, (u32)(u16)out2,
-                                    &v, "abcd", 0.0f);
+                                    (u32)(u16)mapId, (u32)(u16)areaId,
+                                    &pos, "abcd", 0.0f);
                                 gmPauseFlags &= ~PAUSE_FLAG_EVENT_SKIP;
                                 mFileState = EVENT_FILE_STATE_LOADED;
                             }
                             return true;
                         }
                     }
-                    found = static_cast<CREvtModelParam*>(found->GetNext());
+                    model = static_cast<CREvtModelParam*>(model->GetNext());
                 }
                 mFileState = EVENT_FILE_STATE_START_SEQ;
                 return true;
@@ -968,8 +965,8 @@ void CDeviceVICb::viAfterDrawDone() {}
 void CDeviceVICb::viBeforeDrawDone() {}
 
 cf::CTaskREvent* gEventMgr;
-s32 gAutoSleepState;
-s32 gEventFrameCounter[2];
+s32 gDimmingCountdown;
+s32 gAutoSleepCountdown[2];
 
 const char* gpEventBaseName =
     "/ev/realtime/";

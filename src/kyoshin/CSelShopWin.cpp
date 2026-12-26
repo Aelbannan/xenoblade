@@ -9,52 +9,49 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// Opaque resource-object layout used by OnFileEvent.
 CSelShopWin::CSelShopWin() : mMemRegion() {
     mFileHandle = nullptr;
     mAccessor = nullptr;
     mLayout = nullptr;
     mAnimTransform = nullptr;
-    mIsLayoutBuilt = 0;
-    mIsLoaded = true;
-    mAnimState = STATE_CLOSED;
-    mAnimActive = true;
+    mLoaded = 0;
+    mReady = true;
+    mState = STATE_CLOSED;
+    mIdle = true;
 }
 
 CSelShopWin::~CSelShopWin() {
 }
 
-/* Start loading the shop window arc resources. */
-void CSelShopWin::loadShopWinArc() {
+void CSelShopWin::load() {
     mFileHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/ShopSubWin.arc",
         this, 0, 0);
-    mIsLoaded = false;
+    mReady = false;
 }
 
-void CSelShopWin::driveShopWinAnim() {
-    if (mIsLayoutBuilt == 0) return;
-    switch (mAnimState) {
+void CSelShopWin::update() {
+    if (mLoaded == 0) return;
+    switch (mState) {
         case STATE_OPENING:
-            advanceShopWinOpen();
+            stepOpenAnim();
             break;
         case STATE_CLOSING:
-            rewindShopWinClose();
+            stepCloseAnim();
             break;
     }
     mLayout->Animate(0);
 }
 
-void CSelShopWin::drawShopWin(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mIsLayoutBuilt == 0) return;
-    if (mAnimState == STATE_CLOSED) return;
+void CSelShopWin::draw(nw4r::lyt::DrawInfo* drawInfo) {
+    if (mLoaded == 0) return;
+    if (mState == STATE_CLOSED) return;
     return drawLayout(mLayout, drawInfo, 0, 1);
 }
 
-/* Tear down the shop window layout and free its resources. */
-void CSelShopWin::teardownShopWin() {
+void CSelShopWin::term() {
     closeFileHandle(&mFileHandle);
-    mIsLayoutBuilt = 0;
+    mLoaded = 0;
     if (mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -63,25 +60,25 @@ void CSelShopWin::teardownShopWin() {
     mMemRegion.deleteRegion();
 }
 
-bool CSelShopWin::isShopWinLoaded() {
-    return mIsLoaded;
+bool CSelShopWin::isReady() {
+    return mReady;
 }
 
-bool CSelShopWin::isShopWinAnimActive() {
-    return mAnimActive;
+bool CSelShopWin::isIdle() {
+    return mIdle;
 }
 
-void CSelShopWin::showShopWin() {
-    if (mAnimState != STATE_CLOSED) return;
-    mAnimState = STATE_OPENING;
-    mAnimActive = false;
+void CSelShopWin::open() {
+    if (mState != STATE_CLOSED) return;
+    mState = STATE_OPENING;
+    mIdle = false;
     return playUISound(0xd);
 }
 
-void CSelShopWin::hideShopWin() {
-    if (mAnimState != STATE_OPEN) return;
-    mAnimState = STATE_CLOSING;
-    mAnimActive = false;
+void CSelShopWin::close() {
+    if (mState != STATE_OPEN) return;
+    mState = STATE_CLOSING;
+    mIdle = false;
     return playUISound(0xe);
 }
 
@@ -94,32 +91,31 @@ nw4r::math::VEC3 CSelShopWin::getPanePos(int idx) {
     return ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
 }
 
-void CSelShopWin::advanceShopWinOpen() {
+void CSelShopWin::stepOpenAnim() {
     float f = 1.0f;
     if (advanceAnimTransform(mAnimTransform, f) != 0) {
-        mAnimState = STATE_OPEN;
-        mAnimActive = true;
+        mState = STATE_OPEN;
+        mIdle = true;
     }
 }
 
-void CSelShopWin::rewindShopWinClose() {
+void CSelShopWin::stepCloseAnim() {
     float f = 1.0f;
     if (AnimRewindFrame(mAnimTransform, f) != 0) {
-        mAnimState = STATE_CLOSED;
-        mAnimActive = true;
+        mState = STATE_CLOSED;
+        mIdle = true;
     }
 }
 
-void CSelShopWin::markShopWinBuilt() {
+void CSelShopWin::markReady() {
     if (mLayout != nullptr) {
-        mIsLoaded = true;
-        mIsLayoutBuilt = 1;
+        mReady = true;
+        mLoaded = 1;
     }
 }
 
 bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
-        // Build the shop window layout from the freshly-loaded arc.
         mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(handle, 0x8000, "CSelShopWin", 0);
         CLayoutRegionScope regionScope(&mMemRegion);
@@ -202,7 +198,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
             }
         }
 
-        markShopWinBuilt();
+        markReady();
         mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;

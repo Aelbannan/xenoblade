@@ -15,7 +15,6 @@ namespace nw4r {
 namespace lyt {
 class ArcResourceAccessor;
 class AnimTransform;
-class DrawInfo;
 class Layout;
 class Pane;
 }
@@ -43,10 +42,6 @@ extern const char* sMiniMapLayoutNames[];
 
 #include "kyoshin/CArtsSelectContainer.hpp"
 
-namespace cf {
-class CfObjectColl;
-}
-
 class CMMClock : public IWorkEvent {
 public:
     CMMClock();
@@ -61,8 +56,8 @@ public:
     CFileHandle* mFileHandle;                   // 0x04 - requested file handle
     nw4r::lyt::ArcResourceAccessor* mAccessor;  // 0x08 - arc resource accessor
     nw4r::lyt::Layout* mLayout;                 // 0x0C - loaded layout
-    nw4r::lyt::AnimTransform* mAnimTrans0;      // 0x10 - animation transform 0
-    nw4r::lyt::AnimTransform* mAnimTrans1;      // 0x14 - animation transform 1
+    nw4r::lyt::AnimTransform* mAnimIn;      // 0x10
+    nw4r::lyt::AnimTransform* mAnimTime;      // 0x14 - the hands, by the time of the day
     // name-guess
     enum ClockState {
         CLOCK_STATE_HIDDEN = 0,
@@ -186,8 +181,8 @@ public:
     CFileHandle* mFileHandle;              // 0x04 - requested file handle
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x08 - arc resource accessor
     nw4r::lyt::Layout* mLayout;            // 0x0C..0x10 (drawn by cbRenderBefore)
-    nw4r::lyt::AnimTransform* mAnimTrans0; // 0x10 - animation transform 0
-    nw4r::lyt::AnimTransform* mAnimTrans1; // 0x14 - animation transform 1
+    nw4r::lyt::AnimTransform* mAnimIn; // 0x10
+    nw4r::lyt::AnimTransform* mAnimFade; // 0x14 - the picture of the map changes
     u8 mState;                         // 0x18 - layout animation state
     u8 mTransDone;                         // 0x19 - animation transition finished
     u8 mReady;                             // 0x1A - load-complete flag

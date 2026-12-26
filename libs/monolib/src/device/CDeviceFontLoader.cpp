@@ -60,7 +60,7 @@ bool CDeviceFontLoader::OnFileEvent(CEventFile* pEventFile) {
             u8* pData = mFileHandle->mData;
             mFileHandle->mData = nullptr;
             CDeviceFont::createFontInfo(mFontArg, pData);
-            wkSetEvent(EVT_NONE);
+            wkSetEvent(EVT_EXIT);
         }
 
         mFileHandle = nullptr;

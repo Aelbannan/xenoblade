@@ -648,8 +648,8 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
                     swapped = 1;
                 }
             } else if (cat == ITEM_KIND_CRYSTAL) {
-                u32 kA = objA->IsKind9State2();
-                u32 kB = objB->IsKind9State2();
+                u32 kA = objA->isDropCrystal();
+                u32 kB = objB->isDropCrystal();
                 if ((u16)objA->getImpl()->isCylinder(objA) != 0) {
                     kA = 0;
                 }
@@ -1092,7 +1092,7 @@ u8 CEquipItemGrid::getEIBEquipChara(CItemData* item) {
 }
 
 CEIBCur::CEIBCur(nw4r::lyt::ArcResourceAccessor* arcResAcc)
-    : mArcResAcc(arcResAcc), mpLayout(nullptr), mpAnimTrans0(nullptr), mpAnimTrans1(nullptr), mActive(0), mVisible(0) {}
+    : mArcResAcc(arcResAcc), mpLayout(nullptr), mpAnimLoop(nullptr), mpAnimOn(nullptr), mActive(0), mVisible(0) {}
 
 CEIBCur::~CEIBCur() {}
 
@@ -1101,11 +1101,11 @@ void CEIBCur::initLayout() {
                   mArcResAcc,
                   "mf00_reg00_curs07.brlyt");
     bindLayoutAnimTransform(mpLayout,
-                  &mpAnimTrans0,
+                  &mpAnimLoop,
                   mArcResAcc,
                   "mf00_reg00_curs07_roop.brlan");
     bindLayoutAnimTransform(mpLayout,
-                  &mpAnimTrans1,
+                  &mpAnimOn,
                   mArcResAcc,
                   "mf00_reg00_curs07_on.brlan");
     mpLayout->UnbindAllAnimation();
@@ -1117,7 +1117,7 @@ void CEIBCur::Update() {
     if (mpLayout == nullptr) return;
     switch (mVisible) {
     case 0:
-        advanceAnimTransform(mpAnimTrans0, 1.0f);
+        advanceAnimTransform(mpAnimLoop, 1.0f);
         break;
     case 1:
         StepAnim();
@@ -1134,8 +1134,8 @@ void CEIBCur::Draw(nw4r::lyt::DrawInfo* drawInfo) {
 
 void CEIBCur::Reset() {
     mActive = 0;
-    mpAnimTrans0 = nullptr;
-    mpAnimTrans1 = nullptr;
+    mpAnimLoop = nullptr;
+    mpAnimOn = nullptr;
     if (mpLayout != nullptr) {
         delete mpLayout;
         mpLayout = nullptr;
@@ -1143,7 +1143,7 @@ void CEIBCur::Reset() {
 }
 
 void CEIBCur::StepAnim() {
-    if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
+    if (advanceAnimTransform(mpAnimOn, 1.0f) != 0) {
         mVisible = 0;
         Idle();
     }
@@ -1151,10 +1151,10 @@ void CEIBCur::StepAnim() {
 
 // Goes back to the loop animation.
 void CEIBCur::Idle() {
-    mpLayout->UnbindAnimation(mpAnimTrans1);
-    mpLayout->BindAnimation(mpAnimTrans0);
-    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
-    mpAnimTrans0->SetFrame(0.0f);
+    mpLayout->UnbindAnimation(mpAnimOn);
+    mpLayout->BindAnimation(mpAnimLoop);
+    mpLayout->SetAnimationEnable(mpAnimLoop, true);
+    mpAnimLoop->SetFrame(0.0f);
     mpLayout->Animate(0);
 }
 
@@ -1165,7 +1165,7 @@ CEIBPageCur::~CEIBPageCur() {}
 // Creates the page arrows and puts them beside the grid.
 void CEIBPageCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs09.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs09_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs09_roop.brlan");
 
     nw4r::math::VEC3 vec1(368.0f, -17.0f, 0.0f);
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_r", true);
@@ -1184,7 +1184,7 @@ CEquipItemBox::CEquipItemBox()
     : mArcFile(nullptr), mIconFile(nullptr), mMesBdatFile(nullptr), mArcResAcc(nullptr), mIconArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr),
       mOpen(false), mState(EIB_STATE_IDLE), mReady(false), mIdle(true), mCellCur(nullptr), mPageCur(nullptr), mSelectCur(nullptr), mSysWin1(0),
       mSysWin2(0), mCursorCol(0), mCursorRow(0), unk_1f6(0), unk_1fa(0), mEquipTarget(0), mEquipChanged(0), mpItemBoxInfo(nullptr),
-      mTabCount(0), mTabIndex(0), mSysWinChoice(0), mInSlotSelect(false), mSlotRow(0), mSlotCol(0), unk_378(0), mSortCursor(0),
+      mTabCount(0), mTabIndex(0), mSysWinChoice(0), mInSlotSelect(false), mSlotCol(0), mSlotRow(0), unk_378(0), mSortCursor(0),
       mSortTop(0), mDrawCursor(1), mIsEquipKept(false), mFocusItem(nullptr) {
     memset(mTabCategories, 0, 6);
     mSortMenu = CSortMenu();
@@ -1371,7 +1371,8 @@ void CEquipItemBox::finishEIBEntry() {
     }
 }
 
-void CEquipItemBox::eibNavLeft() {
+// Moves the cursor one up: in the question, the sort menu, the crystal slots or the grid.
+void CEquipItemBox::eibCursorUp() {
     if (mSysWin2.isOpened()) return;
 
     if (mSysWin1.isOpened()) {
@@ -1390,18 +1391,18 @@ void CEquipItemBox::eibNavLeft() {
         mSelectCur.setRootPaneTranslate(&pos);
     } else {
         if (mInSlotSelect) {
-            // The previous column whose slot holds a crystal, going round at the end.
+            // The previous row whose slot holds a crystal, going round at the end.
             CItemBoxPage* arr = mpItemBoxInfo->getPage();
-            s8 pg = mSlotCol - 1;
-            while (pg != mSlotCol) {
+            s8 pg = mSlotRow - 1;
+            while (pg != mSlotRow) {
                 if (pg < 0) pg = 3;
-                if (arr->GetItemId((u8)(mSlotRow * 4 + pg)) != 0) {
-                    mSlotCol = pg;
+                if (arr->GetItemId((u8)(mSlotCol * 4 + pg)) != 0) {
+                    mSlotRow = pg;
                     break;
                 }
                 pg--;
             }
-            nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotRow * 4 + mSlotCol));
+            nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotCol * 4 + mSlotRow));
             mSelectCur.setRootPaneTranslate(&cursorPos);
         } else {
             CEquipItemGrid* grid = &mGrid;
@@ -1415,10 +1416,8 @@ void CEquipItemBox::eibNavLeft() {
     playUISound(1);
 }
 
-// Down/confirm handler: page the syswin sub-window forward, finish the sort
-// menu scroll, advance the name-pane column selection, or move the row
-// cursor down (wrapping at 5 with a grid-page step when it wraps).
-void CEquipItemBox::eibNavDown() {
+// Moves the cursor one down: in the question, the sort menu, the crystal slots or the grid.
+void CEquipItemBox::eibCursorDown() {
     if (mSysWin2.isOpened()) return;
     if (mSysWin1.isOpened()) {
         if (mSysWin1.isIdle()) {
@@ -1435,19 +1434,18 @@ void CEquipItemBox::eibNavDown() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mSelectCur.setRootPaneTranslate(&pos);
     } else if (mInSlotSelect) {
-        // Name pane is up: scan the item list forward for the next column
-        // (of 4) whose first entry is non-empty and move the cursor there.
+        // The next row whose slot holds a crystal, going round at the end.
         CItemBoxPage* arr = mpItemBoxInfo->getPage();
-        s8 i = mSlotCol + 1;
-        while (i != mSlotCol) {
+        s8 i = mSlotRow + 1;
+        while (i != mSlotRow) {
             if (i >= 4) i = 0;
-            if (arr->GetItemId((u8)(i + mSlotRow * 4)) != 0) {
-                mSlotCol = i;
+            if (arr->GetItemId((u8)(i + mSlotCol * 4)) != 0) {
+                mSlotRow = i;
                 break;
             }
             i++;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotCol + mSlotRow * 4));
+        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotRow + mSlotCol * 4));
         mSelectCur.setRootPaneTranslate(&cursorPos);
     } else {
         mCursorRow++;
@@ -1460,9 +1458,9 @@ void CEquipItemBox::eibNavDown() {
     playUISound(1);
 }
 
-// Up/back handler
-// syswin window / sort menu scroll / name-pane columns / row cursor.
-void CEquipItemBox::eibNavUp() {
+// Moves the cursor one to the left: in the sort menu, the crystal slots, the tabs or the grid, where it goes on to
+// the previous page.
+void CEquipItemBox::eibCursorLeft() {
     if (mSysWin2.isOpened()) return;
     if (mSysWin1.isOpened()) return;
     if (mSortMenu.IsOpen()) {
@@ -1475,19 +1473,18 @@ void CEquipItemBox::eibNavUp() {
         return;
     }
     if (mInSlotSelect) {
-        // Name pane is up: scan the item list backward for the previous
-        // non-empty column (of 3) and move the cursor there.
+        // The previous column whose slot holds a crystal, going round at the end.
         CItemBoxPage* arr = mpItemBoxInfo->getPage();
-        s8 j = mSlotRow - 1;
-        while (j != mSlotRow) {
+        s8 j = mSlotCol - 1;
+        while (j != mSlotCol) {
             if (j < 0) j = 2;
-            if (arr->GetItemId((u8)(mSlotCol + j * 4)) != 0) {
-                mSlotRow = j;
+            if (arr->GetItemId((u8)(mSlotRow + j * 4)) != 0) {
+                mSlotCol = j;
                 break;
             }
             j--;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotCol + mSlotRow * 4));
+        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotRow + mSlotCol * 4));
         mSelectCur.setRootPaneTranslate(&cursorPos);
         playUISound(1);
         return;
@@ -1514,7 +1511,7 @@ void CEquipItemBox::eibNavUp() {
 
 // Moves the cursor one to the right: in the sort menu, the crystal slots, the tabs or the grid, where it goes on to
 // the next page.
-void CEquipItemBox::eibNavRight() {
+void CEquipItemBox::eibCursorRight() {
     if (mSysWin2.isOpened()) return;
     if (mSysWin1.isOpened()) return;
     if (mSortMenu.IsOpen()) {
@@ -1526,19 +1523,18 @@ void CEquipItemBox::eibNavRight() {
         return;
     }
     if (mInSlotSelect) {
-        // Name pane is up: scan the item list forward for the next non-empty
-        // page (wrapping at 3 pages) and move the selection cursor to it.
+        // The next column whose slot holds a crystal, going round at the end.
         CItemBoxPage* arr = mpItemBoxInfo->getPage();
-        s8 i = mSlotRow + 1;
-        while (i != mSlotRow) {
+        s8 i = mSlotCol + 1;
+        while (i != mSlotCol) {
             if (i >= 3) i = 0;
-            if (arr->GetItemId((u8)(mSlotCol + i * 4)) != 0) {
-                mSlotRow = i;
+            if (arr->GetItemId((u8)(mSlotRow + i * 4)) != 0) {
+                mSlotCol = i;
                 break;
             }
             i++;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotCol + mSlotRow * 4));
+        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotRow + mSlotCol * 4));
         mSelectCur.setRootPaneTranslate(&cursorPos);
         playUISound(1);
         return;
@@ -1601,10 +1597,8 @@ void CEquipItemBox::eibPagePrev() {
     }
 }
 
-// Equip-box confirm: while the sort menu is busy, close the page state and
-// re-open; otherwise move the sort menu to the cursor position and start its
-// scroll (page 2 sound when the call came from the sub-page).
-void CEquipItemBox::eibConfirmSort() {
+// Sort button: opens the sort menu with the cursor on the order in use, or closes it.
+void CEquipItemBox::eibToggleSortMenu() {
     if (mSysWin1.isOpened()) return;
     if (mInSlotSelect) return;
     if (mSortMenu.IsOpen()) {
@@ -1634,7 +1628,7 @@ void CEquipItemBox::eibConfirmSort() {
 }
 
 // Cancel button: closes the window on top. Without a sound when the caller has played one.
-void CEquipItemBox::eibHandleSubPage(int isSilent) {
+void CEquipItemBox::eibCancel(int isSilent) {
     if (mState != EIB_STATE_ACTIVE) return;
     if (mSysWin1.isOpened()) {
         if (mSysWin1.isIdle()) {
@@ -1695,7 +1689,7 @@ void CEquipItemBox::handleEIBConfirm() {
         CItemBlock::setSortType(mTabCategories[mTabIndex], (u8)mSortMenu.GetSelect());
         mSortCursor = mSortMenu.GetCursor();
         mSortTop = mSortMenu.GetTop();
-        eibHandleSubPage(1);
+        eibCancel(1);
         mCursorCol = 0;
         if (mCursorRow > 0) {
             mCursorRow = 0;
@@ -2043,7 +2037,7 @@ void CEquipItemBox::handleEIBNamePane() {
                 }
                 return;
             }
-            u8 idx = (u8)(mSlotCol + mSlotRow * 4);
+            u8 idx = (u8)(mSlotRow + mSlotCol * 4);
             CItemBoxPage* list = mpItemBoxInfo->getPage();
             u16 v = list->GetItemId(idx);
             if (v == 0) return;
@@ -2068,8 +2062,8 @@ void CEquipItemBox::handleEIBNamePane() {
         if (list->SelectFirstSlot()) {
             u8 sel = list->getSelSlot();
             mInSlotSelect = true;
-            mSlotRow = sel * 0.25f;
-            mSlotCol = (u8)(sel - mSlotRow * 4);
+            mSlotCol = sel * 0.25f;
+            mSlotRow = (u8)(sel - mSlotCol * 4);
             mCellCur.mActive = 0;
             mSelectCur.SetVisible(1);
             nw4r::math::VEC3 cursorPos = list->GetPos(sel);
@@ -2192,7 +2186,7 @@ void CEquipItemBox::eibTryCloseRow() {
 }
 
 // Number of the button help for what is shown, 0 while a message window is open.
-int CEquipItemBox::eibHudPrompt() {
+int CEquipItemBox::getEIBHelpRow() {
     if (mSysWin1.isOpened()) return 0;
     if (mSysWin2.isOpened()) return 0;
     bool manyParty = getPartyCount() > 1;
@@ -2379,7 +2373,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
                     "mf00_com00_dmy.tpl", nullptr);
             }
         } else {
-            if (obj->IsKind9State2() || obj->IsKind9State1()) {
+            if (obj->isDropCrystal() || obj->isListCrystal()) {
                 char* name = nullptr;
                 u16 id =
                     obj->getRank();

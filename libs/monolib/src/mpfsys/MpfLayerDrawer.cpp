@@ -66,17 +66,17 @@ void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* view, u32 count) {
 
         for (int j = 0; j < numElems; j++, pos++) {
             ml::CVec3 diff;
-            nw4r::math::VEC3Sub(diff, *pos, sMpfProbeRefVec3);
+            nw4r::math::VEC3Sub(diff, *pos, sMpfViewPos);
             f32 dist2 = ml::CVec3::dot(diff, diff);
             if (dist2 > radiusSq) {
-                f32 dot = sColiProbeCoefVec.dot(diff);
+                f32 dot = sMpfViewAxis.dot(diff);
                 if (dot < 0.0f) continue;
                 ml::CVec3 offset;
                 f32 spread;
-                f32 t = getBillboardProbeScaleA() * dot;
-                spread = t * sBillboardProbeScaleB;
+                f32 t = getViewAxisInvLenSq() * dot;
+                spread = t * sMpfViewHeightScale;
                 f32 radius = entry->mRadius + spread;
-                nw4r::math::VEC3Scale(offset, sColiProbeCoefVec, t);
+                nw4r::math::VEC3Scale(offset, sMpfViewAxis, t);
                 nw4r::math::VEC3Sub(offset, diff, offset);
                 if (ml::CVec3::dot(offset, offset) > radius * radius) continue;
             }
@@ -190,13 +190,13 @@ void MpfLayerDrawer::mpfDrawLayerOpa(
         }
         MpfCullQuery::getInstance()->mpfRunDescQuery(
             mDesc,
-            &sMpfProbeRefVec3, &sColiProbeCoefVec, tables->mViewDistance);
+            &sMpfViewPos, &sMpfViewAxis, tables->mViewDistance);
         drawLayers(desc);
     }
-    u32 dlNode = desc->ofsDrawNode;
+    u32 dlNode = desc->ofsBillboards;
     if (dlNode) {
         mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
-        dl->setPlainDrawNode(mDesc->getData<MPFDrawNode>(dlNode));
+        dl->setPlainHeader(mDesc->getData<MPFDrawHeader>(dlNode));
     }
     if (desc->hasLayers && (desc->flags & 1)) {
         drawFlaggedLayers(desc);
@@ -216,10 +216,10 @@ void MpfLayerDrawer::mpfDrawLayerXlu(
     if (desc->hasLayers) {
         drawPairedLayers(desc);
     }
-    u32 dlNode = desc->ofsDrawNode;
+    u32 dlNode = desc->ofsBillboards;
     if (dlNode) {
         mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
-        dl->setColorDrawNode(mDesc->getData<MPFDrawNode>(dlNode));
+        dl->setColorHeader(mDesc->getData<MPFDrawHeader>(dlNode));
     }
     mpfsys::MpfDrawState::resetTevSwap();
 }

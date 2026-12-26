@@ -10,7 +10,7 @@ struct CVec3;
 struct CWalker {
     // name-guess
     enum Flag {
-        FLAG_READY = 0x1,     // initScnDefaults was called
+        FLAG_READY = 0x1,     // setDefaults was called
         FLAG_HAS_NODES = 0x2,
         FLAG_PATH = 0x4,      // mNodes is a path
         FLAG_LONG_PATH = 0x8  // through several regions
@@ -47,7 +47,7 @@ struct CWalker {
 
 // A walker of the pool; CWalkerSet hands them out. (name-guess)
 struct CWalkerNode : public CWalker {
-    void resetScnState();
-    void initScnDefaults();
-    void attachScnNode(u32 index);
+    void reset();
+    void setDefaults();
+    void attachRoute(u32 index);
 };

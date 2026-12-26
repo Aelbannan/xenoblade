@@ -546,7 +546,7 @@ inline bool CActParamData::shouldFire(CActParamTrack* track, float t) {
 
 // Sends a request event that is due. `isLeaving`: the action is being left, so
 // a request still ahead, or without a frame, goes out too.
-inline void CActParamData::fireRequest(CActParamTrack* track, const CfMoveReqParam* rec, int isLeaving) {
+inline void CActParamData::fireRequest(CActParamTrack* track, const ActParamRequestRec* rec, int isLeaving) {
     float t = rec->mFrame;
     if (0.0f == t) {
         t = mOwner->getAttachedAnimLength();
@@ -554,7 +554,7 @@ inline void CActParamData::fireRequest(CActParamTrack* track, const CfMoveReqPar
     if (shouldFire(track, t) ||
         ((rec->mFrame == 0 || track->mLeavingFrame < rec->mFrame) && isLeaving != 0)) {
         if (mEvent != nullptr) {
-            mEvent->dispatchRequest(mOwner, rec);
+            mEvent->onRequest(mOwner, rec);
         }
     }
 }
@@ -591,10 +591,10 @@ fireMount:
     }
     goto next;
 fireRequestRec:
-    fireRequest(track, reinterpret_cast<const CfMoveReqParam*>(rec), 1);
+    fireRequest(track, reinterpret_cast<const ActParamRequestRec*>(rec), 1);
     goto next;
 fireRegion:
-    fireRegionEvent(track, rec, 1);
+    fireColiOffEvent(track, rec, 1);
 next:
     rec = static_cast<const ActParamEventRec*>(rec->next());
 check:
@@ -603,34 +603,34 @@ check:
             goto fireMount;
         } else if (rec->mType == ACT_REC_REQUEST) {
             goto fireRequestRec;
-        } else if (rec->mType == ACT_REC_REGION) {
+        } else if (rec->mType == ACT_REC_COLI_OFF) {
             goto fireRegion;
         }
         goto next;
     }
 }
 
-void IActParamEvent::onBattleEntry(CActParamAnim*) {}
+void IActParamEvent::onHit(CActParamAnim*) {}
 
-void IActParamEvent::driveRequest(CActParamAnim*, const CfMoveParam*) {}
+void IActParamEvent::onEffect(CActParamAnim*, const ActParamEffectRec*) {}
 
-void IActParamEvent::dispatchRequest(CActParamAnim*, const CfMoveReqParam*) {}
+void IActParamEvent::onRequest(CActParamAnim*, const ActParamRequestRec*) {}
 
-void IActParamEvent::driveMoveSounds(CActParamAnim*, const CfMoveSndParam*) {}
+void IActParamEvent::onSound(CActParamAnim*, const ActParamSoundRec*) {}
 
-// Event with two frames (type 0x14): region 0 at the first, region 1 at the second. Without frames the state
-// of the owner decides.
-int CActParamData::fireRegionEvent(CActParamTrack* track, const ActParamEventRec* rec, int isLeaving) {
+// Event with two frames (ACT_REC_COLI_OFF): the collision goes off at the first and on again at the second. Without
+// frames it is off for the whole action.
+int CActParamData::fireColiOffEvent(CActParamTrack* track, const ActParamEventRec* rec, int isLeaving) {
     if (mEvent == nullptr) {
         return 0;
     }
     if (rec->mFrame == 0 && rec->mEndFrame == 0) {
         if (mOwner->checkAnimDist(0)) {
-            mEvent->matchIdSetRegion(mOwner, 0);
+            mEvent->onSetColi(mOwner, 0);
             return 1;
         }
         if (mOwner->isAttachedAnimAtEnd(0) || isLeaving != 0) {
-            mEvent->matchIdSetRegion(mOwner, 1);
+            mEvent->onSetColi(mOwner, 1);
             return 1;
         }
     } else {
@@ -640,7 +640,7 @@ int CActParamData::fireRegionEvent(CActParamTrack* track, const ActParamEventRec
                 t = mOwner->getAttachedAnimLength();
             }
             if (shouldFire(track, t)) {
-                mEvent->matchIdSetRegion(mOwner, 0);
+                mEvent->onSetColi(mOwner, 0);
                 return 1;
             }
         }
@@ -650,18 +650,18 @@ int CActParamData::fireRegionEvent(CActParamTrack* track, const ActParamEventRec
             t = mOwner->getAttachedAnimLength();
         }
         if (shouldFireEnd(track, t, isLeaving)) {
-            mEvent->matchIdSetRegion(mOwner, 1);
+            mEvent->onSetColi(mOwner, 1);
             return 1;
         }
     }
     return 0;
 }
 
-void IActParamEvent::matchIdSetRegion(CActParamAnim*, u32) {}
+void IActParamEvent::onSetColi(CActParamAnim*, u32) {}
 
-void IActParamEvent::driveTransition(CActParamAnim*, u32, const CActParamRec*, u32, u32) {}
+void IActParamEvent::onTransition(CActParamAnim*, u32, const CActParamRec*, u32, u32) {}
 
-void IActParamEvent::triggerCamShake(CActParamAnim*, CfMoveCd460Arg*) {}
+void IActParamEvent::onCamShake(CActParamAnim*, ActParamCamShakeRec*) {}
 
 // Tells the receiver which action was started on a track, and after which one.
 void CActParamData::notifyTransition(u32 isOverlay) {
@@ -698,7 +698,7 @@ void CActParamData::notifyTransition(u32 isOverlay) {
         return;
     }
     u32 tick = mOwner->getStartedActionNo();
-    mEvent->driveTransition(mOwner, track->mActionId, track->mRec, track->mPrevActionId, tick);
+    mEvent->onTransition(mOwner, track->mActionId, track->mRec, track->mPrevActionId, tick);
 }
 
 inline CActParamRec* CActParamRec::next() {
@@ -1392,7 +1392,7 @@ int actParamItemMountEvent(u32 when, CActParamData* data, CActParamTrack* track,
     return 0;
 }
 
-int actParamBattleEntryEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
+int actParamHitEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
     if ((when & 8) == 0) {
         return 0;
     }
@@ -1402,7 +1402,7 @@ int actParamBattleEntryEvent(u32 when, CActParamData* data, CActParamTrack* trac
     }
     if (data->shouldFire(track, t)) {
         if (data->mEvent != nullptr) {
-            data->mEvent->onBattleEntry(data->mOwner);
+            data->mEvent->onHit(data->mOwner);
         }
     }
     return 0;
@@ -1441,7 +1441,7 @@ int actParamSetItemVisibility(u32 when, CActParamData* data, CActParamTrack* tra
     return 0;
 }
 
-int actParamDriveEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveParam* rec) {
+int actParamEffectEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEffectRec* rec) {
     if ((when & 8) == 0) {
         return 0;
     }
@@ -1451,7 +1451,7 @@ int actParamDriveEvent(u32 when, CActParamData* data, CActParamTrack* track, CfM
     }
     if (data->shouldFire(track, t)) {
         if (data->mEvent != nullptr) {
-            data->mEvent->driveRequest(data->mOwner, rec);
+            data->mEvent->onEffect(data->mOwner, rec);
         }
     }
     return 0;
@@ -1463,7 +1463,7 @@ int actParamSetWater(u32 when, CActParamData* data, CActParamTrack* track, ActPa
     return 0;
 }
 
-int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveReqParam* rec) {
+int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamRequestRec* rec) {
     if ((when & 8) == 0) {
         return 0;
     }
@@ -1505,7 +1505,7 @@ int actParamSetActionWindow(u32 when, CActParamData* data, CActParamTrack* track
     return 0;
 }
 
-int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveSndParam* rec) {
+int actParamSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamSoundRec* rec) {
     if ((when & 8) == 0) {
         return 0;
     }
@@ -1515,17 +1515,17 @@ int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track,
     }
     if (data->shouldFire(track, t)) {
         if (data->mEvent != nullptr) {
-            data->mEvent->driveMoveSounds(data->mOwner, rec);
+            data->mEvent->onSound(data->mOwner, rec);
         }
     }
     return 0;
 }
 
-int actParamRegionEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
+int actParamColiOffEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
     if ((when & 8) == 0) {
         return 0;
     }
-    data->fireRegionEvent(track, rec, 0);
+    data->fireColiOffEvent(track, rec, 0);
     return 0;
 }
 
@@ -1545,7 +1545,7 @@ int actParamTransitionEvent(u32 when, CActParamData* data, CActParamTrack* track
             t = data->mOwner->getAttachedAnimLength();
         }
         if (data->shouldFire(track, t)) {
-            data->mEvent->driveTransition(data->mOwner, rec->mMask, track->mRec, track->mActionId,
+            data->mEvent->onTransition(data->mOwner, rec->mMask, track->mRec, track->mActionId,
                                           data->mOwner->getStartedActionNo());
         }
     }
@@ -1558,7 +1558,7 @@ int actParamSetHitEffect(u32 when, CActParamData* data, CActParamTrack* track, A
     return 0;
 }
 
-int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveCd460Arg* rec) {
+int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamCamShakeRec* rec) {
     if ((when & 8) == 0) {
         return 0;
     }
@@ -1569,7 +1569,7 @@ int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, 
         }
         if (data->shouldFire(track, t)) {
             if (data->mEvent != nullptr) {
-                data->mEvent->triggerCamShake(data->mOwner, rec);
+                data->mEvent->onCamShake(data->mOwner, rec);
             }
         }
     }
@@ -1658,17 +1658,17 @@ void CActParamData::initParamStatics() {
     sActParamRecFns[ACT_REC_BLEND_FRAMES] = (ActParamRecFn)actParamSetBlendFrames;
     sActParamRecFns[ACT_REC_START_MOVE_STATE] = (ActParamRecFn)actParamSetStartMoveState;
     sActParamRecFns[ACT_REC_ITEM_MOUNT] = (ActParamRecFn)actParamItemMountEvent;
-    sActParamRecFns[ACT_REC_BATTLE_ENTRY] = (ActParamRecFn)actParamBattleEntryEvent;
+    sActParamRecFns[ACT_REC_HIT] = (ActParamRecFn)actParamHitEvent;
     sActParamRecFns[ACT_REC_END_FRAME] = (ActParamRecFn)actParamSetEndFrame;
     sActParamRecFns[ACT_REC_BLEND_OUT] = (ActParamRecFn)actParamSetBlendOut;
-    sActParamRecFns[ACT_REC_DRIVE] = (ActParamRecFn)actParamDriveEvent;
+    sActParamRecFns[ACT_REC_EFFECT] = (ActParamRecFn)actParamEffectEvent;
     sActParamRecFns[ACT_REC_WATER] = (ActParamRecFn)actParamSetWater;
     sActParamRecFns[ACT_REC_REQUEST] = (ActParamRecFn)actParamRequestEvent;
     sActParamRecFns[ACT_REC_CHANGE_FLAGS] = (ActParamRecFn)actParamChangeFlags;
     sActParamRecFns[ACT_REC_END_MOVE_STATE] = (ActParamRecFn)actParamSetEndMoveState;
     sActParamRecFns[ACT_REC_ACTION_WINDOW] = (ActParamRecFn)actParamSetActionWindow;
-    sActParamRecFns[ACT_REC_MOVE_SOUND] = (ActParamRecFn)actParamMoveSoundEvent;
-    sActParamRecFns[ACT_REC_REGION] = (ActParamRecFn)actParamRegionEvent;
+    sActParamRecFns[ACT_REC_SOUND] = (ActParamRecFn)actParamSoundEvent;
+    sActParamRecFns[ACT_REC_COLI_OFF] = (ActParamRecFn)actParamColiOffEvent;
     sActParamRecFns[ACT_REC_START_FRAME] = (ActParamRecFn)actParamSetStartFrame;
     sActParamRecFns[ACT_REC_TRANSITION] = (ActParamRecFn)actParamTransitionEvent;
     sActParamRecFns[ACT_REC_HIT_EFFECT] = (ActParamRecFn)actParamSetHitEffect;

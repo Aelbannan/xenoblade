@@ -19,7 +19,7 @@ void MpfCullQuery::mpfQueryRadiusNodes(MpfCullNode* node) {
     nw4r::math::VEC3Add(offset, *mOrigin, offset);
 
     // The cone widens with the distance from the camera.
-    f32 radius = mLength * (t * sBillboardProbeScaleB) + node->radius;
+    f32 radius = mLength * (t * sMpfViewHeightScale) + node->radius;
     nw4r::math::VEC3Sub(offset, node->pos, offset);
     if (ml::CVec3::dot(offset, offset) < radius * radius) {
         if (node->type != 0) {

@@ -103,7 +103,7 @@ void CCharEffect::init(CfObjectMove* manager, CfObjectActor* battleObj) {
     if (manager != nullptr) {
         u32 a, b, c, d;
         unpackToken(manager->mResToken, &a, &b, &c, &d);
-        if (a == 4 && b == 7 && c == 1 && d >= 1 && d <= 6) {
+        if (a == RES_KIND_MODEL_ENE && b == 7 && c == 1 && d >= 1 && d <= 6) {
             mFlags |= 4;
         }
     }
@@ -396,7 +396,7 @@ void CCharEffect::updateSlot(u32 idx) {
                 if (idx == 3) {
                     u32 a, b, c, d;
                     unpackToken(mManager->mResToken, &a, &b, &c, &d);
-                    if (a == 4 && b == 20 && c == 2 && d == 1) {
+                    if (a == RES_KIND_MODEL_ENE && b == 20 && c == 2 && d == 1) {
                         CfObjectEne* found = nullptr;
                         reslist<CfObject*>::iterator it = CfGameManager::getEnemyList()->begin();
                         for (; it != CfGameManager::getEnemyList()->end(); ++it) {

@@ -20,21 +20,21 @@ static const char* sThumbPaneNames[6] = {
     "pic_scr03_bar", "pic_scr04_bar", "pic_scr05_bar",
 };
 
-CScrollBar::CScrollBar(u8 direction) : mMemRegion() {
+CScrollBar::CScrollBar(u8 barIndex) : mMemRegion() {
     mFileHandle = nullptr;
     mAccessor = nullptr;
     mLayout = nullptr;
     mAnimTransform = nullptr;
-    mReady = 0;
-    mVisible = false;
+    mLoaded = 0;
+    mReady = false;
     mState = STATE_HIDDEN;
-    mActive = true;
-    mAnimOffset = 0.0f;
-    mScrollPosY = 0.0f;
-    mScrollRatio = 0.0f;
-    mThumbHeight = 0.0f;
-    mContentHeight = 0.0f;
-    mDirection = direction;
+    mIdle = true;
+    mFadeInDelay = 0.0f;
+    mFullHeight = 0.0f;
+    mRowHeight = 0.0f;
+    mThumbX = 0.0f;
+    mThumbTopY = 0.0f;
+    mBarIndex = barIndex;
 }
 
 CScrollBar::~CScrollBar() {}
@@ -46,7 +46,7 @@ void CScrollBar::loadLayoutArc() {
 }
 
 void CScrollBar::UpdateDispatch() {
-    if (mReady == 0) return;
+    if (mLoaded == 0) return;
     switch (mState) {
     case STATE_ENTERING:
         StepScrollIn();
@@ -58,18 +58,17 @@ void CScrollBar::UpdateDispatch() {
     mLayout->Animate(0);
 }
 
-/* Draw the layout once it is ready and the scroll bar is active. */
 void CScrollBar::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mReady != 0 && mState != STATE_HIDDEN) {
+    if (mLoaded != 0 && mState != STATE_HIDDEN) {
         drawLayout(mLayout, drawInfo, 0, 1);
     }
 }
 
 void CScrollBar::Teardown() {
     closeFileHandle(&mFileHandle);
-    mReady = 0;
+    mLoaded = 0;
     mAnimTransform = nullptr;
-    mVisible = false;
+    mReady = false;
     if (mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -79,89 +78,88 @@ void CScrollBar::Teardown() {
     mMemRegion.deleteRegion();
 }
 
-bool CScrollBar::isVisible() { return mVisible; }
+bool CScrollBar::isReady() { return mReady; }
 
-bool CScrollBar::isActive() { return mActive; }
+bool CScrollBar::isIdle() { return mIdle; }
 
-void CScrollBar::InitRootPane(const nw4r::math::VEC3* pos) {
+void CScrollBar::setRootPaneTranslate(const nw4r::math::VEC3* pos) {
     mLayout->GetRootPane()->SetTranslate(*pos);
 }
 
-/* Request scroll-in: if hidden, transition to entering and mark inactive. */
+// Fades the bar in.
 void CScrollBar::requestScrollIn() {
     if (mState == STATE_HIDDEN) {
         mState = STATE_ENTERING;
-        mActive = false;
+        mIdle = false;
     }
 }
 
-/* Request scroll-out: if visible, transition to leaving and mark inactive. */
+// Fades the bar out.
 void CScrollBar::requestScrollOut() {
     if (mState == STATE_VISIBLE) {
         mState = STATE_LEAVING;
-        mActive = false;
+        mIdle = false;
     }
 }
 
-void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
+// Sets the height of the thumb for a list of rowCount rows, of which visibleRows fit on the screen.
+void CScrollBar::UpdateThumb(u32 visibleRows, u32 rowCount) {
     nw4r::lyt::Pane* pane =
-        mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mDirection], true);
-    s16 delta = scrollTo - scrollFrom;
-    if (delta <= 0) {
-        // Bottom of the scroll range: park the thumb at the tail position.
+        mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mBarIndex], true);
+    s16 hiddenRows = rowCount - visibleRows;
+    if (hiddenRows <= 0) {
+        // All rows fit: no thumb.
         nw4r::lyt::Size sz = pane->GetSize();
-        sz.height = mScrollPosY;
+        sz.height = mFullHeight;
         pane->SetSize(sz);
-        mScrollRatio = 0.0f;
-        pane->SetTranslate(nw4r::math::VEC3(mThumbHeight, mContentHeight, 0.0f));
+        mRowHeight = 0.0f;
+        pane->SetTranslate(nw4r::math::VEC3(mThumbX, mThumbTopY, 0.0f));
         pane->SetVisible(false);
     } else {
-        f32 fFrom = (f32)scrollFrom;
-        f32 fTo = (f32)scrollTo;
-        f32 ratio = mScrollPosY * (fFrom / fTo);
-        if (ratio < 4.0f)
-            ratio = 4.0f;
+        f32 visible = (f32)visibleRows;
+        f32 total = (f32)rowCount;
+        f32 height = mFullHeight * (visible / total);
+        if (height < 4.0f)
+            height = 4.0f;
         nw4r::lyt::Size sz = pane->GetSize();
-        sz.height = ratio;
+        sz.height = height;
         pane->SetSize(sz);
-        mScrollRatio = (mScrollPosY - ratio) / (f32)delta;
-        pane->SetTranslate(nw4r::math::VEC3(mThumbHeight, mContentHeight, 0.0f));
+        mRowHeight = (mFullHeight - height) / (f32)hiddenRows;
+        pane->SetTranslate(nw4r::math::VEC3(mThumbX, mThumbTopY, 0.0f));
         pane->SetVisible(true);
     }
 }
 
-void CScrollBar::PlaceThumb(u16 count) {
+// Moves the thumb to the first row shown.
+void CScrollBar::PlaceThumb(u16 topRow) {
     nw4r::lyt::Pane* pane =
-        mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mDirection], true);
-    // The thumb stays inside the bar.
-    pane->SetTranslate(nw4r::math::VEC3(mThumbHeight, -mScrollRatio * (f32)count + mContentHeight, 0.0f));
+        mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mBarIndex], true);
+    pane->SetTranslate(nw4r::math::VEC3(mThumbX, -mRowHeight * (f32)topRow + mThumbTopY, 0.0f));
 }
 
 void CScrollBar::StepScrollIn() {
     float step = 1.0f;
-    mAnimOffset += step;
-    if (mAnimOffset < 5.0f) return;
+    mFadeInDelay += step;
+    if (mFadeInDelay < 5.0f) return;
     if (advanceAnimTransform(mAnimTransform, step)) {
         mState = STATE_VISIBLE;
-        mActive = true;
+        mIdle = true;
     }
 }
 
-/* Leaving/shutdown: when the scroll-out animation is done, hide the bar. */
 void CScrollBar::StepScrollOut() {
     float frame = 1.0f;
     if (AnimRewindFrame(mAnimTransform, frame)) {
         mState = STATE_HIDDEN;
-        mActive = true;
-        mAnimOffset = 0.0f;
+        mIdle = true;
+        mFadeInDelay = 0.0f;
     }
 }
 
-// Layout built successfully: mark the bar ready and visible.
 void CScrollBar::MarkLayoutReady() {
     if (mLayout != nullptr) {
-        mVisible = true;
-        mReady = 1;
+        mReady = true;
+        mLoaded = 1;
     }
 }
 
@@ -179,23 +177,23 @@ bool CScrollBar::OnFileEvent(CEventFile* pEventFile) {
         mLayout->SetAnimationEnable(mAnimTransform, true);
         mLayout->Animate(0);
 
-        // Pull the thumb dimensions off the layout's drag pane.
+        // The thumb of the layout has the full height and stands at the top.
         nw4r::lyt::Pane* pane =
-            mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mDirection], true);
-        nw4r::lyt::Size drag = pane->GetSize();
-        nw4r::math::VEC3 dims = pane->GetTranslate();
-        mScrollPosY = drag.height;
-        mThumbHeight = dims.x;
-        mContentHeight = dims.y;
+            mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mBarIndex], true);
+        nw4r::lyt::Size size = pane->GetSize();
+        nw4r::math::VEC3 pos = pane->GetTranslate();
+        mFullHeight = size.height;
+        mThumbX = pos.x;
+        mThumbTopY = pos.y;
 
-        // Hide all six bar panes, then show only the active direction's thumb.
+        // Hide all six bar panes, then show only the one of this list.
         for (u8 i = 0; i < 6; i++) {
             nw4r::lyt::Pane* hidePane =
             mLayout->GetRootPane()->FindPaneByName(sBarPaneNames[i], true);
             hidePane->SetVisible(false);
         }
         nw4r::lyt::Pane* showPane =
-            mLayout->GetRootPane()->FindPaneByName(sBarPaneNames[mDirection], true);
+            mLayout->GetRootPane()->FindPaneByName(sBarPaneNames[mBarIndex], true);
         showPane->SetVisible(true);
 
         MarkLayoutReady();

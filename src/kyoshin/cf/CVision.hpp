@@ -37,8 +37,7 @@ namespace cf{
 
 
 
-    // 5-float argument block; f[4] is also the scale in routeSlotFx's
-    // player loop.
+    // Share of the enemy's EXP that a change of the vision is worth, by VisionChange - 1. name-guess
     struct CVisionArg5 {
         f32 f[5];
     };
@@ -86,8 +85,8 @@ namespace cf{
         f32 getRatio();
         void reset();
         int getVisionDamage();
-        bool isDistinctFrom(CfObjectActor* actor);
-        int decodeFlagPriority();
+        bool hasOtherTarget(CfObjectActor* actor);
+        int getChange();
         CAttackParam* getArts();
         CAttackParam* getOptArts();
         // name-guess: isOwner. The vision belongs to the actor with this id.
@@ -168,26 +167,25 @@ namespace cf{
     //size: 0x2623C
     class CVision : public IObjectInfo {
     public:
-        // Vision state handler, installed with setState and run every frame
-        // by driveRingFx.
+        // State function, set by setState and run by update.
         typedef void (CVision::*StateFunc)();
 
         CVision();
         virtual ~CVision();
         virtual void releaseEffect(CfObjectEff* eff);                               //0x0C
-        virtual int tryEngageCutscene(CfObjectActor* obj, CActorMove* move); //0x10
-        virtual int setupEngagement(CfObjectActor* obj, CfObjectActor* obj2);  //0x14
-        virtual void driveFxUpdates();                                        //0x18
-        virtual void checkCallbackState();                                    //0x1C
-        virtual void teardownFx(int releaseFx);                               //0x20
+        virtual int tryStart(CfObjectActor* obj, CActorMove* move); //0x10
+        virtual int start(CfObjectActor* obj, CfObjectActor* obj2);  //0x14
+        virtual void restoreActors();                                        //0x18
+        virtual void endState();                                    //0x1C
+        virtual void end(int releaseFx);                               //0x20
         virtual void detachEffect(CfObjectEff* eff);                        //0x24
         virtual void onHit(CfObjectActor* obj, CfObjectActor* other);     //0x28
         virtual void createEffect(int index);                                 //0x2C
         virtual void clearEffect(int index);                                  //0x30
         virtual void clearAllEffects();                                       //0x34
-        void setEffectScale(u32 active);
-        int installStateCallback(CfObjectActor* obj);
-        // name-guess: what changed a vision, see routeSlotFx.
+        void setEffectsPaused(u32 paused);
+        int tryCarryOut(CfObjectActor* obj);
+        // name-guess: what changed a vision, see applyChange.
         enum VisionChange {
             CHANGE_NONE = 0,
             CHANGE_WENT_DOWN = 1, // the attacker or its target
@@ -197,9 +195,9 @@ namespace cf{
             CHANGE_DEAD = 5 // the attacker
         };
 
-        void routeSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfObjectActor* voiceActor);
-        void driveRingFx();
-        // The engaged pair record, or NULL when no vision is active.
+        void applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfObjectActor* voiceActor);
+        void update();
+        // The vision that is shown, nullptr when there is none.
         CVisionSub* getActiveSub();
         CVisionSub* findSub(u32 id) {
             for (int i = 0; i < 4; i++) {
@@ -210,28 +208,27 @@ namespace cf{
             return nullptr;
         }
 
-        // State handlers (installed through setState).
-        void showStill();
-    void openPairEngage();
-        void managePlayerCallbacks();
-        void openForPairs();
-        void runIdleWindows();
-        void resumeFromFader();
-        void checkSecondFusion();
-        void showSecondFusion();
-        void runTierWindows();
-        void gateByFusionParam();
-        void forwardShowRequests();
-        void runResetWindows();
+        // The states, in their order. name-guess
+        void showStill(); // the last step of the two that stop the time
+        void stopTime();
+        void waitZeal(); // instead of stopTime for the enemies with VISION_ZEAL
+        void stopTimeAfterZeal();
+        void failZeal();
+        void showAttacker();
+        void showArts();
+        void showTarget();
+        void playAttack();
+        void showDamage();
+        void showTime();
+        void restoreBattle();
         void resumeBattle();
-        void pollSlots();
-        void manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);
-        void driveSubVisionFx();
+        void watchChanges(); // the battle goes on, the player can change the future
+        void checkChanges(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);
+        void carryOut(); // the foreseen attack comes at once
 
-        // name-guess: setState. Switches the state handler and restarts the
-        // state clock from the current time.
         void reset();
 
+        // name-guess: setState. Switches the state and starts its clock.
         void setState(StateFunc state) {
             mState = state;
             mStateTime = 0.0f;
@@ -258,7 +255,7 @@ namespace cf{
         f32 mPrevTime; //0x26198 the clock one frame earlier
         f32 mStateTime; //0x2619C
         f32 mStateStart; //0x261A0 the clock when setState installed the state
-        u8 mChainStarted; // 0x261A4 a chain attack was started during this vision
+        u8 mIsTellUsed; // 0x261A4 a member was given a turn (CVisionTell) during this vision
         u8 pad_261A5[3]; //0x261A5
         CfObjectEff* mEffects[4]; //0x261A8 (four vision effects; their mListener points back here)
         StateFunc mState; //0x261B8

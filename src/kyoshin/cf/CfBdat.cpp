@@ -250,7 +250,7 @@ u32 cf::CfBdat::getTotalRows() {
 int cf::CfBdat::lookupRes(u32 mapId, u32 areaId) {
     BdatHeader* table = ::cf::CfBdat::getFldMapList();
     ml::FixStr<64> name(true);
-    formatToken(name, packToken08(mapId, areaId), 0, 0);
+    formatToken(name, packMapToken(mapId, areaId), 0, 0);
     if (table != nullptr) {
         int base = CBdat::getRowBase(table);
         int end = base + CBdat::getMaxRow(table);
@@ -302,9 +302,9 @@ u32 cf::CfBdat::getPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
     u32 result = 0;
     if (slot != 0 && index <= 0 && slot < 6) {
         if (owner == 8) {
-            return packToken10(owner, 4, slot);
+            return packPcToken(owner, 4, slot);
         }
-        return packToken10(owner, 1, slot);
+        return packPcToken(owner, 1, slot);
     }
     if (index != 0) {
         snprintf(gBdatPcColumn, sizeof(gBdatPcColumn), "pc%d", owner);
@@ -428,7 +428,7 @@ const char* cf::CfBdat::getItemName(u16 index) {
 // nonzero ids index the ITM_wpnlist table via its name column.
 u32 cf::CfBdat::resolveWpnTok(u32 token) {
     if (token != 0) {
-        if ((token >> 27) == 5) {
+        if ((token >> 27) == RES_KIND_MODEL_WEAPON) {
             return token;
         }
         return getResByIndex((u16)token);

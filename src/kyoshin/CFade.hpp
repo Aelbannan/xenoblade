@@ -19,8 +19,8 @@ public:
     void Draw(nw4r::lyt::DrawInfo* drawInfo);
     void Unload();
     bool IsReady();
-    bool IsVisible();
-    void In();
+    bool IsIdle();
+    void FadeIn();
     void FadeOut();
     void StepFadeIn();
     void StepFadeOut();
@@ -32,16 +32,16 @@ public:
     nw4r::lyt::Layout* mLayout;              // 0x1C
     nw4r::lyt::AnimTransform* mAnimTrans;    // 0x20
 
-    u8 mIsLoaded;   // 0x24 - true after OnFileEvent completes loading
-    // mFadeState (name-guess)
+    u8 mIsLoaded;   // 0x24 the layout is built: it is animated and drawn
+    // name-guess
     enum FadeState {
-        FADE_STATE_IDLE = 0,
+        FADE_STATE_CLEAR = 0,
         FADE_STATE_FADING_IN = 1,
         FADE_STATE_FADED_IN = 2,
         FADE_STATE_FADING_OUT = 3
     };
 
     u8 mFadeState;  // 0x25 a FadeState
-    bool mReady;    // 0x26 - true after layout is attached and visible
-    bool mVisible;  // 0x27 - visibility flag (toggled during fade animation)
+    bool mReady;    // 0x26 the layout has been built
+    bool mIdle;     // 0x27 no fade runs
 };

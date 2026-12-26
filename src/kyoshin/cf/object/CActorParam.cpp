@@ -285,7 +285,7 @@ namespace cf {
         mDropVlb = 0;
         
         mSelectedMove.init();
-        std::memset(mMoves, 0, sizeof(mMoves)); //lol sure, go ahead and wipe everything
+        std::memset(mMoves, 0, sizeof(mMoves));
         mMoveSnapshot.init();
 
         mMoveIndex = 0;
@@ -423,7 +423,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT)) return;
 
     bool flag = true;
-    if (cf::CBattleManager::getInstance()->mChainState.mState == cf::CChainState::STATE_IDLE && !cf::CBattleManager::getInstance()->isChainActive()) {
+    if (cf::CBattleManager::getInstance()->mVisionTell.mState == cf::CVisionTell::STATE_IDLE && !cf::CBattleManager::getInstance()->isChainActive()) {
         flag = false;
     }
     latchAwardOneShot(this);
@@ -488,7 +488,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 if (cl < 0) cl = 0;
                 else if (cl > 3) cl = 3;
                 a -= a * (0.15 * cl);
-                a *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
+                a *= cf::CBattleManager::getInstance()->getHealRate(nullptr, this->getOwner(), nullptr);
                 if (a > 0) this->addHp((float)a);
                 break;
             }
@@ -537,11 +537,11 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 if (this->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE)) amount = 0.0f;
                 if (!this->isStatusActive(cf::BATTLE_STATUS_NO_DEFENCE)) {
                     int type = getBuffElement(e->mId);
-                    if (resistTest(this->getCurrentStats(), 2, type, 200)) {
+                    if (resistsElement(this->getCurrentStats(), 2, type, 200)) {
                         amount *= -1.0f;
                     } else {
                         type = getBuffElement(e->mId);
-                        if (resistTest(this->getCurrentStats(), 0, type, 100)) {
+                        if (resistsElement(this->getCurrentStats(), 0, type, 100)) {
                             amount *= 0.5f;
                             if (amount < 1.0f) amount = 1.0f;
                         }
@@ -571,7 +571,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 a *= rate;
                 if (a < 1) a = 0;
                 int type = getBuffElement(e->mId);
-                if (resistTest(this->getCurrentStats(), 2, type, 200)) {
+                if (resistsElement(this->getCurrentStats(), 2, type, 200)) {
                     a -= a * 2;
                 } else {
                     // This rate is clamped and never used.
@@ -580,7 +580,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                     else if (ratio > 0.9f) ratio = 0.9f;
                     if (!this->isStatusActive(cf::BATTLE_STATUS_NO_DEFENCE)) {
                         type = getBuffElement(e->mId);
-                        if (resistTest(this->getCurrentStats(), 0, type, 100)) {
+                        if (resistsElement(this->getCurrentStats(), 0, type, 100)) {
                             a *= 0.5f;
                             if (a < 1) a = 1;
                         }
@@ -590,7 +590,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 if (this->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE)) a = 0;
                 this->applyDamage(-a, a < 0 ? cf::DAMAGE_TYPE_RECOVERY : cf::DAMAGE_TYPE_SPIKE, 0, 0);
                 gateAwardDevice(this);
-                CTaskGameEff::bindIndexedEffect(effectClass(getBuffElement(e->mId)),
+                CTaskGameEff::bindIndexedEffect(getElementHitEffect(getBuffElement(e->mId)),
                     static_cast<cf::CfObjectMove*>(this->getOwner()));
                 if (this->isStatusActive(cf::BATTLE_STATUS_SLEEP)) this->clearStatusId(cf::BATTLE_STATUS_SLEEP);
                 break;
@@ -768,7 +768,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                             if (amount != found->mValue) {
                                 found->mValue = amount;
                                 if (amount == 0) this->removeStatusEntry(found);
-                                releaseVisionSlot(actor, nullptr);
+                                updateVision(actor, nullptr);
                             }
                         } else if (CPcEffect07::countWaitingOf(slotId)) {
                             cf::CBattleManager::getInstance()->runBattleEvent(actor, &st, nullptr);
@@ -1337,7 +1337,7 @@ void cf::CActorParam::updateRecasts(float step) {
                 if (!testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_GET_UP) &&
                     !this->isStatusActive(cf::BATTLE_STATUS_FAINT)) {
                     switch (p->mStType) {
-                    case cf::BATTLE_STATUS_HEAL: case cf::BATTLE_STATUS_HEAL_ON_HIT_RATE: case cf::BATTLE_STATUS_HEAL_BY_DEBUFFS: case 0xFA:
+                    case cf::BATTLE_STATUS_HEAL: case cf::BATTLE_STATUS_HEAL_ON_HIT_RATE: case cf::BATTLE_STATUS_HEAL_BY_DEBUFFS: case cf::BATTLE_STATUS_CURE_AND_REGENERATE:
                         if (p->mCastLeft > minVal) {
                             p->mCastLeft -= healCastRate;
                             if (p->mCastLeft < minVal) p->mCastLeft = minVal;
@@ -1353,9 +1353,9 @@ void cf::CActorParam::updateRecasts(float step) {
                 }
             }
             if (!this->isStatusActive(cf::BATTLE_STATUS_FAINT) && !this->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL) &&
-                !this->isStatusActive(0xF6)) {
+                !this->isStatusActive(cf::BATTLE_STATUS_STEAL_TP)) {
                 switch (p->mStType) {
-                case cf::BATTLE_STATUS_HEAL: case cf::BATTLE_STATUS_HEAL_ON_HIT_RATE: case cf::BATTLE_STATUS_HEAL_BY_DEBUFFS: case 0xFA:
+                case cf::BATTLE_STATUS_HEAL: case cf::BATTLE_STATUS_HEAL_ON_HIT_RATE: case cf::BATTLE_STATUS_HEAL_BY_DEBUFFS: case cf::BATTLE_STATUS_CURE_AND_REGENERATE:
                     if (p->mRecastLeft > minVal) {
                         p->mRecastLeft -= healRecastRate;
                         if (p->mRecastLeft < minVal) p->mRecastLeft = minVal;
@@ -1420,7 +1420,7 @@ void cf::CActorParam::applyStatusHeal(const CActorMove* move) {
     if (!move->testFlag(cf::CActorMove::RESULT_CRITICAL)) return;
     s32 val;
     if (!this->getStatusTable()->GetSum(0x45, &val)) return;
-    float a = cf::CBattleManager::getInstance()->calcBattleDamage(this->getOwner(), this->getOwner(), nullptr);
+    float a = cf::CBattleManager::getInstance()->getHealRate(this->getOwner(), this->getOwner(), nullptr);
     float b = this->getMaxHp();
     float v = a * (0.01f * ((float)val * b));
     int iv = (int)v;
@@ -1475,7 +1475,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
             if (!this->isDead()) {
                 if (this->getHp() != this->getMaxHp()) {
                     int v = e->mValue;
-                    v *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
+                    v *= cf::CBattleManager::getInstance()->getHealRate(nullptr, this->getOwner(), nullptr);
                     cf::CBattleManager::getInstance()->broadcastHate(this->getOwner(), (int)(1.5f * v), 0, 0, 1, this->getOwner()->mObjectId);
                     this->addHp(v);
                     if (e->mValue2 > 0) {
@@ -1506,7 +1506,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
                     }
                     if ((int)move->mRolls[9] % 100 < rate) {
                         int v = healOnHit->mValue;
-                        v *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
+                        v *= cf::CBattleManager::getInstance()->getHealRate(nullptr, this->getOwner(), nullptr);
                         this->addHp(v);
                     }
                 }
@@ -1520,7 +1520,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
             if (!this->isDead()) {
                 if (this->getHp() != this->getMaxHp()) {
                     int v = (int)((float)e->mValue2 * this->getMaxHp() / 100.0f);
-                    v *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
+                    v *= cf::CBattleManager::getInstance()->getHealRate(nullptr, this->getOwner(), nullptr);
                     cf::CBattleManager::getInstance()->broadcastHate(this->getOwner(), (int)(1.5f * v), 0, 0, 1, this->getOwner()->mObjectId);
                     this->addHp(v);
                     if (e->mValue > 0) {
@@ -1556,7 +1556,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
                                 if (actor->mDataIndex == cf::CHARA_SHULK) {
                                     int heal = (int)((float)v *
                                                    (this->getMaxHp() / 100.0f));
-                                    heal *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
+                                    heal *= cf::CBattleManager::getInstance()->getHealRate(nullptr, this->getOwner(), nullptr);
                                     this->addHp(heal);
                                     break;
                                 }

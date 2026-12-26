@@ -37,22 +37,22 @@ void CMenuLvUp::Init() {
         CMenuLvUpEntry* entry = &mEntries[i];
 
         nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
-        buildLayout(&entry->mGrowLayout, accessor, "mf71_battle18_lv.brlyt");
+        buildLayout(&entry->mLevelUpLayout, accessor, "mf71_battle18_lv.brlyt");
         accessor = CUICfManager::getArcResourceAccessor();
-        bindLayoutAnimTransform(entry->mGrowLayout, &entry->mGrowAnim, accessor,
+        bindLayoutAnimTransform(entry->mLevelUpLayout, &entry->mLevelUpAnim, accessor,
                       "mf71_battle18_lv_in.brlan");
-        entry->mGrowLayout->SetAnimationEnable(entry->mGrowAnim, true);
-        entry->mGrowAnim->SetFrame(resetFrame);
-        entry->mGrowLayout->Animate(0);
+        entry->mLevelUpLayout->SetAnimationEnable(entry->mLevelUpAnim, true);
+        entry->mLevelUpAnim->SetFrame(resetFrame);
+        entry->mLevelUpLayout->Animate(0);
 
         accessor = CUICfManager::getArcResourceAccessor();
-        buildLayout(&entry->mShrinkLayout, accessor, "mf71_battle19_mstr.brlyt");
+        buildLayout(&entry->mMarkLayout, accessor, "mf71_battle19_mstr.brlyt");
         accessor = CUICfManager::getArcResourceAccessor();
-        bindLayoutAnimTransform(entry->mShrinkLayout, &entry->mShrinkAnim, accessor,
+        bindLayoutAnimTransform(entry->mMarkLayout, &entry->mMarkAnim, accessor,
                       "mf71_battle19_mstr_in.brlan");
-        entry->mShrinkLayout->SetAnimationEnable(entry->mShrinkAnim, true);
-        entry->mShrinkAnim->SetFrame(resetFrame);
-        entry->mShrinkLayout->Animate(0);
+        entry->mMarkLayout->SetAnimationEnable(entry->mMarkAnim, true);
+        entry->mMarkAnim->SetFrame(resetFrame);
+        entry->mMarkLayout->Animate(0);
     }
 
     mScene->addRenderCB(this, 7, 0);
@@ -64,13 +64,13 @@ void CMenuLvUp::Term() {
     CDeviceVI::waitForDrawDone();
     mScene->removeRenderCB(this);
     for (u8 i = 0; i < 3; i++) {
-        if (mEntries[i].mGrowLayout != nullptr) {
-            delete mEntries[i].mGrowLayout;
-            mEntries[i].mGrowLayout = nullptr;
+        if (mEntries[i].mLevelUpLayout != nullptr) {
+            delete mEntries[i].mLevelUpLayout;
+            mEntries[i].mLevelUpLayout = nullptr;
         }
-        if (mEntries[i].mShrinkLayout != nullptr) {
-            delete mEntries[i].mShrinkLayout;
-            mEntries[i].mShrinkLayout = nullptr;
+        if (mEntries[i].mMarkLayout != nullptr) {
+            delete mEntries[i].mMarkLayout;
+            mEntries[i].mMarkLayout = nullptr;
         }
     }
     mMemRegion.deleteRegion();
@@ -90,31 +90,31 @@ void CMenuLvUp::Move() {
         f32 resetFrame = 0.0f;
         for (u8 i = 0; i < 3; i++) {
             CMenuLvUpEntry* entry = &mEntries[i];
-            teardownEntry(entry);
+            freeLostEntry(entry);
             placeEntry(entry);
 
             switch (entry->mState) {
-            case CMenuLvUpEntry::STATE_GROW:
-                if (advanceAnimTransform(entry->mGrowAnim, 1.0f) != 0) {
+            case CMenuLvUpEntry::STATE_LEVEL_UP:
+                if (advanceAnimTransform(entry->mLevelUpAnim, 1.0f) != 0) {
                     entry->mState = CMenuLvUpEntry::STATE_NEXT_MARK;
-                    entry->mGrowAnim->SetFrame(resetFrame);
+                    entry->mLevelUpAnim->SetFrame(resetFrame);
                 }
                 break;
-            case CMenuLvUpEntry::STATE_SHRINK:
-                if (advanceAnimTransform(entry->mShrinkAnim, 1.0f) != 0) {
+            case CMenuLvUpEntry::STATE_MARK:
+                if (advanceAnimTransform(entry->mMarkAnim, 1.0f) != 0) {
                     entry->mState = CMenuLvUpEntry::STATE_NEXT_MARK;
-                    entry->mShrinkAnim->SetFrame(resetFrame);
+                    entry->mMarkAnim->SetFrame(resetFrame);
                 }
                 break;
             case CMenuLvUpEntry::STATE_NEXT_MARK:
-                driveEntryState(entry);
+                showNextMark(entry);
                 break;
             default:
                 break;
             }
 
-            entry->mGrowLayout->Animate(0);
-            entry->mShrinkLayout->Animate(0);
+            entry->mLevelUpLayout->Animate(0);
+            entry->mMarkLayout->Animate(0);
         }
         mMenuActive = (mEntries[0].mState + mEntries[1].mState +
                      mEntries[2].mState) != 0;
@@ -138,8 +138,8 @@ void CMenuLvUp::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     for (u8 i = 0; i < 3; i++) {
-        drawLayout(mEntries[i].mGrowLayout, &drawInfo, 0, 1);
-        drawLayout(mEntries[i].mShrinkLayout, &drawInfo, 0, 1);
+        drawLayout(mEntries[i].mLevelUpLayout, &drawInfo, 0, 1);
+        drawLayout(mEntries[i].mMarkLayout, &drawInfo, 0, 1);
     }
 }
 
@@ -163,28 +163,28 @@ CMenuLvUp* CMenuLvUp::create(CProcess* parent, CScn* scene) {
 // Level up: also a link point, and an art when one was learned.
 void CMenuLvUp::showLevelUp(u32 actorId, u32 artsLearned) {
     if (sInstance != nullptr) {
-        sInstance->registerAction(actorId, CMenuLvUpState::MARK_LEVEL_UP);
-        sInstance->registerAction(actorId, CMenuLvUpState::MARK_LINK_POINT);
+        sInstance->queueMark(actorId, CMenuLvUpState::MARK_LEVEL_UP);
+        sInstance->queueMark(actorId, CMenuLvUpState::MARK_LINK_POINT);
         if (artsLearned != 0) {
-            sInstance->registerAction(actorId, CMenuLvUpState::MARK_ARTS);
+            sInstance->queueMark(actorId, CMenuLvUpState::MARK_ARTS);
         }
     }
 }
 
 void CMenuLvUp::showLinkPoint(u32 actorId) {
     if (sInstance != nullptr) {
-        sInstance->registerAction(actorId, CMenuLvUpState::MARK_LINK_POINT);
+        sInstance->queueMark(actorId, CMenuLvUpState::MARK_LINK_POINT);
     }
 }
 
 void CMenuLvUp::showSkillLearned(u32 actorId) {
     if (sInstance != nullptr) {
-        sInstance->registerAction(actorId, CMenuLvUpState::MARK_SKILL);
+        sInstance->queueMark(actorId, CMenuLvUpState::MARK_SKILL);
     }
 }
 
 // Queues a mark for an actor, in its entry or in the first free one.
-void CMenuLvUp::registerAction(u32 actorId, int state) {
+void CMenuLvUp::queueMark(u32 actorId, int state) {
     for (u8 i = 0; i < 3; i++) {
         CMenuLvUpEntry* entry = &mEntries[i];
         if (entry->mActorId == actorId) {
@@ -217,85 +217,85 @@ void CMenuLvUp::registerAction(u32 actorId, int state) {
 }
 
 // Shows the next queued mark of an entry; the entry is free when there is none.
-void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
+void CMenuLvUp::showNextMark(CMenuLvUpEntry* entry) {
     for (u8 i = 0; i < 0x20; i++) {
         CMenuLvUpState* slot = &entry->mQueuedStates[i];
         switch (slot->mValue) {
         case CMenuLvUpState::MARK_NONE:
             continue;
         case CMenuLvUpState::MARK_LEVEL_UP:
-            entry->mState = CMenuLvUpEntry::STATE_GROW;
+            entry->mState = CMenuLvUpEntry::STATE_LEVEL_UP;
             playUISound(0x4a);
             cf::CCharVoiceMan::playLevelUpVoice((int)entry->mActorId);
             break;
         case CMenuLvUpState::MARK_LINK_POINT:
-            entry->mState = CMenuLvUpEntry::STATE_SHRINK;
-            entry->mShrinkLayout->GetRootPane()
+            entry->mState = CMenuLvUpEntry::STATE_MARK;
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz00", true)
                 ->SetVisible(true);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz01", true)
                 ->SetVisible(true);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps00", true)
                 ->SetVisible(false);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps01", true)
                 ->SetVisible(false);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_at00", true)
                 ->SetVisible(false);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_at01", true)
                 ->SetVisible(false);
             playUISound(0x93);
             break;
         case CMenuLvUpState::MARK_ARTS:
-            entry->mState = CMenuLvUpEntry::STATE_SHRINK;
-            entry->mShrinkLayout->GetRootPane()
+            entry->mState = CMenuLvUpEntry::STATE_MARK;
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz00", true)
                 ->SetVisible(false);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz01", true)
                 ->SetVisible(false);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps00", true)
                 ->SetVisible(false);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps01", true)
                 ->SetVisible(false);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_at00", true)
                 ->SetVisible(true);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_at01", true)
                 ->SetVisible(true);
             playUISound(0x78);
             break;
         case CMenuLvUpState::MARK_SKILL:
-            entry->mState = CMenuLvUpEntry::STATE_SHRINK;
-            entry->mShrinkLayout->GetRootPane()
+            entry->mState = CMenuLvUpEntry::STATE_MARK;
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz00", true)
                 ->SetVisible(false);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz01", true)
                 ->SetVisible(false);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps00", true)
                 ->SetVisible(true);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_ps01", true)
                 ->SetVisible(true);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_at00", true)
                 ->SetVisible(false);
-            entry->mShrinkLayout->GetRootPane()
+            entry->mMarkLayout->GetRootPane()
                 ->FindPaneByName("pic_at01", true)
                 ->SetVisible(false);
             playUISound(0x92);
             break;
         }
-        entry->mLastProcessedQueueState = slot->mValue;
+        entry->mLastMark = slot->mValue;
         slot->mValue = CMenuLvUpState::MARK_NONE;
         return;
     }
@@ -310,8 +310,8 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
     ml::CVec3 screen;
 
     f32 v = 0.0f;
-    entry->mGrowLayout->GetRootPane()->SetVisible(true);
-    entry->mShrinkLayout->GetRootPane()->SetVisible(true);
+    entry->mLevelUpLayout->GetRootPane()->SetVisible(true);
+    entry->mMarkLayout->GetRootPane()->SetVisible(true);
 
     screen.x = v;
     screen.y = v;
@@ -329,17 +329,17 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
         ml::CVec3 target = camera->mTarget;
         ml::CVec3 pos = *actor->getPosVector();
         if (!CheckViewAngle60(eye, target, pos)) {
-            entry->mGrowLayout->GetRootPane()->SetVisible(false);
-            entry->mShrinkLayout->GetRootPane()->SetVisible(false);
+            entry->mLevelUpLayout->GetRootPane()->SetVisible(false);
+            entry->mMarkLayout->GetRootPane()->SetVisible(false);
         }
     }
 
-    entry->mGrowLayout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
-    entry->mShrinkLayout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
+    entry->mLevelUpLayout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
+    entry->mMarkLayout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
 }
 
 // Frees the entry when its actor is gone.
-void CMenuLvUp::teardownEntry(CMenuLvUpEntry* entry) {
+void CMenuLvUp::freeLostEntry(CMenuLvUpEntry* entry) {
     if (entry->mActorId != 0) {
         cf::CfObject* src = findObjectById((int)entry->mActorId);
         if (src != nullptr && (src->mKindFlags & cf::CfObject::KIND_PC)) {
@@ -347,10 +347,10 @@ void CMenuLvUp::teardownEntry(CMenuLvUpEntry* entry) {
         }
 
         entry->mActorId = 0;
-        entry->mGrowLayout->GetRootPane()->SetVisible(false);
-        entry->mShrinkLayout->GetRootPane()->SetVisible(false);
+        entry->mLevelUpLayout->GetRootPane()->SetVisible(false);
+        entry->mMarkLayout->GetRootPane()->SetVisible(false);
         {
-            entry->mLastProcessedQueueState = CMenuLvUpState::MARK_NONE;
+            entry->mLastMark = CMenuLvUpState::MARK_NONE;
             entry->mQueuedStates[0].mValue = CMenuLvUpState::MARK_NONE;
             for (int j = 1; j < 0x20; j++) {
                 entry->mQueuedStates[j].mValue = CMenuLvUpState::MARK_NONE;

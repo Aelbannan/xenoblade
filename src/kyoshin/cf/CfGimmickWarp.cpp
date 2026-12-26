@@ -284,7 +284,7 @@ void CfGimmickWarp::checkTrigger() {
 
 // State 2: the leader stands on the warp; count down unless a battle runs.
 void CfGimmickWarp::armWarp() {
-    if (CBattleManager::getInstance()->isChainActive() || CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) {
+    if (CBattleManager::getInstance()->isChainActive() || CBattleManager::getInstance()->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) {
         mTimer = 30.0f;
         return;
     }
@@ -409,7 +409,7 @@ void CfGimmickWarp::doWarp() {
                         actor->snapRotY(yaw);
                         cf::CtrlPc* ctrl = (cf::CtrlPc*)actor->getController();
                         if (ctrl != nullptr) {
-                            ctrl->mMovePc.resetAndSetPos(&pos);
+                            ctrl->mMovePc.startAt(&pos);
                         }
                     }
                 }
@@ -417,7 +417,7 @@ void CfGimmickWarp::doWarp() {
 
             CfCam* camera = CfGameManager::getCamera();
             if (camera != nullptr) {
-                camera->resetCamEntry(0);
+                camera->resetView(0);
             }
             mState = STATE_FINISH_WARP;
             mTimer = 10.0f;

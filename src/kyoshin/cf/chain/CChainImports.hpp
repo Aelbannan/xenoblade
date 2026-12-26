@@ -8,9 +8,6 @@
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 
-// Forward decls for the CChain tail overlays (full defs live in
-// CMenuBattleChain.hpp / CUIErrMesWin.hpp; reset only passes their
-// addresses through to the reset helpers).
 struct CBattleChainMenuState;
 struct CChainCamera;
 namespace cf { class CfObjectMove; }
@@ -22,7 +19,7 @@ namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to);
-void retireChainVoice();
+void updateChainVoice();
 void resetChainVoice();
 void emitChainThresholdEvents(cf::CfObjectActor* actor);
 void emitChainCountEvents(cf::CfObjectActor* actor);

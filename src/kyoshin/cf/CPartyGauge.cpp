@@ -72,7 +72,7 @@ void CPartyGauge::tickDecay() {
         tickAccum = 0.0f;
 
         s32 adjust = 0;
-        if (CBattleManager::getInstance()->mActorList1.size() == 0) {
+        if (CBattleManager::getInstance()->mActors.size() == 0) {
             // Out of battle the gauge falls by 2, or by 1 when a character holds it.
             bool found = hasPartyGaugeHold();
             adjust = -2;

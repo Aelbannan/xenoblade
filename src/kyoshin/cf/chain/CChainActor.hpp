@@ -13,7 +13,13 @@ namespace cf {
     public:
         CfObjectActor* mObj;     // 0x0 battle object
         CChainTemp mChainTemp;   // 0x4
-        u16 mFlags;              // 0x6C 1 in a chain, 2 held in place. name-guess
+        u16 mFlags;              // 0x6C ChainActorFlag
+
+        // name-guess: bits of mFlags.
+        enum ChainActorFlag {
+            CHAIN_ACTOR_IN_CHAIN = 1,
+            CHAIN_ACTOR_HELD = 2 // held in place while a chain runs
+        };
 
         CChainActor() {
             mFlags = 0;
@@ -28,12 +34,12 @@ namespace cf {
         virtual void setMoveLock(u32 enable);           // +0x1C
         virtual int checkReady(int target);             // +0x20
         virtual int checkArtsUsable(int menu);          // +0x24
-        virtual bool checkFacing();                      // +0x28
-        virtual int checkVoice() const;                 // +0x2C
+        virtual bool isReadyToAct();                      // +0x28
+        virtual int isIdle() const;                 // +0x2C
         virtual void bindEffect(int link, CChainActor* next, int withSound) {}  // +0x30
         virtual void makeEffect() {}                    // +0x34
-        virtual void reloadVoice(int mode, CChainActor* other) {}  // +0x38
-        virtual int queryVoice() { return 0; }          // +0x3C
+        virtual void speak(int mode, CChainActor* other) {}  // +0x38
+        virtual int isSpeaking() { return 0; }          // +0x3C
         virtual bool isPrimary() const { return false; }           // +0x40
         virtual bool isChainableWith(CChainActor* other) { return false; }      // +0x44
         virtual bool isChainableWith(CfObjectActor* obj) { return false; }      // +0x48
@@ -46,7 +52,7 @@ namespace cf {
         virtual void releaseEffect(cf::CfObjectActor* obj) {}          // +0x64
         virtual int getTargetId();                        // +0x68
         virtual void setTargetId(int key);                // +0x6C
-        virtual bool isBusy();                           // +0x70
+        virtual bool isDead();                           // +0x70
         virtual bool isLocked() { return false; }            // +0x74
 
         // Inlined into the checks above (CChainActor.cpp). name-guess: all four.

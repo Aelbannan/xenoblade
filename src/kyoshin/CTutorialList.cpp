@@ -161,7 +161,7 @@ void CTutorialList::teardown() {
 }
 
 bool CTutorialList::isReady() {
-    if (!mScrollBar.isVisible())
+    if (!mScrollBar.isReady())
         return false;
     if (mSortMenu.IsReady())
         return mReady;
@@ -180,7 +180,7 @@ void CTutorialList::beginOpen() {
     pos.x = 144.0f;
     pos.y = 108.0f;
     pos.z = 0.0f;
-    mScrollBar.InitRootPane(&pos);
+    mScrollBar.setRootPaneTranslate(&pos);
     mScrollBar.UpdateThumb(0xa, mIdTable.mCount);
     mScrollBar.PlaceThumb(mTopRow);
     updateRowTexts();

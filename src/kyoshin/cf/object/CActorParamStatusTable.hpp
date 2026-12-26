@@ -42,6 +42,110 @@ struct CPcKizunaSlot {                // 0xC4 bytes
 };
 
 namespace cf {
+// name-guess: the skills whose effect is known, rows of the table btl_pskill. The code asks for each by its number.
+enum CharaSkill {
+    SKILL_STR_ADD = 0x1,
+    SKILL_STR_UP_BY_DAY = 0x2,
+    SKILL_STR_UP_AT_NIGHT = 0x3,
+    SKILL_STR_UP_AT_FULL_HP = 0x4,
+    SKILL_ARM_PHY_UP = 0x9,
+    SKILL_ARM_PHY_UP_AT_LOW_HP = 0xA, // at most half, as the other LOW_HP skills
+    SKILL_ETH_ADD = 0x10,
+    SKILL_ETH_UP_AT_LOW_HP = 0x11,
+    SKILL_ETH_UP_ON_ALLY_WIN = 0x13, // another member has defeated an enemy
+    SKILL_AGI_ADD = 0x14,
+    SKILL_EVASION_ADD = 0x15,
+    SKILL_EVASION_ADD_AT_LOW_HP = 0x16,
+    SKILL_LOW_TENSION_HIT_UP = 0x1D, // low tension makes it miss less
+    SKILL_RESIST_ADD = 0x1E, // physical and ether
+    SKILL_PARTY_RESIST_ADD = 0x1F,
+    SKILL_ARM_PHY_ADD = 0x22,
+    SKILL_ARM_ETH_ADD = 0x23,
+    SKILL_MAX_HP_UP = 0x25,
+    SKILL_GUARD_RATE_ADD = 0x27,
+    SKILL_GUARD_RATE_ADD_AT_LOW_HP = 0x28,
+    SKILL_DOUBLE_ATTACK_ADD = 0x29,
+    SKILL_COUNTER_ADD = 0x2A,
+    SKILL_COUNTER_ADD_AT_LOW_HP = 0x2B,
+    SKILL_CRIT_RATE_ADD = 0x2C,
+    SKILL_WEAPON_DAMAGE_UP = 0x2D,
+    SKILL_NO_GEMS = 0x30, // all values up without gems
+    SKILL_ATTACK_SPEED_UP_ON_MISS = 0x32,
+    SKILL_ATTACK_SPEED_UP_ON_COMMU = 0x34, // the party, when an encouragement succeeds
+    SKILL_ATTACK_SPEED_UP_ON_WIN = 0x35, // the party
+    SKILL_VISION_TP = 0x39, // TP at the end of a vision
+    SKILL_CRITICAL_TENSION = 0x3A,
+    SKILL_ARTS_TENSION = 0x3B,
+    SKILL_TALENT_ARTS_TENSION = 0x3C, // for Shulk with the arts of the Monado
+    SKILL_HEAL_UP = 0x3D, // of arts that heal
+    SKILL_HEAL_TAKEN_UP = 0x3E,
+    SKILL_HEAL_UP_FOR_LOW_HP = 0x3F,
+    SKILL_WATER_HEAL_UP = 0x42,
+    SKILL_HEAL_ON_COMMU = 0x47,
+    SKILL_ETHER_UP = 0x4E, // but electric and wind arts hurt it more
+    SKILL_PHYS_DAMAGE_CUT = 0x4F,
+    SKILL_ETHER_DAMAGE_CUT = 0x50,
+    SKILL_CRITICAL_DAMAGE_UP = 0x51,
+    SKILL_FIRST_ATTACK_UP = 0x52,
+    SKILL_HELD_STATUS_DAMAGE_UP = 0x53, // on enemies of family 9
+    SKILL_AREA_DAMAGE_CUT = 0x54,
+    SKILL_ELECTRIC_UP = 0x55,
+    SKILL_WIND_UP = 0x56,
+    SKILL_SPIKE_DAMAGE_CUT = 0x57,
+    SKILL_SLEEP_DAMAGE_UP = 0x58,
+    SKILL_COUNTER_CRITICAL = 0x59,
+    SKILL_DOUBLE_ATTACK_CRITICAL = 0x5A,
+    SKILL_SPIKE_UP = 0x5B, // also COUNTER_DAMAGE
+    SKILL_COMMU_GAUGE_UP = 0x61, // party gauge for an encouragement
+    SKILL_ARTS_HATE_DOWN = 0x64,
+    SKILL_KEEPS_TENSION = 0x65, // when it is defeated
+    SKILL_STAT_DOWN_GUARD = 0x66,
+    SKILL_TP_HATE_UP = 0x67,
+    SKILL_TP_HATE_UP_FOR_NEW_TARGET = 0x68,
+    SKILL_HOLDS_PARTY_GAUGE = 0x69,
+    SKILL_EVADE_COMMU_UP = 0x6A,
+    SKILL_CHAIN_CHANCE_UP = 0x6B,
+    SKILL_VISION_TIME_UP = 0x6C,
+    SKILL_HIT_DRAIN_TP = 0x6D,
+    SKILL_HIT_HATE_LOSS_UP = 0x6E, // a hit takes more of its hate away
+    SKILL_DAMAGE_HATE_UP = 0x6F,
+    SKILL_UNARMOURED_HATE_UP = 0x70,
+    SKILL_HELD_STATUS_HATE_DOWN = 0x71,
+    SKILL_TENSION_KEPT_BY_SHULK = 0x73, // does not reach the lowest level while Shulk is in the party
+    SKILL_MISS_TENSION = 0x74, // also for blocked and guarded blows
+    SKILL_HELD_STATUS_LONGER = 0x75,
+    SKILL_BLOW_GUARD = 0x76,
+    SKILL_ARTS_RANGE_UP = 0x77,
+    SKILL_STEAL_EXP = 0x78, // a result of STEAL
+    SKILL_STEAL_AP = 0x79,
+    SKILL_STR_DOWN_GUARD = 0x7B,
+    SKILL_DEBUFF_GUARD = 0x7C,
+    SKILL_ETH_DOWN_GUARD = 0x7D,
+    SKILL_BACK_HIT_UP = 0x7E, // misses less from behind
+    SKILL_DOT_C_LONGER = 0x7F,
+    SKILL_DOT_B_LONGER = 0x80,
+    SKILL_DOT_D_LONGER = 0x81,
+    SKILL_ETHER_HIT_UP = 0x82, // by the level of the art
+    SKILL_STANCE_TP_LOSS = 0x83, // the two REGENERATION stances
+    SKILL_WEARS_MEDIUM_ARMOUR = 0x84,
+    SKILL_WEARS_HEAVY_ARMOUR = 0x85,
+    SKILL_EXP_UP = 0x86,
+    SKILL_EXP_UP_BY_DAY = 0x87,
+    SKILL_EXP_UP_AT_NIGHT = 0x88,
+    SKILL_FULL_EXP_IN_RESERVE = 0x8B,
+    SKILL_VISION_EXP = 0x8C, // EXP when the enemy of a vision is defeated
+    SKILL_AP_UP = 0x8D,
+    SKILL_FULL_AP_IN_RESERVE = 0x8E,
+    SKILL_EXCHANGE_VALUE_UP = 0x8F,
+    SKILL_CRYSTAL_FEVER_UP = 0x90,
+    SKILL_MINE_CHANCE_UP = 0x91,
+    SKILL_PRICE_UP = 0x93,
+    SKILL_ARMOUR_UP = 0x95,
+    SKILL_PARTY_ARMOUR_UP = 0x96,
+    SKILL_AGI_UP_AT_LOW_HP = 0x98,
+    SKILL_BACK_ARTS_UP = 0x9C
+};
+
 // The skills and the affinity of a character: 11 slots of six skill entries each and a bit for each skill it has. The
 // slots 5 to 10 are for the skills that are linked from the other characters.
 class CActorParamStatusTable {
@@ -89,7 +193,7 @@ public:
     void StoreEntry(CPcKizunaSlot* table, int slot, int idx, int value);
     const char* GetActiveSkillName();  // stripped
 
-    // Queries for a skill id. They take the last child of its entry and go through the entries that are chained to that
+    // Queries for a skill (CharaSkill). They take the last child of its entry and go through the entries that are chained to that
     // one.
     s32 SumValues(int index);                          // sum of mVal1
     s32 MaxVal2(int index);                            // max of mVal2

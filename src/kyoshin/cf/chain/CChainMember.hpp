@@ -50,11 +50,11 @@ namespace cf {
         void PushBack(cf::CChainActor* p);
         // name-guess: the six below.
         int removeObject(cf::CfObjectActor* obj);
-        void setChainModes(int target);
+        void setChainModes(int enable);
         bool hasChara(int key);
         cf::CChainActor* findActor(cf::CfObjectActor* key);
-        int checkStatus(int target, int check);
-        void bindEffects(int target, int index);
+        int hasActorStatus(int state, int all);
+        void linkEffects(int on, int index);
     };
 
     // name-guess: locks or frees every listed actor and keeps the state.

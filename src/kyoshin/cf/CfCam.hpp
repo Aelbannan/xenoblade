@@ -27,21 +27,21 @@ extern float cfCamPitchSpeeds[5];
 extern float cfCamZoomSpeeds[5];
 extern float cfCamFollowDistance;
 extern float cfCamFollowDistanceMirror;
-extern ml::CVec3 cfCamFollowRelativePos;       // x: pitch, y: yaw
-extern ml::CVec3 cfCamFollowRelativePosMirror; // only x is used
-extern ml::CVec3 cfCamProbeVec;                // hit position of the last probe
-extern ml::CVec3 cfCamProbeNormal;             // hit normal of the last probe
+extern ml::CVec3 cfCamFollowAngles;       // x: pitch, y: yaw
+extern ml::CVec3 cfCamFollowAnglesMirror; // only x is used
+extern ml::CVec3 cfCamHitPos;                // hit of the last camQuerySegment or camQueryVertical
+extern ml::CVec3 cfCamHitNormal;             // its normal
 extern ml::CVec3 cfCamLookatOffset;
-extern ml::CVec3 sCameraDefaults;              // default look-at offset
+extern ml::CVec3 cfCamDefaultLookatOffset;              // default look-at offset
 extern ml::CVec3 cfCamWaterPos;                // point of the water the eye was lifted from. name-guess
 extern ml::CVec3 cfCamWaterNormal;             // its normal; both are only written
-extern u8 cfCamInitGate;
+extern u8 cfCamIgnoreOptions;
 extern CamShakeParams sCamShakeParamsA;
 extern CamShakeParams sCamShakeParamsB;
 extern CamShakeParams sCamShakeParamsC;
-extern const char* cfCamJointNamePtrTable[7];
-extern const char* sCamBdatTableNameTable[3];
-extern cf::CfCamSaveState cfCamStateBackupBuffer;
+extern const char* cfCamJointNames[7];
+extern const char* cfCamHeightNames[3];
+extern cf::CfCamSaveState cfCamSavedState;
 
 f32 wrapAnglePi(f32 value); // wrap an angle into [-pi, pi) (CActParamAnim.cpp)
 

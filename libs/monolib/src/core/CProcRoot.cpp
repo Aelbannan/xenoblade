@@ -16,7 +16,7 @@ CProcRoot* CProcRoot::getInstance() {
 bool CProcRoot::wkStandbyLogin() {
     const char* name;
 
-    if (isNoEvent()) {
+    if (isExiting()) {
         return CWorkThread::wkStandbyLogin();
     }
 

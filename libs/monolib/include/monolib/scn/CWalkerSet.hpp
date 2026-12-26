@@ -3,7 +3,7 @@
 #include <monolib/util/MemManager.hpp>
 
 struct ScnWpoiHeader;
-struct WalkSpawnDesc; // walk-graph header (CWalkGraph.hpp)
+struct WalkGraphHeader; // walk-graph header (CWalkGraph.hpp)
 struct CWalkerNode; // 0x28-byte walk node (CWalker.cpp)
 
 // The block all walkers are allocated from, with their routes and the work table of the graph search.
@@ -14,7 +14,7 @@ public:
 
     void clearPoolFlags();
     CWalkerNode* allocateNodeStorage(mtl::ALLOC_HANDLE handle, u32 size, u32 nodeCount);
-    void configurePoolLayout(const WalkSpawnDesc* desc);
+    void configurePoolLayout(const WalkGraphHeader* desc);
     u16* getNodeBlock(u32 index);
     void freePoolAllocation();
     static void createGlobalHeap();
@@ -36,7 +36,7 @@ extern CWalkerPool sWalkerPool;
 // controllers. (name-guess)
 class CWalkerSet {
 public:
-    void initFromConfig(ScnWpoiHeader* config);
+    void attachGraph(ScnWpoiHeader* config);
     void initNodePool(mtl::ALLOC_HANDLE handle, u32 size, u32 nodeCount);
     CWalkerNode* allocFreeNode();
     void releaseNode(CWalkerNode* target);
@@ -46,7 +46,7 @@ public:
     static void releasePoolMemory();
     void attachNodes();
 
-    WalkSpawnDesc* mData;      // 0x00 - bound walk graph (NULL when unbound)
+    WalkGraphHeader* mData;      // 0x00 - bound walk graph (NULL when unbound)
     CWalkerNode* mNodes; // 0x04 - the walk nodes (name-guess)
     s32 mNodeCount;            // 0x08 (name-guess)
 };

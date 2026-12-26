@@ -17,8 +17,8 @@ public:
     CFileHandle* mFileHandle;                   // +0x14
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x18
     nw4r::lyt::Layout* mpLayout;                // +0x1C
-    nw4r::lyt::AnimTransform* mpAnimTrans0;     // +0x20 open/close
-    nw4r::lyt::AnimTransform* mpAnimTrans1;     // +0x24 info in/out
+    nw4r::lyt::AnimTransform* mpAnimIn;     // +0x20 open/close
+    nw4r::lyt::AnimTransform* mpAnimInfoIn;     // +0x24 info in/out
     bool mOpen;                                 // +0x28 visible / running
     bool mLoaded;                               // +0x29 layout built
     u8 mState;                                  // +0x2A

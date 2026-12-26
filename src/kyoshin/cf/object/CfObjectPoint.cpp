@@ -59,7 +59,7 @@ namespace cf {
 
 void CfObjectPoint::release() {
     if (mImpl != nullptr) {
-        mImpl->resetFull();
+        mImpl->release();
         if (mImpl != nullptr) {
             delete mImpl;
             mImpl = nullptr;
@@ -94,15 +94,15 @@ void CfObjectPoint::update() {
     }
 
     if (mImpl != nullptr) {
-        mImpl->updateState();
+        mImpl->update();
     }
 }
 
-// Forwards the position to the driver impl (slot 0xA8).
+// Forwards the position to the impl.
 void CfObjectPoint::vfunc6C(const ml::CVec3* vec) {
     if (mImpl == nullptr)
         return;
-    mImpl->noopA8(vec);
+    mImpl->vfuncA8(vec);
 }
 
 void CfObjectPoint::setImpl(CfObjectImpl* impl) {
@@ -112,8 +112,8 @@ void CfObjectPoint::setImpl(CfObjectImpl* impl) {
     }
     mImpl = impl;
     if (impl != nullptr) {
-        impl->bindDriver(this);
-        mImpl->initFields();
+        impl->setObject(this);
+        mImpl->init();
     }
 }
 

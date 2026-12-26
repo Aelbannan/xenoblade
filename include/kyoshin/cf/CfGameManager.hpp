@@ -120,7 +120,7 @@ namespace cf{
         // Per-player file streams (createSubsystems allocates three CfTFile;
         // teardown cancels and deletes them).
         CfTFile* mFiles[3];
-        // Party warp target (startMapJump stores it; CfResBuffer::partyRebuild
+        // Party warp target (startMapJump stores it, CfResBuffer
         // hands it to spawnParty with mWarpYaw).
         ml::CVec3 mWarpPos;    // 0x0C
         // Player 0 displacement over the last frame (updateField).

@@ -46,12 +46,12 @@ void CRsrcData::destruct(int atLast) {
         return;
     }
 
-    wkSetEvent(EVT_NONE);
+    wkSetEvent(EVT_EXIT);
 }
 
 bool CRsrcData::releaseCache(const void* data) {
     if (mCacheData == data) {
-        wkSetEvent(EVT_NONE);
+        wkSetEvent(EVT_EXIT);
         return true;
     }
 

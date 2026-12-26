@@ -1342,7 +1342,7 @@ void CUICfManager::setKeepRequestOrder(u8 value) {
 int CUICfManager::checkMenuOpenGate() {
     if (cf::CfGameManager::isFadeOutDone()) return 1;
     if (getGameFlag(FLAG_GAME_CLEAR) != 0 && getGameFlag(FLAG_SCENARIO) <= 4) return 1;
-    if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 2;
+    if (cf::CBattleManager::getInstance()->mActors.size() != 0) return 2;
     {
         // Somebody of the party has to be on the field.
         CfEnumListHolder holder(0x20, 0x800);

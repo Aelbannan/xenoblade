@@ -54,7 +54,7 @@ int isEnd(VMThread* pThread) {
     VMArg arg;
     int result = 0;
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    if (bm->mActorList1.size() == 0) {
+    if (bm->mActors.size() == 0) {
         CfEnumListHolder holder(0x20, 0x800);
         cf::CfObjEnumList* list = holder.get();
         list->filterActorStatus(3, 4, 0);
@@ -128,7 +128,7 @@ int selectTgt(VMThread* pThread) {
         CArtsSelectContainer* mgr = CArtsSelectContainer::getInstance();
         cf::CfObject* slot = mgr->lookup(ocObj->value.uintVal);
         if (slot != nullptr) {
-            cf::CfObjectSelectorData::getInstance()->updateFilter((unsigned int)slot->mObjectId);
+            cf::CfObjectSelectorData::getInstance()->requestTarget((unsigned int)slot->mObjectId);
         }
     } else {
         CfEnumListHolder holder;
@@ -139,8 +139,8 @@ int selectTgt(VMThread* pThread) {
         list = holder.get();
         list->sortEntriesByDistance(target);
         cf::CfObjectSelectorData::getInstance()->setRequestParams(cf::CfObjEnumList::ENUM_TARGET_ENE, 0, 0);
-        u32 val = holder.get()->findFirstCleanObjectId();
-        cf::CfObjectSelectorData::getInstance()->updateFilter(val);
+        u32 val = holder.get()->findFirstUnmarkedId();
+        cf::CfObjectSelectorData::getInstance()->requestTarget(val);
     }
     return 0;
 }
@@ -252,7 +252,7 @@ int breakVision(VMThread* pThread) {
         cf::CfObjectActor* voiceAction = getObjectActor(actor);
         // The manager is fetched again here.
         bm = cf::CBattleManager::getInstance();
-        bm->mVision.routeSlotFx(visionList, cf::CVision::CHANGE_DEAD, 1, nullptr);
+        bm->mVision.applyChange(visionList, cf::CVision::CHANGE_DEAD, 1, nullptr);
         if (voiceAction != nullptr) {
             voiceAction->rebootAction();
             voiceAction->clearHoldFlags();

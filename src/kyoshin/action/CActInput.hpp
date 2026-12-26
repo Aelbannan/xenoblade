@@ -41,7 +41,7 @@ public:
     virtual bool isNextTargetRequested() { return false; } // 0x44
     virtual bool isPrevTargetRequested() { return false; } // 0x48
     virtual bool isTalkRequested() { return false; } // 0x4C
-    virtual bool isBattleRequested() { return false; } // 0x50
+    virtual bool isExchangeRequested() { return false; } // 0x50
     virtual bool isTboxRequested() { return false; } // 0x54
 
     void setMoveRate(f32 rate) { mMoveRate = rate; } // name-guess

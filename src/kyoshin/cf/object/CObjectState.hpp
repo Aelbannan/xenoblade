@@ -73,7 +73,7 @@ namespace cf {
     };
 
     // name-guess: the actions of an object, first argument of CfObjectMove::startAct, named by the ActorState that
-    // CfObjectImplMove::driveTransition sets for them. 4 (after a hit, states 0xD to 0xF) and the others are not named.
+    // CfObjectImplMove::onTransition sets for them. 4 (after a hit, states 0xD to 0xF) and the others are not named.
     enum ActionKind {
         ACTION_IDLE = 0x1, // or what fits the move state: stands in battle, lies on the ground
         ACTION_ATTACK = 0x2, // auto attack, arts and talent arts, by CActorMove::mActionNo
@@ -93,7 +93,8 @@ namespace cf {
         ACTION_GUARD = 0x2E,
         ACTION_REVIVE = 0x2F,
         ACTION_GET_UP = 0x30,
-        ACTION_BREAK_OFF = 0x31 // as IDLE, but the action before it was not finished
+        ACTION_BREAK_OFF = 0x31, // as IDLE, but the action before it was not finished
+        ACTION_ON_ROUTE = 0x66 // an enemy at a point of its route or at the call point
     };
 
     // name-guess: the bits of CObjectState::mFlags. Most ask the controller of the object for something, which clears the

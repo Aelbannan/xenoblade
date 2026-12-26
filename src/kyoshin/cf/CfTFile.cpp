@@ -7,26 +7,23 @@ cf::CfTFile::CfTFile() {
     mFile = nullptr;
     mFlags = 0;
     mToken = 0;
-    // 32-byte aligned sub-buffer pointer inside the object.
-    mDataAligned = (char*)(((u32)this + 0x23) & ~0x1Fu);
+    mText = (char*)(((u32)mBuffer + 31) & ~31);
     memset(&mData, 0, sizeof(CmTextTable));
 }
 
-// Cancel the active file (if any), wipe the payload and reset the file-event
-// flag word down to its top nibble.
-void cf::CfTFile::cancelResetNibble() {
+// Stops reading and forgets the file.
+void cf::CfTFile::cancel() {
     if (mFile != nullptr) {
         CDeviceFile::cancel(mFile);
         mFile = nullptr;
         memset(&mData, 0, sizeof(CmTextTable));
     }
     mToken = 0;
-    // Clears all but the top four bits.
-    mFlags = DECOMP_PPC_RLWINM(mFlags, 0, 31, 28);
+    mFlags &= ~(FLAG_LOADED | FLAG_LOAD_FAILED);
 }
 
-// Cancel the active file (if any), wipe the payload and reset the counters.
-void cf::CfTFile::cancelResetFull() {
+// The same, and clears all flags.
+void cf::CfTFile::reset() {
     if (mFile != nullptr) {
         CDeviceFile::cancel(mFile);
         mFile = nullptr;
@@ -36,7 +33,7 @@ void cf::CfTFile::cancelResetFull() {
     mFlags = 0;
 }
 
-// Copy the payload block and the current-entry counter from src.
+// Takes over the tables of `src` and the name of its file.
 void cf::CfTFile::copyPayload(CfTFile* src) {
     if (src != nullptr) {
         memcpy(&mData, &src->mData, sizeof(CmTextTable));
@@ -44,12 +41,8 @@ void cf::CfTFile::copyPayload(CfTFile* src) {
     }
 }
 
-// Load a file-event archive identified by the packed token `packed`. Cancels
-// any in-flight read, rebuilds the file name (either through the packed-token
-// formatter formatToken when the token's low 10 bits are non-zero, or from
-// the static format string otherwise), then opens the common archive through
-// the device layer. Returns 1 on success (token recorded in mToken), 0 on
-// failure (FLAG_LOAD_FAILED is set).
+// Starts to read the event file `packed`; what was read before is dropped. A token without a third number is
+// the file of a map. Whether the file exists.
 int cf::CfTFile::loadEventArchive(u32 packed) {
     if (mToken == packed) {
         return 1;
@@ -60,11 +53,8 @@ int cf::CfTFile::loadEventArchive(u32 packed) {
         memset(&mData, 0, sizeof(CmTextTable));
     }
     mToken = 0;
-    // Clear the completed/error flags (bits 1-2) of the event flag word.
     mFlags &= ~(FLAG_LOADED | FLAG_LOAD_FAILED);
 
-    // Decode the token's upper fields; the format path consumes them as
-    // varargs, while the token formatter takes its own hard-coded flags.
     u32 mapId = Tok_GetParam1(packed);
     u32 areaId = Tok_GetParam2(packed);
 
@@ -80,10 +70,8 @@ int cf::CfTFile::loadEventArchive(u32 packed) {
         return 0;
     }
 
-    memset(&mPad004, 0, sizeof(mPad004));
-    mFile = CDeviceFile::readCommonArchiveFile(
-        mDataAligned, buf.mString,
-        this, 0, 0);
+    memset(&mBuffer, 0, sizeof(mBuffer));
+    mFile = CDeviceFile::readCommonArchiveFile(mText, buf.mString, this, 0, 0);
     CDeviceFile::tryUpdateJobPriority(mFile, 3);
     if (mFile == nullptr) {
         mFlags |= FLAG_LOAD_FAILED;
@@ -94,8 +82,8 @@ int cf::CfTFile::loadEventArchive(u32 packed) {
 }
 
 bool CfTFile::isFileIdle() {
-    u32 x = (u32)mFile;
-    return !(0 - x);
+    // Whether no file is being read; mFile == nullptr gives other code.
+    return !(0 - (u32)mFile);
 }
 
 // First entry of the fourth set that has a name hash. name-guess
@@ -148,8 +136,8 @@ bool cf::CfTFile::OnFileEvent(CEventFile* pEventFile) {
     if (this->mFile == pEventFile->mFileHandle) {
         if (pEventFile->mResult == CBM_DONE && pEventFile->mLength != 0) {
             this->mFlags |= FLAG_LOADED;
-            this->mDataAligned[pEventFile->mLength] = 0;
-            parseTextTable(this->mDataAligned, &this->mData);
+            this->mText[pEventFile->mLength] = 0;
+            parseTextTable(this->mText, &this->mData);
         }
         this->mFile = nullptr;
         result = true;

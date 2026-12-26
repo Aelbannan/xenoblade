@@ -83,7 +83,7 @@ private:
 extern MenuSndFlags gEventWindowFlags;
 
 class MenuSndManager;
-extern MenuSndManager* gmSubManager60;
+extern MenuSndManager* gmMenuSound;
 
 // The sound manager with its five slots.
 class MenuSndManager {
@@ -95,7 +95,7 @@ public:
     void update();
 
     static SoundSlot* getSlot(s32 index) {
-        MenuSndManager* mgr = gmSubManager60;
+        MenuSndManager* mgr = gmMenuSound;
         return mgr != nullptr ? &mgr->mSlots[index] : nullptr;
     }
 

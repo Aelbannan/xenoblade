@@ -379,7 +379,7 @@ f32 wrapAnglePi(f32 value) {
     return value;
 }
 
-// Null-check guards: early return on null, otherwise dispatch into view pipeline
+// name-guess: the character flies away from a blow, for 30 frames.
 void CActParamAnim::setKnockedAway(s32 enable) {
     if (enable != 0) {
         mFlags.set(ANIM_KNOCKED_AWAY);
@@ -418,8 +418,6 @@ void CActParamAnim::startAnimDual(u32 action) {
     }
 }
 
-// The effect timer: the owner's counter when attached, the local one
-// otherwise.
 // Speed table values are km/h; the anim works in m/s.
 static inline f32 kmhToMps(f32 kmh) { return 1000.0f * kmh / 3600.0f; }
 

@@ -18,14 +18,11 @@ struct CTagProcessor;
 
 class CFileHandle;
 class CScn;
-class CBattleManagerView;
 
 namespace nw4r { namespace lyt {
     class Layout;
     class AnimTransform;
     class ArcResourceAccessor;
-    class DrawInfo;
-    class Pane;
 }}
 
 class CSysWinScenarioLog : public IUIWindow, public IWorkEvent, public IScnRender {

@@ -61,15 +61,20 @@ void gmSetMapItemEnable(u32 enable);
 void gmStartPop();
 // Call CfObjectPc::setupFrame on the party members with this row number.
 void setupPcFrame(u32 itemId, u32 frame);
-// name-guess: bits of gEventSequenceFlags. 0x2 and 0x20 are only written.
-enum EventSequenceFlag {
-    EVENT_SEQ_FLAG_RUNNING = 0x40,
-    EVENT_SEQ_FLAG_SPAWN_AT_ONCE = 0x100 // the next update of the enemy groups goes through all that are near
+// name-guess: bits of gmManagerFlags.
+enum ObjectManagerFlag {
+    MANAGER_FLAG_INITIALIZED = 0x1,     // never read
+    MANAGER_FLAG_NO_POP = 0x2,          // there are no enemy groups: no sheet, or an event sequence runs
+    MANAGER_FLAG_DISP_OFF_AREA = 0x4,   // setDispOffArea hides the objects around a target
+    MANAGER_FLAG_ONLY_NAMED = 0x8,      // only named enemies are shown, for want of memory
+    MANAGER_FLAG_BATTLE_ENDED = 0x20,   // the enemies fade in at once
+    MANAGER_FLAG_EVENT_SEQUENCE = 0x40, // an event sequence runs
+    MANAGER_FLAG_SPAWN_AT_ONCE = 0x100 // the next update of the enemy groups goes through all that are near
 };
-extern CFlag32 gEventSequenceFlags;
-// Set or clear event sequence flag 8, never while an event runs.
-void maybeNullThenFlag(int on);
-s32 gflagGateMask8();
+extern CFlag32 gmManagerFlags;
+// Shows only named enemies, or all again. Never while an event sequence runs.
+void setOnlyNamedShown(int on);
+s32 isOnlyNamedShown();
 // The stored treasure boxes.
 reslist<cf::TboxInfo>* getTboxInfoList();
 // Forget all stored treasure boxes.
@@ -92,7 +97,7 @@ cf::CfObjectMap* gmCreateMap(u32 first, u32 second);
 // Every effect lets go of this resource.
 void detachEffectResource(SchedResData* resource);
 // Update all objects; `flag` leaves the enemies out.
-void gmUpdateObjects(cf::CfObjectMove* player, int flag);
+void gmUpdateObjects(cf::CfObjectMove* player, int skipEnemies);
 
 // First object of the list of each kind.
 cf::CfObject* firstPcObject();
@@ -129,5 +134,7 @@ cf::CfObject* nextAreaObject(cf::CfObject* obj);
 cf::CfObject* nextTboxObject(cf::CfObject* obj);
 cf::CfObjectActor* findPcByDataId(s32 id);
 cf::CfObjectActor* findEneByDataId(s32 id);
-bool isInRangeLowY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
-bool isInRangeFullY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
+bool isInRangeLowY(f32 range, const ml::CVec3* posA, const ml::CVec3* posB, int isEnemy, int isFar, f32* outDist,
+                   u8* outBlocked);
+bool isInRangeFullY(f32 range, const ml::CVec3* posA, const ml::CVec3* posB, int isEnemy, int isFar, f32* outDist,
+                    u8* outBlocked);

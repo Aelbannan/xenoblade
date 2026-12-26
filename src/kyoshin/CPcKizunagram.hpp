@@ -29,8 +29,8 @@ public:
 
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x04
     nw4r::lyt::Layout* mpLayout;              // 0x08
-    nw4r::lyt::AnimTransform* mpAnim0;        // 0x0C
-    nw4r::lyt::AnimTransform* mpAnim1;        // 0x10
+    nw4r::lyt::AnimTransform* mpAnimLoop;        // 0x0C
+    nw4r::lyt::AnimTransform* mpAnimOn;        // 0x10
     // mState, after the animation that runs (name-guess)
     enum State {
         STATE_LOOP = 0,

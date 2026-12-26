@@ -139,7 +139,7 @@ void CTaskGame::Init(){
     mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
     CTaskLOD::create(this, mScene, mView, mem2, 0);
     CTaskColiManager::create(CTaskManager::GetRootProcGame(), mScene, mView);
-    MpfMapPart::createMpfInstance();
+    MpfMapPart::createSharedBuffer();
     CWalkerSet::refreshPoolMemory();
     cf::CfNandManager::create(this, mScene);
     mScene->addRenderCB(this, 0x14, 1);
@@ -207,13 +207,13 @@ void CTaskGame::Term() {
         }
     }
     if (gLoadScreen != nullptr) {
-        gLoadScreen->teardownLayout();
+        gLoadScreen->term();
         if (gLoadScreen != nullptr) {
             delete gLoadScreen;
             gLoadScreen = nullptr;
         }
     }
-    MpfMapPart::destroyMpfInstance();
+    MpfMapPart::destroySharedBuffer();
     CWalkerSet::releasePoolMemory();
     CLibHbm::setHbmStopFlag(false);
 }
@@ -885,7 +885,7 @@ bool CTaskGame::hasLoadScreen() {
 void CTaskGame::deleteLoad() {
     if (gLoadScreen != nullptr) {
         gLoadStep = 0;
-        gLoadScreen->teardownLayout();
+        gLoadScreen->term();
         if (gLoadScreen != nullptr) {
             delete gLoadScreen;
             gLoadScreen = nullptr;
@@ -905,16 +905,16 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             gLoadScreen->mDrawEnabled = (gCSaveLoadInstance == nullptr);
             if (gLoadStep == 0 && gLoadScreen->isLoaded()) {
                 gLoadStep++;
-                gLoadScreen->startFadeInStep();
-            } else if (gLoadStep == 1 && gLoadScreen->isAnimSettled()) {
+                gLoadScreen->fadeIn();
+            } else if (gLoadStep == 1 && gLoadScreen->isIdle()) {
                 if (scene->getFadeColor()->a < 0.9f) {
                     gLoadStep++;
-                    gLoadScreen->startRetryStep();
+                    gLoadScreen->fadeOut();
                 }
-            } else if (gLoadStep == 2 && gLoadScreen->isAnimSettled()) {
+            } else if (gLoadStep == 2 && gLoadScreen->isIdle()) {
                 gLoadStep++;
             } else if (gLoadStep == 3) {
-                gLoadScreen->teardownLayout();
+                gLoadScreen->term();
                 gLoadStep++;
             } else if (gLoadStep == 4) {
                 if (gLoadScreen != nullptr) {
@@ -949,7 +949,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         if (!CLibHbm::isHbmActive() && !cf::CfGameManager::isSceneStopped()) {
             if (CGame::getInstance() == nullptr ||
                 !CGame::getInstance()->isStopped()) {
-                gLoadScreen->updateLayout();
+                gLoadScreen->update();
             }
         }
         if (!(scene->getFadeColor()->r == scene->getFadeColor()->g &&
@@ -957,7 +957,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
                   !cf::CTaskREvtSequence::isStarted() && !CMenuGCItem::isCreated()) {
             nw4r::lyt::DrawInfo drawInfo;
             SetWideLocAdjust(&drawInfo);
-            gLoadScreen->drawIfVisible(&drawInfo);
+            gLoadScreen->draw(&drawInfo);
             gLoadIdleCounter = 1;
         }
     }
@@ -1074,13 +1074,13 @@ void CTaskGame::setLoadScreen(int isShown, int atHeapEnd) {
                 mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM1();
                 gLoadScreen = new (handle, -0x20) CLoad(0);
             }
-            gLoadScreen->beginFileRequest();
+            gLoadScreen->load();
             gLoadStep = 0;
         }
     } else {
         // Teardown path.
         if (gLoadScreen != nullptr) {
-            gLoadScreen->teardownLayout();
+            gLoadScreen->term();
             // stop may already have released it.
             if (gLoadScreen != nullptr) {
                 delete gLoadScreen;

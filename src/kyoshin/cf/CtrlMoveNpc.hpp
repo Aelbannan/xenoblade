@@ -14,24 +14,24 @@ public:
     CtrlMoveNpc(CtrlNpc* owner);
 
     void tick();
-    // Starts a move toward vec; paramB is the head angle in degrees.
-    void beginMove(const ml::CVec3* vec, f32 scale, f32 paramB);
+    // Starts to walk to `vec` within `time` seconds.
+    void beginMove(const ml::CVec3* vec, f32 time, f32 headAngleDeg);
     int dispatchState();
 
     void (CtrlMoveNpc::*mStateFunc)(); // 0x4C null while idle
     ml::CVec3 mTargetPos;   // 0x58
     u32 mField64;           // 0x64
-    f32 mMoveScale;         // 0x68
+    f32 mMoveTime;          // 0x68 name-guess: seconds
     f32 mHeadAngleDeg;      // 0x6C facing on arrival; 360 or more keeps the walking direction
     f32 mApproachSpeed;     // 0x70 0.1 to 1.0
-    f32 mMoveRateScale;     // 0x74
+    f32 mRunSpeed;          // 0x74 name-guess: of the NPC, in km/h
     u32 mStartFrame;        // 0x78 gCfTEventFrameCounter at the start
 };
 
 } // namespace cf
 
-void clearNpcRowBitmap();
-void refreshNpcRowFlags();
+void clearHiddenLodRows();
+void updateMapLodRows();
 
-// One bit per row of the map LOD list: set while the row is unusable.
-extern u32 sNpcRowUsableBitmap[4];
+// One bit per row of the map LOD list: set while the part of the map is hidden.
+extern u32 sHiddenLodRows[4];

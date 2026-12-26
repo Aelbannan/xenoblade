@@ -34,7 +34,7 @@ struct MpfFileHeader {
     u32 revision;         // +0x04 revision (0x3EA)
     u32 ofsLayers;        // +0x08 offset of the MpfLayer records
     u32 layerCount;       // +0x0C number of layers
-    u32 ofsDrawNode;      // +0x10 offset of the scatter-billboard arena (MPFDrawNode), 0: none
+    u32 ofsBillboards;      // +0x10 offset of the scatter-billboard arena (MPFDrawHeader), 0: none
     u32 ofsResFile;       // +0x14 offset of the ResFile
     u32 hasResFile;       // +0x18 0: no ResFile
     u32 ofsTexCoords;     // +0x1C offset of the word that locates the texcoord array
@@ -168,9 +168,9 @@ public:
 } // namespace mpfsys
 
 // mpfsys render-state globals (.sbss).  Defined in lod/LODMemMan.cpp
-// (MpfTevZModeFlags in mpfsys/MpfDrawStateGX.cpp).
-extern mpfsys::MpfDrawState* sMpfsysDrawState; // active layer state (set by tryAttach / initMpfDrawBuffer)
-extern MpfFileHeader* sMpfDrawDataBase;            // map file being drawn
+// (MpfStateFlags in mpfsys/MpfDrawStateGX.cpp).
+extern mpfsys::MpfDrawState* sMpfsysDrawState; // active layer state (set by tryAttach / MpfMapPart::drawCallback)
+extern MpfFileHeader* sMpfFile;            // map file being drawn
 extern u8* sDispListPtrTableBase;                  // display-list pointer table (GX_VA_TEX5 array)
 extern nw4r::g3d::ResFile* MpfMapResFile;          // active map ResFile
 extern u16* sBillboardTexCoordTable;               // billboard texcoord table
@@ -180,7 +180,7 @@ extern s16 MpfBoundTextureIndex;
 extern s16 MpfGfxMode;
 extern s16 MpfFogIndex;
 extern void* sLastBillDrawData;                    // data argument of the last MPFDraw call (billboards and models)
-// name-guess: MpfTevZModeFlags
+// name-guess: MpfStateFlags
 enum MpfStateFlag {
     MPF_STATE_BLEND = 0x2,           // blending is on, else an alpha test
     MPF_STATE_SQUARES_20 = 0x4,      // size of the grid squares that are filled, else 10
@@ -190,15 +190,15 @@ enum MpfStateFlag {
     MPF_STATE_Z_READ_ONLY = 0x40
 };
 
-extern u32 MpfTevZModeFlags;                       // MpfStateFlag: what is set up
+extern u32 MpfStateFlags;                       // MpfStateFlag: what is set up
 // Defined in mpfsys/MpfDrawStateGX.cpp (pushLayerDraw / drawMapLayer publish them).
 extern u32* sMpfDispListBitMaskTable;              // 256-bit layer flag array (MpfDrawState::mFlags)
-extern f32 sBillboardProbeScaleA;                  // 1 / |view axis|^2
-extern f32 sBillboardProbeScaleB;                  // 2 * tan(fov / 2)
+extern f32 sMpfViewAxisInvLenSq;                  // 1 / |view axis|^2
+extern f32 sMpfViewHeightScale;                  // 2 * tan(fov / 2)
 
 // name-guess: retail reads the scale through an inline function in mpfCullMarkLayers.
-inline f32 getBillboardProbeScaleA() { return sBillboardProbeScaleA; }
+inline f32 getViewAxisInvLenSq() { return sMpfViewAxisInvLenSq; }
 
 // Camera position and unit view direction of the current draw, defined in MpfDrawStateGX.cpp.
-extern ml::CVec3 sMpfProbeRefVec3;  // viewpoint
-extern ml::CVec3 sColiProbeCoefVec; // view axis
+extern ml::CVec3 sMpfViewPos;  // viewpoint
+extern ml::CVec3 sMpfViewAxis; // view axis

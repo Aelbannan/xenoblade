@@ -51,8 +51,7 @@ void CScnCameraMan::swapViewParam(CView* view, u32 idx) {
             v->detachEvent(event);
         }
     }
-    IWorkEvent* event = mScene;
-    view->enqueueContextMsg((u32)event);
+    view->attachEvent(mScene);
     mViews[idx] = view->mWorkID;
 }
 

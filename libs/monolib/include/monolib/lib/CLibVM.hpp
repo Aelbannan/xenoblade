@@ -15,15 +15,13 @@ public:
     static bool isInitialized();
     static CLibVM* getInstance();
 
-    static void setCallbacks(void (*callback1)(), void (*callback2)());
+    static void setCallbacks(void (*pLogin)(), void (*pLogout)());
 
     //0x0: vtable
     //0x0-1c4: CWorkThread
     u32 pad_1C4;
 
     static CLibVM* spInstance;
+    static void (*sLoginCallback)();
+    static void (*sLogoutCallback)();
 };
-
-// CLibVM login/logout callbacks, set via CLibVM::setCallbacks().
-extern void (*sLibVmLoginCallback)();
-extern void (*sCLibVMLogoutCallback)();

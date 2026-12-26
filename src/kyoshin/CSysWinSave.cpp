@@ -127,28 +127,28 @@ bool CSysWinSave::isCreated() {
 
 void CSysWinSave::HandleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+    u32 confirm;
     u32 cancel;
-    u32 select;
     u32 up;
     u32 down;
     if (cf::CfGameManager::isClassicController(-1)) {
-        cancel = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        select = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
     } else {
-        cancel = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        select = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
     }
 
-    if (cancel) {
+    if (confirm) {
         mState = SYS_WIN_SAVE_STATE_CLOSING;
         mSysWin.close();
         mCur18.SetVisible(0);
         playUISound(3);
-    } else if (select) {
+    } else if (cancel) {
         mState = SYS_WIN_SAVE_STATE_CLOSING;
         mSysWin.close();
         mCur18.SetVisible(0);

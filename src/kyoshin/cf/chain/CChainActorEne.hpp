@@ -24,14 +24,14 @@ namespace cf {
         virtual void clearStock() const;
         virtual int getSlotType();
         virtual bool isAlwaysValid() { return true; }
-        virtual void releaseEffect(cf::CfObjectActor* obj) { mEffect.unlinkOnOwnerMatch(obj); }
+        virtual void releaseEffect(cf::CfObjectActor* obj) { mEffect.endLinkTo(obj); }
         virtual ~CChainActorEne() {}
 
         CChainEffect mEffect; // 0x74
 
         // Inline helpers of CChainActorEne.cpp.
         static inline bool isChainEneSpecial(CfObjectEne* obj);
-        static inline CfObjectEne* findChainEneTimeline();
-        static inline CfPartyInfo* findChainEneActor(CfObjectEne* obj);
+        static inline CfObjectEne* findEnemy96B();
+        static inline CfPartyInfo* getParty(CfObjectEne* obj);
     };
 }

@@ -79,7 +79,7 @@ inline bool cf::CChainActorEne::isChainEneSpecial(cf::CfObjectEne* obj) {
 }
 
 // Enemy 0x96B, 0 when there is none.
-inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
+inline cf::CfObjectEne* cf::CChainActorEne::findEnemy96B() {
     reslist<cf::CfObject*>* list = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectEne* o = getObjectEne(*it);
@@ -90,7 +90,7 @@ inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
     return nullptr;
 }
 
-inline cf::CfPartyInfo* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* obj) {
+inline cf::CfPartyInfo* cf::CChainActorEne::getParty(cf::CfObjectEne* obj) {
     if (obj != nullptr) {
         return CfPopManager::getInstance()->findParty(obj->mPopSerial);
     }
@@ -99,7 +99,7 @@ inline cf::CfPartyInfo* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* o
 
 bool cf::CChainActorEne::hasStock() const {
     if (cf::CChainActorEne::isChainEneSpecial(getObjectEne(mObj))) {
-        cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
+        cf::CfPartyInfo* act = cf::CChainActorEne::getParty(cf::CChainActorEne::findEnemy96B());
         if (act != nullptr) return (act->mFlags & cf::CfPartyInfo::FLAG_STOCK) != 0;
     }
     cf::CfObjectEne* enemy = getObjectEne(mObj);
@@ -112,7 +112,7 @@ bool cf::CChainActorEne::hasStock() const {
 
 void cf::CChainActorEne::clearStock() const {
     if (cf::CChainActorEne::isChainEneSpecial(getObjectEne(mObj))) {
-        cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
+        cf::CfPartyInfo* act = cf::CChainActorEne::getParty(cf::CChainActorEne::findEnemy96B());
         if (act != nullptr) act->mFlags &= ~cf::CfPartyInfo::FLAG_STOCK;
     }
     cf::CfObjectEne* obj2 = getObjectEne(mObj);

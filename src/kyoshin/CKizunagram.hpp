@@ -168,12 +168,12 @@ public:
     int kizHasSelFlag();
     void kizCloseChart(int playSound);
     void kizToggleHelp();
-    void kizCursorHoldA();
-    void kizCursorHoldB();
-    void kizCursorDir1();
-    void kizCursorDir2();
-    void kizCursorDir3();
-    void kizCursorDir4();
+    void kizScaleOn();
+    void kizScaleBack();
+    void kizMoveUp();
+    void kizMoveDown();
+    void kizMoveLeft();
+    void kizMoveRight();
     void tickKizMove();
     void loadKizBindFiles();
     void teardownKizuna();
@@ -182,8 +182,8 @@ public:
     void tryKizMode5();
     void tryKizIdle();
     void tickKizLine();
-    void publishKizScaledVals();
-    void slideKizDown();
+    void beginKizSlide();
+    void slideKizToNpc();
     void rebuildKizLine();
     void tickCurByFlag();
 

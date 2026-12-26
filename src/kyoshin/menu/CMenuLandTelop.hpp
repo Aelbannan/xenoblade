@@ -17,11 +17,7 @@
 
 namespace nw4r {
 namespace lyt {
-class Layout;
-class DrawInfo;
-class ArcResourceAccessor;
 class AnimTransform;
-class Pane;
 }
 }
 class CScn;
@@ -30,8 +26,8 @@ class CScn;
 struct CLandTelopEntry {
     CLandTelopEntry() : telopId(0), mode(0) {}
 
-    u16 telopId;   // 0x00
-    u8  mode;   // 0x02
+    u16 telopId;   // 0x00 row in landmarklist, 0 for an empty place
+    u8  mode;      // 0x02 a TelopMode
 };
 
 // The banner with the name of an area or a landmark.
@@ -51,7 +47,7 @@ public:
     void retarget(u16 landmark, u8 mode);
     int consumeEntry();
 
-    static bool isIdle();
+    static bool isSysWin();
     static void requestClose();
     static bool isQstCntActive();
 
@@ -59,13 +55,13 @@ public:
     CLayoutRegion mMemRegion;        // 0x78
     nw4r::lyt::AnimTransform* mAnimTransform;  // 0x88 layout anim transform (bound in buildTelopLayout)
     u16 mLandmarkId;                           // 0x8C row in landmarklist
-    u8  mTelopMode;                            // 0x8E 0: system window, 1: side info
+    u8  mTelopMode;                            // 0x8E a TelopMode
     s32 mState;                                // 0x90 a TelopState
     f32 mStateTimer;                           // 0x94 frames in TELOP_STATE_HOLD
     u8  mGetItemActive;                        // 0x98 cached CMenuGetItem::isCreated()
     CLandTelopEntry mEntries[16];              // 0x9A (16 * 4 = 0x40 bytes -> 0xDA)
-    u8  mBannerBlocked;                        // 0xDA set while a blocking screen parks the banner (mode 0)
-    f32 mBannerBlockTimer;                     // 0xDC frames since unblock; clears mBannerBlocked after >3
+    u8  mBannerBlocked;                        // 0xDA another window is open or has just closed (TELOP_MODE_SYSWIN)
+    f32 mBannerBlockTimer;                     // 0xDC frames since that window closed
     bool  mQstCntActive;                         // 0xE0 cached CMenuQstCnt::isCreated()
 
     enum TelopMode {

@@ -21,7 +21,6 @@ struct CTagProcessor;
 namespace nw4r {
 namespace lyt {
     class Layout;
-    class Pane;
     class AnimTransform;
     class ArcResourceAccessor;
     class DrawInfo;
@@ -117,8 +116,8 @@ public:
     virtual void initLayout();
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
     nw4r::lyt::Layout* mpLayout;                // +0x08
-    nw4r::lyt::AnimTransform* mpAnimTrans0;     // +0x0C
-    nw4r::lyt::AnimTransform* mpAnimTrans1;     // +0x10
+    nw4r::lyt::AnimTransform* mpAnimLoop;     // +0x0C
+    nw4r::lyt::AnimTransform* mpAnimOn;     // +0x10
     u8 mActive;                                 // +0x14
     u8 mVisible;                                // +0x15
     void rebindAnim();
@@ -138,7 +137,7 @@ struct CLPPageInfo {
     ~CLPPageInfo();
     nw4r::lyt::ArcResourceAccessor* mpAccessor; // +0x00
     nw4r::lyt::Layout* mpLayout;                // +0x04
-    nw4r::lyt::AnimTransform* mpAnimTrans;      // +0x08
+    nw4r::lyt::AnimTransform* mpAnimIn;      // +0x08
     u8 mState;                                  // +0x0C 0 closed, 1 opening, 2 open, 3 closing
     u8 mAnimDone;                               // +0x0D the animation has ended
     bool mDetailShown;                          // +0x0E
@@ -218,10 +217,10 @@ struct CCollepedia : public IWorkEvent {
     void startLoads();
     void freeAllRes();
     void reqCloseVw();
-    void cursorLeft();
-    void cursorRight();
     void cursorUp();
     void cursorDown();
+    void cursorLeft();
+    void cursorRight();
     void onCancel();
     bool canClaim();
     int winIsReady();

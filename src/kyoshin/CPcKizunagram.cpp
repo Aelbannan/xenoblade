@@ -14,8 +14,8 @@
 CPcKizunaCur::CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
     mAccessor = accessor;
     mpLayout = nullptr;
-    mpAnim0 = nullptr;
-    mpAnim1 = nullptr;
+    mpAnimLoop = nullptr;
+    mpAnimOn = nullptr;
     mState = 0;
     mIdle = 1;
     mField16 = 0;
@@ -25,10 +25,10 @@ CPcKizunaCur::~CPcKizunaCur() {}
 
 void CPcKizunaCur::initLayout() {
     buildLayout(&mpLayout, mAccessor, "mf00_reg00_curs04.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnim0, mAccessor, "mf00_reg00_curs04_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnim1, mAccessor, "mf00_reg00_curs04_on.brlan");
-    mpLayout->SetAnimationEnable(mpAnim1, false);
-    mpLayout->SetAnimationEnable(mpAnim0, true);
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mAccessor, "mf00_reg00_curs04_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mAccessor, "mf00_reg00_curs04_on.brlan");
+    mpLayout->SetAnimationEnable(mpAnimOn, false);
+    mpLayout->SetAnimationEnable(mpAnimLoop, true);
     mpLayout->Animate(0);
     nw4r::lyt::Pane* cursor2 = mpLayout->GetRootPane()->FindPaneByName("nul_curs02", true);
     cursor2->SetVisible(false);
@@ -42,7 +42,7 @@ void CPcKizunaCur::update() {
     if (mpLayout == nullptr) return;
     switch (mState) {
     case STATE_LOOP:
-        advanceAnimTransform(mpAnim0, 1.0f);
+        advanceAnimTransform(mpAnimLoop, 1.0f);
         break;
     case STATE_SWAP:
         advanceSwapAnim();
@@ -63,12 +63,12 @@ void CPcKizunaCur::setPos(nw4r::math::VEC3 pos) {
 }
 
 void CPcKizunaCur::advanceSwapAnim() {
-    if (advanceAnimTransform(mpAnim1, 1.0f) == 0) return;
+    if (advanceAnimTransform(mpAnimOn, 1.0f) == 0) return;
     mState = STATE_LOOP;
     mIdle = 1;
-    mpLayout->SetAnimationEnable(mpAnim1, false);
-    mpLayout->SetAnimationEnable(mpAnim0, true);
-    mpAnim0->SetFrame(0.0f);
+    mpLayout->SetAnimationEnable(mpAnimOn, false);
+    mpLayout->SetAnimationEnable(mpAnimLoop, true);
+    mpAnimLoop->SetFrame(0.0f);
 }
 
 CPcKizunagram::CPcKizunagram()

@@ -45,8 +45,6 @@ public:
     s8  mCursor;                   // 0xDD selected answer, 0 or 1
 };
 
-// name-guess: returns 0 when the window is already open.
-
 #include "monolib/scn/CScn.hpp"
 
 #include "kyoshin/CTaskGame.hpp"

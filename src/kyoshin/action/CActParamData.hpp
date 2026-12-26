@@ -49,17 +49,17 @@ enum ActParamRecType {
     ACT_REC_BLEND_FRAMES = 7,
     ACT_REC_START_MOVE_STATE = 8,
     ACT_REC_ITEM_MOUNT = 9,
-    ACT_REC_BATTLE_ENTRY = 10,
+    ACT_REC_HIT = 10,
     ACT_REC_END_FRAME = 11,
     ACT_REC_BLEND_OUT = 12,
-    ACT_REC_DRIVE = 13,
+    ACT_REC_EFFECT = 13,
     ACT_REC_WATER = 14,
     ACT_REC_REQUEST = 15,
     ACT_REC_CHANGE_FLAGS = 16,
     ACT_REC_END_MOVE_STATE = 17,
     ACT_REC_ACTION_WINDOW = 18,
-    ACT_REC_MOVE_SOUND = 19,
-    ACT_REC_REGION = 20,
+    ACT_REC_SOUND = 19,
+    ACT_REC_COLI_OFF = 20,
     ACT_REC_START_FRAME = 21,
     ACT_REC_TRANSITION = 22,
     ACT_REC_HIT_EFFECT = 23,
@@ -170,10 +170,10 @@ struct CActParamTrack {
 struct ActParamEventRec;
 struct ActParamStream;
 struct ActParamNameRec;
-struct CfMoveParam;
-struct CfMoveReqParam;
-struct CfMoveSndParam;
-struct CfMoveCd460Arg;
+struct ActParamEffectRec;
+struct ActParamRequestRec;
+struct ActParamSoundRec;
+struct ActParamCamShakeRec;
 class CActParamData {
 public:
     enum {
@@ -249,7 +249,7 @@ public:
     inline void logRecord(const ActParamRecHead* rec);
     // The action, from `rec` on, that has a name record with this name.
     inline ActParamNameRec* findNameRec(ActParamNameRec* rec, const char* name);
-    int fireRegionEvent(CActParamTrack* track, const ActParamEventRec* rec, int isLeaving);
+    int fireColiOffEvent(CActParamTrack* track, const ActParamEventRec* rec, int isLeaving);
     void clearLeaving();
     void saveLeaving();
     bool hasOverlay();
@@ -302,7 +302,7 @@ public:
     bool isAtPoint(CActParamTrack* track, float t);
     bool isFirstHit(CActParamTrack* track, float t);
     bool shouldFire(CActParamTrack* track, float t);
-    void fireRequest(CActParamTrack* track, const CfMoveReqParam* rec, int isLeaving);
+    void fireRequest(CActParamTrack* track, const ActParamRequestRec* rec, int isLeaving);
     bool shouldFireEnd(CActParamTrack* track, float t, int isLeaving);
 };
 
@@ -352,7 +352,7 @@ struct ActParamStartRec : ActParamRecHead {
 struct ActParamEventRec : ActParamRecHead {
     u16 mFrame;                    // 0x08
     union {
-        u16 mEndFrame;             // 0x0A: ACT_REC_REGION: end of the region
+        u16 mEndFrame;             // 0x0A: ACT_REC_COLI_OFF: the collision is on again
         struct {
             u8 mArg0;              // 0x0A
             u8 mArg1;              // 0x0B
@@ -426,18 +426,18 @@ int actParamSetNextAction(u32 when, CActParamData* data, CActParamTrack* track, 
 int actParamSetNextRecord(u32 when, CActParamData* data, CActParamTrack* track, const ActParamNextRec* rec);
 int actParamSetBlendFrames(u32 when, CActParamData* data, CActParamTrack* track, const ActParamFloatRec* rec);
 int actParamItemMountEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
-int actParamBattleEntryEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
+int actParamHitEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
 int actParamSetEndFrame(u32 when, CActParamData* data, CActParamTrack* track, const ActParamByteRec* rec);
 int actParamSetBlendOut(u32 when, CActParamData* data, CActParamTrack* track, const ActParamBlendOutRec* rec);
 int actParamSetWater(u32 when, CActParamData* data, CActParamTrack* track, ActParamWaterRec* rec);
-int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveReqParam* rec);
+int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamRequestRec* rec);
 int actParamChangeFlags(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
 int actParamSetEndMoveState(u32 when, CActParamData* data, CActParamTrack* track, const ActParamWordRec* rec);
 int actParamSetActionWindow(u32 when, CActParamData* data, CActParamTrack* track, ActParamActionWindowRec* rec);
-int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveSndParam* rec);
+int actParamSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamSoundRec* rec);
 int actParamSetStartFrame(u32 when, CActParamData* data, CActParamTrack* track, const ActParamShortRec* rec);
 int actParamSetHitEffect(u32 when, CActParamData* data, CActParamTrack* track, ActParamHitEffectRec* rec);
-int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveCd460Arg* rec);
+int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamCamShakeRec* rec);
 int actParamFixEffectScale(u32 when, CActParamData* data, CActParamTrack* track, const ActParamByteRec* rec);
 int actParamSetFaceOffset(u32 when, CActParamData* data, CActParamTrack* track, const ActParamFaceOffsetRec* rec);
 int actParamSetItemVisibility(u32 when, CActParamData* data, CActParamTrack* track, u8* rec);

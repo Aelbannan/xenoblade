@@ -227,31 +227,31 @@ void CMenuKizunaTalk::advanceWindow() {
 // Input while it is open; the choice has two answers.
 void CMenuKizunaTalk::drivePad() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    u32 cancel, confirm, left, right;
+    u32 up, down, confirm, cancel;
     if (cf::CfGameManager::isClassicController(-1)) {
         u32 pressed = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
-        cancel = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        confirm = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        left = (pressed >> 21) & 1;
-        right = (pressed >> 22) & 1;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        confirm = (pressed >> 21) & 1;
+        cancel = (pressed >> 22) & 1;
     } else {
         u32 pressed = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
-        cancel = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        confirm = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        left = (pressed >> 4) & 1;
-        right = (pressed >> 5) & 1;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        confirm = (pressed >> 4) & 1;
+        cancel = (pressed >> 5) & 1;
     }
 
     switch (mWindowState) {
     case KIZUNA_TALK_WINDOW_STATE_TALK:
-        if (left != 0) {
+        if (confirm != 0) {
             mSelectNum = 2;
             playUISound(3);
             mMoveState = MOVE_STATE_CLOSING;
             mSysWin.close();
-        } else if (right != 0) {
+        } else if (cancel != 0) {
             mSelectNum = 2;
             mMoveState = MOVE_STATE_CLOSING;
             playUISound(6);
@@ -259,33 +259,30 @@ void CMenuKizunaTalk::drivePad() {
         }
         break;
     case KIZUNA_TALK_WINDOW_STATE_LOAD:
-        if (left != 0) {
+        if (confirm != 0) {
             mSelectNum = 2;
             playUISound(3);
             mMoveState = MOVE_STATE_CLOSING;
-        } else if (right != 0) {
+        } else if (cancel != 0) {
             mSelectNum = 2;
             mMoveState = MOVE_STATE_CLOSING;
             playUISound(6);
         }
         break;
     case KIZUNA_TALK_WINDOW_STATE_LEAVE:
-        if (cancel != 0) {
-            // Cancel: move the cursor page up (wrap below 0 to 1).
+        if (up != 0) {
             mPage = (s8)(mPage - 1);
             if (mPage < 0) mPage = 1;
             playUISound(1);
             nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage);
             mCur.setRootPaneTranslate(&cursorPos);
-        } else if (confirm != 0) {
-            // Confirm: move the cursor page down (wrap over 1 to 0).
+        } else if (down != 0) {
             mPage = (s8)(mPage + 1);
             if (mPage > 1) mPage = 0;
             playUISound(1);
             nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage);
             mCur.setRootPaneTranslate(&cursorPos);
-        } else if (left != 0) {
-            // Left: confirm the current page and advance the window.
+        } else if (confirm != 0) {
             mSelectNum = mPage + 1;
             if (mPage == 0) {
                 playUISound(0x37);
@@ -295,7 +292,7 @@ void CMenuKizunaTalk::drivePad() {
             mMoveState = MOVE_STATE_CLOSING;
             mSysWin.close();
             mCur.SetVisible(0);
-        } else if (right != 0) {
+        } else if (cancel != 0) {
             mSelectNum = 2;
             mMoveState = MOVE_STATE_CLOSING;
             playUISound(6);

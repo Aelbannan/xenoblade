@@ -227,7 +227,7 @@ void MenuSndManager::stopAllSlots() {
 // First free slot of the range; when all are busy, the first one with a lower
 // priority, whose voice is stopped. -1 when there is none.
 s32 MenuSndManager::findFreeSlot(u32 priority, s32 first, s32 last) {
-    MenuSndManager* mgr = gmSubManager60;
+    MenuSndManager* mgr = gmMenuSound;
     if (mgr != nullptr) {
         for (s32 i = first; i <= last; i++) {
             if (!mgr->mSlots[i].live.isValid()) return i;
@@ -302,9 +302,9 @@ void MenuSndManager::update() {
 }
 
 static inline s32 findSlotByName(const char* path) {
-    if (gmSubManager60 != nullptr) {
+    if (gmMenuSound != nullptr) {
         for (s32 i = 0; i <= 4; i++) {
-            if (gmSubManager60->mSlots[i].live.isValid() && gmSubManager60->mSlots[i].live.name == path) {
+            if (gmMenuSound->mSlots[i].live.isValid() && gmMenuSound->mSlots[i].live.name == path) {
                 return i;
             }
         }

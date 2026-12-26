@@ -16,12 +16,13 @@ public:
     }
     virtual ~CDeviceBase() {}
 
-    inline void CDeviceBase_inline1(CWorkThread* pWorkThread){
+    // name-guess: both
+    inline void entryDevice(CWorkThread* pWorkThread){
         CWorkUtil::entryWork(this, pWorkThread, false);
         mFlags |= FLAG_CREATED;
     }
 
-    inline bool CDeviceBase_inline2() const {
+    inline bool isCreated() const {
         return mFlags & FLAG_CREATED;
     }
 

@@ -81,7 +81,7 @@ void CSystemWindow::Move() {
     case SYS_WIN_STATE_WAIT_CONFIRM: {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int confirmBtn;
-        // In co-op, the player-specific button (Classic A); otherwise Wiimote A.
+        // A, of the Classic Controller or of the Wii Remote.
         if (cf::CfGameManager::isClassicController(-1))
             confirmBtn = (pad->mPressedButtonFlags >> 21) & 1;
         else
@@ -250,12 +250,12 @@ void CSysWinSelect::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int confirm, up, down;
     if (cf::CfGameManager::isClassicController(-1)) {
-        // Co-op: D-pad rows read from the turbo-press flags, confirm from bit 21.
+        // Classic Controller.
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
     } else {
-        // Single-player: confirm is bit 4.
+        // Wii Remote.
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;

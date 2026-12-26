@@ -53,7 +53,7 @@ namespace cf{
         // name-guess: bits of mFlags.
         enum CommuFlag {
             COMMU_READY = 0x1, // in battle, nobody is busy and two members are free
-            COMMU_PARTY_STOPPED = 0x2, // the others stand still (markCommuVoices)
+            COMMU_PARTY_STOPPED = 0x2, // the others stand still (stopActors)
             COMMU_FOLLOW_UP = 0x4, // success with the follow-up move
             COMMU_INPUT = 0x8, // the button is asked for
             COMMU_CUE = 0x10, // the cue is shown before that
@@ -84,22 +84,23 @@ namespace cf{
         /* 0x2C */ float unk2C;
 
         // Battle-manager entry points.
-        void resetPairingState();
-        void driveFrame();
-        bool isStateActive();
-        void dispatchAttacker(CfObjectActor* attacker, CfObjectActor* target,
+        void reset();
+        void update();
+        bool isActive();
+        void onAttack(CfObjectActor* attacker, CfObjectActor* target,
                               CActorMove* move);
-        void dispatchPartner(CfObjectActor* attacker, CfObjectActor* target);
+        void onEvade(CfObjectActor* attacker, CfObjectActor* target);
 
         // Start gate / scans.
         bool canStart();
-        void tallyParty();
-        void resolvePhaseState();
-        void rearmTimer();
+        void succeed();
+        void fail();
+        void updateTimer();
         void tryStart(int playerIdx, int type, CfObjectActor* player, int bonus);
-        int tickActive();
-        void markCommuVoices();
-        void clearCommuVoices();
+        int updateActive();
+        void stopActors();
+        void releaseActors();
+        inline void resumeActors();
         void playCue(int playerIdx, int num);
 
         // State handlers, dispatched through sStateFuncs[mState].
@@ -119,7 +120,7 @@ namespace cf{
         void waitClosing();
         void playFailureVoice();
         void waitFailure();
-        void initResetState();
+        void finish();
 
         // Clears the pairing timer (shared by CBattleManager reset paths).
         void resetPairTimer(){

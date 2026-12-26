@@ -246,13 +246,13 @@ inline bool CDeviceFile::removeHandle(CFileHandle* pHandle) {
 bool CDeviceFile::removeFileJob(CDeviceFileJob* pJob) {
     bool result = spInstance->removeHandle(pJob->mHandle);
     pJob->mHandle = nullptr;
-    pJob->wkSetEvent(EVT_NONE);
+    pJob->wkSetEvent(EVT_EXIT);
     return result;
 }
 
 void CDeviceFile::cancelJobsForPath(const char* pPath) {
     CDeviceFileCri::cancelJobsForPath(pPath);
-    CDeviceFileDvd::isRequestFile(pPath);
+    CDeviceFileDvd::cancelJobsForPath(pPath);
 }
 
 void CDeviceFile::cancel(CFileHandle* pFileHandle) {

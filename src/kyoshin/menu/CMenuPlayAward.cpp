@@ -159,7 +159,7 @@ void CMenuPlayAward::handleInput() {
 
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
     bool up, down, pageUp, pageDown;
-    bool pageLeft, left, right;
+    bool flipPage, confirm, cancel;
     if (cf::CfGameManager::isClassicController(-1)) {
         u32 turbo = pad->mTurboPressButtonFlags;   // +0x104
         u32 pressed = pad->mPad.mPressedButtonFlags;       // +0x04
@@ -167,9 +167,9 @@ void CMenuPlayAward::handleInput() {
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        left = (pressed >> 21) & 1;
-        right = (pressed >> 22) & 1;
-        pageLeft = (pressed >> 10) & 1;
+        confirm = (pressed >> 21) & 1;
+        cancel = (pressed >> 22) & 1;
+        flipPage = (pressed >> 10) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
@@ -177,14 +177,14 @@ void CMenuPlayAward::handleInput() {
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        left = (pressed >> 4) & 1;
-        right = (pressed >> 5) & 1;
-        pageLeft = (pressed >> 6) & 1;
+        confirm = (pressed >> 4) & 1;
+        cancel = (pressed >> 5) & 1;
+        flipPage = (pressed >> 6) & 1;
     }
 
-    // Left alone does nothing, but only one input counts per frame.
-    if (left) {
-    } else if (right) {
+    // The confirm button does nothing, but only one input counts per frame.
+    if (confirm) {
+    } else if (cancel) {
         mTitleAHelp.beginClose();
         mPlayAwardList.RequestClose();
         mPhaseState = STATE_CLOSING;
@@ -196,7 +196,7 @@ void CMenuPlayAward::handleInput() {
         mPlayAwardList.ScrollPageUp();
     } else if (pageDown) {
         mPlayAwardList.ScrollPageDown();
-    } else if (pageLeft) {
+    } else if (flipPage) {
         mPlayAwardList.FlipPage();
     }
     s32 page = mPlayAwardList.GetKeyHelpId();

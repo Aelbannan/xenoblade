@@ -69,7 +69,7 @@ bool CLibStaticData::getStaticFileData(const char* pName, StaticDataHandle* pHan
 }
 
 bool CLibStaticData::wkStandbyLogin(){
-    if(isNoEvent()) return CWorkThread::wkStandbyLogin();
+    if(isExiting()) return CWorkThread::wkStandbyLogin();
     if(!CWorkSystemPack::arePacksLoaded()) return false;
 
     switch(mState){

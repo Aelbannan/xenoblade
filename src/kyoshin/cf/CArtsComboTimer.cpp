@@ -40,8 +40,8 @@ void cf::CArtsComboTimer::countArts(cf::CActorParam* obj) {
 }
 
 
-// Whether an actor of the battle has status 0x10 or 0xF. name-guess
-static inline bool hasPtStateActor() {
+// Whether an enemy in the battle is down or faint. name-guess
+static inline bool isEnemyDown() {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE, 0);
 
@@ -57,14 +57,14 @@ static inline bool hasPtStateActor() {
     return false;
 }
 
-// The time stands still while an actor has status 0x10 or 0xF.
+// The time stands still while an enemy is down or faint.
 void cf::CArtsComboTimer::updateTimer() {
     // Written with `>`, the test with `<` changes the code.
     if (mTimeLeft > 0.0f) {
-        if (!hasPtStateActor()) {
-            // No such actor: the time runs down, at the end the block is reset. The product is a statement of its own,
+        if (!isEnemyDown()) {
+            // The time runs down, at the end the block is reset. The product is a statement of its own,
             // in one expression it changes the code.
-            f32 decay = 0.033333335f * gmScene->getFrameDelta();
+            f32 decay = (1.0f / 30.0f) * gmScene->getFrameDelta();
             mTimeLeft -= decay;
             if (mTimeLeft <= 0.0f) {
                 mCount = 0;

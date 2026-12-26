@@ -56,7 +56,7 @@ void CMenuKizunagram::Init() {
     mFade.StartLoad();
 
     mLoad = CLoad(0);
-    mLoad.beginFileRequest();
+    mLoad.load();
 
     mKizunagram = CKizunagram(mShowAll);
     mKizunagram.loadKizBindFiles();
@@ -81,7 +81,7 @@ void CMenuKizunagram::Term() {
     mTitleAHelp.teardown();
     mKizunagram.teardownKizuna();
     mPcKizunagram.term();
-    mLoad.teardownLayout();
+    mLoad.term();
     mFade.Unload();
 
     sInstance = nullptr;
@@ -97,17 +97,16 @@ void CMenuKizunagram::Move() {
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
-    // Confirm-press (classic bit 23 / wiimote bit 10) while the screen is
-    // active skips the intro: play the SE and jump straight to STATE_OPENING_PAGE.
+    // X, or minus on the Wii Remote, closes the main menu too.
     if (mState != STATE_LOADING) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
-        int bit;
+        int leave;
         if (cf::CfGameManager::isClassicController(-1)) {
-            bit = (pad->mPressedButtonFlags >> 23) & 1;
+            leave = (pad->mPressedButtonFlags >> 23) & 1;
         } else {
-            bit = (pad->mPressedButtonFlags >> 10) & 1;
+            leave = (pad->mPressedButtonFlags >> 10) & 1;
         }
-        if (bit != 0) {
+        if (leave != 0) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != nullptr) {
                 mainMenu->requestClose();
@@ -133,7 +132,7 @@ void CMenuKizunagram::Move() {
     mTitleAHelp.updateHelp();
     mKizunagram.tickKizMain();
     mPcKizunagram.updateMainState();
-    mLoad.updateLayout();
+    mLoad.update();
     mFade.Update();
 }
 
@@ -152,7 +151,7 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
         mTitleAHelp.drawHelp(&drawInfo);
     }
     mFade.Draw(&drawInfo);
-    mLoad.drawIfVisible(&drawInfo);
+    mLoad.draw(&drawInfo);
 }
 
 CMenuKizunagram* CMenuKizunagram::create(CProcess* parent, CScn* pScene, int b) {
@@ -172,15 +171,15 @@ bool CMenuKizunagram::isCreated() { return sInstance != nullptr; }
 void CMenuKizunagram::KizunagramBeginFadeIn() {
     if (mFade.IsReady()) {
         mState = STATE_FADE_IN;
-        mFade.In();
+        mFade.FadeIn();
     }
 }
 
 // name-guess: the loading picture comes in.
 void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
-    if (mLoad.isLoadReady() && mFade.IsVisible()) {
+    if (mLoad.isLoadReady() && mFade.IsIdle()) {
         mState = STATE_LOADING_CHART;
-        mLoad.startFadeInStep();
+        mLoad.fadeIn();
     }
 }
 
@@ -190,7 +189,7 @@ void CMenuKizunagram::KizunagramConfirmChartAdvance() {
         mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
         mTitleAHelp.beginOpen();
         mKizunagram.kizStartChart();
-        mLoad.startRetryStep();
+        mLoad.fadeOut();
         mFade.FadeOut();
         mState = STATE_OPENING_CHART;
         playUISound(0x6d);
@@ -212,40 +211,40 @@ void CMenuKizunagram::KizunagramDriveChart() {
     }
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     // Chart transition flags, then the per-button flags.
-    u32 openWin, dismiss, toggle;
-    u32 heldDir1, heldDir2, heldDir3, heldDir4, cursorA, cursorB;
+    u32 confirm, cancel, toggle;
+    u32 up, down, left, right, scaleOn, scaleBack;
     if (cf::CfGameManager::isClassicController(-1)) {
-        heldDir1 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
-        heldDir2 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
-        heldDir3 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
-        heldDir4 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
-        openWin = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        dismiss = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        up = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+        down = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
+        left = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
+        right = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
+        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         toggle = (pad->mPad.mPressedButtonFlags >> 24) & 1;
-        cursorA = (pad->mPad.mHeldButtonFlags >> 10) & 1;
-        cursorB = (pad->mPad.mHeldButtonFlags >> 9) & 1;
+        scaleOn = (pad->mPad.mHeldButtonFlags >> 10) & 1;
+        scaleBack = (pad->mPad.mHeldButtonFlags >> 9) & 1;
     } else {
-        heldDir1 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
-        heldDir2 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
-        heldDir3 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
-        heldDir4 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
-        openWin = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        dismiss = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        up = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+        down = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
+        left = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
+        right = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
+        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
         toggle = (pad->mPad.mPressedButtonFlags >> 11) & 1;
-        cursorA = (pad->mPad.mHeldButtonFlags >> 6) & 1;
-        cursorB = (pad->mPad.mHeldButtonFlags >> 7) & 1;
+        scaleOn = (pad->mPad.mHeldButtonFlags >> 6) & 1;
+        scaleBack = (pad->mPad.mHeldButtonFlags >> 7) & 1;
     }
-    if (openWin != 0) {
+    if (confirm != 0) {
         // Open the per-character window: only when the chart is idle and the
-        // follow-up check passes, dismiss the chart and advance to the page.
+        // follow-up check passes, close the chart and advance to the page.
         mKizunagram.kizOpenWinNop();
         if (mKizunagram.kizChartBusy() == 0 && mKizunagram.kizHasSelFlag() != 0) {
             mTitleAHelp.markReplayClose();
             mKizunagram.kizCloseChart(0);
             mState = STATE_CLOSING_CHART;
         }
-    } else if (dismiss != 0) {
-        // Back out of the chart: dismiss the help bar and close.
+    } else if (cancel != 0) {
+        // Closes the chart and the help bar.
         mTitleAHelp.beginClose();
         mKizunagram.kizCloseChart(1);
         mState = STATE_CLOSING;
@@ -257,32 +256,32 @@ void CMenuKizunagram::KizunagramDriveChart() {
         } else {
             playUISound(0xe);
         }
-    } else if (cursorA != 0) {
-        mKizunagram.kizCursorHoldA();
-    } else if (cursorB != 0) {
-        mKizunagram.kizCursorHoldB();
+    } else if (scaleOn != 0) {
+        mKizunagram.kizScaleOn();
+    } else if (scaleBack != 0) {
+        mKizunagram.kizScaleBack();
     }
     // The chart moves only while no other input moves its cursor.
     mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
     if (mKizunagram.kizChartBusy() == 0) {
-        int changed = 1;
-        if (heldDir1) {
-            mKizunagram.kizCursorDir1();
-            changed = 0;
+        int idle = 1;
+        if (up) {
+            mKizunagram.kizMoveUp();
+            idle = 0;
         }
-        if (heldDir2) {
-            mKizunagram.kizCursorDir2();
-            changed = 0;
+        if (down) {
+            mKizunagram.kizMoveDown();
+            idle = 0;
         }
-        if (heldDir3) {
-            mKizunagram.kizCursorDir3();
-            changed = 0;
+        if (left) {
+            mKizunagram.kizMoveLeft();
+            idle = 0;
         }
-        if (heldDir4) {
-            mKizunagram.kizCursorDir4();
-            changed = 0;
+        if (right) {
+            mKizunagram.kizMoveRight();
+            idle = 0;
         }
-        if (changed) {
+        if (idle) {
             mKizunagram.tickKizMove();
         }
     }
@@ -324,40 +323,40 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
         return;
     }
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    u32 a, b, f1, f2, f3, f4;
+    u32 cancel, confirm, up, down, pageUp, pageDown;
     if (cf::CfGameManager::isClassicController(-1)) {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        f1 = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
-        f2 = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
-        f3 = !!(turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
-        b = (pressed >> 21) & 1;
-        f4 = !!(turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
-        a = (pressed >> 22) & 1;
+        up = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+        down = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
+        pageUp = !!(turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
+        confirm = (pressed >> 21) & 1;
+        pageDown = !!(turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
+        cancel = (pressed >> 22) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        f1 = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
-        f2 = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
-        f3 = !!(turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
-        b = (pressed >> 4) & 1;
-        f4 = !!(turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
-        a = (pressed >> 5) & 1;
+        up = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+        down = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
+        pageUp = !!(turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
+        confirm = (pressed >> 4) & 1;
+        pageDown = !!(turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
+        cancel = (pressed >> 5) & 1;
     }
-    if (b) {
+    if (confirm) {
         return;
     }
-    if (a) {
+    if (cancel) {
         mTitleAHelp.markReplayClose();
         mPcKizunagram.close();
         mState = STATE_CLOSING_PAGE;
-    } else if (f1) {
+    } else if (up) {
         mPcKizunagram.cursorUp();
-    } else if (f2) {
+    } else if (down) {
         mPcKizunagram.cursorDown();
-    } else if (f3) {
+    } else if (pageUp) {
         mPcKizunagram.cursorPageUp();
-    } else if (f4) {
+    } else if (pageDown) {
         mPcKizunagram.cursorPageDown();
     }
 }

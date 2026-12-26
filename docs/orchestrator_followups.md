@@ -8879,3 +8879,14 @@ Leads that are still open: the camera flags; the methods of `CChainCamera` in `C
 - `AxfxImpl` is a real member of the Dpl2 sound effects; it holds the heap and a counter (8 bytes), each effect keeps its own `mIsActive`. Three casts and a view struct are gone. `FxChorus`, `FxDelay`, `FxReverbHi` and `FxReverbHiDpl2` were changed along with it; no unit of the game builds them, they were compiled by hand only.
 - `StrmSound`: the stream buffer is at 0xED0, not at 0xECC. Enumerators and constants that existed already stand in place of numbers; casts whose cause was a wrong type are gone.
 - The dirty functions of nw4r went from 252 to 246. What is left was read by cause: buffers and callbacks with `void*`, asm, `const_cast`. Most of these lines are the same in the public decompilation. nw4r is done.
+
+### Batch 179: the first round of fresh readers
+
+Readers who did not know the code went through it file by file and asked what each function says it does. No counter had shown these finds, and they were not getting thin in the `.cpp` files.
+
+- Names that said something else than the code: the move pipeline of `CBattleManager` (`calcBattleDamage` worked out a heal), the AI targets (`TARGET_ENEMY` was the actor itself, `TARGET_OWN_SIDE` its opponents), the `IActParamEvent` family (`matchIdSetRegion` switches collision, now `onSetColi`), the object list filters (named for what they throw out), the cursor functions of seven windows (up and down swapped with left and right), the local for button A in 14 handlers, `EVT_NONE` of the engine (ends a thread, now `EVT_EXIT`), `CView::hasCurrent` (true when the view is not current).
+- Numbers with a meaning: 41 scene commands, the kinds of resources (two enumerations for the same thing are one now), about 150 AI filters (two copies are one), skills, party commands, camera kinds.
+- 600 symbols renamed. New names are guesses from use and marked where the evidence is thin.
+- Dead files of monolib removed, five statics declared as arrays of two are single objects, which corrects their sizes in symbols.txt.
+- `rename_syms.py` applies all pairs at once, so names can change places.
+- Forms that look odd and are retail are listed in the notes of the code (`updateBattleBgm`, `isFileIdle`, `isSegmentBlocked`, now `probeSegment`, returns a count).

@@ -43,6 +43,25 @@ def refresh_labels(data):
     return n
 
 
+def rename_symbols(text, pairs):
+    """Rename the first line of each old name in the text of a symbols.txt; returns (text, count).
+
+    All pairs apply at once, so names may change places (a=b b=a).
+    """
+    todo = dict(pairs)
+    n = 0
+
+    def new_name(m):
+        nonlocal n
+        new = todo.pop(m[0], None)
+        if new is None:
+            return m[0]
+        n += 1
+        return new
+
+    return re.sub(r'^\S+(?= = )', new_name, text, flags=re.M), n
+
+
 def rename_targets(data, pairs):
     """Rename exact "symbol"/"name" values in a parsed targets document; returns count.
 
@@ -129,12 +148,7 @@ def main(argv):
                 continue
             with open(p) as fh:
                 s = fh.read()
-            n = 0
-            for o, nw in pairs:
-                pat = re.compile(r'^' + re.escape(o) + r' = ', re.M)
-                if pat.search(s):
-                    s = pat.sub(lambda m: nw + ' = ', s, count=1)
-                    n += 1
+            s, n = rename_symbols(s, pairs)
             if n > 0:
                 _write_atomic(p, s)
             print(reg, n, 'of', len(pairs))

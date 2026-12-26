@@ -25,19 +25,17 @@
 // name-guess: part of the file name of an enemy that is treated differently.
 const char* sEneTokenName = "en0153";
 
-// Runs the base initFields, binds the char effect and the voice to the driver,
-// and sets FLAG_OWN_MOUTH_SCALE when the driver's resource token names the
-// token-name model.
-void cf::CfObjectImplEne::initFields() {
-    CfObjectImplMove::initFields();
-    getCharEffect()->init(mDriver, mActor);
-    mVoice.attachOwner(mDriver);
+// FLAG_OWN_MOUTH_SCALE is set for the enemy sEneTokenName.
+void cf::CfObjectImplEne::init() {
+    CfObjectImplMove::init();
+    getCharEffect()->init(mMoveObject, mActor);
+    mVoice.attachOwner(mMoveObject);
 
-    if (mDriver != nullptr) {
+    if (mMoveObject != nullptr) {
         ml::FixStr<64> buf(true);
-        if (formatToken(buf, mDriver->mResToken, 0, 0) != 0) {
+        if (formatToken(buf, mMoveObject->mResToken, 0, 0) != 0) {
             if (strstr(buf.mString, sEneTokenName) != nullptr) {
-                setObjectFlags(cf::CfObjectImpl::FLAG_OWN_MOUTH_SCALE, true);
+                setFlags(cf::CfObjectImpl::FLAG_OWN_MOUTH_SCALE, true);
             }
         }
     }
@@ -46,25 +44,25 @@ void cf::CfObjectImplEne::initFields() {
 cf::CCharEffect* cf::CfObjectImplEne::getCharEffect() { return &mEffect; }
 
 // Also ends the arrow effect.
-void cf::CfObjectImplEne::resetFull() {
+void cf::CfObjectImplEne::release() {
     if (mArrowEffect != nullptr) {
         mArrowEffect->Retire();
         mArrowEffect = nullptr;
     }
-    CfObjectImplMove::resetFull();
+    CfObjectImplMove::release();
 }
 
-// Every frame: runs the AI and the arrow over the enemy. It shows only while the enemy can fight and no scene hides it.
-void cf::CfObjectImplEne::updateState() {
-    CfObjectImplMove::updateState();
-    if (mDriver == nullptr) return;
+// Per-frame update. An enemy that is out of battle is hidden when it is culled, and has no arrow.
+void cf::CfObjectImplEne::update() {
+    CfObjectImplMove::update();
+    if (mMoveObject == nullptr) return;
 
     cf::CfObjectActor* battleObj;
     bool syncOk = false;
     int subOk = 0;
     int stateOk = 0;
     int actorOk = 0;
-    cf::CfObjectEne* ene = getObjectEne(mDriver);
+    cf::CfObjectEne* ene = getObjectEne(mMoveObject);
     if ((ene->mSpawnFlags & cf::CfObjectEne::SPAWN_APPEARS) == 0) {
         battleObj = mActor;
         if (!battleObj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) actorOk = 1;
@@ -80,28 +78,28 @@ void cf::CfObjectImplEne::updateState() {
     }
 
     applyHideWhenCulled(syncOk);
-    if (syncOk != 0 || mDriver->mTarget[0] == nullptr) {
+    if (syncOk != 0 || mMoveObject->mTarget[0] == nullptr) {
         if (mArrowEffect != nullptr) {
             mArrowEffect->Retire();
             mArrowEffect = nullptr;
         }
     }
-    if (mDriver->mTarget[0] != nullptr) {
-        mDriver->mTarget[0]->mSwimDepthOverride = mActor->getChestHeight();
+    if (mMoveObject->mTarget[0] != nullptr) {
+        mMoveObject->mTarget[0]->mSwimDepthOverride = mActor->getChestHeight();
     }
     getCharEffect()->update();
     mVoice.updatePosition();
-    if (mDriver->mModelData != nullptr) {
+    if (mMoveObject->mModelData != nullptr) {
         if (hasAnyFlags(cf::CfObjectImpl::FLAG_OWN_MOUTH_SCALE)) {
-            mDriver->mModel->setMouthScale(0.02f);
+            mMoveObject->mModel->setMouthScale(0.02f);
         }
     }
     syncTargetArrow(1);
 }
 
-// Reacts to a change of the battle state: death, falling, waking up and the end of the battle.
-void cf::CfObjectImplEne::onBattleChange() {
-    CfObjectImplMove::onBattleChange();
+// Every frame: the defeat of the enemy, from the loss of its HP to the drop and the fading out.
+void cf::CfObjectImplEne::updateBattle() {
+    CfObjectImplMove::updateBattle();
 
     bool killed = false;
     bool hasTarget = !(mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_FLIES) && mActor->mTarget[0] != nullptr;
@@ -148,7 +146,6 @@ void cf::CfObjectImplEne::onBattleChange() {
                 }
             }
         } else {
-            // Waiting: interrupt the current command when the timer is up.
             f32 timer = *mActor->getAttackTimer();
             if ((int)mActor->getFamily() == cf::CActorParam::FAMILY_ARMOURED || (int)mActor->getFamily() == cf::CActorParam::FAMILY_FULLY_ARMOURED) {
                 if (timer > 0.0f) mActor->setActorStatus(cf::ACTOR_STATE_GONE);
@@ -172,9 +169,9 @@ void cf::CfObjectImplEne::onBattleChange() {
             if (!(cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) && vision != nullptr &&
                   (vision->mTargetId == mActor->mObjectId || vision->mActorId == mActor->mObjectId))) {
                 mActor->setColiEnabled(0);
-                scanTimelineCount();
+                callGroupToBattle();
                 cf::CBattleManager::getInstance()->countDefeat(mActor->mDataIndex);
-                cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, nullptr, nullptr);
+                cf::CBattleManager::getInstance()->onActorDefeated(mActor, nullptr, nullptr);
                 cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
                 CfPopManager::defeatEnemy(static_cast<cf::CfObjectEne*>(mActor), killed,
                                               ((mActor->mActorFlags >> 26) & 1) ^ 1);
@@ -197,10 +194,10 @@ void cf::CfObjectImplEne::onBattleChange() {
 
 void cf::CfObjectImplEne::execCallback(CScnItemModelNw4r* model) { syncTargetArrow(0); }
 
-// The sound 0x1BB plays during action 0x11 and ends with the next movement.
-void cf::CfObjectImplEne::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra) {
+// The sound 0x1BB plays while the enemy casts.
+void cf::CfObjectImplEne::onTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 prevKind, u32 actionNo) {
     if (src != mActor->mTarget[0]) return;
-    CfObjectImplMove::driveTransition(src, kind, rec, chainId, extra);
+    CfObjectImplMove::onTransition(src, kind, rec, prevKind, actionNo);
     switch (kind) {
     case cf::ACTION_BATTLE_END:
     case cf::ACTION_FALL_DOWN:
@@ -215,12 +212,12 @@ void cf::CfObjectImplEne::driveTransition(CActParamAnim* src, u32 kind, const CA
     }
 }
 
-void cf::CfObjectImplEne::sweepReposition() { CfObjectImplMove::sweepReposition(); }
+void cf::CfObjectImplEne::onJoinBattle() { CfObjectImplMove::onJoinBattle(); }
 
-void cf::CfObjectImplEne::syncBattleRoster(u32 id) { CfObjectImplMove::syncBattleRoster(id); }
+void cf::CfObjectImplEne::onTargetChanged(u32 id) { CfObjectImplMove::onTargetChanged(id); }
 
 // Lets the other members of the enemy's group join the battle; returns how many did.
-int cf::CfObjectImplEne::scanTimelineCount() {
+int cf::CfObjectImplEne::callGroupToBattle() {
     cf::CfObjectEne* obj = getObjectEne(mActor);
 
     cf::CfPartyInfo* actor = findPartyInfoOf(obj);
@@ -244,7 +241,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
 }
 
 // The arrow that shows the target of the enemy: creates it or moves it. Returns 1 while the enemy is in a battle.
-int cf::CfObjectImplEne::syncTargetArrow(int flag) {
+int cf::CfObjectImplEne::syncTargetArrow(int create) {
     if (gmScene->getFrameDelta() == 0.0f) return 0;
 
     if (!mActor->isDead() && !(mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_FIXED) &&
@@ -253,10 +250,10 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
             findObjectById((int)mActor->getTargetId()));
         if (enemy != nullptr) {
             CScnItemModel* targetModel = enemy->mModel;
-            CScnItemModel* ownModel = mDriver->mModel;
+            CScnItemModel* ownModel = mMoveObject->mModel;
             if (targetModel != nullptr && ownModel != nullptr) {
                 ml::CMat34* targetMtx = enemy->getMoveNodeMatrix();
-                ml::CMat34* ownMtx = mDriver->getMoveNodeMatrix();
+                ml::CMat34* ownMtx = mMoveObject->getMoveNodeMatrix();
                 if (targetMtx != nullptr && ownMtx != nullptr) {
                     // The arrow stands just in front of the target, on the side facing this enemy.
                     ml::CVec3 targetPos = targetMtx->getTranslation();
@@ -272,8 +269,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
                     ml::CVec3 pos = targetPos - dir;
                     f32 angle = dir.getYaw();
 
-                    // Create the direction-arrow effect once per engagement.
-                    if (mArrowEffect == nullptr && flag != 0 && mDriver->mTarget[0] != nullptr) {
+                    if (mArrowEffect == nullptr && create != 0 && mMoveObject->mTarget[0] != nullptr) {
                         mArrowEffect = gEffectSystem.addSchedReq(static_cast<SchedResData*>(CfRes::tryGetEffectEntry()->findEntryById(0x70100000)), gmScene,
                             0xa5, 0, 0);
                         if (mArrowEffect != nullptr) {
@@ -281,8 +277,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
                         }
                     }
 
-                    // While engaged, keep the arrow's position, rotation and mode in sync.
-                    if (mArrowEffect != nullptr && flag == 0) {
+                    if (mArrowEffect != nullptr && create == 0) {
                         mArrowEffect->mColorChannel = mActor->mModel->mFlags.bit(4);
                         mArrowEffect->mPos = pos;
                         mArrowEffect->mRot = ml::CVec3(0.0f, angle, 0.0f);

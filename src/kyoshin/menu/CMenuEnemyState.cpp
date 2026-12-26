@@ -215,7 +215,7 @@ void CPcSelectCursor::updatePosition() {
 
     // In a battle the cursor has its two extra pictures.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    if (bm->mActorList1.size() != 0) {
+    if (bm->mActors.size() != 0) {
         mCursorPic02->SetVisible(true);
         mCursorPic03->SetVisible(true);
         mCursorFPic02->SetVisible(true);
@@ -621,7 +621,7 @@ void CMenuEnemyState::Move() {
             refreshNameColor(&panel);
 
             if (panel.isPc != 0) {
-                panel.hideGauge = cf::CBattleManager::getInstance()->mActorList1.size() == 0;
+                panel.hideGauge = cf::CBattleManager::getInstance()->mActors.size() == 0;
             } else {
                 u32 localVal = *actor2->mObjectState->getObjState();
                 panel.hideGauge = !testActorStatus(actor2, &localVal, 0x803);

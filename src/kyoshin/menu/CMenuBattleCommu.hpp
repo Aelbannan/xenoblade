@@ -18,7 +18,6 @@ namespace nw4r {
 namespace lyt {
 class AnimTransform;
 class Layout;
-class ArcResourceAccessor;
 }
 }
 

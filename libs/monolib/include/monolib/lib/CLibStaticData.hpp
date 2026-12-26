@@ -34,15 +34,15 @@ public:
         virtual ~CItem();
         virtual bool OnFileEvent(CEventFile* pEventFile);
 
-            inline mtl::ALLOC_HANDLE getMemHandle(){
-        mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-        MemHandleType type = mFileData->mHandleType;
-        if(type == HANDLE_MEM1){
-            handle = mtl::MemManager::getHandleMEM1();
-        }else if(type == HANDLE_STATIC){
-            handle = mtl::MemManager::getHandleStatic();
-        }
-        return handle;
+        inline mtl::ALLOC_HANDLE getMemHandle(){
+            mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
+            MemHandleType type = mFileData->mHandleType;
+            if(type == HANDLE_MEM1){
+                handle = mtl::MemManager::getHandleMEM1();
+            }else if(type == HANDLE_STATIC){
+                handle = mtl::MemManager::getHandleStatic();
+            }
+            return handle;
         }
 
         //0x0: vtable

@@ -11,7 +11,7 @@ class CActParamData;
 
 
 namespace cf { class CfObjectActor; struct CBattleStateEntry; }
-void releaseVisionSlot(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);   // vision slot release
+void updateVision(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);   // vision slot release
 
 namespace cf {
     class CVisionSlot;
@@ -42,7 +42,7 @@ namespace cf {
         }
 
         // name-guess: number of the running action (1-based, 0 for none). An access without the function changes
-        // dispatchPadAction.
+        // queuePaletteEntry.
         s32 getActionNo() { return getMove()->mActionNo; }
 
         // Character-voice play gate (defined in CCharVoiceMan.cpp).

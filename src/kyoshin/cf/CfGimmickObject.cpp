@@ -676,7 +676,7 @@ void cf::CfGimmickObject::applyStep() {
             this->mPcWaitTimer = step->mPcWait;
         }
         if (step->mCamId != 0) {
-            CfCamEventManager::programEventCam(step->mCamId);
+            CfCamEventManager::playGimmickCam(step->mCamId);
             if (this->mVisible & VISIBLE_HIDE_PARTY)
                 CfGimmick::hidePartyInCamEvent();
         }
@@ -710,7 +710,7 @@ void cf::CfGimmickObject::applyStep() {
             if (pc != nullptr) {
                 cf::CtrlPc* ctrl = (cf::CtrlPc*)pc->getController();
                 if (ctrl != nullptr)
-                    ctrl->mMovePc.condFullReset(1);
+                    ctrl->mMovePc.requestWarp(1);
             }
         }
     }

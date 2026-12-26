@@ -17,10 +17,10 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-CNumSelect::CNumSelect(u8 region)
+CNumSelect::CNumSelect(u8 caption)
     : mFileHandle(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr),
       mAnimLoop(nullptr), mAnimOn(nullptr), mOpen(false), mLoaded(false), mIdle(true),
-      mState(NUM_SELECT_STATE_CLOSED), mRegion(region) {}
+      mState(NUM_SELECT_STATE_CLOSED), mCaption(caption) {}
 
 CNumSelect::~CNumSelect() {}
 
@@ -219,11 +219,10 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
         mpLayout->UnbindAllAnimation();
         mpLayout->GetRootPane()->FindPaneByName("nul_shslct", true)->SetVisible(false);
 
-        // The region flag selects the buy-caption row (11 vs 12).
         const char* tableName = "MNU_shop";
         const char* column = "name";
         u32 row = 11;
-        if (mRegion == 1) {
+        if (mCaption == 1) {
             row = 12;
         }
         LayoutSetTextBoxFmtValue(mpLayout, "txt_buy01", BdatTouchStringCell(tableName, column, row), nullptr);

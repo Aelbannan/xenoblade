@@ -15,10 +15,8 @@
 
 using namespace cf;
 
-// Refresh the camera vectors: zero the direction/lookat/pos block, adopt the
-// source position and lookat, recompute the direction via camVecToAngles,
-// and capture the resulting distance.
-void CfCamEvent::resetCamConsts() {
+// Take over the pose of the follow camera.
+void CfCamEvent::resetConsts() {
     CfCamEventState* state = &mState;
     memset(state, 0, sizeof(*state));
     state->pos = mSmoothEye;
@@ -28,21 +26,18 @@ void CfCamEvent::resetCamConsts() {
     state->dir.z = 0.0f;
 }
 
-// Reset the camera event state: rerun the vector reset, then restore the
-// default factor and clear the flag word.
-void CfCamEvent::resetCamEntry(int flag) {
-    resetCamConsts();
+void CfCamEvent::resetView(int flag) {
+    resetConsts();
     mMoveTimer = 0.0f;
     clearFollowFlags();
 }
 
-// Select a cam type id, then refresh the direction vector.
 void CfCamEvent::setType(int type) {
     mType = type;
     mState.dir = *getDir();
 }
 
-// The interface for the current cam type (lookat by default).
+// The interface for the type of the camera (look-at by default).
 CfCamIntf* CfCamEvent::getCamIntf() {
     static CfCamDirectionIntf sDirection;
     static CfCamLookatIntf sLookat;
@@ -50,19 +45,19 @@ CfCamIntf* CfCamEvent::getCamIntf() {
 
     s32 type = mType;
     CfCamIntf* result = &sLookat;
-    if (type == 8) {
+    if (type == TYPE_LOOKAT) {
         return &sLookat;
     }
-    if (type == 9) {
+    if (type == TYPE_DIRECTION) {
         return &sDirection;
     }
-    if (type == 10) {
+    if (type == TYPE_TARGET) {
         return &sTarget;
     }
     return result;
 }
 
-// Recompute the direction from the base position to the lookat point.
+// The direction from the position to the look-at point, worked out anew.
 ml::CVec3* CfCamEvent::getDir() {
     CfCamEventState* state = &mState;
     camVecToAngles(&state->pos, &state->lookat, &state->dir);
@@ -92,23 +87,23 @@ void CfCamEvent::setRotY(f32 rot) {
 
 void CfCamEvent::setDir(const ml::CVec3* dir) {
     mState.unk2C = 0.0f;
-    this->clearFlag(cf::CfCam::CAM_TURNING | cf::CfCam::CAM_PITCH_FADING);
+    this->clearFlag(CAM_TURNING | CAM_PITCH_FADING);
     mState.dir = *dir;
     getCamIntf()->setDir(this, dir);
 }
 
-// With a source object, resolve its aim point and use it as the position.
+// Set the position to a point given in the axes of `src`.
 void CfCamEvent::setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {
     if (src != nullptr) {
-        ml::CVec3 aim = camPickFollowAim(src, *pos, sel);
+        ml::CVec3 aim = camGetObjectPoint(src, *pos, sel);
         setPos(&aim);
     }
 }
 
-// Same as setPosOfs, for the lookat point.
+// The same for the look-at point.
 void CfCamEvent::setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {
     if (src != nullptr) {
-        ml::CVec3 aim = camPickFollowAim(src, *pos, sel);
+        ml::CVec3 aim = camGetObjectPoint(src, *pos, sel);
         setLookat(&aim);
     }
 }
@@ -126,16 +121,14 @@ inline bool testGameFlag(u32 mask) {
     return !!(gmGameFlags & mask);
 }
 
-// Per-frame camera event update: refresh the aim/position vectors, run the
-// follow hook, recompute the lookat from the source block, and gate a node
-// flush on the angle trigger countdown.
-void CfCamEvent::frameDriver() {
+// Once per frame: keep the camera out of the ground and the walls (always in a battle, otherwise when the camera table
+// asks for it), and hand the pose to the scene camera. When the view turns by 5 degrees or more at once, the swinging
+// parts of the NPCs are reset in the next frame.
+void CfCamEvent::update() {
     cf::CfGameManager::stubEmptyE(0x2000);
 
-    // Paused/cutscene gate: when flagged (or the manager state matches), run
-    // the follow dispatch once and bail out.
-    if (testFlag(0x04000000) != 0 || cf::CfGameManager::testDebugFlag(8) != 0) {
-        if (testFlag(0x04000000) != 0) {
+    if (testFlag(CAM_EVENT_DRIVEN) != 0 || cf::CfGameManager::testDebugFlag(8) != 0) {
+        if (testFlag(CAM_EVENT_DRIVEN) != 0) {
             this->nopVirtFloat(getFov());
             return;
         }
@@ -146,94 +139,86 @@ void CfCamEvent::frameDriver() {
         return;
     }
 
-    // Refresh the position/aim copies and recompute the error-checked
-    // direction vector from the last lookat target.
     mEye = mState.pos;
-    ml::CVec3 aim(mEye);
-    ml::CVec3 pos(mState.lookat);
-    mSourceMove = pos - mLastSource;
+    ml::CVec3 eye(mEye);
+    ml::CVec3 lookat(mState.lookat);
+    mSourceMove = lookat - mLastSource;
     if (mSourceMove.isErr()) {
         mSourceMove = ml::CVec3::zero;
     }
 
-    CfObject* o164 = mTargetObj;
-    if (!isLiveObject(o164)) {
-        o164 = nullptr;
+    CfObject* target = mTargetObj;
+    if (!isLiveObject(target)) {
+        target = nullptr;
     }
-    bool follow = false;
-    u8 flagByte = mCollision;
-    if (0x10 <= mType && mType <= 0x2B) {
-        follow = true;
+    bool isBattle = false;
+    u8 collides = mCollision;
+    if (TYPE_BATTLE_FIRST <= mType && mType <= TYPE_BATTLE_LAST) {
+        isBattle = true;
     }
-    if (testGameFlag(0x00400000) || testGameFlag(0x00040000)) {
-        flagByte = 0;
-        follow = false;
+    if (testGameFlag(GAME_FLAG_EVENT) || testGameFlag(GAME_FLAG_EVENT_STARTED)) {
+        collides = 0;
+        isBattle = false;
     } else if (cf::CfGameManager::isInBattle()) {
-        follow = true;
+        isBattle = true;
     }
 
-    if (flagByte != 0 || follow) {
-        syncCamFlags(getMoveObject(o164));
-        if (follow) {
-            // Follow path: keep the aim point on-screen by clamping it
-            // against the ground-probe results, then forward to the
-            // follow hook.
-            if (ScnColi_QueryVertical(&pos, 2.0f, 0.0f, 0, 0x00040000, 0) != 0) {
-                ml::CVec3 probe1;
-                ScnColi_CopyHitPos(&probe1, 0);
-                f32 minY = probe1.y + sCamGroundProbeOffsetY;
-                if (pos.y < minY) {
-                    pos.y = minY;
+    if (collides != 0 || isBattle) {
+        updateFollowFlags(getMoveObject(target));
+        if (isBattle) {
+            // Both points stay above the ground.
+            if (ScnColi_QueryVertical(&lookat, 2.0f, 0.0f, 0, 0x00040000, 0) != 0) {
+                ml::CVec3 ground;
+                ScnColi_CopyHitPos(&ground, 0);
+                f32 minY = ground.y + cfCamWaterMargin;
+                if (lookat.y < minY) {
+                    lookat.y = minY;
                 }
             }
-            if (ScnColi_QueryVertical(&aim, 3.0f, 0.0f, 0, 0x00040000, 0) != 0) {
-                ml::CVec3 probe2;
-                ScnColi_CopyHitPos(&probe2, 0);
-                f32 minY = 0.1f + probe2.y;
-                if (aim.y < minY) {
-                    aim.y = minY;
+            if (ScnColi_QueryVertical(&eye, 3.0f, 0.0f, 0, 0x00040000, 0) != 0) {
+                ml::CVec3 ground;
+                ScnColi_CopyHitPos(&ground, 0);
+                f32 minY = 0.1f + ground.y;
+                if (eye.y < minY) {
+                    eye.y = minY;
                 }
             }
-            smoothEye(&aim, pos);
+            smoothEye(&eye, lookat);
         } else {
-            // Non-follow path: pull the aim point part-way toward the
-            // camera position.
-            if (correctCamGround(&mState.lookat, &aim, &mSmoothEye, 0) != 0) {
-                aim = (aim - mSmoothEye) * 0.5f + mSmoothEye;
+            // Off the ground: halfway from the last position.
+            if (avoidWalls(&mState.lookat, &eye, &mSmoothEye, 0) != 0) {
+                eye = (eye - mSmoothEye) * 0.5f + mSmoothEye;
                 mHeightOfs = 0.0f;
             }
         }
     }
 
-    // Copy the source block, run the camera-position hook, then compute
-    // the angle between the old and new view axes (third matrix row). A turn
-    // of 5 degrees or more arms the countdown for the node flush.
-    ml::CMat34 srcBlock = mScnCamera->mTransform.mLocalMat;
-    applyToCamera(aim, pos, 0, mState.fov, mState.dir.z);
-    mSmoothEye = aim;
+    // The third row is the direction of the view.
+    ml::CMat34 lastMtx = mScnCamera->mTransform.mLocalMat;
+    applyToCamera(eye, lookat, 0, mState.fov, mState.dir.z);
+    mSmoothEye = eye;
     mCameraMtx = mScnCamera->mTransform.mLocalMat;
-    mLastSource = pos;
-    mCamLookat = pos;
-    if (!follow) {
-        mLastAim = pos;
+    mLastSource = lookat;
+    mCamLookat = lookat;
+    if (!isBattle) {
+        mLastAim = lookat;
     }
-    f32 cosAng = ml::CVec3::dot(srcBlock.getRow(2),
+    f32 cosAngle = ml::CVec3::dot(lastMtx.getRow(2),
                                 mScnCamera->mTransform.mLocalMat.getRow(2));
-    f32 ang = ml::math::acos(cosAng);
-    if (ang * ml::rad2deg >= 5.0f) {
-        mAngleTriggerCountdown = 1;
+    f32 angle = ml::math::acos(cosAngle);
+    if (angle * ml::rad2deg >= 5.0f) {
+        mDynamicsResetDelay = 1;
     }
-    if (mAngleTriggerCountdown > 0 && --mAngleTriggerCountdown == 0) {
-        // Flush the camera event nodes once the trigger countdown hits 0.
+    if (mDynamicsResetDelay > 0 && --mDynamicsResetDelay == 0) {
         for (reslist<CfObject*>::iterator it = CfGameManager::getNpcList()->begin();
              it != CfGameManager::getNpcList()->end(); ++it) {
-            CfObjectModel* payload = static_cast<CfObjectModel*>(*it);
-            if (payload->mModel != nullptr) {
-                if ((payload->mObjectFlags & cf::CfObject::OBJ_DYNAMICS_RESET_OFF) == 0) {
-                    payload->mModel->resetDynamics();
+            CfObjectModel* npc = static_cast<CfObjectModel*>(*it);
+            if (npc->mModel != nullptr) {
+                if ((npc->mObjectFlags & cf::CfObject::OBJ_DYNAMICS_RESET_OFF) == 0) {
+                    npc->mModel->resetDynamics();
                 }
-                payload->mModel->setDynamicsSteps(1);
-                payload->mModel->resetSwing();
+                npc->mModel->setDynamicsSteps(1);
+                npc->mModel->resetSwing();
             }
         }
     }
@@ -241,12 +226,12 @@ void CfCamEvent::frameDriver() {
 
 inline CfCamEvent::CfCamEvent(CfObject* target, CScnItemCamera* camera)
     : CfCamFollow(target, camera) {
-    mAngleTriggerCountdown = 0;
+    mDynamicsResetDelay = 0;
     mCollision = 0;
-    mType = 8;
+    mType = TYPE_LOOKAT;
     mState.dir = ml::CVec3::zero;
     copyCamState(CfGameManager::getActiveCameraObject());
-    resetCamConsts();
+    resetConsts();
     CfGameManager::markMapDirty();
 }
 
@@ -257,20 +242,18 @@ CfCamEvent* CfCamEvent::create(CfObject* target, CScnItemCamera* camera) {
 void CfCamDirectionIntf::update(CfCamEvent* cam) {
 }
 
-// Copy the position into both the eye and the orbit pivot.
 void CfCamDirectionIntf::setPos(CfCamEvent* cam, const ml::CVec3* pos) {
     cam->mEye = *pos;
     cam->mState.pos = *pos;
 }
 
-// Set the camera direction and compute the resulting lookat target.
+// The look-at point moves with the direction.
 void CfCamDirectionIntf::setDir(CfCamEvent* cam, const ml::CVec3* dir) {
     ml::CVec3 result = camPosMinusOffset(cam->mState.pos, *dir, cam->mState.distance);
     cam->mState.lookat = result;
     cam->mState.dir = *dir;
 }
 
-// Set the lookat target and derive the direction from the base position.
 void CfCamDirectionIntf::setLookat(CfCamEvent* cam, const ml::CVec3* lookat) {
     ml::CVec3 result;
     camVecToAngles(&cam->mState.pos, &cam->mState.lookat, &result);
@@ -282,14 +265,13 @@ void CfCamDirectionIntf::setLookat(CfCamEvent* cam, const ml::CVec3* lookat) {
 void CfCamLookatIntf::update(CfCamEvent* cam) {
 }
 
-// Copy the position and reset the roll.
 void CfCamLookatIntf::setPos(CfCamEvent* cam, const ml::CVec3* pos) {
     cam->mEye = *pos;
     cam->mState.pos = *pos;
     cam->mState.dir.z = 0.0f;
 }
 
-// Set the camera direction and compute the resulting base position.
+// The position moves with the direction.
 void CfCamLookatIntf::setDir(CfCamEvent* cam, const ml::CVec3* dir) {
     ml::CVec3 result = camPosFromLookat(cam->mState.lookat, *dir, cam->mState.distance);
     cam->mState.pos = result;

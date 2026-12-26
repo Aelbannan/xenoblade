@@ -161,10 +161,6 @@ namespace ml{
             mLength += strLength;
         }
 
-        int append_front(const char* str){
-
-        }
-
         int find(const char* str, int pos = 0) const {
             int strLength = std::strlen(str);
             while (pos < mLength) {
@@ -189,10 +185,6 @@ namespace ml{
 
             //Reached start of string without finding the string
             return npos;
-        }
-
-        int find_last_of(char c, int pos) const {
-
         }
 
         //TODO: this might be a CPathUtil inline?

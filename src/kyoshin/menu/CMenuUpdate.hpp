@@ -8,10 +8,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 
 namespace nw4r { namespace lyt {
-    class Layout;
     class AnimTransform;
-    class DrawInfo;
-    class ArcResourceAccessor;
 }}
 
 class CProcess;

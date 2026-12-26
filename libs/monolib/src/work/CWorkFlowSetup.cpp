@@ -20,7 +20,7 @@ CWorkFlowSetup* CWorkFlowSetup::getInstance(){
 // Only stand by once the common library is fully initialized; otherwise refuse.
 bool CWorkFlowSetup::wkStandbyLogin(){
     if(CLib::isInitialized()){
-        wkSetEvent(EVT_NONE);
+        wkSetEvent(EVT_EXIT);
         return CWorkThread::wkStandbyLogin();
     }
 

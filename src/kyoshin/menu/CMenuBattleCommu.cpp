@@ -155,26 +155,26 @@ void CMenuBattleCommu::Move() {
     if (actor != nullptr) {
         if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
             cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mImpl);
-            s32 count = battle->mChainPick.mVisionPick;
-            s32 state = battle->mChainPick.mResult;
+            s32 count = battle->mPartyCommand.mVisionPick;
+            s32 state = battle->mPartyCommand.mCommand;
             if (count > 1) {
                 count = 1;
             }
             switch (state) {
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_1: {
+            case cf::PARTY_COMMAND_REVIVE: {
                 showHelp(count + 0x1b);
                 break;
             }
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_2: {
+            case cf::PARTY_COMMAND_WAKE: {
                 showHelp(count + 0x1c);
                 break;
             }
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_3: {
+            case cf::PARTY_COMMAND_HELP_UP: {
                 showHelp(count + 0x1d);
                 break;
             }
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_4: {
-                cf::CfObjectActor* target = battle->mChainPick.mTarget;
+            case cf::PARTY_COMMAND_VISION_TELL: {
+                cf::CfObjectActor* target = battle->mPartyCommand.mTarget;
                 if (count == 1) {
                     showHelpWithName(0x1f, (u8)target->mDataIndex);
                 } else {
@@ -182,11 +182,11 @@ void CMenuBattleCommu::Move() {
                 }
                 break;
             }
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_7: {
+            case cf::PARTY_COMMAND_ENCOURAGE: {
                 showHelp(count + 0x25);
                 break;
             }
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_8: {
+            case cf::PARTY_COMMAND_8: {
                 showHelp(count + 0x26);
                 break;
             }
@@ -274,7 +274,7 @@ void CMenuBattleCommu::cbRenderBefore(CScn*) {
     if (actor != nullptr) {
         if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mImpl);
-            if (battle->mChainPick.mResult == cf::CfObjectImplPc::PC_BATTLE_STATE_NONE) {
+            if (battle->mPartyCommand.mCommand == cf::PARTY_COMMAND_NONE) {
                 return;
             }
         }
@@ -344,29 +344,29 @@ void CMenuBattleCommu::show() {
 
     cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mImpl);
     int handled = 0;
-    s32 state = battle->mChainPick.mResult;
-    s32 count = battle->mChainPick.mVisionPick;
+    s32 state = battle->mPartyCommand.mCommand;
+    s32 count = battle->mPartyCommand.mVisionPick;
     if (count > 1) {
         count = 1;
     }
     switch (state) {
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_1: {
+    case cf::PARTY_COMMAND_REVIVE: {
         showHelp(count + 0x1b);
         handled = 1;
         break;
     }
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_2: {
+    case cf::PARTY_COMMAND_WAKE: {
         showHelp(count + 0x1c);
         handled = 1;
         break;
     }
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_3: {
+    case cf::PARTY_COMMAND_HELP_UP: {
         showHelp(count + 0x1d);
         handled = 1;
         break;
     }
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_4: {
-        cf::CfObjectActor* target = battle->mChainPick.mTarget;
+    case cf::PARTY_COMMAND_VISION_TELL: {
+        cf::CfObjectActor* target = battle->mPartyCommand.mTarget;
         if (count == 1) {
             showHelpWithName(0x1f, (u8)target->mDataIndex);
         } else {
@@ -375,12 +375,12 @@ void CMenuBattleCommu::show() {
         handled = 1;
         break;
     }
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_7: {
+    case cf::PARTY_COMMAND_ENCOURAGE: {
         showHelp(count + 0x25);
         handled = 1;
         break;
     }
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_8: {
+    case cf::PARTY_COMMAND_8: {
         showHelp(count + 0x26);
         handled = 1;
         break;
@@ -392,7 +392,6 @@ void CMenuBattleCommu::show() {
         return;
     }
 
-    // Enable the entry animation and move to state 1.
     mLayout->SetAnimationEnable(mAnimRippleIn, false);
     mLayout->SetAnimationEnable(mAnimRippleLoop, false);
     mLayout->SetAnimationEnable(mAnimRippleOut, false);
@@ -456,13 +455,13 @@ void CMenuBattleCommu::stepRippleLoop() {
         if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
             int isSpecial = 0;
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mImpl);
-            switch (battle->mChainPick.mResult) {
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_1: isSpecial = 1; break;
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_2: isSpecial = 1; break;
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_3: isSpecial = 1; break;
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_4: isSpecial = 1; break;
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_7: isSpecial = 1; break;
-            case cf::CfObjectImplPc::PC_BATTLE_STATE_8: isSpecial = 1; break;
+            switch (battle->mPartyCommand.mCommand) {
+            case cf::PARTY_COMMAND_REVIVE: isSpecial = 1; break;
+            case cf::PARTY_COMMAND_WAKE: isSpecial = 1; break;
+            case cf::PARTY_COMMAND_HELP_UP: isSpecial = 1; break;
+            case cf::PARTY_COMMAND_VISION_TELL: isSpecial = 1; break;
+            case cf::PARTY_COMMAND_ENCOURAGE: isSpecial = 1; break;
+            case cf::PARTY_COMMAND_8: isSpecial = 1; break;
             default: break;
             }
             if (isSpecial != 0) {

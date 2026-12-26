@@ -41,45 +41,46 @@ cf::CtrlNpc::CtrlNpc(CfObject* owner) : CtrlBase(owner), mMove(this) {
     mSavedPos.x = 0.0f;
     mSavedPos.y = 0.0f;
     mSavedPos.z = 0.0f;
-    mWaitTimer = 0;
-    mWanderTimer = 0;
-    mBusyState = 0;
+    mWalkTimer = 0;
+    mWallTimer = 0;
+    mStep = 0;
     mMoveMode = 0;
-    mCarryArmFlag = 0;
-    mCarryFlag = 0;
-    mWaypointIdx = 0;
+    mScheduleType = 0;
+    mStartsPathNow = 0;
+    mPointIndex = 0;
     mWalkRadius = 10.0f;
-    mArrivedFlag = 0;
+    mIsNearSavedPos = 0;
     mWalkIdleTime = 0x1e;
-    mHeadingTrackFlag = 0;
-    mSavedAnimPage = 0;
+    mIsHeadingSaved = 0;
+    mSavedActId = 0;
     mSavedHeadAngle = 0.0f;
 }
 
-// Sets the action. Leaving a walk action (4 or 5) within reach of the saved position counts as an
-// arrival; otherwise the walk is broken off with the idle animation.
+// Sets how the NPC moves. When it leaves a motion of the script near the place where that began, the motion ends by
+// itself; otherwise it stands at once.
 void cf::CtrlNpc::setMoveMode(u32 mode) {
     mMoveObj->getObjectName();
-    mArrivedFlag = 0;
-    if (mode != mMoveMode && (mMoveMode == 4 || mMoveMode == 5)) {
+    mIsNearSavedPos = 0;
+    if (mode != mMoveMode &&
+        (mMoveMode == CfObjectMove::MOVE_MODE_LOOP_MOTION || mMoveMode == CfObjectMove::MOVE_MODE_CORP_MOTION)) {
         ml::CVec3 diff = mSavedPos - *mMoveObj->getPosVector();
         if (mMoveObj->isVisible() && (gmPauseFlags & PAUSE_FLAG_TIME_SKIP) == 0 && diff.lenSq() < 4.0f) {
-            mArrivedFlag++;
-            if (mMoveMode == 4) {
+            mIsNearSavedPos++;
+            if (mMoveMode == CfObjectMove::MOVE_MODE_LOOP_MOTION) {
                 mMoveObj->setActBranch(0);
                 mCtrlFlags |= CTRL_MOTION_ENDS;
-            } else if (mMoveMode == 5) {
+            } else if (mMoveMode == CfObjectMove::MOVE_MODE_CORP_MOTION) {
                 mCtrlFlags |= CTRL_CORP_MOTION_ENDS;
             }
-        } else if (mode <= 3) {
+        } else if (mode <= CfObjectMove::MOVE_MODE_POINTS) {
             mMoveObj->startAct(cf::ACTION_IDLE, 1, -1, 1);
         }
     }
-    mSavedAnimPage = 0;
-    mHeadingTrackFlag = 0;
+    mSavedActId = 0;
+    mIsHeadingSaved = 0;
     mMoveMode = mode;
     mMoveRate = 0.0f;
-    mBusyState = 0;
+    mStep = 0;
 }
 
 void cf::CfObjectMove::setActBranch(u32 id) {
@@ -88,15 +89,15 @@ void cf::CfObjectMove::setActBranch(u32 id) {
         target->mActBranch = id;
 }
 
-// Clear the input, then run the talk and the action of the frame.
+// Clears the input, then runs the movement and the talk of the frame.
 void cf::CtrlNpc::updateInput() {
     mInputFlags = 0;
     updateAction();
     updateTalk();
 }
 
-// Starts the search model again while one of its two rates is between 0 and 1. Inlined after every step.
-inline void cf::CtrlNpc::settleSearchModel() {
+// Resets the swinging parts of the model while it is half transparent. Inlined after every step.
+inline void cf::CtrlNpc::resetFadingModel() {
     if (this->mMoveObj->mModel != nullptr &&
         ((0.0f < this->mMoveObj->getAppearAlpha() &&
           this->mMoveObj->getAppearAlpha() < 1.0f) ||
@@ -120,11 +121,11 @@ void cf::CtrlNpc::updateAction() {
 
     if ((this->mCtrlFlags & CTRL_CORP_MOTION_ENDS) != 0) {
         this->mMoveRate = 0.0f;
-        CScnItemModel* search = this->mMoveObj->mModel;
-        if (search == nullptr || search->getAnimFrame() < 1.0f ||
+        CScnItemModel* model = this->mMoveObj->mModel;
+        if (model == nullptr || model->getAnimFrame() < 1.0f ||
             this->mMoveObj->mTarget[0] == nullptr) {
             this->mCtrlFlags &= ~CTRL_CORP_MOTION_ENDS;
-            if (search != nullptr && this->mAnimAlt2 >= 1) {
+            if (model != nullptr && this->mAnimAlt2 >= 1) {
                 this->mMoveObj->startAct(this->mAnimAlt2, 1, -1, 1);
                 this->mCtrlFlags |= CTRL_MOTION_ENDS;
             }
@@ -133,8 +134,8 @@ void cf::CtrlNpc::updateAction() {
         // An int, a bool changes the code.
         bool ready = this->mMoveObj->isMoveAllowed();
         if (!ready) {
-            CScnItemModel* s = this->mMoveObj->mModel;
-            if (s != nullptr && s->mFlags.test(SCN_MODEL_CULLED))
+            CScnItemModel* model = this->mMoveObj->mModel;
+            if (model != nullptr && model->mFlags.test(SCN_MODEL_CULLED))
                 ready = true;
         }
         if (ready) {
@@ -142,45 +143,44 @@ void cf::CtrlNpc::updateAction() {
             this->mMoveObj->mActId = 1;
         }
     } else {
-        u16 act = this->mMoveMode;
-        if ((u16)(act + 0xFFFF) <= 1) {
-            // actions 1..2: movement/walk handlers.
+        u16 mode = this->mMoveMode;
+        if (mode == CfObjectMove::MOVE_MODE_WALK || mode == CfObjectMove::MOVE_MODE_WALK_AND_STAND) {
             if (this->mMoveObj != nullptr &&
                 (this->mMoveObj->isVisible() ||
                  (this->mMoveObj->mObjectFlags & cf::CfObject::OBJ_APPEAR) != 0)) {
-                int be = this->mBusyState;
-                if (be >= 0) {
-                    if (be < sizeof(gNpcActionState1Handlers) / sizeof(gNpcActionState1Handlers[0]))
-                        (this->*gNpcActionState1Handlers[be])();
+                int step = this->mStep;
+                if (step >= 0) {
+                    if (step < sizeof(gNpcWalkSteps) / sizeof(gNpcWalkSteps[0]))
+                        (this->*gNpcWalkSteps[step])();
                 }
             } else {
                 this->mMoveRate = 0.0f;
             }
-        } else if (act == 3 && this->mTargetCount != 0) {
-            int be = this->mBusyState;
-            if (be >= 0) {
-                if (be < sizeof(gNpcActionState2Handlers) / sizeof(gNpcActionState2Handlers[0]))
-                    (this->*gNpcActionState2Handlers[be])();
+        } else if (mode == CfObjectMove::MOVE_MODE_POINTS && this->mPointCount != 0) {
+            int step = this->mStep;
+            if (step >= 0) {
+                if (step < sizeof(gNpcMovePointsSteps) / sizeof(gNpcMovePointsSteps[0]))
+                    (this->*gNpcMovePointsSteps[step])();
             }
-            this->settleSearchModel();
-        } else if (act == 6) {
-            this->advanceBehavior();
-        } else if (act == 4) {
-            int be = this->mBusyState;
-            if (be >= 0) {
-                if (be < sizeof(gNpcAnimMode16Handlers) / sizeof(gNpcAnimMode16Handlers[0]))
-                    (this->*gNpcAnimMode16Handlers[be])();
+            this->resetFadingModel();
+        } else if (mode == CfObjectMove::MOVE_MODE_TO_POINT) {
+            this->updateMoveTo();
+        } else if (mode == CfObjectMove::MOVE_MODE_LOOP_MOTION) {
+            int step = this->mStep;
+            if (step >= 0) {
+                if (step < sizeof(gNpcLoopMotionSteps) / sizeof(gNpcLoopMotionSteps[0]))
+                    (this->*gNpcLoopMotionSteps[step])();
             }
-            this->settleSearchModel();
-        } else if (act == 5) {
-            int be = this->mBusyState;
-            if (be >= 0) {
-                if (be < sizeof(gNpcAnimModeHandlers) / sizeof(gNpcAnimModeHandlers[0]))
-                    (this->*gNpcAnimModeHandlers[be])();
+            this->resetFadingModel();
+        } else if (mode == CfObjectMove::MOVE_MODE_CORP_MOTION) {
+            int step = this->mStep;
+            if (step >= 0) {
+                if (step < sizeof(gNpcCorpMotionSteps) / sizeof(gNpcCorpMotionSteps[0]))
+                    (this->*gNpcCorpMotionSteps[step])();
             }
-            this->settleSearchModel();
+            this->resetFadingModel();
         } else {
-            this->mBusyState = 0;
+            this->mStep = 0;
             this->mMoveRate = 0.0f;
         }
     }
@@ -206,10 +206,10 @@ void cf::CtrlNpc::updateTalk() {
 
         if (mMoveObj->checkObjState(cf::ACTOR_STATE_TALK) != 0) {
             mMoveObj->clearObjFlags(cf::ACTOR_WANTS_TALK);
-        } else if (mHeadingTrackFlag != 0) {
+        } else if (mIsHeadingSaved != 0) {
             f32 d = mSavedHeadAngle - mMoveObj->getRotY();
             if (ml::math::abs(d) <= 0.1f) {
-                mHeadingTrackFlag = 0;
+                mIsHeadingSaved = 0;
             }
         }
 
@@ -225,19 +225,19 @@ void cf::CtrlNpc::updateTalk() {
                     turnHead = false;
                 }
                 if (turnHead) {
-                    CScnItemModel* search = mMoveObj->mModel;
-                    if (search != nullptr) {
-                        if ((u32)search->getNodeId("JUhead") != 0xFFFFFFFF) {
+                    CScnItemModel* model = mMoveObj->mModel;
+                    if (model != nullptr) {
+                        if ((u32)model->getNodeId("JUhead") != 0xFFFFFFFF) {
                             mMoveObj->lookAtNode(
                                 static_cast<cf::CfObjectActor*>(target), "JUhead");
                         }
                     }
                 }
                 if (animId < 0x21 || 0x26 < animId) {
-                    if (mSavedAnimPage == 0) {
-                        mSavedAnimPage = animId;
+                    if (mSavedActId == 0) {
+                        mSavedActId = animId;
                     }
-                    if (mHeadingTrackFlag == 0) {
+                    if (mIsHeadingSaved == 0) {
                         mSavedHeadAngle = mMoveObj->getRotY();
                     }
                     const ml::CVec3* selfPos = mMoveObj->getPosVector();
@@ -247,32 +247,32 @@ void cf::CtrlNpc::updateTalk() {
                     mMoveObj->setRotY(h);
                     mMoveObj->startAct(cf::ACTION_TURN, 0, -1, 1);
                 } else {
-                    mSavedAnimPage = 0;
+                    mSavedActId = 0;
                 }
             }
             if (mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
                 mMoveObj->clearObjFlags(cf::ACTOR_WANTS_TALK);
                 mMoveObj->setObjState(cf::ACTOR_STATE_TALK);
                 if (target != nullptr) {
-                    mHeadingTrackFlag = 1;
+                    mIsHeadingSaved = 1;
                 }
             }
         }
 
         // Not in the talk state: put the heading and animation back.
         if (mMoveObj->checkObjFlags(cf::ACTOR_WANTS_TALK) == 0) {
-            if (mMoveObj->isObjStateChanged(cf::ACTOR_STATE_TALK, 0) && mSavedAnimPage != 0) {
+            if (mMoveObj->isObjStateChanged(cf::ACTOR_STATE_TALK, 0) && mSavedActId != 0) {
                 mMoveObj->setRotY(mSavedHeadAngle);
                 mMoveObj->startAct(cf::ACTION_TURN, 0, -1, 1);
                 if (mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
-                    mMoveObj->startAct(mSavedAnimPage, 0, -1, 1);
-                    mSavedAnimPage = 0;
+                    mMoveObj->startAct(mSavedActId, 0, -1, 1);
+                    mSavedActId = 0;
                 }
             }
-            if (mSavedAnimPage != 0 && mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0 &&
+            if (mSavedActId != 0 && mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0 &&
                 mMoveObj->checkObjState(cf::ACTOR_STATE_TALK) == 0) {
-                mMoveObj->startAct(mSavedAnimPage, 0, -1, 1);
-                mSavedAnimPage = 0;
+                mMoveObj->startAct(mSavedActId, 0, -1, 1);
+                mSavedActId = 0;
             }
         }
 
@@ -284,7 +284,7 @@ void cf::CtrlNpc::updateTalk() {
         BdatHeader* talkList = CBdat::getInstance()->getFP(listName);
 
         if (mMoveObj->isObjStateChanged(cf::ACTOR_STATE_MUTTERS, 1)) {
-            mBdatRowIndex = 0;
+            mMutterRow = 0;
             // First of the character's six talk rows whose conditions all hold.
             for (u32 i = 0; i < 6; i++) {
                 int row = getBdatStringColumnValue(npcList, gNpcAutotalkColumnNames[i], mMoveObj->mDataIndex).b;
@@ -370,11 +370,11 @@ void cf::CtrlNpc::updateTalk() {
                 const char* text = getBdatStringColumnValue(talkList, "auto_mes", row).str;
                 message = text;
                 CUIWindowManager::createTalk(mMoveObj->mObjectId, message.c_str(), 0);
-                mBdatRowIndex = row;
+                mMutterRow = row;
                 break;
             }
         } else if (mMoveObj->checkObjState(cf::ACTOR_STATE_MUTTERS) != 0) {
-            int row = mBdatRowIndex;
+            int row = mMutterRow;
             if (row != 0) {
                 const char* time =
                     gNpcTimeColumnNamesAlt[(u16)cf::CfGameManager::getClockHour() / 3];
@@ -391,33 +391,33 @@ void cf::CtrlNpc::updateTalk() {
     }
 }
 
-// Walk along `count` points between two times of the day (script movePoint), then turn to `angle` (degrees,
+// Walks along `count` points between two hours of the day (script movePoint), then turns to `angle` (degrees,
 // 360 = leave it).
 void cf::CtrlNpc::movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, f32 angle) {
     // Computed before anything is stored.
-    mWindowFrames = (s16)((end - begin) * 60);
+    mWindowMinutes = (s16)((end - begin) * 60);
     mWindowBegin = begin;
     mWindowEnd = end;
-    mBusyState = 0;
-    mMoveMode = 3;
-    mWaypointIdx = 1;
+    mStep = 0;
+    mMoveMode = CfObjectMove::MOVE_MODE_POINTS;
+    mPointIndex = 1;
     mEndHeading = angle;
-    mTargetCount = (s16)count;
+    mPointCount = (s16)count;
     for (int i = 0; i < count; i++) {
-        ml::CVec3& dstElem = mTargets[i];
-        dstElem = points[i];
+        ml::CVec3& dst = mPoints[i];
+        dst = points[i];
     }
 }
 
-// Set a target to walk to and turn toward it, with some variation, or go on turning when it is close.
-void cf::CtrlNpc::setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB) {
+// Takes a point to run to within `time` seconds: sets the rate for it and turns to the point.
+void cf::CtrlNpc::startRun(const ml::CVec3* vec, f32 time, f32 angle) {
     ml::CVec3* pos = this->mMoveObj->getPosVector();
-    this->mTargets[0] = *pos;
-    this->mTargets[1] = *vec;
-    this->mEndHeading = paramB;
+    this->mPoints[0] = *pos;
+    this->mPoints[1] = *vec;
+    this->mEndHeading = angle;
     this->mWindowBegin = cf::CfGameManager::getEventFrameCount();
-    this->mWaypointIdx = 1;
-    this->mTargetCount = 2;
+    this->mPointIndex = 1;
+    this->mPointCount = 2;
     ml::CVec3 v;
     ml::CVec3 toTarget;
     ml::CVec3 diff;
@@ -426,7 +426,7 @@ void cf::CtrlNpc::setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB) {
     v.set(diff);
     f32 len2 = v.x * v.x + v.z * v.z;
     f32 len = nw4r::math::FSqrt(len2);
-    f32 rate = (3.6f * len) / scale;
+    f32 rate = (3.6f * len) / time; // km/h
     rate = rate / *this->mMoveObj->getRunSpeed();
     f32 clampedRate = rate < 0.1f ? 0.1f
              : (rate > 1.0f ? 1.0f : rate);
@@ -434,40 +434,40 @@ void cf::CtrlNpc::setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB) {
     this->mMoveFactor = clampedRate;
     nw4r::math::VEC3Sub(diff2, *vec, *pos);
     toTarget.set(diff2);
-    f32 heading = nw4r::math::Atan2FIdx(toTarget.x, toTarget.z) * 0.024543693f;
+    f32 heading = nw4r::math::Atan2Rad(toTarget.x, toTarget.z);
     commitHeadAngle(heading);
 }
 
-// Walk or run to a point.
-void cf::CtrlNpc::moveTo(const ml::CVec3* vec, f32 scale, f32 paramB, bool run) {
-    this->mMoveMode = 6;
-    this->mActC6.mAction = run;
-    this->mEndHeading = paramB;
-    this->mBusyState = 1;
+// Walks to a point along the walk map, or runs straight to it, within `time` seconds.
+void cf::CtrlNpc::moveTo(const ml::CVec3* vec, f32 time, f32 angle, bool run) {
+    this->mMoveMode = CfObjectMove::MOVE_MODE_TO_POINT;
+    this->mRuns = run;
+    this->mEndHeading = angle;
+    this->mStep = 1;
     if (run)
-        this->setupMoveAction(vec, scale, paramB);
+        this->startRun(vec, time, angle);
     else
-        mMove.beginMove(vec, scale, paramB);
+        mMove.beginMove(vec, time, angle);
 }
 
-// Whether the current action is over.
+// Whether the current movement is over.
 bool cf::CtrlNpc::isMoveEnd() const {
     bool result = false;
     u32 moveMode = this->mMoveMode;
-    if (moveMode == 3) {
+    if (moveMode == CfObjectMove::MOVE_MODE_POINTS) {
         if ((gmPauseFlags & PAUSE_FLAG_TIME_SKIP) != 0) {
-            if (this->mBusyState == 2)
+            if (this->mStep == 2)
                 result = true;
         } else {
-            if (this->mBusyState == 2) {
+            if (this->mStep == 2) {
                 if (this->mMoveObj->checkObjState(cf::ACTOR_STATE_TALK) != 0 || this->mMoveObj->checkObjFlags(cf::ACTOR_WANTS_TALK) != 0)
                     result = false;
                 else
                     result = true;
             }
         }
-    } else if (moveMode == 6) {
-        if (this->mBusyState == 4)
+    } else if (moveMode == CfObjectMove::MOVE_MODE_TO_POINT) {
+        if (this->mStep == 4)
             result = true;
     } else {
         result = true;
@@ -478,9 +478,9 @@ bool cf::CtrlNpc::isMoveEnd() const {
 // Set the point the NPC wanders around.
 void cf::CtrlNpc::initWalk(const ml::CVec3* vec) {
     this->mMoveRate = 0.0f;
-    this->mTargetPos = *vec;
-    this->mBusyState = 1;
-    this->mSavedAnimPage = 0;
+    this->mWalkCenter = *vec;
+    this->mStep = 1;
+    this->mSavedActId = 0;
     cf::CfObjectMove* obj = this->mMoveObj;
     if (obj->mActId < 0x21)
         return;
@@ -492,35 +492,35 @@ void cf::CtrlNpc::initWalk(const ml::CVec3* vec) {
 // Play a motion in a loop.
 void cf::CtrlNpc::loopMotion(u32 val) {
     this->mMoveRate = 0.0f;
-    this->mBusyState = 0;
-    this->mMoveMode = 4;
+    this->mStep = 0;
+    this->mMoveMode = CfObjectMove::MOVE_MODE_LOOP_MOTION;
     this->mAnimMain = val;
     this->mAnimAlt1 = val;
     this->mAnimAlt2 = val;
     this->mSavedPos = *this->mMoveObj->getPosVector();
-    this->mSavedAnimPage = 0;
+    this->mSavedActId = 0;
     this->mMoveObj->mActId = val;
 }
 
 // Lie down as a corpse with up to three motions; numbers outside the table become 0.
 void cf::CtrlNpc::corpMotion(int animMain, int animAlt1, int animAlt2) {
     this->mMoveRate = 0.0f;
-    this->mBusyState = 0;
-    this->mMoveMode = 5;
+    this->mStep = 0;
+    this->mMoveMode = CfObjectMove::MOVE_MODE_CORP_MOTION;
     this->mAnimMain = animMain;
     int isValid1 = (animAlt1 >= 0) && !(animAlt1 >= 0x68);
     this->mAnimAlt1 = isValid1 ? animAlt1 : 0;
     int isValid2 = (animAlt2 >= 0) && !(animAlt2 >= 0x68);
     this->mAnimAlt2 = isValid2 ? animAlt2 : 0;
     this->mSavedPos = *this->mMoveObj->getPosVector();
-    this->mSavedAnimPage = 0;
+    this->mSavedActId = 0;
     s16 state = this->mAnimMain != 0 ? this->mAnimMain : this->mAnimAlt1;
     this->mMoveObj->mActId = state;
 }
 
 // Set the kind of schedule the NPC follows.
 void cf::CtrlNpc::setScheduleType(u8 val) {
-    this->mCarryArmFlag = val;
+    this->mScheduleType = val;
     cf::CfObjectMove* obj = this->mMoveObj;
     if (obj->mActId < 0x21)
         return;
@@ -538,7 +538,7 @@ void cf::CtrlNpc::startMainMotion() {
     cf::CfObjectMove* obj = this->mMoveObj;
     if (obj->mTarget[0] != nullptr) {
         obj->startAct(this->mAnimMain, 0, -1, 1);
-        this->mBusyState += 1;
+        this->mStep += 1;
     }
 }
 
@@ -550,9 +550,9 @@ void cf::CtrlNpc::startMainOrAltMotion() {
             obj->startAct(this->mAnimMain, 1, -1, 1);
         } else {
             obj->startAct(this->mAnimAlt1, 1, -1, 1);
-            this->mBusyState += 1;
+            this->mStep += 1;
         }
-        this->mBusyState += 1;
+        this->mStep += 1;
     }
 }
 
@@ -565,45 +565,44 @@ void cf::CtrlNpc::startAltMotion() {
             int zero = (this->mMoveObj->getPrevMoveMode() == 0);
             this->mMoveObj->startAct(this->mAnimAlt1, zero, -1, 1);
         }
-        this->mBusyState += 1;
+        this->mStep += 1;
     }
 }
 
 void cf::CtrlNpc::noop() {}
 
-// Take the current position as the target; go on when the NPC does not have to move.
-void cf::CtrlNpc::syncTargetFromPos() {
-    this->mTargetPos = *this->mMoveObj->getPosVector();
-    this->mWanderTimer = 0;
+// First step of a walk: the current position is its centre.
+void cf::CtrlNpc::setWalkCenter() {
+    this->mWalkCenter = *this->mMoveObj->getPosVector();
+    this->mWallTimer = 0;
     if (this->mMoveObj->mTarget[0] != nullptr)
-        this->mBusyState += 1;
+        this->mStep += 1;
     else
         this->mMoveRate = 0.0f;
 }
 
-// Turn to the target. Far away it aims at it with some variation, close to it it takes a random turn or goes on
-// with the last one.
-void cf::CtrlNpc::turnToTarget() {
+// Turns before the next walk: back to the centre when it is far from it, away from a wall it met, or anywhere.
+void cf::CtrlNpc::turnToWalk() {
     cf::CfObjectMove* obj = this->mMoveObj;
     if (obj->mTarget[0] != nullptr && obj->checkObjState(cf::ACTOR_STATE_TURNS) != 0)
         return;
     const ml::CVec3* posf =
         this->mMoveObj->getPosVector();
-    const ml::CVec3* tgt = &this->mTargetPos;
+    const ml::CVec3* tgt = &this->mWalkCenter;
     ml::CVec3 v = *tgt - *posf;
     f32 heading;
-    // Far: aim at the target; close: wander.
+    // Far: aim at the centre; close: anywhere.
     f32 radSq = 0.8f * (this->mWalkRadius * this->mWalkRadius);
     if (v.x * v.x + v.z * v.z >= radSq) {
         // The angle stays alive over the call of the random function.
-        f32 ang = 0.024543693f * nw4r::math::Atan2FIdx(v.x, v.z);
+        f32 ang = nw4r::math::Atan2Rad(v.x, v.z);
         f32 jitA = ml::pi * ml::math::mtRand(-30, 30);
-        this->mTurnTimer = 0x10;
+        this->mIdleTimer = 0x10;
         f32 jitB = 0.01f * jitA;
         heading = ang + jitB;
     } else {
-        // Continue the current turn while the timer runs.
-        if (this->mWanderTimer != 0) {
+        // Met a wall: turn around.
+        if (this->mWallTimer != 0) {
             // The random number is converted before the call.
             f32 rnd = ml::math::mtRand(60);
             f32 base = 180.0f + this->mMoveObj->getRotYDeg();
@@ -613,68 +612,69 @@ void cf::CtrlNpc::turnToTarget() {
             heading = ml::math::mtRand(360);
             heading *= ml::deg2rad;
         }
-        this->mTurnTimer = 0;
+        this->mIdleTimer = 0;
     }
     commitHeadAngle(heading);
-    this->mBusyState = 2;
-    this->mWaitTimer = (s16)(ml::math::mtRand(128) + 64);
+    this->mStep = 2;
+    this->mWalkTimer = (s16)(ml::math::mtRand(128) + 64);
 }
 
-// Walk to the target and wait there.
-void cf::CtrlNpc::updateMovement() {
+// Walks until the time is over, or the NPC is too far from the centre or meets a wall again.
+void cf::CtrlNpc::walkAround() {
     const ml::CVec3* posf =
         this->mMoveObj->getPosVector();
     ml::CVec3 diff =
-        this->mTargetPos - *posf;
+        this->mWalkCenter - *posf;
     f32 rangeSq = this->mWalkRadius * this->mWalkRadius;
     if (diff.x * diff.x + diff.z * diff.z > rangeSq) {
-        if (this->mTurnTimer < 0)
-            this->mWaitTimer = 0;
+        if (this->mIdleTimer < 0)
+            this->mWalkTimer = 0;
     }
     if (this->mMoveObj->mTarget[0] != nullptr &&
         this->mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) != 0) {
         this->mMoveRate = 0.0f;
         return;
     }
-    if (this->mWanderTimer > 0)
-        this->mWanderTimer -= 1;
+    if (this->mWallTimer > 0)
+        this->mWallTimer -= 1;
     cf::CfObjectMove* obj = this->mMoveObj;
     if (obj->mTarget[0] != nullptr) {
         if ((obj->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_HIT_WALL) != 0) {
-            if (this->mWanderTimer <= 0) {
-                this->mWaitTimer = 0;
-                this->mTurnTimer = 0;
-                this->mWanderTimer = 15;
+            if (this->mWallTimer <= 0) {
+                this->mWalkTimer = 0;
+                this->mIdleTimer = 0;
+                this->mWallTimer = 15;
             } else {
-                this->mWaitTimer -= 1;
-                this->mTurnTimer -= 1;
+                this->mWalkTimer -= 1;
+                this->mIdleTimer -= 1;
             }
         } else {
-            this->mWaitTimer -= 1;
-            this->mTurnTimer -= 1;
+            this->mWalkTimer -= 1;
+            this->mIdleTimer -= 1;
         }
     } else {
-        this->mWaitTimer -= 1;
-        this->mTurnTimer -= 1;
+        this->mWalkTimer -= 1;
+        this->mIdleTimer -= 1;
     }
     this->mMoveRate = this->mMoveObj->getMoveSpeedRate();
-    if (this->mWaitTimer <= 0) {
+    if (this->mWalkTimer <= 0) {
         // One local for the store and the test.
-        s16 de = this->mWalkIdleTime;
-        this->mTurnTimer = de;
-        this->mWaitTimer = 0;
-        this->mBusyState += 1;
+        s16 idleTime = this->mWalkIdleTime;
+        this->mIdleTimer = idleTime;
+        this->mWalkTimer = 0;
+        this->mStep += 1;
         this->mMoveRate = 0.0f;
-        if (this->mMoveMode == 1 || de == 0) {
-            this->mTurnTimer = 0;
-            this->mBusyState = 1;
+        if (this->mMoveMode == CfObjectMove::MOVE_MODE_WALK || idleTime == 0) {
+            this->mIdleTimer = 0;
+            this->mStep = 1;
         }
     }
 }
 
-void cf::CtrlNpc::tickTimer() {
-    if (--this->mTurnTimer <= 0) {
-        this->mBusyState = 1;
+// Stands for a while between two walks.
+void cf::CtrlNpc::standAround() {
+    if (--this->mIdleTimer <= 0) {
+        this->mStep = 1;
     }
 }
 
@@ -685,8 +685,8 @@ static inline int testPauseFlags(u32 mask) {
 
 // Place the NPC on its path by the time of the day: finds the segment that belongs to the time and puts the NPC
 // there, or at the last point when the time is over.
-void cf::CtrlNpc::restartMoveTimer() {
-    if (mTargetCount == 0 || mWindowFrames == 0) {
+void cf::CtrlNpc::placeOnPath() {
+    if (mPointCount == 0 || mWindowMinutes == 0) {
         return;
     }
 
@@ -700,7 +700,7 @@ void cf::CtrlNpc::restartMoveTimer() {
         return;
     }
 
-    // Outside a skip, characters take turns: one in four per tick.
+    // Outside a time skip the NPCs take turns, one in four per update.
     bool skip = testPauseFlags(PAUSE_FLAG_TIME_SKIP);
     if (!skip && (tick & 3) != (mMoveObj->mObjectId & 3)) {
         return;
@@ -712,38 +712,38 @@ void cf::CtrlNpc::restartMoveTimer() {
 
     f32 total = 0.0f;
     f32 lengths[10];
-    for (u32 i = 0; i < mTargetCount - 1; i++) {
-        ml::CVec3 leg = mTargets[i + 1] - mTargets[i];
+    for (u32 i = 0; i < mPointCount - 1; i++) {
+        ml::CVec3 leg = mPoints[i + 1] - mPoints[i];
         lengths[i] = lengthXZ(leg);
         total += lengths[i];
     }
 
     u16 startMinute = 0;
-    if (mArrivedFlag != 0) {
-        mArrivedFlag = 0;
+    if (mIsNearSavedPos != 0) {
+        mIsNearSavedPos = 0;
         startMinute = minute;
-    } else if (mCarryFlag != 0) {
-        mCarryFlag = 0;
+    } else if (mStartsPathNow != 0) {
+        mStartsPathNow = 0;
         startMinute = minute;
     }
-    if (mCarryArmFlag != 0) {
-        mCarryArmFlag = 0;
-        mCarryFlag = 1;
+    if (mScheduleType != 0) {
+        mScheduleType = 0;
+        mStartsPathNow = 1;
     } else {
-        mCarryFlag = 0;
+        mStartsPathNow = 0;
     }
 
     if (skip) {
-        mElapsedFrames = (hour - mWindowBegin) * 60;
-        mCarryFlag = 0;
+        mElapsedMinutes = (hour - mWindowBegin) * 60;
+        mStartsPathNow = 0;
     } else {
-        mElapsedFrames = (hour - mWindowBegin) * 60 + (minute - startMinute);
+        mElapsedMinutes = (hour - mWindowBegin) * 60 + (minute - startMinute);
     }
-    mWanderTimer = 0;
-    mActC6.mPending = 0;
+    mWallTimer = 0;
+    mIsWalkPaused = 0;
 
     // Part of the route covered by now: by the clock, or more if the walking speed allows.
-    f32 ratio = (f32)(u32)mElapsedFrames / (f32)(int)mWindowFrames;
+    f32 ratio = (f32)(u32)mElapsedMinutes / (f32)(int)mWindowMinutes;
     if (ratio > 1.0f) {
         ratio = 1.0f;
     } else if (ratio < 0.0f) {
@@ -752,24 +752,24 @@ void cf::CtrlNpc::restartMoveTimer() {
     f32 scale = *mMoveObj->getRunSpeed();
     f32 speed = mMoveObj->getMoveSpeedRate();
     speed *= scale;
-    f32 walked = 1000.0f * ((f32)(u32)mElapsedFrames * speed) / 3600.0f;
+    f32 walked = 1000.0f * ((f32)(u32)mElapsedMinutes * speed) / 3600.0f;
     walked = walked > ml::epsilon ? walked / total : 0.0f;
     if (ratio < walked) {
         ratio = walked;
     }
 
-    mBusyState++;
+    mStep++;
     mWalkRadius = 0.0f;
-    ml::CVec3 pos = mTargets[0];
+    ml::CVec3 pos = mPoints[0];
     int next = 1;
     f32 heading = mMoveObj->getRotY();
     bool place = testPauseFlags(PAUSE_FLAG_TIME_SKIP);
 
     if (ratio >= 1.0f) {
-        u32 last = mTargetCount - 1;
-        u32 prev = mTargetCount - 2;
-        pos = mTargets[last];
-        ml::CVec3 leg = mTargets[last] - mTargets[prev];
+        u32 last = mPointCount - 1;
+        u32 prev = mPointCount - 2;
+        pos = mPoints[last];
+        ml::CVec3 leg = mPoints[last] - mPoints[prev];
         heading = nw4r::math::Atan2Rad(leg.x, leg.z);
         mMoveObj->warpToGround(&pos, 50.0f);
         CColiNode& coli = mMoveObj->mColi;
@@ -777,22 +777,22 @@ void cf::CtrlNpc::restartMoveTimer() {
         if ((int)mEndHeading != 360) {
             mMoveObj->snapRotY(mEndHeading * ml::deg2rad);
         }
-        mBusyState++;
-        advanceWaypoint();
+        mStep++;
+        followPath();
         if (skip) {
             mWalkRadius = 0.0f;
         }
-        mBusyState = 2;
+        mStep = 2;
         mMoveRate = 0.0f;
         return;
     }
 
-    for (u32 i = 0; i < mTargetCount - 1; i++) {
+    for (u32 i = 0; i < mPointCount - 1; i++) {
         f32 part = lengths[i] / total;
         if (ratio <= part) {
-            ml::CVec3 leg = mTargets[i + 1] - mTargets[i];
+            ml::CVec3 leg = mPoints[i + 1] - mPoints[i];
             f32 t = part > ml::epsilon ? ratio / part : 1.0f;
-            pos = leg * t + mTargets[i];
+            pos = leg * t + mPoints[i];
             next = i + 1;
             heading = nw4r::math::Atan2Rad(leg.x, leg.z);
             break;
@@ -815,12 +815,12 @@ void cf::CtrlNpc::restartMoveTimer() {
         } else if (gmMapId == 10 && mMoveObj->mDataIndex == 0x2fa) {
             pos.y += 2.0f;
             ml::CVec3 ground = pos;
-            probeGroundDual(&pos, &ground, 0x44A09, 100.0f, 0.0f);
+            probeGroundDual(&pos, &ground, SCN_COLI_SKIP_NPC | SCN_COLI_WATER, 100.0f, 0.0f);
             mMoveObj->warp(&ground);
         } else {
             mMoveObj->warpToGround(&pos, 1000.0f);
         }
-        mWaypointIdx = next;
+        mPointIndex = next;
         if (place) {
             mMoveObj->snapRotY(heading);
         } else {
@@ -832,7 +832,7 @@ void cf::CtrlNpc::restartMoveTimer() {
         } else {
             commitHeadAngle(heading);
         }
-        mWaypointIdx = next;
+        mPointIndex = next;
     }
 
     mMoveFactor = mMoveObj->getMoveSpeedRate();
@@ -841,28 +841,28 @@ void cf::CtrlNpc::restartMoveTimer() {
     }
 }
 
-// Walk to the next point of the path; after the last one the action ends. The distance that counts as arrival
+// Walks to the next point of the path; after the last one the path is over. The distance that counts as arrival
 // grows with the frame time.
-void cf::CtrlNpc::advanceWaypoint() {
-    const ml::CVec3& target = mTargets[mWaypointIdx];
+void cf::CtrlNpc::followPath() {
+    const ml::CVec3& target = mPoints[mPointIndex];
     ml::CVec3 diff = target - *mMoveObj->getPosVector();
     f32 distSq = diff.x * diff.x + diff.z * diff.z;
 
     if (mMoveObj->getAnimTarget() != nullptr && mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) != 0) {
         mMoveRate = 0.0f;
-        mActC6.mPending = 1;
+        mIsWalkPaused = 1;
         return;
     }
-    if (mActC6.mPending != 0) {
+    if (mIsWalkPaused != 0) {
         mMoveRate = mMoveFactor;
-        mActC6.mPending = 0;
+        mIsWalkPaused = 0;
     }
 
     u32 frames = cf::CfGameManager::getTimeSpeed();
     f32 cap = (f32)frames > 8.0f ? 8.0f : (f32)frames;
 
-    // Squared arrival distance per frame; tighter at the last waypoint.
-    bool isLast = mWaypointIdx == mTargetCount - 1;
+    // Squared arrival distance per frame; tighter at the last point.
+    bool isLast = mPointIndex == mPointCount - 1;
     f32 reach = 0.0625f;
     if (isLast) {
         reach = 0.0121f;
@@ -871,17 +871,17 @@ void cf::CtrlNpc::advanceWaypoint() {
         reach *= 2.0f;
     }
 
-    // A character that has not moved for 30 updates on a short route counts as arrived.
+    // An NPC that has been held by a wall for 30 updates on a short path counts as arrived.
     if (mMoveObj->getAnimTarget() != nullptr) {
-        if ((mMoveObj->getAnimTarget()->mMoveFlags & cf::CActParamAnimGame::MOVE_HIT_WALL) != 0 && mTargetCount <= 2) {
+        if ((mMoveObj->getAnimTarget()->mMoveFlags & cf::CActParamAnimGame::MOVE_HIT_WALL) != 0 && mPointCount <= 2) {
             f32 speed = PSVECMag(*mMoveObj->getMoveDelta());
-            if (mWanderTimer < 30 && speed < 0.1f) {
-                mWanderTimer++;
+            if (mWallTimer < 30 && speed < 0.1f) {
+                mWallTimer++;
             } else {
                 distSq = 0.0f;
             }
         } else {
-            mWanderTimer = 0;
+            mWallTimer = 0;
         }
     }
 
@@ -890,8 +890,8 @@ void cf::CtrlNpc::advanceWaypoint() {
     if (distSq <= reachSq ||
         (ml::math::abs(gap) < 0.3f &&
          isNearSegmentXZ(mSavedPos, *mMoveObj->getPosVector(), target, reachSq))) {
-        mWaypointIdx++;
-        if (mWaypointIdx >= mTargetCount) {
+        mPointIndex++;
+        if (mPointIndex >= mPointCount) {
             mMoveRate = 0.0f;
             mMoveObj->setPosOnGround(&target, 50.0f);
             mMoveObj->getRotYDeg();
@@ -903,10 +903,10 @@ void cf::CtrlNpc::advanceWaypoint() {
             } else {
                 mWalkRadius = 5.0f;
             }
-            mBusyState++;
+            mStep++;
             return;
         }
-        diff = mTargets[mWaypointIdx] - *mMoveObj->getPosVector();
+        diff = mPoints[mPointIndex] - *mMoveObj->getPosVector();
     } else {
         mMoveFactor = mMoveObj->getMoveSpeedRate();
         if (isLast) {
@@ -935,38 +935,35 @@ void cf::CtrlNpc::advanceWaypoint() {
     mSavedPos = *mMoveObj->getPosVector();
 }
 
-// Start the path again when the time of the day has left its window.
-void cf::CtrlNpc::restartTimerGated() {
-    u16 id;
-    u16 dummy;
-    cf::CfGameManager::getClockTime(&id, &dummy);
+// At the end of the path: starts it again when the time of the day has left its hours.
+void cf::CtrlNpc::waitPathEnd() {
+    u16 hour;
+    u16 minute;
+    cf::CfGameManager::getClockTime(&hour, &minute);
     cf::CfGameManager::getTimeSpeed();
-    if (id < this->mWindowBegin || id >= this->mWindowEnd) {
-        this->mBusyState = 0;
-        this->restartMoveTimer();
+    if (hour < this->mWindowBegin || hour >= this->mWindowEnd) {
+        this->mStep = 0;
+        this->placeOnPath();
     }
 }
 
-// Walk toward the target; when it is close, wait until the time is over.
-int cf::CtrlNpc::approachTarget() {
+// Runs to the point of startRun, slower on the last two units. 0 once it is there.
+int cf::CtrlNpc::runToPoint() {
     ml::CVec3* posf = this->mMoveObj->getPosVector();
-    ml::CVec3* tgt = &this->mTargets[1];
+    ml::CVec3* tgt = &this->mPoints[1];
     ml::CVec3 diff = *tgt - *posf;
     f32 len2 = diff.x * diff.x + diff.z * diff.z;
-    if (len2 > 0.040000003f) {
-        f32 target = this->mMoveFactor;
+    if (len2 > 0.2f * 0.2f) {
+        f32 rate = this->mMoveFactor;
         if (len2 < 4.0f) {
-            // nw4r FSqrt: warn on negative input, else sqrt via FrSqrt.
             f32 len = nw4r::math::FSqrt(len2);
-            // Ease from the current movement speed toward the target,
-            // halving the remaining distance correction.
-            target = (this->mMoveFactor - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;
+            rate = (this->mMoveFactor - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;
         }
         // z is computed before x.
         f32 vz = diff.z;
-        f32 idx = nw4r::math::Atan2FIdx(diff.x, vz);
-        this->mMoveRate = target;
-        this->mMoveAngle = 0.024543693f * idx;
+        f32 heading = nw4r::math::Atan2Rad(diff.x, vz);
+        this->mMoveRate = rate;
+        this->mMoveAngle = heading;
         if (!isCircleOverlapXZ(posf, tgt,
                           this->mMoveFactor, 0.2f))
             return 1;
@@ -979,40 +976,40 @@ int cf::CtrlNpc::approachTarget() {
     return 0;
 }
 
-// Steps of the action set by the script: start, wait for its end, wait the remaining time.
-void cf::CtrlNpc::advanceBehavior() {
-    if (this->mBusyState == 1) {
-        int armed;
-        if (this->mActC6.mAction != 0)
-            armed = this->approachTarget();
+// Steps of moveTo: moves, turns to the wanted heading, stands for five frames, is done.
+void cf::CtrlNpc::updateMoveTo() {
+    if (this->mStep == 1) {
+        int moving;
+        if (this->mRuns != 0)
+            moving = this->runToPoint();
         else
-            armed = mMove.dispatchState();
-        if (armed != 0) {
-            this->mBusyState = 1;
+            moving = mMove.dispatchState();
+        if (moving != 0) {
+            this->mStep = 1;
         } else if (this->mEndHeading < 360.0f) {
-            this->mBusyState = 2;
+            this->mStep = 2;
         } else {
             this->mWalkRadius = 5.0f;
-            this->mBusyState = 3;
+            this->mStep = 3;
         }
-    } else if (this->mBusyState == 2) {
+    } else if (this->mStep == 2) {
         if (this->mMoveObj->mTarget[0] == nullptr ||
             this->mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
             this->mWalkRadius = 5.0f;
-            this->mBusyState = 3;
+            this->mStep = 3;
         }
-    } else if (this->mBusyState == 3) {
+    } else if (this->mStep == 3) {
         this->mWalkRadius -= getPlayClockRate();
         if (this->mWalkRadius <= 0.0f) {
             this->mWalkRadius = 0.0f;
-            this->mBusyState = 4;
+            this->mStep = 4;
         }
     }
 }
 
-// Whether the NPC does something: its busy flag, or an action of the object.
+// Whether the NPC turns, or has an action to go back to after a talk.
 bool cf::CtrlNpc::isActive() {
-    if (this->mSavedAnimPage != 0 ||
+    if (this->mSavedActId != 0 ||
         this->mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) != 0)
         return true;
     return false;
@@ -1037,25 +1034,25 @@ const char* gNpcTimeColumnNamesAlt[8] = {
     "OCLOCK_0", "OCLOCK_3", "OCLOCK_6", "OCLOCK_9",
     "OCLOCK_12", "OCLOCK_15", "OCLOCK_18", "OCLOCK_21"
 };
-// Per-busy-state handler tables (pointer-to-member arrays, called through __ptmf_scall).
-cf::CtrlNpc::Handler gNpcAnimMode16Handlers[] = {
+// Steps of the movements, by mStep.
+cf::CtrlNpc::Handler gNpcLoopMotionSteps[] = {
     &cf::CtrlNpc::startMainMotion,
     &cf::CtrlNpc::noop,
 };
-cf::CtrlNpc::Handler gNpcAnimModeHandlers[] = {
+cf::CtrlNpc::Handler gNpcCorpMotionSteps[] = {
     &cf::CtrlNpc::startMainOrAltMotion,
     &cf::CtrlNpc::startAltMotion,
     &cf::CtrlNpc::noop,
 };
-cf::CtrlNpc::Handler gNpcActionState1Handlers[] = {
-    &cf::CtrlNpc::syncTargetFromPos,
-    &cf::CtrlNpc::turnToTarget,
-    &cf::CtrlNpc::updateMovement,
-    &cf::CtrlNpc::tickTimer,
+cf::CtrlNpc::Handler gNpcWalkSteps[] = {
+    &cf::CtrlNpc::setWalkCenter,
+    &cf::CtrlNpc::turnToWalk,
+    &cf::CtrlNpc::walkAround,
+    &cf::CtrlNpc::standAround,
 };
-cf::CtrlNpc::Handler gNpcActionState2Handlers[] = {
-    &cf::CtrlNpc::restartMoveTimer,
-    &cf::CtrlNpc::advanceWaypoint,
-    &cf::CtrlNpc::restartTimerGated,
+cf::CtrlNpc::Handler gNpcMovePointsSteps[] = {
+    &cf::CtrlNpc::placeOnPath,
+    &cf::CtrlNpc::followPath,
+    &cf::CtrlNpc::waitPathEnd,
 };
 

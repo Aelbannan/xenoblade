@@ -10,16 +10,13 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 
 CLoad::CLoad(u8 layoutNo)
-    : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimTrans0(nullptr),
-      mAnimTrans1(nullptr), mIsLoaded(false), mDrawEnabled(true), mAnimStep(ANIM_STEP_IDLE), mIsReady(false), mAnimSettled(true),
+    : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimIn(nullptr),
+      mAnimLoop(nullptr), mIsLoaded(false), mDrawEnabled(true), mAnimStep(ANIM_STEP_IDLE), mIsReady(false), mIdle(true),
       mLayoutNo(layoutNo) {}
 
-CLoad::~CLoad() {
-    // mMemRegion's destructor runs automatically after the body.
-}
+CLoad::~CLoad() {}
 
-// Begin the file load request.
-void CLoad::beginFileRequest() {
+void CLoad::load() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(
         handle, "menu/jp/Load.arc", this, 0, 0);
@@ -27,33 +24,31 @@ void CLoad::beginFileRequest() {
     CDeviceFile::setHandleOptimalAlloc(mFileHandle);
 }
 
-void CLoad::updateLayout() {
+void CLoad::update() {
     if (mIsLoaded && mAnimStep != ANIM_STEP_IDLE) {
         switch (mAnimStep) {
         case ANIM_STEP_FADE_IN:
-            advanceFadeHold();
+            stepFadeIn();
             break;
-        case ANIM_STEP_FADE_HOLD:
-            advanceAnimTransform(mAnimTrans1, 1.0f);
+        case ANIM_STEP_LOOP:
+            advanceAnimTransform(mAnimLoop, 1.0f);
             break;
-        case ANIM_STEP_RETRY:
-            finishRetryIdle();
+        case ANIM_STEP_FADE_OUT:
+            stepFadeOut();
             break;
         }
         mLayout->Animate(0);
     }
 }
 
-// Draw the loading layout when loaded and visible.
-void CLoad::drawIfVisible(nw4r::lyt::DrawInfo* drawInfo) {
+void CLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (!mIsLoaded || !mDrawEnabled)
         return;
     if (mAnimStep != ANIM_STEP_IDLE)
         drawLayout(mLayout, drawInfo, 0, 1);
 }
 
-// Tear down the loaded layout, accessor and mem region.
-void CLoad::teardownLayout() {
+void CLoad::term() {
     CDeviceVI::waitForDrawDone();
     closeFileHandle(&mFileHandle);
     mIsLoaded = false;
@@ -70,52 +65,49 @@ bool CLoad::isLoadReady() { return mIsReady; }
 
 bool CLoad::isLoaded() { return mIsLoaded; }
 
-bool CLoad::isAnimSettled() { return mAnimSettled; }
+bool CLoad::isIdle() { return mIdle; }
 
-// Begin the fade-in animation (step 1).
-void CLoad::startFadeInStep() {
+void CLoad::fadeIn() {
     if (mAnimStep == ANIM_STEP_IDLE) {
         mAnimStep = ANIM_STEP_FADE_IN;
-        mLayout->SetAnimationEnable(mAnimTrans1, 0);
-        mLayout->SetAnimationEnable(mAnimTrans0, 1);
+        mLayout->SetAnimationEnable(mAnimLoop, 0);
+        mLayout->SetAnimationEnable(mAnimIn, 1);
         mLayout->Animate(0);
-        mAnimSettled = false;
+        mIdle = false;
     }
 }
 
-// Restart as the retry animation (step 3).
-void CLoad::startRetryStep() {
-    if (mAnimStep == ANIM_STEP_FADE_HOLD) {
-        mAnimStep = ANIM_STEP_RETRY;
-        mLayout->SetAnimationEnable(mAnimTrans1, 0);
-        mLayout->SetAnimationEnable(mAnimTrans0, 1);
+void CLoad::fadeOut() {
+    if (mAnimStep == ANIM_STEP_LOOP) {
+        mAnimStep = ANIM_STEP_FADE_OUT;
+        mLayout->SetAnimationEnable(mAnimLoop, 0);
+        mLayout->SetAnimationEnable(mAnimIn, 1);
         mLayout->Animate(0);
-        mAnimSettled = false;
+        mIdle = false;
     }
 }
 
-// Step 1 -> 2: fade-in finished; swap to mAnimTrans1 held on its last frame.
-void CLoad::advanceFadeHold() {
-    if (advanceAnimTransform(mAnimTrans0, 1.0f) == 0) {
+// Goes over to the looping animation once the screen is there.
+void CLoad::stepFadeIn() {
+    if (advanceAnimTransform(mAnimIn, 1.0f) == 0) {
         return;
     }
-    mAnimStep = ANIM_STEP_FADE_HOLD;
-    mLayout->SetAnimationEnable(mAnimTrans0, 0);
-    mLayout->SetAnimationEnable(mAnimTrans1, 1);
-    mAnimTrans1->SetFrame(0.0f);
+    mAnimStep = ANIM_STEP_LOOP;
+    mLayout->SetAnimationEnable(mAnimIn, 0);
+    mLayout->SetAnimationEnable(mAnimLoop, 1);
+    mAnimLoop->SetFrame(0.0f);
     mLayout->Animate(0);
-    mAnimSettled = true;
+    mIdle = true;
 }
 
-// Step 3 -> idle: retry animation finished.
-void CLoad::finishRetryIdle() {
-    if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
+void CLoad::stepFadeOut() {
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mAnimStep = ANIM_STEP_IDLE;
-        mAnimSettled = true;
+        mIdle = true;
     }
 }
 
-void CLoad::markFileArrived() {
+void CLoad::markReady() {
     if (mLayout != nullptr) {
         mIsReady = true;
         mIsLoaded = true;
@@ -137,17 +129,16 @@ bool CLoad::OnFileEvent(CEventFile* pEventFile) {
 
         buildLayout(&mLayout, mAccessor,
                       (mLayoutNo != 0) ? "mf00_load01.brlyt" : "mf00_load00.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans0, mAccessor,
+        bindLayoutAnimTransform(mLayout, &mAnimIn, mAccessor,
                       (mLayoutNo != 0) ? "mf00_load01_in.brlan" : "mf00_load00_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans1, mAccessor,
+        bindLayoutAnimTransform(mLayout, &mAnimLoop, mAccessor,
                       (mLayoutNo != 0) ? "mf00_load01_roop.brlan" : "mf00_load00_roop.brlan");
 
-        // Fade-in on mAnimTrans0 first; mAnimTrans1 stays bound but disabled.
-        mLayout->SetAnimationEnable(mAnimTrans1, false);
-        mLayout->SetAnimationEnable(mAnimTrans0, true);
+        mLayout->SetAnimationEnable(mAnimLoop, false);
+        mLayout->SetAnimationEnable(mAnimIn, true);
         mLayout->Animate(0);
 
-        markFileArrived();
+        markReady();
 
         mFileHandle = nullptr;
         mMemRegion.validateHeap();

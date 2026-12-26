@@ -185,10 +185,10 @@ public:
     void leaveCrystalBox();
     void openPairSelect();
     void closePairSelect();
-    void stepCrystalBoxCursorPrev();
-    void stepCrystalBoxCursorNext();
-    void stepCrystalBoxPageBack();
-    void pageCrystalBoxCursorFwd();
+    void cursorUp();
+    void cursorDown();
+    void cursorLeft();
+    void cursorRight();
     void nextCrystalPage();
     void prevCrystalPage();
     void toggleCrystalSortMenu();
@@ -287,7 +287,7 @@ public:
     nw4r::math::VEC3 sizePaneTranslate; // +0x14F4: where the page dots end
     u8 gridActive;                       // +0x1500: cursor is in the skill list
     s8 gridCursorRow;                    // +0x1501: row inside the 8 shown
-    s8 gridCursorCol;                    // +0x1502: first row shown
+    s8 gridTopRow;                    // +0x1502: first row shown
     s8 gridCount;                        // +0x1503: rows in the skill list
     u16 cursorCrystalId;                 // +0x1504: skill under the cursor
     u8 sortCursor;                      // +0x1506: saved sort-menu cursor

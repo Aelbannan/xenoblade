@@ -15,7 +15,7 @@
 
 using cf::CtrlMoveNpc;
 
-bool isNpcRowUsable(u32 idx, const char* questCol, const char* questMinCol, const char* questMaxCol,
+bool isLodRowVisible(u32 idx, const char* questCol, const char* questMinCol, const char* questMaxCol,
                   const char* storyMinCol1, const char* storyMaxCol1, const char* storyMinCol2, const char* storyMaxCol2);
 
 namespace cf {
@@ -26,17 +26,16 @@ CtrlMoveNpc::CtrlMoveNpc(CtrlNpc* owner) : CtrlMoveBase(owner) {
 
 }
 
-// beginMove - take the place to go to, initialise move fields and
-// set the state fn. Approached-fraction is clamped into [0, max].
+// Starts to walk to `vec` within `time` seconds, with 0.1 to 1 of the run speed.
 namespace cf {
 
-void CtrlMoveNpc::beginMove(const ml::CVec3* vec, f32 scale, f32 paramB) {
+void CtrlMoveNpc::beginMove(const ml::CVec3* vec, f32 time, f32 headAngleDeg) {
     mField64 = 4;
     mTargetPos = *vec;
-    mMoveScale = scale;
-    mHeadAngleDeg = paramB;
+    mMoveTime = time;
+    mHeadAngleDeg = headAngleDeg;
 
-    mMoveRateScale = *mCtrl->mMoveObj->getRunSpeed();
+    mRunSpeed = *mCtrl->mMoveObj->getRunSpeed();
     mStartFrame = gCfTEventFrameCounter;
     mApproachSpeed = 0.1f;
     mCtrl->mMoveRate = 0.0f;
@@ -45,13 +44,13 @@ void CtrlMoveNpc::beginMove(const ml::CVec3* vec, f32 scale, f32 paramB) {
     ml::CVec3 diff = *vec - *pos;
     float len2 = diff.x * diff.x + diff.z * diff.z;
 
-    float sq = nw4r::math::FSqrt(len2);
+    float dist = nw4r::math::FSqrt(len2);
 
-    float t = 0.2f + 3.6f * sq / scale;
-    if (t > ml::epsilon) {
-        float v = t / mMoveRateScale;
-        mApproachSpeed = v;
-        mApproachSpeed = (v < 0.1f) ? 0.1f : (v > 1.0f) ? 1.0f : v;
+    float speed = 0.2f + 3.6f * dist / time; // km/h
+    if (speed > ml::epsilon) {
+        float rate = speed / mRunSpeed;
+        mApproachSpeed = rate;
+        mApproachSpeed = (rate < 0.1f) ? 0.1f : (rate > 1.0f) ? 1.0f : rate;
     }
 
     clearNodeFlags();
@@ -85,7 +84,7 @@ void CtrlMoveNpc::tick() {
 
     const f32 len2 = v.x * v.x + v.z * v.z;
 
-    if (len2 > 0.040000003f) {
+    if (len2 > 0.2f * 0.2f) {
         f32 speed = mApproachSpeed;
         if (len2 < 4.0f) {
             // Slow down on the last two units.
@@ -116,15 +115,15 @@ void CtrlMoveNpc::tick() {
 }
 
 
-void clearNpcRowBitmap() {
-    memset(sNpcRowUsableBitmap, 0, 0x10);
+void clearHiddenLodRows() {
+    memset(sHiddenLodRows, 0, 0x10);
 }
 
 
 
 // Whether a table row applies now: the columns name the quest with the first and last step
 // and two ranges of the story progress. Rows marked "erase" are off during events.
-bool isNpcRowUsable(u32 idx, const char* questCol, const char* questMinCol, const char* questMaxCol,
+bool isLodRowVisible(u32 idx, const char* questCol, const char* questMinCol, const char* questMaxCol,
                   const char* storyMinCol1, const char* storyMaxCol1, const char* storyMinCol2, const char* storyMaxCol2) {
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     BdatValue erase = getBdatStringColumnValue(bdat, "erase", idx);
@@ -167,16 +166,15 @@ bool isNpcRowUsable(u32 idx, const char* questCol, const char* questMinCol, cons
 }
 
 // name-guess: checks a row of the map LOD list against its quest and story flag columns. Inlined into
-// refreshNpcRowFlags, the copy here is stripped. Evidence: its seven column names stand in the string pool between
-// "erase" of isNpcRowUsable and "model" of refreshNpcRowFlags.
-bool isMapLodRowUsable(u32 idx) {
-    return isNpcRowUsable(idx, "questID", "qst_sflg", "qst_eflg",
+// updateMapLodRows, the copy here is stripped. Evidence: its seven column names stand in the string pool between
+// "erase" of isLodRowVisible and "model" of updateMapLodRows.
+bool isMapLodRowVisible(u32 idx) {
+    return isLodRowVisible(idx, "questID", "qst_sflg", "qst_eflg",
                           "sflg1", "eflg1", "sflg2", "eflg2");
 }
 
-// Walks the table rows, toggling the per-row bit in the bitmap and notifying
-// LOD when the usable flag flips.
-void refreshNpcRowFlags() {
+// Shows or hides the parts of the map whose conditions have changed.
+void updateMapLodRows() {
     CBdat::getInstance();
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     cf::CfGameManager::getMap();
@@ -188,15 +186,15 @@ void refreshNpcRowFlags() {
     for (s32 idx = base; idx < end; idx++) {
         BdatValue vfull = getBdatStringColumnValue(bdat, "model", idx);
         int v = vfull.b;
-        if (isMapLodRowUsable(idx)) {
-            if (sNpcRowUsableBitmap[idx >> 5] & (1 << (idx & 31))) {
-                sNpcRowUsableBitmap[idx >> 5] &= ~(1 << (idx & 31));
+        if (isMapLodRowVisible(idx)) {
+            if (sHiddenLodRows[idx >> 5] & (1 << (idx & 31))) {
+                sHiddenLodRows[idx >> 5] &= ~(1 << (idx & 31));
                 CTaskLOD::showLOD(v);
                 getScnHandle()->enableVolume(v);
             }
         } else {
-            if (!(sNpcRowUsableBitmap[idx >> 5] & (1 << (idx & 31)))) {
-                sNpcRowUsableBitmap[idx >> 5] |= 1 << (idx & 31);
+            if (!(sHiddenLodRows[idx >> 5] & (1 << (idx & 31)))) {
+                sHiddenLodRows[idx >> 5] |= 1 << (idx & 31);
                 CTaskLOD::hideLOD(v);
                 getScnHandle()->disableVolume(v);
             }
@@ -204,4 +202,4 @@ void refreshNpcRowFlags() {
     }
 }
 
-u32 sNpcRowUsableBitmap[4];
+u32 sHiddenLodRows[4];

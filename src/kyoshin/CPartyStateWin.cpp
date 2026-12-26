@@ -113,7 +113,7 @@ void CPartyStateWin::TeardownWindow() {
         WORK_ID wid = view->mWorkID;
         CTaskGame* game = CTaskGame::getInstance();
         game->mThread->pssDetachView(wid);
-        mView->wkSetEvent(CWorkThread::EVT_NONE);
+        mView->wkSetEvent(CWorkThread::EVT_EXIT);
         mView = nullptr;
     }
 }
@@ -382,7 +382,7 @@ void CPartyStateWin::StateEquipInput() {
                 return;
             }
             if (mEquipChange.CheckBoxOpen()) {
-                mEquipChange.OpenSubPage();
+                mEquipChange.Cancel();
             } else {
                 mTitleHelp.markReplayClose();
                 mEquipChange.CloseScreen();
@@ -390,16 +390,16 @@ void CPartyStateWin::StateEquipInput() {
                 mState = PARTY_STATE_REBUILD;
             }
         } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
-            mEquipChange.CursorPrev();
-        } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
-            mEquipChange.CursorNext();
-        } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
             mEquipChange.CursorUp();
+        } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
+            mEquipChange.CursorDown();
+        } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
+            mEquipChange.CursorLeft();
         } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mEquipChange.CursorRight();
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_Y) != 0) {
             if (mEquipChange.CheckBoxOpen()) {
-                mEquipChange.ConfirmSort();
+                mEquipChange.ToggleSortMenu();
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) != 0) {
             if (!mEquipChange.IsSortOrSubPage()) {
@@ -501,7 +501,7 @@ void CPartyStateWin::StateEquipInput() {
                 return;
             }
             if (mEquipChange.CheckBoxOpen()) {
-                mEquipChange.OpenSubPage();
+                mEquipChange.Cancel();
             } else {
                 mTitleHelp.markReplayClose();
                 mEquipChange.CloseScreen();
@@ -509,16 +509,16 @@ void CPartyStateWin::StateEquipInput() {
                 mState = PARTY_STATE_REBUILD;
             }
         } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
-            mEquipChange.CursorPrev();
-        } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
-            mEquipChange.CursorNext();
-        } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
             mEquipChange.CursorUp();
+        } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
+            mEquipChange.CursorDown();
+        } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
+            mEquipChange.CursorLeft();
         } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mEquipChange.CursorRight();
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_FS_C) != 0) {
             if (mEquipChange.CheckBoxOpen()) {
-                mEquipChange.ConfirmSort();
+                mEquipChange.ToggleSortMenu();
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_2) != 0) {
             if (!mEquipChange.IsSortOrSubPage()) {
@@ -633,13 +633,13 @@ void CPartyStateWin::StateEquipRefresh() {
 // A message waits for A or B.
 void CPartyStateWin::StateShortcutOpen() {
     const CPad* pad = cf::CfGameManager::getCurrentPad();
-    u32 cond;
+    u32 pressed;
     if (cf::CfGameManager::isClassicController(-1)) {
-        cond = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
+        pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
     } else {
-        cond = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
+        pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
     }
-    if (cond != 0) {
+    if (pressed != 0) {
         mState = PARTY_STATE_WAIT_SHORTCUT;
         mSysWin.close();
     }
@@ -654,31 +654,31 @@ void CPartyStateWin::StateEquipExit() {
     }
 }
 
-// The held buttons turn, zoom, fade and move the model; the pressed ones toggle the help or go back.
+// The held buttons turn the model and move the camera; the pressed ones toggle the help or go back.
 void CPartyStateWin::StateEquipDisplay() {
     const CPad* pad = cf::CfGameManager::getCurrentPad();
-    int shift, reset, depthDown, depthUp, alphaDown, alphaUp, heightA, heightB, help, menu;
+    int shift, reset, nearer, farther, turnMinus, turnPlus, up, down, help, menu;
     if (cf::CfGameManager::isClassicController(-1)) {
         shift = (pad->mHeldButtonFlags >> 25) & 1;
         reset = (pad->mHeldButtonFlags >> 28) & 1;
-        depthDown = (pad->mHeldButtonFlags >> 1) & 1;
-        depthUp = pad->mHeldButtonFlags & PAD_INPUT_FLAG_LEFT;
-        alphaDown = (pad->mHeldButtonFlags >> 17) & 1;
-        alphaUp = (pad->mHeldButtonFlags >> 18) & 1;
-        heightA = (pad->mHeldButtonFlags >> 2) & 1;
-        heightB = (pad->mHeldButtonFlags >> 3) & 1;
+        nearer = (pad->mHeldButtonFlags >> 1) & 1;
+        farther = pad->mHeldButtonFlags & PAD_INPUT_FLAG_LEFT;
+        turnMinus = (pad->mHeldButtonFlags >> 17) & 1;
+        turnPlus = (pad->mHeldButtonFlags >> 18) & 1;
+        up = (pad->mHeldButtonFlags >> 2) & 1;
+        down = (pad->mHeldButtonFlags >> 3) & 1;
         help = (pad->mPressedButtonFlags >> 9) & 1;
         menu = ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) |
                 (pad->mPressedButtonFlags & PAD_INPUT_FLAG_MINUS)) != 0;
     } else {
         shift = (pad->mHeldButtonFlags >> 11) & 1;
         reset = (pad->mHeldButtonFlags >> 12) & 1;
-        depthDown = (pad->mHeldButtonFlags >> 4) & 1;
-        depthUp = (pad->mHeldButtonFlags >> 5) & 1;
-        alphaDown = pad->mHeldButtonFlags & PAD_INPUT_FLAG_LEFT;
-        alphaUp = (pad->mHeldButtonFlags >> 1) & 1;
-        heightA = (pad->mHeldButtonFlags >> 2) & 1;
-        heightB = (pad->mHeldButtonFlags >> 3) & 1;
+        nearer = (pad->mHeldButtonFlags >> 4) & 1;
+        farther = (pad->mHeldButtonFlags >> 5) & 1;
+        turnMinus = pad->mHeldButtonFlags & PAD_INPUT_FLAG_LEFT;
+        turnPlus = (pad->mHeldButtonFlags >> 1) & 1;
+        up = (pad->mHeldButtonFlags >> 2) & 1;
+        down = (pad->mHeldButtonFlags >> 3) & 1;
         help = (pad->mPressedButtonFlags >> 9) & 1;
         menu = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_1)) != 0;
     }
@@ -686,21 +686,21 @@ void CPartyStateWin::StateEquipDisplay() {
     if (cf::CfGameManager::isClassicController(-1)) {
         if (reset) {
             mModelDispEquip.ResetView();
-        } else if (depthDown) {
+        } else if (nearer) {
             mModelDispEquip.MoveCameraNear();
-        } else if (depthUp) {
+        } else if (farther) {
             mModelDispEquip.MoveCameraFar();
-        } else if (alphaDown) {
+        } else if (turnMinus) {
             mModelDispEquip.TurnModelMinus();
-        } else if (alphaUp) {
+        } else if (turnPlus) {
             mModelDispEquip.TurnModelPlus();
-        } else if (heightA) {
+        } else if (up) {
             mModelDispEquip.MoveCameraUp();
-        } else if (heightB) {
+        } else if (down) {
             mModelDispEquip.MoveCameraDown();
         } else if (help) {
-            mTitleHelp.setActive(!mTitleHelp.isActive());
-            if (mTitleHelp.isActive()) {
+            mTitleHelp.setVisible(!mTitleHelp.isVisible());
+            if (mTitleHelp.isVisible()) {
                 playUISound(0xd);
             } else {
                 playUISound(0xe);
@@ -715,23 +715,23 @@ void CPartyStateWin::StateEquipDisplay() {
         mTitleHelp.layoutHelpRow(0x2d);
         if (reset) {
             mModelDispEquip.ResetView();
-        } else if (depthDown) {
+        } else if (nearer) {
             mModelDispEquip.MoveCameraNear();
-        } else if (depthUp) {
+        } else if (farther) {
             mModelDispEquip.MoveCameraFar();
-        } else if (alphaDown) {
+        } else if (turnMinus) {
             mModelDispEquip.TurnModelMinus();
-        } else if (alphaUp) {
+        } else if (turnPlus) {
             mModelDispEquip.TurnModelPlus();
         }
     } else {
-        if (heightA) {
+        if (up) {
             mModelDispEquip.MoveCameraDown();
-        } else if (heightB) {
+        } else if (down) {
             mModelDispEquip.MoveCameraUp();
         } else if (help) {
-            mTitleHelp.setActive(!mTitleHelp.isActive());
-            if (mTitleHelp.isActive()) {
+            mTitleHelp.setVisible(!mTitleHelp.isVisible());
+            if (mTitleHelp.isVisible()) {
                 playUISound(0xd);
             } else {
                 playUISound(0xe);
@@ -756,7 +756,7 @@ void CPartyStateWin::StateEquipMenuOpen() {
 void CPartyStateWin::StateMarkEquipActive() {
     if (mModelDispEquip.IsFadeDone()) {
         mState = PARTY_STATE_EQUIP_INPUT;
-        mTitleHelp.setActive(true);
+        mTitleHelp.setVisible(true);
     }
 }
 

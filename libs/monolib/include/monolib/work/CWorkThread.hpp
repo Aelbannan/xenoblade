@@ -66,40 +66,43 @@ public:
         THREAD_CDEVICEFILEJOB_MAX = 79
     };
 
+    // Events of wkSetEvent and the flags they set in mFlags (name-guess: from wkStandby). A thread lives until it
+    // gets EVT_EXIT; then it logs out and its parent deletes it.
     enum EVT{
-        EVT_NONE,
-        EVT_1,
+        EVT_EXIT,
+        EVT_TIMEOUT,
         EVT_EXCEPTION,
         EVT_3,
-        EVT_4,
+        EVT_PAUSABLE, // from now on EVT_PAUSE stops the updates
         EVT_PAUSE,
         EVT_UNPAUSE,
-        EVT_7,
-        EVT_8,
-        EVT_9,
+        EVT_HALT,
+        EVT_UNHALT,
+        EVT_NO_HALT, // from now on EVT_HALT does nothing
         EVT_APPEXCEPTION_ON,
         EVT_APPEXCEPTION_OFF,
     };
 
     enum ThreadFlags{
-        THREAD_FLAG_NO_EVENT = 1 << 0,
-        THREAD_FLAG_EVT1 = 1 << 1,
+        THREAD_FLAG_EXIT = 1 << 0,
+        THREAD_FLAG_TIMEOUT = 1 << 1,
         THREAD_FLAG_2 = 1 << 2,
         THREAD_FLAG_3 = 1 << 3,
         THREAD_FLAG_EXCEPTION = 1 << 4,
         THREAD_FLAG_EVT3 = 1 << 5,
-        THREAD_FLAG_EVT4 = 1 << 6,
+        THREAD_FLAG_PAUSABLE = 1 << 6,
         THREAD_FLAG_PAUSE = 1 << 7,
-        THREAD_FLAG_EVT9 = 1 << 8,
-        THREAD_FLAG_EVT7 = 1 << 9,
+        THREAD_FLAG_NO_HALT = 1 << 8,
+        THREAD_FLAG_HALT = 1 << 9,
         THREAD_FLAG_APPEXCEPTION = 1 << 10,
     };
 
+    // name-guess: the step of its life the thread has reached, see wkStandby.
     enum ThreadState{
         THREAD_STATE_NONE,
         THREAD_STATE_INIT,
-        THREAD_STATE_LOGIN,
-        THREAD_STATE_RUN,
+        THREAD_STATE_LOGIN, // logged in, at work until EVT_EXIT
+        THREAD_STATE_WAIT_LOGOUT, // until wkStandbyLogout succeeds
         THREAD_STATE_LOGOUT,
         THREAD_STATE_SHUTDOWN,
     };
@@ -153,26 +156,26 @@ public:
         return (mFlags & THREAD_FLAG_EXCEPTION) != 0 ? true : mMsgQueue.find(EVT_EXCEPTION) >= 0;
     }
 
-    // Logged in and not stopped by an exception.
+    // Logged in, not logged out yet, and not stopped by an exception.
     bool isRunning() const {
         bool exception = isException();
-        return !exception && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
+        return !exception && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_WAIT_LOGOUT);
     }
 
     bool isEvent3() const {
         return checkFlag(THREAD_FLAG_EVT3) ? true : mMsgQueue.find(EVT_3) >= 0;
     }
     
-    bool isNoEvent() const {
-        return checkFlag(THREAD_FLAG_NO_EVENT);
+    bool isExiting() const {
+        return checkFlag(THREAD_FLAG_EXIT);
     }
 
     bool isPaused() const {
-        return checkFlag(THREAD_FLAG_PAUSE) && checkFlag(THREAD_FLAG_EVT4);
+        return checkFlag(THREAD_FLAG_PAUSE) && checkFlag(THREAD_FLAG_PAUSABLE);
     }
 
-    bool isEvent7() const {
-        return checkFlag(THREAD_FLAG_EVT7) && !checkFlag(THREAD_FLAG_EVT9);
+    bool isHalted() const {
+        return checkFlag(THREAD_FLAG_HALT) && !checkFlag(THREAD_FLAG_NO_HALT);
     }
 
     bool isAppException() const {
@@ -181,7 +184,7 @@ public:
 
     // The thread gets no updates at the moment.
     bool isStopped() const {
-        return isPaused() || isEvent7() || isAppException();
+        return isPaused() || isHalted() || isAppException();
     }
 
     bool checkFlag(ThreadFlags flag) const {
@@ -208,7 +211,7 @@ public:
 
 private:
     bool wkStandbyInit();
-    bool wkStandbyRun();
+    bool wkStandbyExit();
     bool wkStandbyShutdown();
 };
 
@@ -224,9 +227,3 @@ private:
     }                                                                            \
 
 #define CREATE_WORKTHREAD(class, parent) class::create(#class, parent);
-
-// CWorkSystemPack globals (defined in work/CWorkSystemPack.cpp).
-class CWorkSystemPack;
-extern CWorkSystemPack* sWorkSystemPackInstance;
-extern const char* const* spPkhFilenamesArray;
-extern const char* const* spStaticArcFilenames[2];

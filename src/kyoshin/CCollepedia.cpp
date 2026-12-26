@@ -30,8 +30,8 @@ static const u16 sClpPageCategoryTable[30] = {
 CCLPCur::CCLPCur(nw4r::lyt::ArcResourceAccessor* pAccessor) {
     mArcResAcc = pAccessor;
     mpLayout = nullptr;
-    mpAnimTrans0 = nullptr;
-    mpAnimTrans1 = nullptr;
+    mpAnimLoop = nullptr;
+    mpAnimOn = nullptr;
     mActive = 0;
     mVisible = 0;
 }
@@ -40,7 +40,7 @@ CCLPCur::~CCLPCur() {}
 
 void CCLPCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs09.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc,
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc,
         "mf00_reg00_curs09_roop.brlan");
 
     // Set up position for first pane
@@ -68,7 +68,7 @@ void CCLPCur::initLayout() {
 void CCLPCur::animate() {
     if (mpLayout == nullptr) return;
     if (mVisible == 0) {
-        advanceAnimTransform(mpAnimTrans0, 1.0f);
+        advanceAnimTransform(mpAnimLoop, 1.0f);
     }
     mpLayout->Animate(0);
 }
@@ -81,8 +81,8 @@ void CCLPCur::drawLyt(nw4r::lyt::DrawInfo* drawInfo) {
 
 void CCLPCur::cleanup() {
     mActive = 0;
-    mpAnimTrans0 = nullptr;
-    mpAnimTrans1 = nullptr;
+    mpAnimLoop = nullptr;
+    mpAnimOn = nullptr;
     if (mpLayout != nullptr) {
         delete mpLayout;
         mpLayout = nullptr;
@@ -90,17 +90,17 @@ void CCLPCur::cleanup() {
 }
 
 void CCLPCur::rebindAnim() {
-    mpLayout->UnbindAnimation(mpAnimTrans1);
-    mpLayout->BindAnimation(mpAnimTrans0);
-    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
-    mpAnimTrans0->SetFrame(0.0f);
+    mpLayout->UnbindAnimation(mpAnimOn);
+    mpLayout->BindAnimation(mpAnimLoop);
+    mpLayout->SetAnimationEnable(mpAnimLoop, true);
+    mpAnimLoop->SetFrame(0.0f);
     mpLayout->Animate(0);
 }
 
 void CLPPageInfo::initPgInfo(nw4r::lyt::ArcResourceAccessor* pAccessor) {
     mpAccessor = pAccessor;
     mpLayout = nullptr;
-    mpAnimTrans = nullptr;
+    mpAnimIn = nullptr;
     mState = CLP_PAGE_STATE_CLOSED;
     mAnimDone = 1;
     mDetailShown = false;
@@ -110,7 +110,7 @@ CLPPageInfo::~CLPPageInfo() {}
 
 void CLPPageInfo::setupDetPg() {
     buildLayout(&mpLayout, mpAccessor, "mf70_cf60_syswin12.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans, mpAccessor, "mf70_cf60_syswin12_in.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimIn, mpAccessor, "mf70_cf60_syswin12_in.brlan");
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
@@ -121,7 +121,7 @@ void CLPPageInfo::setupDetPg() {
     setLayoutTextBoxFont(mpLayout, "txt_sysmes03_00", battleFont02);
     setLayoutTextBoxFont(mpLayout, "txt_sysmes04_00", battleFont02);
 
-    mpLayout->SetAnimationEnable(mpAnimTrans, true);
+    mpLayout->SetAnimationEnable(mpAnimIn, true);
     mpLayout->Animate(0);
 
     // Fixed description/label panes: five category labels plus the header.
@@ -229,14 +229,14 @@ nw4r::math::VEC3 CLPPageInfo::calcCurPos(u8 index) {
 }
 
 void CLPPageInfo::pgOpenDone() {
-    if (advanceAnimTransform(mpAnimTrans, 1.0f) != 0) {
+    if (advanceAnimTransform(mpAnimIn, 1.0f) != 0) {
         mState = CLP_PAGE_STATE_OPEN;
         mAnimDone = 1;
     }
 }
 
 void CLPPageInfo::pgCloseEnd() {
-    if (AnimRewindFrame(mpAnimTrans, 1.0f) != 0) {
+    if (AnimRewindFrame(mpAnimIn, 1.0f) != 0) {
         mState = CLP_PAGE_STATE_CLOSED;
         mAnimDone = 1;
         mDetailShown = false;
@@ -754,7 +754,7 @@ void CCollepedia::reqCloseVw() {
     playUISound(6);
 }
 
-void CCollepedia::cursorLeft() {
+void CCollepedia::cursorUp() {
     if (mSysWin.isOpened()) return;
 
     if (mPageInfo.mDetailShown) {
@@ -779,7 +779,7 @@ void CCollepedia::cursorLeft() {
     playUISound(1);
 }
 
-void CCollepedia::cursorRight() {
+void CCollepedia::cursorDown() {
     if (mSysWin.isOpened()) return;
 
     if (mPageInfo.mDetailShown) {
@@ -805,7 +805,7 @@ void CCollepedia::cursorRight() {
 }
 
 // Past the first cell comes the last cell of the page before.
-void CCollepedia::cursorUp() {
+void CCollepedia::cursorLeft() {
     if (mState != COLLEPEDIA_STATE_BROWSE) return;
     if (mPageInfo.mDetailShown) return;
     if (mSysWin.isOpened()) return;
@@ -828,7 +828,7 @@ void CCollepedia::cursorUp() {
 }
 
 // Past the last cell comes the first cell of the next page.
-void CCollepedia::cursorDown() {
+void CCollepedia::cursorRight() {
     if (mState != COLLEPEDIA_STATE_BROWSE) return;
     if (mPageInfo.mDetailShown) return;
     if (mSysWin.isOpened()) return;

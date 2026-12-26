@@ -9,7 +9,7 @@ void CHelp_EnemyCount::reset() {
 
 bool CHelp_EnemyCount::isTriggered() {
     if (mTimer <= 0) {
-        // Count the live enemies (reslist::size walks the ring).
+        // Despite the name of the class it waits for a treasure box to appear.
         int count = getTboxObjList()->size();
 
         if (count == 0) {

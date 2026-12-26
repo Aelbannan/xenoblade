@@ -17,8 +17,8 @@ public:
 
     DECL_WORKTHREAD_CREATE(CDevice);
 
-    static int getDevSys1Handle();
-    static int getDevSys2Handle();
+    static mtl::ALLOC_HANDLE getDevSys1Handle();
+    static mtl::ALLOC_HANDLE getDevSys2Handle();
     static bool isAllReady();
     static bool isColdStartReady();
     static bool isInitialized();
@@ -35,16 +35,7 @@ public:
     u32 pad_1C4;
 
 private:
-    // Region2 size is NOT this constant: createRegions uses 0x40000, bumped
-    // to 0x110000 on a JP (language 0) console. Kept for reference only.
-    static const int DEVSYS2_REGION_SIZE = 0x1A0000;
     static const int MAX_CHILD = 32;
 
     static CDevice* spInstance;
 };
-
-// JP symbols.txt names these as plain globals, not class statics.
-extern mtl::ALLOC_HANDLE sDeviceRegion1Handle;
-extern mtl::ALLOC_HANDLE sDeviceRegion2Handle;
-extern ml::FixStr<64> spNotRunningDeviceName;
-extern ml::FixStr<64> spColdStartNotRunningDeviceName;

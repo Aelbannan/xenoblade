@@ -28,14 +28,14 @@ public:
     /* 0x60 */ CLayoutRegion mLayoutMem;   // layout memory region (MEM2 alloc, scoped region guard)
     /* 0x70 */ CScn* mScn;                     // owning scene; addRenderCB target
     /* 0x74 */ nw4r::lyt::Layout* mLayout;     // layout draw target (hosts animations)
-    /* 0x78 */ nw4r::lyt::AnimTransform* mAnimDefault; // default animation (label text, enabled at init)
-    /* 0x7C */ nw4r::lyt::AnimTransform* mAnimLabel;   // label animation (disabled at init)
+    /* 0x78 */ nw4r::lyt::AnimTransform* mAnimIn;      // the mark comes; backwards it goes
+    /* 0x7C */ nw4r::lyt::AnimTransform* mAnimLoop;    // the battle runs
     /* 0x80 */ u8 mState;                      // battle-mode phase/state machine index
 
     enum ModeState {
         BATTLE_MODE_STATE_IDLE = 0,
-        BATTLE_MODE_STATE_DEFAULT_ANIM = 1,
-        BATTLE_MODE_STATE_LABEL_ANIM = 2,
-        BATTLE_MODE_STATE_HIDE = 3
+        BATTLE_MODE_STATE_IN = 1,
+        BATTLE_MODE_STATE_LOOP = 2,
+        BATTLE_MODE_STATE_OUT = 3
     };
 }; // size: 0x84

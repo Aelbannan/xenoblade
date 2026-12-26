@@ -57,7 +57,7 @@ void CDeviceFileJobReadDvd::wkUpdate() {
 }
 
 bool CDeviceFileJobReadDvd::wkStandbyLogin() {
-    if (isNoEvent()) {
+    if (isExiting()) {
         return CWorkThread::wkStandbyLogin();
     } else if (wkIsCurrent()) {
         if (mHandle->checkExistRsrc(CBM_DONE)) {

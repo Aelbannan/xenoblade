@@ -277,7 +277,7 @@ bool CModelDispMakeCrystal::IsReady() {
     if (mModelReady == 0) return false;
     if (mArcResAcc == nullptr) return false;
     if (!mCrystalList.crystalListIsReady()) return false;
-    if (!mScrollBar.isVisible()) return false;
+    if (!mScrollBar.isReady()) return false;
     if (!mSysWin.isReady()) return false;
     if (!mItemBox.isLoaded()) return false;
     return true;
@@ -304,7 +304,7 @@ void CModelDispMakeCrystal::Start() {
     v.x = -86.0f;
     v.y = 72.0f;
     v.z = 0.0f;
-    mScrollBar.InitRootPane(&v);
+    mScrollBar.setRootPaneTranslate(&v);
     mScrollBar.UpdateThumb(8, entries->mCount);
     mScrollBar.requestScrollIn();
     ResetSlotList(0);
@@ -359,12 +359,12 @@ void CModelDispMakeCrystal::StepRun() {
     }
     // A button press skips the waits.
     CPad* pad = cf::CfGameManager::getCurrentPad();
-    u32 bit;
+    u32 skip;
     if (cf::CfGameManager::isClassicController(-1))
-        bit = (pad->mTurboPressButtonFlags >> 21) & 1;
+        skip = (pad->mTurboPressButtonFlags >> 21) & 1;
     else
-        bit = (pad->mTurboPressButtonFlags >> 4) & 1;
-    if (bit) {
+        skip = (pad->mTurboPressButtonFlags >> 4) & 1;
+    if (skip) {
         mTimer = 50.0f;
         mSkipped = 1;
     }
@@ -782,29 +782,29 @@ void CModelDispMakeCrystal::StepCylinderInput() {
     u32 up;
     u32 down;
     u32 detail;
+    u32 confirm;
     u32 cancel;
-    u32 select;
     u32 pageDown;
     u32 pageUp;
     if (cf::CfGameManager::isClassicController(-1)) {
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        cancel = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        select = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
         pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
     } else {
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        cancel = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        select = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
         detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
         pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
     }
 
-    if (cancel) {
+    if (confirm) {
         if (mSysWin.isOpened()) {
             if (mSysWin.isIdle()) {
                 mSysWin.close();
@@ -815,7 +815,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
             mEffCylinder.startChange();
             playUISound(3);
         }
-    } else if (select) {
+    } else if (cancel) {
         if (mSysWin.isOpened()) {
             if (mSysWin.isIdle()) {
                 mSysWin.close();
@@ -950,7 +950,7 @@ void CModelDispMakeCrystal::StepCylinderUse() {
     mEffCylinder.setNumber(v);
     CMCCrystalParamTable* entries = mEntries;
     CItemData item;
-    (&item)->initKind9Rec(1);
+    (&item)->initMadeCrystal(1);
     (item.getImpl())->setup(&item);
     (item.getImpl())->setCylinder(&item, 1);
     (&item)->setRank(entries->mItemId);
@@ -1089,7 +1089,7 @@ void CModelDispMakeCrystal::StepListOut() {
 void CModelDispMakeCrystal::StepCrystalBoxInput()
 {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    int decide, cancel, up, down, left, right, trigger3;
+    int decide, cancel, up, down, left, right, detail;
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
     if (cf::CfGameManager::isClassicController(-1)) {
         decide = (pad->mPad.mPressedButtonFlags >> 21) & 1;
@@ -1099,7 +1099,7 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
                 (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        trigger3 = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
     } else {
         decide = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
@@ -1108,7 +1108,7 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
                 (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        trigger3 = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
     }
 
     if (decide) {
@@ -1142,14 +1142,14 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
     } else if (cancel) {
         mItemBox.cancel();
     } else if (up) {
-        mItemBox.moveLeft();
-    } else if (down) {
-        mItemBox.moveRight();
-    } else if (left) {
         mItemBox.moveUp();
-    } else if (right) {
+    } else if (down) {
         mItemBox.moveDown();
-    } else if (trigger3) {
+    } else if (left) {
+        mItemBox.moveLeft();
+    } else if (right) {
+        mItemBox.moveRight();
+    } else if (detail) {
         mItemBox.inspect();
     }
 }
@@ -1258,7 +1258,7 @@ void CModelDispMakeCrystal::StepCrystalBoxMenu() {
 void CModelDispMakeCrystal::StepGemBoxInput()
 {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    int decide, cancel, up, down, left, right, trigger3;
+    int decide, cancel, up, down, left, right, detail;
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
     if (cf::CfGameManager::isClassicController(-1)) {
         decide = (pad->mPad.mPressedButtonFlags >> 21) & 1;
@@ -1268,7 +1268,7 @@ void CModelDispMakeCrystal::StepGemBoxInput()
                 (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        trigger3 = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
     } else {
         decide = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
@@ -1277,7 +1277,7 @@ void CModelDispMakeCrystal::StepGemBoxInput()
                 (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        trigger3 = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
     }
 
     if (decide) {
@@ -1311,14 +1311,14 @@ void CModelDispMakeCrystal::StepGemBoxInput()
     } else if (cancel) {
         mItemBox.cancel();
     } else if (up) {
-        mItemBox.moveLeft();
-    } else if (down) {
-        mItemBox.moveRight();
-    } else if (left) {
         mItemBox.moveUp();
-    } else if (right) {
+    } else if (down) {
         mItemBox.moveDown();
-    } else if (trigger3) {
+    } else if (left) {
+        mItemBox.moveLeft();
+    } else if (right) {
+        mItemBox.moveRight();
+    } else if (detail) {
         mItemBox.inspect();
     }
 }
@@ -1423,28 +1423,28 @@ void CModelDispMakeCrystal::StepAgainIn() {
 
 void CModelDispMakeCrystal::StepAgainInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+    u32 confirm;
     u32 cancel;
-    u32 select;
     u32 up;
     u32 down;
     if (cf::CfGameManager::isClassicController(-1)) {
-        cancel = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        select = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
     } else {
-        cancel = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        select = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
     }
 
-    if (cancel) {
+    if (confirm) {
         mStep = MC_STEP_AGAIN_OUT;
         mWinCursor.SetVisible(0);
         mSysWin.close();
         playUISound(3);
-    } else if (select) {
+    } else if (cancel) {
         mStep = MC_STEP_AGAIN_OUT;
         mResultSel = 1;
         mWinCursor.SetVisible(0);
@@ -1714,7 +1714,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
     if (count >= 0xc8) itemRank = itemRank + 1;
     CItemData item;
     rank = itemRank < 1 ? 1 : itemRank > 6 ? 6 : itemRank;
-    item.initSlot(itemRow, skillId, rank);
+    item.initGem(itemRow, skillId, rank);
     item.getImpl()->setSkillId(&item, skillId);
     skillTable = ::cf::CfBdat::spBtlSkillListFileData;
     u8 lower = 0;

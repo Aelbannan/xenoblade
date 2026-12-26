@@ -8,9 +8,7 @@
 
 
 namespace cf{
-    // Validate whether the current help target satisfies conditions
-    // for this help type. Checks object existence, global state,
-    // and type-specific criteria via switch on mType (1=simple, 2=enemy, 3=object).
+    // Whether the player's target is of the kind mType: an enemy, a named enemy or an object of the kind TARGET.
     bool CHelp_Target::isTriggered(){
         CfObjectMove* objMove = cf::CfGameManager::getPlayer(0);
         CfObjectPc* objPc = getCfObjectPc(objMove);
@@ -19,11 +17,10 @@ namespace cf{
         if(CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return false;
         if(objPc == nullptr) return false;
 
-        if(objPc->getTargetId() == false) return false;
+        if(objPc->getTargetId() == 0) return false;
 
         switch(mType){
             case 1:
-                // Simple existence check
                 if(getObjectEne(findObjectById(objPc->getTargetId())) == nullptr) return false;
             break;
             case 2:

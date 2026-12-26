@@ -15,15 +15,15 @@
 #include "monolib/work/CWorkSystemPack.hpp"
 
 // Pack work-memory region handle.
-static u32 sWorkPackMemHandle = 0xFFFFFFFF;
+static mtl::ALLOC_HANDLE sWorkPackMemHandle = mtl::INVALID_HANDLE;
 
-CWorkSystemPack* sWorkSystemPackInstance;
-const char* const* spPkhFilenamesArray;
-const char* const* spStaticArcFilenames[2];
+CWorkSystemPack* CWorkSystemPack::spInstance;
+const char* const* CWorkSystemPack::spPkhFilenames;
+const char* const* CWorkSystemPack::spStaticArcFilenames;
 
 CWorkSystemPack::CWorkSystemPack(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0) {
-    sWorkSystemPackInstance = this;
+    spInstance = this;
     mType = CWorkThread::THREAD_CWORKSYSTEMPACK;
 
     // Node arrays: the arc list starts with one free slot, the pack list with 16.
@@ -31,14 +31,14 @@ CWorkSystemPack::CWorkSystemPack(const char* pName, CWorkThread* pParent)
     mPackList.reserve(CWorkThreadSystem::getWorkMem(), 16);
 
     // Files that are always registered.
-    const char* const* p = spStaticArcFilenames[0];
+    const char* const* p = spStaticArcFilenames;
     if (p != nullptr) {
         const char* const* it = p - 1;
         while (*++it != nullptr) {
             registerArcFile(*it);
         }
     }
-    const char* const* q = spPkhFilenamesArray;
+    const char* const* q = spPkhFilenames;
     if (q != nullptr) {
         const char* const* jt = q - 1;
         while (*++jt != nullptr) {
@@ -48,44 +48,44 @@ CWorkSystemPack::CWorkSystemPack(const char* pName, CWorkThread* pParent)
 }
 
 CWorkSystemPack::~CWorkSystemPack() {
-    sWorkSystemPackInstance = nullptr;
+    spInstance = nullptr;
 }
 
 // name-guess: CDeviceFileCri::getFileSize() returns the result. Size in bytes of
 // the file pPath, from the arcs or from the pack pName; -1 if neither holds it.
 s32 CWorkSystemPack::getPackFileSize(const char* pName, const char* pPath) {
-    const char* pkbPath; // 0x18
-    u32 sector;          // 0x14
-    u32 fileId;          // 0x10
-    u32 size;            // 0xc - bytes in an arc, sectors in a pack
-    void* data;          // 0x8
+    const char* pkbPath;
+    u32 sector;
+    u32 index;
+    u32 size; // bytes in an arc, sectors in a pack
+    void* data;
 
     if (findPackResource(pPath, &data, &size)) {
         return (s32)size;
     }
-    if (findPackFile(pName, pPath, &pkbPath, &sector, &fileId, &size)) {
+    if (findPackFile(pName, pPath, &pkbPath, &sector, &index, &size)) {
         return (s32)(size << 11);
     }
     return -1;
 }
 
 bool CWorkSystemPack::findPackFile(const char* pName, const char* pPath, const char** outPkbPath,
-                                   u32* outEntryId, u32* outIndex, u32* outFileId) {
+                                   u32* outSector, u32* outIndex, u32* outSectorCount) {
     const char* pFile = ml::CPathUtil::getFilePtrFromPath(pPath);
-    PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin();
-    PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
+    PackItemList::iterator it = spInstance->mPackList.begin();
+    PackItemList::iterator end = spInstance->mPackList.end();
     for (; it != end; ++it) {
         bool diff = strcmp((*it)->mBaseName.c_str(), pName) != 0;
         if (!diff) {
-            return (*it)->lookupFile(pFile, outPkbPath, outEntryId,
-                                     outIndex, outFileId);
+            return (*it)->lookupFile(pFile, outPkbPath, outSector,
+                                     outIndex, outSectorCount);
         }
     }
     return false;
 }
 
 bool CWorkSystemPack::findPackResource(const char* pPath, void** pOutData, u32* pOutSize) {
-    CWorkSystemPack* sys = sWorkSystemPackInstance;
+    CWorkSystemPack* sys = spInstance;
     ArcItemList::iterator it = sys->mArcList.begin();
     if (it != sys->mArcList.end()) {
         return (*it)->findFileEntry(pPath, pOutData, pOutSize);
@@ -95,21 +95,21 @@ bool CWorkSystemPack::findPackResource(const char* pPath, void** pOutData, u32* 
 
 // Store the PKH filenames array pointer for later retrieval by the work system.
 void CWorkSystemPack::SavePkhFilenamesArrayPtr(const char* const* pArray) {
-    spPkhFilenamesArray = pArray;
+    spPkhFilenames = pArray;
 }
 
 // Store the static arc filename string pointer for later retrieval by the work system.
 void CWorkSystemPack::SaveStaticArcFilenameStringPtr(const char* const* pFilenameStr) {
-    spStaticArcFilenames[0] = pFilenameStr;
+    spStaticArcFilenames = pFilenameStr;
 }
 
 // The item gets the lowest partition index not in use.
 void CWorkSystemPack::registerPackFile(const char* pName, int langOverride) {
     int i = 0;
-    PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
+    PackItemList::iterator end = spInstance->mPackList.end();
     while (true) {
         bool found = false;
-        for (PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin(); it != end; ++it) {
+        for (PackItemList::iterator it = spInstance->mPackList.begin(); it != end; ++it) {
             if (i == (*it)->mAdxPartitionId) {
                 found = true;
                 break;
@@ -121,7 +121,7 @@ void CWorkSystemPack::registerPackFile(const char* pName, int langOverride) {
 
     CPackItem* newItem = new (CWorkThreadSystem::getWorkMem()) CPackItem(pName, i, langOverride);
 
-    sWorkSystemPackInstance->mPackList.push_back(newItem);
+    spInstance->mPackList.push_back(newItem);
 }
 
 void CWorkSystemPack::registerArcFile(const char* pPath) {
@@ -129,12 +129,12 @@ void CWorkSystemPack::registerArcFile(const char* pPath) {
     CDeviceFile::substLangPath(str.mString);
 
     const char* pStr = str.c_str();
-    sWorkSystemPackInstance->mArcList.push_back(new (CWorkThreadSystem::getWorkMem()) CArcItem(pStr));
+    spInstance->mArcList.push_back(new (CWorkThreadSystem::getWorkMem()) CArcItem(pStr));
 }
 
 void CWorkSystemPack::removePackFile(const char* pName) {
-    PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin();
-    PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
+    PackItemList::iterator it = spInstance->mPackList.begin();
+    PackItemList::iterator end = spInstance->mPackList.end();
     while (it != end) {
         bool neq = strcmp((*it)->mBaseName.c_str(), pName) != 0;
         if (!neq) {
@@ -142,28 +142,27 @@ void CWorkSystemPack::removePackFile(const char* pName) {
                 delete *it;
                 (*it) = nullptr;
             }
-            sWorkSystemPackInstance->mPackList.erase(it);
+            spInstance->mPackList.erase(it);
             break;
         }
         ++it;
     }
 }
 
-// Returns false if any pack item other than pExcept is currently mid-load
-// (LOAD_STATE_LOADING_AHX_ADX_FILE == 2).
+// Returns false while CRI loads the partition of a pack other than pExcept.
 bool CWorkSystemPack::isPackLoadIdle(CPackItem* pExcept) {
-    if (sWorkSystemPackInstance == nullptr) return false;
-    PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin();
-    PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
+    if (spInstance == nullptr) return false;
+    PackItemList::iterator it = spInstance->mPackList.begin();
+    PackItemList::iterator end = spInstance->mPackList.end();
     for (; it != end; ++it) {
-        if (*it != pExcept && (*it)->mLoadState == 2) return false;
+        if (*it != pExcept && (*it)->mLoadState == CPackItem::LOAD_STATE_LOADING_AHX_ADX_FILE) return false;
     }
     return true;
 }
 
 // Search the pack list for an item whose base name matches pName.
 bool CWorkSystemPack::hasPackFile(const char* pName) {
-    CWorkSystemPack* sys = sWorkSystemPackInstance;
+    CWorkSystemPack* sys = spInstance;
     if (sys == nullptr) return false;
     PackItemList::iterator it = sys->mPackList.begin();
     PackItemList::iterator end = sys->mPackList.end();
@@ -178,9 +177,9 @@ bool CWorkSystemPack::hasPackFile(const char* pName) {
 
 // Returns false while any pack item is still not loaded.
 bool CWorkSystemPack::arePacksLoaded() {
-    CWorkSystemPack* sys = sWorkSystemPackInstance;
+    CWorkSystemPack* sys = spInstance;
     if (sys == nullptr) return false;
-    for (PackItemList::iterator it = sys->mPackList.begin(); it != sWorkSystemPackInstance->mPackList.end(); ++it) {
+    for (PackItemList::iterator it = sys->mPackList.begin(); it != spInstance->mPackList.end(); ++it) {
         if ((*it)->isNotLoaded()) return false;
     }
     return true;
@@ -188,38 +187,35 @@ bool CWorkSystemPack::arePacksLoaded() {
 
 // Whether every arc file has been read.
 bool CWorkSystemPack::areArcsReady() {
-    CWorkSystemPack* sys = sWorkSystemPackInstance;
+    CWorkSystemPack* sys = spInstance;
     if (sys == nullptr) return false;
     for (ArcItemList::iterator it = sys->mArcList.begin(); it != sys->mArcList.end(); it++) {
-        if ((*it)->mLoadState != 2) return false;
+        if ((*it)->mLoadState != CArcItem::LOAD_STATE_LOADED) return false;
     }
     return true;
 }
 
 // Update the arc-item list, then the pack-item list.
 void CWorkSystemPack::wkUpdate() {
-    for (ArcItemList::iterator it = sWorkSystemPackInstance->mArcList.begin(); it != sWorkSystemPackInstance->mArcList.end(); ++it) {
+    for (ArcItemList::iterator it = spInstance->mArcList.begin(); it != spInstance->mArcList.end(); ++it) {
         (*it)->updateLoadState();
     }
-    for (PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin(); it != sWorkSystemPackInstance->mPackList.end(); ++it) {
+    for (PackItemList::iterator it = spInstance->mPackList.begin(); it != spInstance->mPackList.end(); ++it) {
         (*it)->update();
     }
 }
 
-// Login gate: every arc item must be in load-state 2 (ready); if one isn't,
-// try to advance it (updateLoadState) and abort the login. Then ensure the pack
-// work-memory region exists, and make sure every pack item is loaded
-// (advancing with update() if not).
+// Waits until every arc file and then the header of every pack is loaded.
 bool CWorkSystemPack::wkStandbyLogin() {
     for (ArcItemList::iterator it = mArcList.begin(), end = mArcList.end(); it != end; ++it) {
         CArcItem* item = *it;
-        if (item->mLoadState != 2) {
+        if (item->mLoadState != CArcItem::LOAD_STATE_LOADED) {
             item->updateLoadState();
             return false;
         }
     }
 
-    if (sWorkPackMemHandle == 0xFFFFFFFF) {
+    if (sWorkPackMemHandle == mtl::INVALID_HANDLE) {
         sWorkPackMemHandle = mtl::MemManager::create(mtl::MemManager::getHandleMEM2(), 0x12000, "AHX_PKH");
     }
 
@@ -265,14 +261,14 @@ mPackHeader(nullptr),
 mArchiveName(name),
 mFileHashTable(nullptr),
 mFilePath(name),
-mFileIds(nullptr),
-mFileDataOffsets(nullptr),
+mFileSectorCounts(nullptr),
+mFileSectors(nullptr),
 mAdxPartitionId(partitionId),
 mLangOverride(langOverride),
 mAhxAdxBuffer(nullptr),
 mLoadState(LOAD_STATE_NOT_LOADED),
-mFileReadFailed(0),
-mPackHeaderExternal(0),
+mFileReadFailed(false),
+mPackHeaderExternal(false),
 mIsAhxAdxFile(false),
 mWorkPackDataPtr(nullptr),
 mWorkPackDataSize(0) {
@@ -281,14 +277,14 @@ mWorkPackDataSize(0) {
         mIsAhxAdxFile = true;
     }
 }
-// Compiler supplies the deleting-variant flag param and operator-delete tail;
-// externally-owned pack headers are dropped without freeing.
+
+// A header that lies in an arc file is not freed.
 CPackItem::~CPackItem(){
     if(mFileHandle != nullptr){
         CDeviceFile::cancel(mFileHandle);
     }
 
-    if(mPackHeaderExternal != 0){
+    if(mPackHeaderExternal){
         mPackHeader = nullptr;
     }
 
@@ -310,7 +306,7 @@ void CPackItem::update(){
         if(!CWorkSystemPack::areArcsReady()) return;
 
         if(CWorkSystemPack::findPackResource(mFilePath, &mWorkPackDataPtr, &mWorkPackDataSize)){
-            mPackHeaderExternal = 1;
+            mPackHeaderExternal = true;
             mPackHeader = static_cast<PackHeader*>(mWorkPackDataPtr);
             setupHashTable();
         }else{
@@ -337,7 +333,7 @@ void CPackItem::update(){
 
         mLoadState = LOAD_STATE_OPENED_PKH_FILE;
     }else if(mLoadState == LOAD_STATE_OPENED_PKH_FILE){
-        if(mFileReadFailed != 0){
+        if(mFileReadFailed){
             mLoadState = LOAD_STATE_LOADED;
             return;
         }
@@ -361,8 +357,8 @@ void CPackItem::update(){
 }
 
 /* Looks up a file by name in the pack's hash table.
-   On success, returns true and fills outPkbPath, outEntryId, outIndex, and outFileId. */
-bool CPackItem::lookupFile(const char* filename, const char** outPkbPath, u32* outEntryId, u32* outIndex, u32* outFileId){
+   On success, returns true. outSector is the first sector of the file in the pack, or the ADX partition id. */
+bool CPackItem::lookupFile(const char* filename, const char** outPkbPath, u32* outSector, u32* outIndex, u32* outSectorCount){
     if(mPackHeader == nullptr){
         return false;
     }
@@ -379,14 +375,14 @@ bool CPackItem::lookupFile(const char* filename, const char** outPkbPath, u32* o
 
     *outPkbPath = mPkbFilename.c_str();
 
-    if(mFileDataOffsets != nullptr){
-        *outEntryId = mFileDataOffsets[hashIndex];
+    if(mFileSectors != nullptr){
+        *outSector = mFileSectors[hashIndex];
     }else{
-        *outEntryId = mAdxPartitionId;
+        *outSector = mAdxPartitionId;
     }
 
     *outIndex = hashIndex;
-    *outFileId = mFileIds[hashIndex];
+    *outSectorCount = mFileSectorCounts[hashIndex];
     return true;
 }
 
@@ -441,18 +437,18 @@ bool CPackItem::isNotLoaded(){
     return mLoadState != LOAD_STATE_LOADED && !mIsAhxAdxFile;
 }
 
-/* Builds the hash / file-id tables and optionally wires
-   mFileDataOffsets (u32 per file) if the pkh file is large enough. */
+/* Finds the tables behind the pack header. Only a pkh file that is large enough has the
+   last one, the first sector of each file. */
 void CPackItem::setupHashTable() {
     if(mPackHeader != nullptr){
         mFileHashTable = mPackHeader->mFileHashTable;
-        // mFileIds starts right after the hash table entries
-        mFileIds = (u16*)&mFileHashTable[mPackHeader->mFiles];
+        // mFileSectorCounts starts right after the hash table entries
+        mFileSectorCounts = (u16*)&mFileHashTable[mPackHeader->mFiles];
 
-        // Check if there is room for mFileDataOffsets after mFileIds
-        u32 fileIdsEnd = (u32)(mFileIds + mPackHeader->mFiles);
-        if(mPackHeader->mPkhFilesize > fileIdsEnd - (u32)mPackHeader){
-            mFileDataOffsets = (u32*)(mFileIds + mPackHeader->mFiles);
+        // Check if there is room for mFileSectors after mFileSectorCounts
+        u32 sectorCountsEnd = (u32)(mFileSectorCounts + mPackHeader->mFiles);
+        if(mPackHeader->mPkhFilesize > sectorCountsEnd - (u32)mPackHeader){
+            mFileSectors = (u32*)(mFileSectorCounts + mPackHeader->mFiles);
         }
     }
 }
@@ -468,7 +464,7 @@ bool CPackItem::OnFileEvent(CEventFile* pEventFile){
             mPackHeader = static_cast<PackHeader*>(data);
             setupHashTable();
         }else{
-            mFileReadFailed = 1;
+            mFileReadFailed = true;
         }
 
         mFileHandle = nullptr;
@@ -521,8 +517,8 @@ bool CPackItem::calculatePackFileHash(const char* filename){
 CArcItem::CArcItem(const char* pFilename) :
 mBaseName(),
 mFileHandle(nullptr),
-mLoadState(0),
-mFileReadFailed(0),
+mLoadState(LOAD_STATE_LOADING),
+mFileReadFailed(false),
 mFilePath(pFilename),
 mFileBuffer(nullptr){
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), pFilename, this, 0, 0);
@@ -542,15 +538,14 @@ CArcItem::~CArcItem() {
 }
 
 void CArcItem::updateLoadState(){
-    if(mLoadState == 0){
-        //Won't match with ||. Why do it like this?
-        if(mFileReadFailed != 0) mLoadState = 2;
-        else if(mFileBuffer != nullptr) mLoadState = 2;
+    if(mLoadState == LOAD_STATE_LOADING){
+        if(mFileReadFailed) mLoadState = LOAD_STATE_LOADED;
+        else if(mFileBuffer != nullptr) mLoadState = LOAD_STATE_LOADED;
     }
 }
 
 bool CArcItem::findFileEntry(const char* pPath, void** pOutStartAddr, u32* pOutLength){
-    if(mFileBuffer == nullptr || mFileReadFailed != 0) return false;
+    if(mFileBuffer == nullptr || mFileReadFailed) return false;
     s32 entryNum = ARCConvertPathToEntrynum(&mArcHandle, pPath);
     //Return if the entry number is invalid
     if(entryNum < 0) return false;
@@ -571,10 +566,10 @@ bool CArcItem::OnFileEvent(CEventFile* pEventFile){
         if(pEventFile->mResult == CBM_DONE){
             mFileBuffer = mFileHandle->getData();
             if(!ARCInitHandle(mFileBuffer, &mArcHandle)){
-                mFileReadFailed = 1;
+                mFileReadFailed = true;
             }
         }else{
-            mFileReadFailed = 1;
+            mFileReadFailed = true;
         }
 
         mFileHandle = nullptr;

@@ -42,7 +42,7 @@ static OrderConfigEntry* resolveFromPlayer() {
 
 static OrderConfigEntry* resolveFromGimmickList() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    if ((s32)bm->mActorList3.size() <= 0) {
+    if ((s32)bm->mEnemyActors.size() <= 0) {
         return nullptr;
     }
     reslist<cf::CfObject*>* glist = getEneObjList();

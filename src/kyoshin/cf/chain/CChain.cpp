@@ -15,10 +15,6 @@
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
-// startAct is also declared locally (with different arg spellings) by
-// CBattleManager.cpp / CVision.cpp, which include CChain.hpp via
-// CBattleManager.hpp - keep it out of the header like the trio above.
-// (applyTensionEvent: single shared decl on kyoshin/cf/CBattleManager.hpp.)
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
@@ -36,18 +32,18 @@ namespace cf {
 
 }
 
-// Whether a member is carrying out its art (states 0xA..0xC, 0x14, 0x15).
+// Whether a member is carrying out its art.
 inline bool cf::CChain::isActing() {
     bool flag = true;
     int ok = 0;
-    if (cf::CHAIN_STATE_SET_TIMERS <= mHead.mState &&
+    if (cf::CHAIN_STATE_ARTS_START <= mHead.mState &&
         mHead.mState <= cf::CHAIN_STATE_WAIT_VOICE) {
         ok = 1;
     }
     if (ok == 0) {
         ok = 0;
-        if (cf::CHAIN_STATE_ACTION_CHECK <= mHead.mState &&
-            mHead.mState <= cf::CHAIN_STATE_ARTS_CHECK) {
+        if (cf::CHAIN_STATE_RETARGET_START <= mHead.mState &&
+            mHead.mState <= cf::CHAIN_STATE_RETARGET_WAIT) {
             ok = 1;
         }
         if (ok == 0) {
@@ -88,12 +84,12 @@ void cf::CChain::UpdatePerFrame() {
         this->tick();
         this->mChainTime.tick();
         mChainMenu.consumeChainToggles();
-        retireChainVoice();
+        updateChainVoice();
     }
     mCamera.updateBlockers();
 }
 // The current member starts its art: counts it for the combo.
-void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
+void cf::CChain::onArtsStart(cf::CfObjectActor* target) {
     if (!isActing()) return;
 
     s8 idx = mHead.mMemberIndex;
@@ -118,13 +114,6 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
     mHead.mIsArtUnusable = isArtsUsable(arts->mStType, 1) ? 0 : 1;
 }
 
-// Raises the damage by the rate of one actor status. name-guess
-static inline void addDamageRate(cf::CActorMove* damage, cf::CfObjectActor* obj, int id) {
-    f32 bonus = (f32)damage->getRoundedDamage() * cf::getActorStatusRate(obj, id);
-    damage->mDamage += bonus;
-    damage->mDamageRate += cf::getActorStatusRate(obj, id);
-}
-
 // Whether the current art has no hit left. name-guess
 static inline bool isLastHit(cf::CfObjectActor* obj) {
     if (obj->getSelectedMove()->mArts != nullptr) {
@@ -135,7 +124,7 @@ static inline bool isLastHit(cf::CfObjectActor* obj) {
 }
 
 // Applies a chain hit of the current member: damage bonus, combo payout, last-hit flag.
-void cf::CChain::RegisterCombo(cf::CfObjectActor* target) {
+void cf::CChain::onHit(cf::CfObjectActor* target) {
     if (!isActing()) return;
     cf::CChainActor* actor = mChainMember.getActor(mHead.mMemberIndex);
     if (target != (actor != nullptr ? actor->mObj : nullptr)) return;
@@ -152,7 +141,6 @@ void cf::CChain::RegisterCombo(cf::CfObjectActor* target) {
         }
     }
 
-    // Register the combo once, then flag the last hit of the current art.
     if (mHead.mHasHit == 0) {
         mChainCombo.payout(target);
     }
@@ -164,11 +152,10 @@ void cf::CChain::addDamage(cf::CfObjectActor* target, float damage) {
     if (mHead.mIsPcChain != 0 && (target->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         if ((int)damage > 0) {
             if (!isActing()) return;
-            cf::CChainChance* tail =
-                &mChainChance;
-            int sum = tail->mTotalDamage.mValue + (int)damage;
-            tail->mTotalDamage.mValue = sum;
-            if (sum > 0x98967F) tail->mTotalDamage.mValue = 0x98967F;
+            cf::CChainChance* chance = &mChainChance;
+            int sum = chance->mTotalDamage.mValue + (int)damage;
+            chance->mTotalDamage.mValue = sum;
+            if (sum > 9999999) chance->mTotalDamage.mValue = 9999999;
         }
     }
 }
@@ -186,7 +173,7 @@ inline bool cf::CChain::isChainBroken() {
 
 // Unlinks the members and puts time, move locks, menu and messages back. name-guess
 inline void cf::CChain::endChain() {
-    mChainMember.bindEffects(0, -1);
+    mChainMember.linkEffects(0, -1);
     mChainTime.setTime(1.0f, 0);
     gCfTPlayClockFlags &= (u8)~PLAY_CLOCK_PAUSED;
     mChainMember.setChainModes(0);
@@ -202,7 +189,7 @@ inline void cf::CChain::endChain() {
 
 void cf::CChain::tick() {
     if (isChainBroken()) {
-        if (mHead.mState < cf::CHAIN_STATE_LINK_CHECK && mHead.mIsPcChain != 0) fillChainStock();
+        if (mHead.mState < cf::CHAIN_STATE_TURN_START && mHead.mIsPcChain != 0) fillChainStock();
         endChain();
         mHead.mState = cf::CHAIN_STATE_TEARDOWN;
     }
@@ -220,61 +207,61 @@ void cf::CChain::tick() {
         gCfTPlayClockFlags |= PLAY_CLOCK_PAUSED;
         mChainMenu.requestArtsRef();
         getCurrentActor()->mObj->startAct(cf::ACTION_COMMAND, 0, 3, 1);
-        cf::CBattleManager::getInstance()->applyTensionEvent(getCurrentActor()->mObj, nullptr, 0, 0);
+        cf::CBattleManager::getInstance()->applyTensionEvent(getCurrentActor()->mObj, nullptr, cf::CBattleManager::TENSION_EVENT_BATTLE_START_BEST, 0);
         mChainChance.reset();
         resetChainVoice();
-        actor->reloadVoice(0, nullptr);
+        actor->speak(0, nullptr);
         cf::CfSoundMan::playActorSound(0, 0x69, 0, 0, 0.6f);
         mHead.mIsFirstRound = 1;
         mHead.mIsBackward = 0;
         mHead.mState++;
         break;
     }
-    case cf::CHAIN_STATE_LINK_SCAN: {
+    case cf::CHAIN_STATE_WAIT_READY: {
         // Wait for the menu, the voice and every member before the first link.
         cf::CChainActor* actor = getCurrentActor();
         if (!mChainMenu.isChainMenuBusy()) break;
-        if (actor->queryVoice() != 0) break;
-        if (mChainMember.checkStatus(6, 1) == 0) break;
-        if (mChainMember.checkStatus(0x1f, 0) != 0) break;
+        if (actor->isSpeaking() != 0) break;
+        if (mChainMember.hasActorStatus(cf::ACTOR_STATE_BATTLE, 1) == 0) break;
+        if (mChainMember.hasActorStatus(cf::ACTOR_STATE_COMMAND, 0) != 0) break;
         if (mChainActorList.HasValidTarget()) break;
         mChainMember.clearStatus(0x11);
-        mHead.mState = cf::CHAIN_STATE_LINK_CHECK;
+        mHead.mState = cf::CHAIN_STATE_TURN_START;
         break;
     }
-    case cf::CHAIN_STATE_LINK_CHECK:
+    case cf::CHAIN_STATE_TURN_START:
         if (mHead.mIsPcChain != 0) {
-            mHead.mState = cf::CHAIN_STATE_ADVANCE_LINK;
+            mHead.mState = cf::CHAIN_STATE_PC_TURN_START;
         } else {
-            mHead.mState = cf::CHAIN_STATE_EXTEND;
+            mHead.mState = cf::CHAIN_STATE_ENE_TURN_START;
         }
         break;
-    case cf::CHAIN_STATE_ADVANCE_LINK:
-        advanceLink();
+    case cf::CHAIN_STATE_PC_TURN_START:
+        startPcTurn();
         break;
-    case cf::CHAIN_STATE_TRY_EXTEND:
-        TryExtend();
+    case cf::CHAIN_STATE_PC_SELECT:
+        selectArts();
         break;
-    case cf::CHAIN_STATE_EXTEND: {
-        // Queue the talent action on the current member.
+    case cf::CHAIN_STATE_ENE_TURN_START: {
+        // Let the enemy choose an art.
         cf::CChainActor* actor = getCurrentActor();
         mHead.mHasHit = 0;
         mHead.mIsLastHit = 0;
         mHead.mIsWaiting = 1;
         setTargetIds(actor);
         cf::CAIActionSlot slot;
-        slot.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_14;
+        slot.entry.mType = cf::CAIActionEntry::AI_ACTION_RANDOM_READY_ATTACK_ARTS;
         slot.mArtsSlot = -1;
         slot.mDelay = 0.0f;
         slot.entry.flags = 0;
         slot.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
-        actor->mObj->ringAppend(&slot);
+        actor->mObj->pushActionBack(&slot);
         mChainTime.setTime(1.25f, 0);
-        mChainTimer1.mFrames = 0x3c;
+        mChainTimer1.mFrames = 60;
         mHead.mState++;
         break;
     }
-    case cf::CHAIN_STATE_LINK_ACCEPT: {
+    case cf::CHAIN_STATE_ENE_WAIT_ARTS: {
         cf::CChainActor* actor = getCurrentActor();
         if (!actor->mObj->hasActorStatus(cf::ACTOR_STATE_ARTS)) {
             if (mHead.mIsWaiting != 0) {
@@ -283,7 +270,7 @@ void cf::CChain::tick() {
             }
             if (mChainTimer1.mFrames > 0) break;
             actor->mObj->ring.queue.clear();
-            mHead.mState = cf::CHAIN_STATE_MEMBER_ADVANCE;
+            mHead.mState = cf::CHAIN_STATE_TURN_END;
         } else {
             mCamera.startActionCamera(actor->mObj);
             mChainTimer1.mFrames = 5;
@@ -291,70 +278,70 @@ void cf::CChain::tick() {
         }
         break;
     }
-    case cf::CHAIN_STATE_LINK_TIMER_A:
+    case cf::CHAIN_STATE_ENE_WAIT:
         if (mChainTimer1.mFrames > 0) break;
         mChainTime.setTime(0.3f, 1);
-        mChainTimer1.mFrames = 0xa;
+        mChainTimer1.mFrames = 10;
         mHead.mState++;
         break;
-    case cf::CHAIN_STATE_LINK_TIMER_B:
+    case cf::CHAIN_STATE_ENE_SLOW:
         if (mChainTimer1.mFrames > 0) break;
         mChainTime.setTime(1.0f, 0);
-        mHead.mState = cf::CHAIN_STATE_SET_TIMERS;
+        mHead.mState = cf::CHAIN_STATE_ARTS_START;
         break;
-    case cf::CHAIN_STATE_SET_TIMERS:
-        mChainTimer1.mFrames = 0x1e;
-        mChainTimer2.mFrames = 0x96;
+    case cf::CHAIN_STATE_ARTS_START:
+        mChainTimer1.mFrames = 30;
+        mChainTimer2.mFrames = 150;
         mHead.mState++;
         break;
-    case cf::CHAIN_STATE_DRIVE_EXTEND:
-        driveExtend();
+    case cf::CHAIN_STATE_ARTS_RUN:
+        waitArtsEnd();
         break;
     case cf::CHAIN_STATE_WAIT_VOICE:
         if (mChainTimer1.mFrames > 0) break;
-        if (getCurrentActor()->queryVoice() != 0) break;
-        mHead.mState = cf::CHAIN_STATE_MEMBER_ADVANCE;
+        if (getCurrentActor()->isSpeaking() != 0) break;
+        mHead.mState = cf::CHAIN_STATE_TURN_END;
         break;
-    case cf::CHAIN_STATE_MEMBER_ADVANCE:
+    case cf::CHAIN_STATE_TURN_END:
         // Decide whether the chain goes on after the current member.
         if (mHead.mLastMemberIndex != -1) {
-            mChainMember.bindEffects(0, mHead.mLastMemberIndex);
+            mChainMember.linkEffects(0, mHead.mLastMemberIndex);
         }
         mHead.mLastMemberIndex = mHead.mMemberIndex;
         if (mHead.mIsFirstRound != 0) {
-            mHead.mState = cf::CHAIN_STATE_MEMBER_RELINK;
+            mHead.mState = cf::CHAIN_STATE_CALL_NEXT;
             break;
         }
         if (mChainMember.getActor(getNextIndex())->checkArtsUsable(0) == 0) {
-            mHead.mState = cf::CHAIN_STATE_COUNTER_DRAIN;
+            mHead.mState = cf::CHAIN_STATE_SHOW_TOTAL;
             break;
         }
         if (mHead.mIsTimedOut == 0 && mHead.mIsPcChain != 0) {
             mHead.mState = cf::CHAIN_STATE_CHANCE_ROLL;
             break;
         }
-        mHead.mState = cf::CHAIN_STATE_COUNTER_DRAIN;
+        mHead.mState = cf::CHAIN_STATE_SHOW_TOTAL;
         break;
-    case cf::CHAIN_STATE_MEMBER_RELINK: {
+    case cf::CHAIN_STATE_CALL_NEXT: {
         cf::CChainActor* actor = getCurrentActor();
         cf::CChainActor* next = mChainMember.getActor(getNextIndex());
         mChainTime.setTime(0.3f, 0);
-        mChainMember.bindEffects(1, mHead.mMemberIndex);
+        mChainMember.linkEffects(1, mHead.mMemberIndex);
         if (mHead.mIsFirstRound != 0) {
-            actor->reloadVoice(1, next);
+            actor->speak(1, next);
         } else {
-            actor->reloadVoice(3, nullptr);
+            actor->speak(3, nullptr);
         }
         mHead.mState++;
         break;
     }
-    case cf::CHAIN_STATE_MEMBER_SWITCH:
-        if (getCurrentActor()->queryVoice() != 0) break;
+    case cf::CHAIN_STATE_WAIT_CALL:
+        if (getCurrentActor()->isSpeaking() != 0) break;
         mHead.mMemberIndex = getNextIndex();
         if ((int)mChainMember.mCount - 1 <= mHead.mMemberIndex) {
             mHead.mIsFirstRound = 0;
         }
-        mHead.mState = cf::CHAIN_STATE_LINK_CHECK;
+        mHead.mState = cf::CHAIN_STATE_TURN_START;
         break;
     case cf::CHAIN_STATE_CHANCE_ROLL: {
         s8 next = getNextIndex();
@@ -363,56 +350,56 @@ void cf::CChain::tick() {
             mChainTime.setTime(0.3f, 0);
             mHead.mState++;
         } else {
-            mHead.mState = cf::CHAIN_STATE_COUNTER_DRAIN;
+            mHead.mState = cf::CHAIN_STATE_SHOW_TOTAL;
         }
         break;
     }
-    case cf::CHAIN_STATE_ACTION_SELECT: {
+    case cf::CHAIN_STATE_CHANCE_BUTTON: {
         u8 success;
         if (mChainChance.readButton(&success) != 0) {
             if (success != 0) {
-                mHead.mState = cf::CHAIN_STATE_MEMBER_RELINK;
+                mHead.mState = cf::CHAIN_STATE_CALL_NEXT;
             } else {
-                mHead.mState = cf::CHAIN_STATE_COUNTER_DRAIN;
+                mHead.mState = cf::CHAIN_STATE_SHOW_TOTAL;
             }
         }
         break;
     }
-    case cf::CHAIN_STATE_TALENT_TIMER:
-        mChainTimer1.mFrames = 0x1e;
+    case cf::CHAIN_STATE_MONADO_START:
+        mChainTimer1.mFrames = 30;
         mHead.mIsTalentTurn = true;
         mHead.mState++;
         break;
-    case cf::CHAIN_STATE_TARGET_STATUS:
+    case cf::CHAIN_STATE_MONADO_WAIT:
         if (mChainTimer1.mFrames > 0) break;
         if (getCurrentActor()->mObj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
-            mHead.mState = cf::CHAIN_STATE_TRY_EXTEND;
+            mHead.mState = cf::CHAIN_STATE_PC_SELECT;
         }
         break;
-    case cf::CHAIN_STATE_ACTION_CHECK: {
+    case cf::CHAIN_STATE_RETARGET_START: {
         s8 index = mHead.mMemberIndex;
-        mChainTimer1.mFrames = 0x1e;
+        mChainTimer1.mFrames = 30;
         mHead.mTargetId = getMemberObject(index)->getTargetId();
         mHead.mState++;
         break;
     }
-    case cf::CHAIN_STATE_ARTS_CHECK:
+    case cf::CHAIN_STATE_RETARGET_WAIT:
         if (mHead.mTargetId == getCurrentObject()->getTargetId()) {
             if (mChainTimer1.mFrames > 0 || !getCurrentActor()->mObj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) break;
         } else {
             getCurrentObject()->rebootAction();
         }
-        mHead.mState = cf::CHAIN_STATE_MEMBER_ADVANCE;
+        mHead.mState = cf::CHAIN_STATE_TURN_END;
         break;
-    case cf::CHAIN_STATE_COUNTER_DRAIN:
+    case cf::CHAIN_STATE_SHOW_TOTAL:
         if (mHead.mIsPcChain != 0) {
             mChainChance.mTotalDamage.showTotal();
         }
         mChainTime.setTime(1.0f, 0);
         mHead.mState++;
         break;
-    case cf::CHAIN_STATE_CANCEL:
-        if (mChainMember.checkStatus(6, 1) == 0) break;
+    case cf::CHAIN_STATE_WAIT_END:
+        if (mChainMember.hasActorStatus(cf::ACTOR_STATE_BATTLE, 1) == 0) break;
         if (mHead.mIsPcChain != 0) {
             for (s8 i = 0; i < mChainMember.getCount(); i++) {
                 getMemberObject(i)->startAct(cf::ACTION_COMMAND, 0, 5, 1);
@@ -420,7 +407,7 @@ void cf::CChain::tick() {
             bool backward = ml::math::mtRand(2) != 0;
             s8 index = mHead.mMemberIndex;
             mHead.mIsBackward = backward;
-            mChainMember.getActor(index)->reloadVoice(4, nullptr);
+            mChainMember.getActor(index)->speak(4, nullptr);
             mHead.mMemberIndex = getNextIndex();
             mHead.mState++;
         } else {
@@ -430,23 +417,23 @@ void cf::CChain::tick() {
         break;
     case cf::CHAIN_STATE_END_VOICES:
         if (mHead.mMemberIndex != mHead.mLastMemberIndex) {
-            if (getCurrentActor()->queryVoice() == 0) {
-                getCurrentActor()->reloadVoice(5, nullptr);
+            if (getCurrentActor()->isSpeaking() == 0) {
+                getCurrentActor()->speak(5, nullptr);
                 mHead.mMemberIndex = getNextIndex();
             }
         }
-        if (mChainMember.checkStatus(6, 1) == 0) break;
+        if (mChainMember.hasActorStatus(cf::ACTOR_STATE_BATTLE, 1) == 0) break;
         endChain();
         mHead.mState++;
         break;
     case cf::CHAIN_STATE_END_VOICES_LAST:
         if (mHead.mMemberIndex != mHead.mLastMemberIndex) {
-            if (getCurrentActor()->queryVoice() == 0) {
-                getCurrentActor()->reloadVoice(5, nullptr);
+            if (getCurrentActor()->isSpeaking() == 0) {
+                getCurrentActor()->speak(5, nullptr);
                 mHead.mMemberIndex = getNextIndex();
             }
         }
-        if (getCurrentActor()->queryVoice() != 0) break;
+        if (getCurrentActor()->isSpeaking() != 0) break;
         mHead.mState = cf::CHAIN_STATE_TEARDOWN;
         return;
     case cf::CHAIN_STATE_TEARDOWN:
@@ -458,9 +445,9 @@ void cf::CChain::tick() {
         break;
     }
 }
-// Hands the turn to the current member: clears the state of the last turn, gives every member its target, makes it
+// Turn of a party member: clears the state of the last turn, gives every member its target, makes it
 // the leader and, from the second turn on, shows its menu and reports the link.
-void cf::CChain::advanceLink() {
+void cf::CChain::startPcTurn() {
     cf::CChainActor* actor = getCurrentActor();
     mHead.mHasHit = 0;
     mHead.mIsLastHit = 0;
@@ -468,13 +455,13 @@ void cf::CChain::advanceLink() {
     mHead.mIsTimedOut = 0;
     mHead.mIsTalentTurn = false;
     mHead.mHeading = actor->mObj->getRotY();
-    mChainTimer1.mFrames = 0x96;
+    mChainTimer1.mFrames = 150;
     mChainMember.setTargetIds(actor->getTargetId());
     actor->mObj->clearStatusId(cf::BATTLE_STATUS_GUARD_STANCE);
     cf::CfGameManager::swapLeader(static_cast<cf::CfObjectMove*>(actor->mObj));
     if (mHead.mLastMemberIndex != -1) {
         mChainMenu.reinitChainPlayer();
-        actor->reloadVoice(2, nullptr);
+        actor->speak(2, nullptr);
         emitChainCountEvents(actor->mObj);
     }
     mHead.mState++;
@@ -490,13 +477,13 @@ int cf::CChainActor::getTargetId() {
 }
 
 // Waits for the current member to settle, then moves on to its command selection.
-void cf::CChain::TryExtend() {
+void cf::CChain::selectArts() {
     cf::CChainActor* actor = mChainMember.getActor(mHead.mMemberIndex);
     if (mHead.mIsWaiting != 0) {
         // Wait until the member stops turning, or the timer runs out.
         f32 heading = mHead.mHeading;
         mHead.mHeading = actor->mObj->getRotY();
-        if ((actor->checkVoice() != 0 && mHead.mHeading == heading) || mChainTimer1.mFrames <= 0) {
+        if ((actor->isIdle() != 0 && mHead.mHeading == heading) || mChainTimer1.mFrames <= 0) {
             mCamera.startSelectCamera(actor->mObj);
             mChainMenu.requestAnimReset();
             mChainTimer2.mFrames = 45;
@@ -505,12 +492,12 @@ void cf::CChain::TryExtend() {
             mCamera.startWaitCamera(actor->mObj);
         }
     } else if (actor->checkArtsUsable(1) == 0 && mChainTimer2.mFrames <= 0) {
-        mHead.mState = cf::CHAIN_STATE_MEMBER_ADVANCE;
+        mHead.mState = cf::CHAIN_STATE_TURN_END;
         mHead.mIsTimedOut = 1;
         return;
     }
 
-    if (actor->checkVoice() != 0 || mChainTimer1.mFrames <= 0) {
+    if (actor->isIdle() != 0 || mChainTimer1.mFrames <= 0) {
         mChainTime.setTime(0.0f, 1);
     } else {
         mChainTime.setTime(1.0f, 0);
@@ -521,34 +508,34 @@ void cf::CChain::TryExtend() {
     mChainTime.setTime(1.0f, 0);
     if (useTalent != 0) {
         // Shulk with one of the two flags of his monado menu.
-        int stanceActive;  // name-guess
+        int isMonadoReady;  // name-guess
         if (actor->getCharaId() != cf::CHARA_SHULK) {
-            stanceActive = 0;
+            isMonadoReady = 0;
         } else if ((actor->mObj->mActorFlags & cf::CActorParam::ACTOR_FLAG_PIERCE_ARMOUR) == 0 &&
             (actor->mObj->mActorFlags & cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR) == 0) {
-            stanceActive = 0;
+            isMonadoReady = 0;
         } else {
-            stanceActive = 1;
+            isMonadoReady = 1;
         }
-        if (stanceActive != 0) {
+        if (isMonadoReady != 0) {
             mCamera.startSelectCamera(actor->mObj);
-            mHead.mState = cf::CHAIN_STATE_TALENT_TIMER;
+            mHead.mState = cf::CHAIN_STATE_MONADO_START;
             return;
         }
     }
     if (useTalent != 0) {
-        bool charaFour = actor->getCharaId() == cf::CHARA_DUNBAN;
-        if (charaFour) {
+        bool isDunban = actor->getCharaId() == cf::CHARA_DUNBAN;
+        if (isDunban) {
             mCamera.startActionCamera(actor->mObj);
-            mHead.mState = cf::CHAIN_STATE_ACTION_CHECK;
+            mHead.mState = cf::CHAIN_STATE_RETARGET_START;
             return;
         }
     }
     mCamera.startActionCamera(actor->mObj);
-    mHead.mState = cf::CHAIN_STATE_SET_TIMERS;
+    mHead.mState = cf::CHAIN_STATE_ARTS_START;
 }
 // Waits for the art to end: the action queue has to run empty and the last hit has to land, or the timers run out.
-void cf::CChain::driveExtend() {
+void cf::CChain::waitArtsEnd() {
     cf::CfObjectActor* obj = getCurrentObject();
     if (obj->ring.queue.size() != 0 && (int)obj->ring.queue[0].entry.mType != cf::CAIActionEntry::AI_ACTION_TYPE_1) {
         if (mChainTimer2.mFrames > 0) return;
@@ -577,7 +564,7 @@ int cf::CChain::tryActivate(cf::CfObjectActor* starter) {
     mChainMember.setChainModes(1);
     mChainActorList.setMoveLocks(1);
     mChainTime.start((u8)((starter->cf::CfObject::mKindFlags >> 1) & 1));
-    mChainMember.bindEffects(0, -1);
+    mChainMember.linkEffects(0, -1);
     cf::CChainActor* actor = mChainMember.findActor(starter);
     actor->makeEffect();
     mHead.mLastMemberIndex = -1;
@@ -597,8 +584,8 @@ int cf::CChain::CheckActivateReady(cf::CfObjectActor* starter) {
         starter = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     }
     if (starter == nullptr) return 0;
-    if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) return 0;
-    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) return 0;
+    if (cf::CBattleManager::getInstance()->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) return 0;
+    if (cf::CBattleManager::getInstance()->mSuddenCommu.isActive()) return 0;
     if (mHead.mState != cf::CHAIN_STATE_IDLE) return 0;
     return mChainActorList.CheckActivatable(starter);
 }
@@ -608,7 +595,7 @@ void cf::CChain::addActor(cf::CfObjectActor* actor) {
 }
 
 // Object `obj` is going away: takes it out of the effects and the lists.
-void cf::CChain::NotifyStateChange(cf::CfObjectActor* obj) {
+void cf::CChain::removeObject(cf::CfObjectActor* obj) {
     reslist<cf::CChainActor*>& actors = mChainActorList.mChainActorList;
     for (reslist<cf::CChainActor*>::iterator it = actors.begin(); it != actors.end(); ++it) {
         (*it)->releaseEffect(obj);
@@ -634,11 +621,11 @@ inline bool cf::CChain::isLeaderTalentTurn(cf::CfObjectActor* target) {
 }
 
 // Whether the target may act in the running chain.
-bool cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
+bool cf::CChain::canAct(cf::CfObjectActor* target) {
     if (!isRunning()) return false;
     cf::CChainActor* actor = mChainMember.findActor(target);
     if (actor == nullptr) return false;
-    bool ret = mHead.mState >= (u32)cf::CHAIN_STATE_SET_TIMERS;
+    bool ret = mHead.mState >= (u32)cf::CHAIN_STATE_ARTS_START;
     if (ret != 0) {
         ret = mHead.mState <= (u32)cf::CHAIN_STATE_WAIT_VOICE;
     }
@@ -646,22 +633,24 @@ bool cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
         ret = isLeaderTalentTurn(target);
     }
     if (ret == 0) {
-        ret = actor->checkFacing();
+        ret = actor->isReadyToAct();
     }
     return ret;
 }
 
-bool cf::CChain::isValid(cf::CfObjectActor* actor, int sharlaToo) {
+// Whether the player cannot choose arts now: the chain waits for them only in one state. Sharla's talent art stays
+// blocked there too.
+bool cf::CChain::isArtsBlocked(cf::CfObjectActor* actor, int isTalent) {
     if (isRunning()) {
-        if (mHead.mState != cf::CHAIN_STATE_TRY_EXTEND) return true;
-        if (actor->mDataIndex == cf::CHARA_SHARLA && sharlaToo != 0) return true;
+        if (mHead.mState != cf::CHAIN_STATE_PC_SELECT) return true;
+        if (actor->mDataIndex == cf::CHARA_SHARLA && isTalent != 0) return true;
     }
     return false;
 }
 
-// Whether the target is a member of the running chain that can be hurt: no hard landing, and the special enemy
-// of ScanGimmickArts is not using its art.
-int cf::CChain::ProbeActorReady(CfObjectActor* target) {
+// Whether the actor cannot die now: a member of the running chain keeps 1 HP, except after a hard landing or when the
+// art of isKillingArtsRunning hits.
+int cf::CChain::isKeptAlive(CfObjectActor* target) {
     u32 v = mHead.mState;
     int ok = 0;
     if (1 <= v && v <= 0x18) ok = 1;
@@ -673,7 +662,7 @@ int cf::CChain::ProbeActorReady(CfObjectActor* target) {
     int result = 0;
     int memberOk = 0;
     if (ok != 0) {
-        if (ScanGimmickArts() == 0) memberOk = 1;
+        if (isKillingArtsRunning() == 0) memberOk = 1;
     }
     if (memberOk != 0) {
         cf::CActParamAnimGame* anim = target->mTarget[0];
@@ -683,7 +672,7 @@ int cf::CChain::ProbeActorReady(CfObjectActor* target) {
     return result;
 }
 // Whether the target is a member of the running chain.
-bool cf::CChain::HasMemberEntry(cf::CfObjectActor* target) {
+bool cf::CChain::isMember(cf::CfObjectActor* target) {
     u32 v = mHead.mState;
     int valid = 0;
     if (1 <= v && v <= 0x18) valid = 1;
@@ -691,8 +680,8 @@ bool cf::CChain::HasMemberEntry(cf::CfObjectActor* target) {
     return mChainMember.findActor(target) != nullptr;
 }
 
-// Whether the enemy with data index 0x9C5 is using art 4.
-int cf::CChain::ScanGimmickArts() {
+// Whether enemy 0x9C5 is using its art 4, which kills members of a chain too.
+int cf::CChain::isKillingArtsRunning() {
     reslist<cf::CfObject*>* list = getEneObjList();
     reslist<cf::CfObject*>::iterator end = list->end();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != end; ++it) {

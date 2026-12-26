@@ -54,14 +54,15 @@ namespace cf {
         float mCastLeft;    // 0x7C seconds until the cast ends (CActorParam::updateRecasts)
         float mRecastLeft;  // 0x80 seconds until the art is ready again
 
-        enum ArtsType {
+        // name-guess: mAtkType, how the art works.
+        enum AtkType {
             ARTS_ATK_TYPE_NONE = 0,
-            ARTS_ATK_TYPE_1 = 1,
-            ARTS_ATK_TYPE_2 = 2,
-            ARTS_ATK_TYPE_3 = 3,
-            ARTS_ATK_TYPE_4 = 4,
-            ARTS_ATK_TYPE_5 = 5,
-            ARTS_ATK_TYPE_6 = 6
+            ARTS_ATK_TYPE_PHYSICAL = 1,
+            ARTS_ATK_TYPE_ETHER = 2,
+            ARTS_ATK_TYPE_EFFECT = 3, // no blow: heals or gives a status
+            ARTS_ATK_TYPE_AURA = 4, // Melia calls an element
+            ARTS_ATK_TYPE_AURA_PHYSICAL = 5, // with a blow
+            ARTS_ATK_TYPE_AURA_ETHER = 6
         };
 
         enum RangeType {
@@ -75,18 +76,19 @@ namespace cf {
             ARTS_RANGE_TYPE_ENUM_ONLY = 7
         };
 
+        // name-guess: mSpCond, when the special effect takes place.
         enum SpCond {
             ARTS_COND_NONE = 0,
-            ARTS_COND_MOVE_FLAG_01 = 1,
-            ARTS_COND_MOVE_FLAG_04 = 2,
-            ARTS_COND_MOVE_FLAG_02 = 3,
-            ARTS_COND_ATTACKER_STATUS_C1 = 4,
+            ARTS_COND_FRONT = 1,
+            ARTS_COND_SIDE = 2,
+            ARTS_COND_BACK = 3,
+            ARTS_COND_COMBO = 4, // the user has the status of START_COMBO
             ARTS_COND_TARGET_DOWN = 5,
             ARTS_COND_TARGET_FAINT = 6,
-            ARTS_COND_SELF_TARGET = 7,
-            ARTS_COND_TARGET_HP_BELOW_POWER = 8,
-            ARTS_COND_TARGET_ACTOR_TYPE_PARTY = 9,
-            ARTS_COND_TARGET_ACTOR_TYPE_MECHON = 10,
+            ARTS_COND_TARGET_AIMS_AT_USER = 7,
+            ARTS_COND_KILLS = 8, // the damage is enough to defeat the target
+            ARTS_COND_TARGET_ARMOURED = 9,
+            ARTS_COND_TARGET_FAMILY_3 = 10,
             ARTS_COND_WEATHER_1 = 11,
             ARTS_COND_WEATHER_2 = 12,
             ARTS_COND_WEATHER_3 = 13,
@@ -100,24 +102,25 @@ namespace cf {
             ARTS_COND_WEATHER_11 = 21,
             ARTS_COND_WEATHER_12 = 22,
             ARTS_COND_WEATHER_13 = 23,
-            ARTS_COND_HIT_RATE_LOW = 24,
-            ARTS_COND_MOVE_FLAG_04_PARTY = 25
+            ARTS_COND_TARGET_LOW_HP = 24, // below 15 percent
+            ARTS_COND_SIDE_ARMOURED = 25 // SIDE and TARGET_ARMOURED
         };
 
+        // name-guess: mSpProc, the special effect.
         enum SpProc {
             ARTS_PROC_NONE = 0,
-            ARTS_PROC_EVENT_DEFAULT = 1,
-            ARTS_PROC_ARTS_GAUGE = 2,
-            ARTS_PROC_POWER_MOD = 3,
-            ARTS_PROC_HP_DAMAGE = 5,
-            ARTS_PROC_EVENT_DC = 6,
+            ARTS_PROC_STATUS = 1, // the status mSpVal1
+            ARTS_PROC_TP = 2,
+            ARTS_PROC_POWER = 3,
+            ARTS_PROC_LOSE_HP = 5,
+            ARTS_PROC_INSTANT_DEATH = 6,
             ARTS_PROC_DOWN = 7,
             ARTS_PROC_FAINT = 8,
-            ARTS_PROC_SPECIAL = 9,
-            ARTS_PROC_EVENT_C1 = 10,
-            ARTS_PROC_DOWN_OTHERS = 11,
+            ARTS_PROC_STATUS_TIME = 9, // mStType lasts longer
+            ARTS_PROC_START_COMBO = 10,
+            ARTS_PROC_DOWN_OTHERS = 11, // all enemies but the target
             ARTS_PROC_TENSION = 12,
-            ARTS_PROC_DOWN_FIXED = 13
+            ARTS_PROC_DOWN_3_SECONDS = 13
         };
 
         // name-guess: mTargetType, seen from the user.
@@ -147,6 +150,8 @@ namespace cf {
             ARTS_FLAG_MONADO = 0x4000, // art of the Monado: not sealed, gives no TP
             ARTS_FLAG_FATAL_VISION = 0x8000, // the vision shows 99999 damage
             ARTS_FLAG_NEEDS_SIGHT = 0x10000, // targets behind a wall are left out
+            ARTS_FLAG_HIT_SOUND_A = 0x1000000, // name-guess: a hit sounds different on armour
+            ARTS_FLAG_HIT_SOUND_B = 0x2000000, // it does not
             ARTS_FLAG_IS_ARTS = 0x40000000, // set by the code: an art, not the auto attack
             ARTS_FLAG_TALENT = 0x80000000 // set by the code: ArtsType 1
         };
@@ -191,17 +196,14 @@ namespace cf {
         int getStatusValue() { return mStVal + mGrow[3] * (getArtsLevel() - 1); }
         int getRate(int i) { return mRate[i] + mGrow[i] * (getArtsLevel() - 1); }
 
-        // table[clamp(idx,0,4)]
-        float getFacing() const;
-        // table[clamp(idx,0,5)]
-        float getClampedRate() const;
-        // per-frame-scaled table
-        float getScaledSpeed() const;
-        // table[clamp(idx,0,5)]
-        float getGaugeRate() const;
-        // True for arts with ARTS_TARGET_OTHER_ALLIES.
-        bool isSpecialKind() const;
-        bool hasGauge() const;
+        // name-guess: how a blow of level mKbLevel moves the target, and how long that is faint after it was blown away.
+        float getKnockBackSpeed() const;
+        float getBlowSpeed() const;
+        float getBlowSpeedUp() const;
+        float getBlowFaintTime() const;
+        // name-guess: arts for other members of the own side.
+        bool isForAllies() const;
+        bool isForOtherAllies() const;
         bool canAIUse(CfObjectActor* actor, int flags);
         // The reasons against the use of the art (UseFlag), without the tests in `flags`. canAIUse is true when there is
         // none.

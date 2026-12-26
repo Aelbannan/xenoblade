@@ -15,12 +15,26 @@ cf::CChainTime::CChainTime() {
     mIsChanged = 1;
 }
 
+// name-guess: the effects of the arts of the last turn.
+static inline void removeTurnEffects() {
+    removeChainEffects(0xB8, nullptr);
+    removeChainEffects(0xC1, nullptr);
+    removeChainEffects(0xC2, nullptr);
+    removeChainEffects(0xC9, nullptr);
+    removeChainEffects(0xCA, nullptr);
+}
+
+// Starts or ends the screen effect of the chain. name-guess
+inline void cf::CChainTime::linkScreenEffect(int on) {
+    int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;
+    mChainEffect.bindLink(on, effId, nullptr, nullptr, 0);
+}
+
 void cf::CChainTime::reset() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     bm->applyTimeScale(1.0f, cf::CBattleManager::TIME_SCALE_CHAIN);
 
-    int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;
-    mChainEffect.bindLink(0, effId, nullptr, nullptr, 0);
+    linkScreenEffect(0);
 
     mTimeScale = 1.0f;
     mShowEffect = 0;
@@ -28,17 +42,9 @@ void cf::CChainTime::reset() {
     mIsChanged = 1;
 }
 
-void cf::CChainTime::start(u8 val) {
-    cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    bm->applyTimeScale(1.0f, cf::CBattleManager::TIME_SCALE_CHAIN);
-
-    int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;
-    mChainEffect.bindLink(0, effId, nullptr, nullptr, 0);
-
-    mTimeScale = 1.0f;
-    mShowEffect = 0;
-    mIsChanged = 1;
-    mIsPcChain = val;
+void cf::CChainTime::start(u8 isPcChain) {
+    reset();
+    mIsPcChain = isPcChain;
 }
 
 void cf::CChainTime::tick() {
@@ -50,37 +56,27 @@ void cf::CChainTime::tick() {
             if (timer != stopped || mChainEffect.mEffect != nullptr) {
                 timer = mTimeScale;
                 if (timer <= 0.0f) {
-                    chainUnbindMatchingObjects(0xB8, 0);
-                    chainUnbindMatchingObjects(0xC1, 0);
-                    chainUnbindMatchingObjects(0xC2, 0);
-                    chainUnbindMatchingObjects(0xC9, 0);
-                    chainUnbindMatchingObjects(0xCA, 0);
+                    removeTurnEffects();
                 }
                 cf::CBattleManager* bm = cf::CBattleManager::getInstance();
                 bm->applyTimeScale(timer, cf::CBattleManager::TIME_SCALE_CHAIN);
             }
         } else {
             if (timer <= 0.0f) {
-                chainUnbindMatchingObjects(0xB8, 0);
-                chainUnbindMatchingObjects(0xC1, 0);
-                chainUnbindMatchingObjects(0xC2, 0);
-                chainUnbindMatchingObjects(0xC9, 0);
-                chainUnbindMatchingObjects(0xCA, 0);
+                removeTurnEffects();
             }
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
             bm->applyTimeScale(timer, cf::CBattleManager::TIME_SCALE_CHAIN);
         }
 
-        int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;
-        mChainEffect.bindLink(mShowEffect, effId, nullptr, nullptr, 0);
+        linkScreenEffect(mShowEffect);
     } else {
         if (mIsChanged != 0) {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
             bm->applyTimeScale(1.0f, cf::CBattleManager::TIME_SCALE_CHAIN);
         }
 
-        int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;
-        mChainEffect.bindLink(0, effId, nullptr, nullptr, 0);
+        linkScreenEffect(0);
     }
 
     mIsChanged = 0;

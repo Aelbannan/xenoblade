@@ -55,13 +55,10 @@ namespace {
     CWorkRootThread* CWorkRootThread::spInstance;
 }  // namespace
 
-// CWorkRoot's exception storage; sExitMode below is the real private static
-// declared in CWorkRoot.hpp.
+//Determines what to do when exit is called. Unused in release
 CWorkRoot::ExitMode CWorkRoot::sExitMode;
-CException* sWorkRootExceptionHooks[2];
+CException* CWorkRoot::sException;
 
-//Exit mode value that determines what to do when exit is called
-//Unused in release
 CErrorWii CWorkRoot::sErrorWii;
 
 void CWorkRoot::initialize(){
@@ -92,10 +89,10 @@ void CWorkRoot::entryWork(CWorkThread* pChild, CWorkThread* pParent, bool prepen
     }
 }
 
-// Updates one running thread; paused threads only when they take no events.
+// Updates one running thread; a stopped one only when it has to end.
 static void updateThread(CWorkThread* pThread){
     if(pThread->isRunning()){
-        if(!pThread->isStopped() || pThread->checkFlag(CWorkThread::THREAD_FLAG_NO_EVENT)){
+        if(!pThread->isStopped() || pThread->checkFlag(CWorkThread::THREAD_FLAG_EXIT)){
             pThread->wkUpdate();
         }
     }
@@ -182,8 +179,8 @@ void CWorkRoot::renderWork(){
             CViewRoot::renderView();
         }
 
-        if(sWorkRootExceptionHooks[0] != nullptr){
-            sWorkRootExceptionHooks[0]->wkRender();
+        if(sException != nullptr){
+            sException->wkRender();
         }
     }
 
@@ -289,10 +286,10 @@ void CWorkRoot::preRetraceCallback(u32 retraceCount){
 
 void CWorkRoot::setException(CException* pException){
     //Why not just = pException??
-    sWorkRootExceptionHooks[0] = pException != nullptr ? pException : nullptr;
+    sException = pException != nullptr ? pException : nullptr;
 }
 
 CException* CWorkRoot::getException(){
-    return sWorkRootExceptionHooks[0];
+    return sException;
 }
 

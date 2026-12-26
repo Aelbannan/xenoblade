@@ -8,6 +8,12 @@
 
 class CArcItem : IWorkEvent {
 public:
+    // name-guess
+    enum LoadState {
+        LOAD_STATE_LOADING = 0,
+        LOAD_STATE_LOADED = 2 // or failed, see mFileReadFailed
+    };
+
     CArcItem(const char* pFilename);
     virtual ~CArcItem();
     virtual bool OnFileEvent(CEventFile* pEventFile);
@@ -16,8 +22,8 @@ public:
 
     ml::FixStr<32> mBaseName;
     CFileHandle* mFileHandle;
-    int mLoadState; // 0 loading, 2 loaded or failed
-    u8 mFileReadFailed;
+    int mLoadState; // LoadState
+    bool mFileReadFailed;
     const char* mFilePath;
     u8* mFileBuffer; //loaded file buffer
     ARCHandle mArcHandle; //0x3C

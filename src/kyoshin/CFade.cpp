@@ -13,14 +13,13 @@ CFade::CFade() : mMemRegion() {
     mLayout = nullptr;
     mAnimTrans = nullptr;
     mIsLoaded = 0;
-    mFadeState = FADE_STATE_IDLE;
+    mFadeState = FADE_STATE_CLEAR;
     mReady = false;
-    mVisible = true;
+    mIdle = true;
 }
 
 CFade::~CFade() {}
 
-// start an async read of the fade layout arc.
 void CFade::StartLoad() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
         "menu/jp/Fade.arc", this, 0, 0);
@@ -30,7 +29,7 @@ void CFade::StartLoad() {
 // Steps the fade.
 void CFade::Update() {
     if (mIsLoaded == 0) return;
-    if (mFadeState == FADE_STATE_IDLE) return;
+    if (mFadeState == FADE_STATE_CLEAR) return;
     switch (mFadeState) {
     case FADE_STATE_FADING_IN:
         StepFadeIn();
@@ -42,14 +41,12 @@ void CFade::Update() {
     mLayout->Animate(0);
 }
 
-// render the fade layout once loaded and fading.
 void CFade::Draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mIsLoaded == 0) return;
-    if (mFadeState == FADE_STATE_IDLE) return;
+    if (mFadeState == FADE_STATE_CLEAR) return;
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
-// unload, freeing the file handle, layout and arc resources.
 void CFade::Unload() {
     closeFileHandle(&mFileHandle);
     mIsLoaded = 0;
@@ -64,33 +61,34 @@ void CFade::Unload() {
 
 bool CFade::IsReady() { return mReady; }
 
-bool CFade::IsVisible() { return mVisible; }
+bool CFade::IsIdle() { return mIdle; }
 
-// start fading in if currently idle.
-void CFade::In() {
-    if (mFadeState == FADE_STATE_IDLE) {
+// Covers the screen.
+void CFade::FadeIn() {
+    if (mFadeState == FADE_STATE_CLEAR) {
         mFadeState = FADE_STATE_FADING_IN;
-        mVisible = false;
+        mIdle = false;
     }
 }
 
-// start fading out if fully faded in.
+// Uncovers the screen again.
 void CFade::FadeOut() {
     if (mFadeState == FADE_STATE_FADED_IN) {
         mFadeState = FADE_STATE_FADING_OUT;
-        mVisible = false;
+        mIdle = false;
     }
 }
+
 void CFade::StepFadeIn() {
     if (advanceAnimTransform(mAnimTrans, 1.0f) == 0) return;
     mFadeState = FADE_STATE_FADED_IN;
-    mVisible = true;
+    mIdle = true;
 }
 
 void CFade::StepFadeOut() {
     if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
-        mFadeState = FADE_STATE_IDLE;
-        mVisible = true;
+        mFadeState = FADE_STATE_CLEAR;
+        mIdle = true;
     }
 }
 
@@ -107,23 +105,18 @@ bool CFade::OnFileEvent(CEventFile* pEventFile) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x400, "CFade", 0);
         CLayoutRegionScope regionScope(&mMemRegion);
 
-        // Detach the loaded file buffer for the layout archive.
         u8* data = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
 
-        // Build the arc resource accessor and attach the archive buffer.
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(data, "arc");
 
-        // Load the fade layout and its animation transform.
         buildLayout(&mLayout, mArcResAcc, "mf00_fade.brlyt");
         bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcResAcc, "mf00_fade_fade_in.brlan");
 
-        // Enable the animation and kick off the first frame.
         mLayout->SetAnimationEnable(mAnimTrans, true);
         mLayout->Animate(0);
 
-        // Mark the fade overlay loaded/ready now that the layout is attached.
         MarkLoaded();
 
         mFileHandle = nullptr;

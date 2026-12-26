@@ -2,7 +2,7 @@
 #include "monolib/core/CView.hpp"
 #include "monolib/core/CViewRoot.hpp"
 #include "monolib/core/CDrawGX.hpp"
-#include "monolib/core/CViewRectData.hpp"
+#include "monolib/core/CViewRectDataCore.hpp"
 
 CViewFrame::CViewFrame() {
     mOwner = nullptr;
@@ -64,7 +64,6 @@ ml::CRect16 CViewFrame::getFrameRect() const {
     return rect;
 }
 
-// Size of the frame's outer rect.
 // Frame colour faded with the view.
 inline ml::CCol4 CViewFrame::getColor() const {
     ml::CCol4 col = mFrameColor;
@@ -203,7 +202,7 @@ void CViewFrame::drawTitle(CDrawGX* draw) {
     s16 h = rect.mSize.y;
 
     ml::CCol4 col = mTitleBarColor;
-    if (mOwner->hasCurrent()) {
+    if (mOwner->isInactive()) {
         float lum = col.r * 0.298912f + col.g * 0.586611f + col.b * 0.114477f;
         col.r = lum;
         col.g = lum;
@@ -268,7 +267,7 @@ void CViewFrame::drawSplitLine(CDrawGX* draw, const ml::CPnt16& pos) {
     s16 height = frame.mSize.y;
     s16 line = mOwner->getSplitLine();
 
-    if (mOwner->getSplitFrameFlag()) {
+    if (mOwner->isSplitVertical()) {
         s16 border = mBorder;
         ml::CPnt16 start(pos.x, line + pos.y);
         if (mOwner->isFrameVisible()) {
@@ -387,13 +386,13 @@ inline bool CViewFrame::isInsideSplitVertical(const ml::CPnt16& pos) const {
     if (!mOwner->hasSplitViews()) {
         return false;
     }
-    if (!mOwner->getSplitFrameFlag()) {
+    if (!mOwner->isSplitVertical()) {
         return false;
     }
     if (mOwner->mStateFlags & CView::STATE_SPLIT_FIXED) {
         return false;
     }
-    ml::CRect16 rect = mOwner->checkSplitActive()->getScreenRect();
+    ml::CRect16 rect = mOwner->getSecondSplitView()->getScreenRect();
     rect.mSize.y = getBorder();
     rect.mPos.y -= getBorder();
     return rect.isInside(pos);
@@ -403,13 +402,13 @@ inline bool CViewFrame::isInsideSplitHorizontal(const ml::CPnt16& pos) const {
     if (!mOwner->hasSplitViews()) {
         return false;
     }
-    if (mOwner->getSplitFrameFlag()) {
+    if (mOwner->isSplitVertical()) {
         return false;
     }
     if (mOwner->mStateFlags & CView::STATE_SPLIT_FIXED) {
         return false;
     }
-    ml::CRect16 rect = mOwner->checkSplitActive()->getScreenRect();
+    ml::CRect16 rect = mOwner->getSecondSplitView()->getScreenRect();
     rect.mSize.x = getBorder();
     rect.mPos.x -= getBorder();
     return rect.isInside(pos);
@@ -482,7 +481,7 @@ int CViewFrame::onPointerPress(const CViewPointer* pointer) {
 
     if (mOwner->hasSplitViews()) {
         pos = pointer->mPos - mOwner->getScreenPos();
-        if (mOwner->getSplitFrameFlag()) {
+        if (mOwner->isSplitVertical()) {
             mGrabSplit = pos.y - mOwner->getSplitLine();
         } else {
             mGrabSplit = pos.x - mOwner->getSplitLine();

@@ -14,31 +14,31 @@
 
 namespace cf {
 
-    enum CChainHeadState {
+    enum ChainState {
         CHAIN_STATE_IDLE = 0, // no chain running
         CHAIN_STATE_START = 1,
-        CHAIN_STATE_LINK_SCAN = 2,
-        CHAIN_STATE_LINK_CHECK = 3,
-        CHAIN_STATE_ADVANCE_LINK = 4,
-        CHAIN_STATE_TRY_EXTEND = 5,
-        CHAIN_STATE_EXTEND = 6,
-        CHAIN_STATE_LINK_ACCEPT = 7,
-        CHAIN_STATE_LINK_TIMER_A = 8,
-        CHAIN_STATE_LINK_TIMER_B = 9,
-        CHAIN_STATE_SET_TIMERS = 10,
-        CHAIN_STATE_DRIVE_EXTEND = 11,
+        CHAIN_STATE_WAIT_READY = 2,
+        CHAIN_STATE_TURN_START = 3,
+        CHAIN_STATE_PC_TURN_START = 4,
+        CHAIN_STATE_PC_SELECT = 5,
+        CHAIN_STATE_ENE_TURN_START = 6,
+        CHAIN_STATE_ENE_WAIT_ARTS = 7,
+        CHAIN_STATE_ENE_WAIT = 8,
+        CHAIN_STATE_ENE_SLOW = 9,
+        CHAIN_STATE_ARTS_START = 10,
+        CHAIN_STATE_ARTS_RUN = 11,
         CHAIN_STATE_WAIT_VOICE = 12,
-        CHAIN_STATE_MEMBER_ADVANCE = 13,
-        CHAIN_STATE_MEMBER_RELINK = 14,
-        CHAIN_STATE_MEMBER_SWITCH = 15,
+        CHAIN_STATE_TURN_END = 13,
+        CHAIN_STATE_CALL_NEXT = 14,
+        CHAIN_STATE_WAIT_CALL = 15,
         CHAIN_STATE_CHANCE_ROLL = 16,
-        CHAIN_STATE_ACTION_SELECT = 17,
-        CHAIN_STATE_TALENT_TIMER = 18,
-        CHAIN_STATE_TARGET_STATUS = 19,
-        CHAIN_STATE_ACTION_CHECK = 20,
-        CHAIN_STATE_ARTS_CHECK = 21,
-        CHAIN_STATE_COUNTER_DRAIN = 22,
-        CHAIN_STATE_CANCEL = 23,
+        CHAIN_STATE_CHANCE_BUTTON = 17,
+        CHAIN_STATE_MONADO_START = 18,
+        CHAIN_STATE_MONADO_WAIT = 19,
+        CHAIN_STATE_RETARGET_START = 20,
+        CHAIN_STATE_RETARGET_WAIT = 21,
+        CHAIN_STATE_SHOW_TOTAL = 22,
+        CHAIN_STATE_WAIT_END = 23,
         CHAIN_STATE_END_VOICES = 24,
         CHAIN_STATE_END_VOICES_LAST = 25,
         CHAIN_STATE_TEARDOWN = 26,
@@ -49,7 +49,7 @@ namespace cf {
     public:
         CChain();
         void addDamage(cf::CfObjectActor* target, float damage); // name-guess
-        void StartArtsCombo(cf::CfObjectActor* target);
+        void onArtsStart(cf::CfObjectActor* target);
         void tick();
         // Whether a chain is running and its members are not leaving yet. The constant stands first so that
         // the two compares stay apart. name-guess
@@ -59,8 +59,8 @@ namespace cf {
             return ok;
         }
         // name-guess
-        bool isTryExtend() const {
-            if (isRunning() && mHead.mState == CHAIN_STATE_TRY_EXTEND) return true;
+        bool isSelectingArts() const {
+            if (isRunning() && mHead.mState == CHAIN_STATE_PC_SELECT) return true;
             return false;
         }
         // name-guess: the inline helpers of tick.
@@ -76,31 +76,21 @@ namespace cf {
         inline bool isChainBroken();
         inline void endChain();
         bool isActing(); // name-guess: a member is carrying out its art
-        void advanceLink();
+        void startPcTurn();
         void discardVoice();
-        void TryExtend();
-        void driveExtend();
+        void selectArts();
+        void waitArtsEnd();
         int tryActivate(cf::CfObjectActor* starter);
         int CheckActivateReady(cf::CfObjectActor* starter);
-        bool isValid(CfObjectActor* actor, int sharlaToo);
-        int ScanGimmickArts();
-        int ProbeActorReady(CfObjectActor* target);
-
-        // Whether a chain is running and its members are not leaving yet.
-        bool isActive() {
-            bool ok = false;
-            if (cf::CHAIN_STATE_START <= mHead.mState &&
-                mHead.mState <= cf::CHAIN_STATE_END_VOICES) {
-                ok = true;
-            }
-            return ok;
-        }
+        bool isArtsBlocked(CfObjectActor* actor, int isTalent);
+        int isKillingArtsRunning();
+        int isKeptAlive(CfObjectActor* target);
 
         // State of the running chain. name-guess, except mTargetId.
         struct CChainHeadFields {
             s8 mMemberIndex;     //0x0 member that has its turn
             s8 mLastMemberIndex; //0x1 member before, -1 in the first turn
-            u8 mState;           //0x2 CChainHeadState
+            u8 mState;           //0x2 ChainState
             u8 mHasHit;          //0x3 the art of this turn has hit
             u8 mIsLastHit;       //0x4 and that was its last hit
             u8 mIsBackward;      //0x5 the turns go round the other way
@@ -117,10 +107,10 @@ namespace cf {
         };
         void reset();
         void addActor(CfObjectActor* actor);
-        void RegisterCombo(CfObjectActor* target);
-        void NotifyStateChange(cf::CfObjectActor* obj);
-        bool ValidateTarget(CfObjectActor* target);
-        bool HasMemberEntry(CfObjectActor* target);
+        void onHit(CfObjectActor* target);
+        void removeObject(cf::CfObjectActor* obj);
+        bool canAct(CfObjectActor* target);
+        bool isMember(CfObjectActor* target);
         bool isLeaderTalentTurn(CfObjectActor* target);  // name-guess
 
         CChainHeadFields mHead; //0x0

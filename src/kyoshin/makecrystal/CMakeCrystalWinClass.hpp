@@ -32,18 +32,18 @@ public:
     /* 0x4361 */ bool mFinished;
 
     enum State {
-        MAKE_CRYSTAL_STATE_DISMISS = 0,
-        MAKE_CRYSTAL_STATE_IDLE = 1,
+        MAKE_CRYSTAL_STATE_LOADING = 0,
+        MAKE_CRYSTAL_STATE_OPENING = 1,
         MAKE_CRYSTAL_STATE_BOX_SELECT = 2,
-        MAKE_CRYSTAL_STATE_FINISH = 3,
-        MAKE_CRYSTAL_STATE_BANNER_CLOSE = 4,
-        MAKE_CRYSTAL_STATE_BOX_CHARGE = 5,
-        MAKE_CRYSTAL_STATE_BANNER_REOPEN = 6,
-        MAKE_CRYSTAL_STATE_MODEL_SHOW = 7,
-        MAKE_CRYSTAL_STATE_MODEL_READY = 8,
-        MAKE_CRYSTAL_STATE_CHARGE_START = 9,
-        MAKE_CRYSTAL_STATE_CHARGE_A = 10,
-        MAKE_CRYSTAL_STATE_CHARGE_B = 11
+        MAKE_CRYSTAL_STATE_CLOSING = 3,
+        MAKE_CRYSTAL_STATE_PAIR_OPENING = 4,
+        MAKE_CRYSTAL_STATE_PAIR_SELECT = 5,
+        MAKE_CRYSTAL_STATE_PAIR_CLOSING = 6,
+        MAKE_CRYSTAL_STATE_BOX_CLOSING = 7,
+        MAKE_CRYSTAL_STATE_MODEL_LOADING = 8,
+        MAKE_CRYSTAL_STATE_MODEL_OPENING = 9,
+        MAKE_CRYSTAL_STATE_MODEL = 10,
+        MAKE_CRYSTAL_STATE_MODEL_CLOSING = 11
     };
 
     int mkCrystalIsBusyState();
@@ -52,16 +52,16 @@ public:
     void mkCrystalTick();
     bool isFinished();
     CScn* getScene();
-    void mkCrystalDismissToState1();
-    void mkCrystalToState2Idle();
-    void mkCrystalToState3Box();
-    void mkCrystalFinish();
-    void mkCrystalToState5Banner();
-    void mkCrystalToState6Box();
-    void mkCrystalToState2Banner();
-    void mkCrystalToState8Box();
-    void mkCrystalToState9Ready();
-    void mkCrystalToStateAReady();
-    void mkCrystalToStateBCharge();
-    void mkCrystalRebuildOnChargeC();
+    void stepLoading();
+    void stepOpening();
+    void handleBoxInput();
+    void stepClosing();
+    void stepPairOpening();
+    void handlePairInput();
+    void stepPairClosing();
+    void stepBoxClosing();
+    void stepModelLoading();
+    void stepModelOpening();
+    void stepModel();
+    void stepModelClosing();
 };

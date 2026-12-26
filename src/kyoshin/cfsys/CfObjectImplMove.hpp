@@ -12,8 +12,8 @@ namespace cf { class CActParamAnimGame; }
 
 #include "kyoshin/action/CActParamData.hpp"
 
-// Action event that starts an effect (CfObjectImplMove::driveRequest).
-struct CfMoveParam {
+// Action event that starts an effect (CfObjectImplMove::onEffect).
+struct ActParamEffectRec {
     ActParamRecHead mHead;
     u16 mFrame;                   // 0x08 frame it fires at, 0 = the end of the animation
     u8 mMode;                     // 0x0a 0 = common effect, 1 = effect of the object, 2 = map effect
@@ -26,8 +26,8 @@ struct CfMoveParam {
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
 
-// Action event that shakes the camera (CfObjectImplMove::triggerCamShake).
-struct CfMoveCd460Arg {
+// Action event that shakes the camera (CfObjectImplMove::onCamShake).
+struct ActParamCamShakeRec {
     ActParamRecHead mHead;
     u16 mFrame;                   // 0x08 frame it fires at, 0 = the end of the animation
     u8 _pad0A[2];
@@ -39,8 +39,8 @@ struct CfMoveCd460Arg {
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 
-// Action event that plays a sound (CfObjectImplMove::driveMoveSounds).
-struct CfMoveSndParam {
+// Action event that plays a sound (CfObjectImplMove::onSound).
+struct ActParamSoundRec {
     ActParamRecHead mHead;
     u16 mFrame;                   // 0x08 frame it fires at, 0 = the end of the animation
     u8 mode;                      // 0x0a 0 = plain, 1 = linked, 2 = played by the object

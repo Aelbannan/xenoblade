@@ -13,6 +13,6 @@ public:
 
     virtual bool isTriggered();
 
-    s32 mType; // 0xC target kind checked by isTriggered(): 1=object exists, 2=enemy-type actor, 3=point object of kind 0xC
+    s32 mType; // 0xC target kind checked by isTriggered(): 1=enemy, 2=named enemy, 3=object of kind CF_OBJECT_POINT_KIND_TARGET
 };
 } // namespace cf

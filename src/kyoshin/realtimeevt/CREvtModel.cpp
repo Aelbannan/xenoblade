@@ -219,13 +219,12 @@ void CREvtModel::applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int f
     }
 }
 
-// Factory used by CTaskREvtSequence: kind 1 = map model, kind 2 = pc model
-// (unless the name is "00"), otherwise an object model.
+// A character without a body (its name ends with "00") is an object model, too.
 CREvtModel* CREvtModel::create(CREvtModelParam* pData) {
-    u32 type = pData->mKind;
-    if (type == 1) {
+    u32 kind = pData->mKind;
+    if (kind == CREvtModelParam::KIND_MAP) {
         return new CREvtModelMap(pData);
-    } else if (type == 2) {
+    } else if (kind == CREvtModelParam::KIND_PC) {
         if (pData->mName[6] != '0' ||
             pData->mName[7] != '0') {
             return new CREvtModelPc(pData);

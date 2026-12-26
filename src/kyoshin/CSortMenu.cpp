@@ -19,8 +19,8 @@ static const char* sRowPaneNames[] = {
 };
 
 CSortMenu::CSortMenu()
-    : mMemRegion(), mFileHandle(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mpAnimTrans0(nullptr),
-      mpAnimTrans1(nullptr), mOpen(false), mLoaded(false), mState(SORT_MENU_STATE_CLOSED), mIdle(true), mScrollBar(0), mCount(0),
+    : mMemRegion(), mFileHandle(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mpAnimIn(nullptr),
+      mpAnimInfoIn(nullptr), mOpen(false), mLoaded(false), mState(SORT_MENU_STATE_CLOSED), mIdle(true), mScrollBar(0), mCount(0),
       mCursor(0), mTop(0) {}
 
 CSortMenu::~CSortMenu() {}
@@ -77,7 +77,7 @@ void CSortMenu::Term() {
 }
 
 bool CSortMenu::IsReady() {
-    if (mScrollBar.isVisible()) {
+    if (mScrollBar.isReady()) {
         return mLoaded;
     }
     return false;
@@ -102,7 +102,7 @@ void CSortMenu::Open() {
     nw4r::lyt::Pane* paneProp = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(paneScr, paneProp, mpLayout->GetRootPane());
 
-    mScrollBar.InitRootPane(&pos);
+    mScrollBar.setRootPaneTranslate(&pos);
     mScrollBar.UpdateThumb(5, mCount);
     mScrollBar.requestScrollIn();
 
@@ -267,32 +267,32 @@ void CSortMenu::CalcSelect(int category, u8* outCursor, u8* outTop) {
 }
 
 void CSortMenu::StateOpen() {
-    if (advanceAnimTransform(mpAnimTrans0, 1.0f) != 0) {
+    if (advanceAnimTransform(mpAnimIn, 1.0f) != 0) {
         mState = SORT_MENU_STATE_OPENING_INFO;
-        mpLayout->SetAnimationEnable(mpAnimTrans0, false);
-        mpLayout->SetAnimationEnable(mpAnimTrans1, true);
+        mpLayout->SetAnimationEnable(mpAnimIn, false);
+        mpLayout->SetAnimationEnable(mpAnimInfoIn, true);
         mpLayout->Animate(0);
     }
 }
 
 void CSortMenu::StateOpenInfo() {
-    if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
+    if (advanceAnimTransform(mpAnimInfoIn, 1.0f) != 0) {
         mState = SORT_MENU_STATE_OPEN;
         mIdle = true;
     }
 }
 
 void CSortMenu::StateCloseInfo() {
-    if (AnimRewindFrame(mpAnimTrans1, 1.0f) != 0) {
+    if (AnimRewindFrame(mpAnimInfoIn, 1.0f) != 0) {
         mState = SORT_MENU_STATE_CLOSING;
-        mpLayout->SetAnimationEnable(mpAnimTrans1, false);
-        mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+        mpLayout->SetAnimationEnable(mpAnimInfoIn, false);
+        mpLayout->SetAnimationEnable(mpAnimIn, true);
         mpLayout->Animate(0);
     }
 }
 
 void CSortMenu::StateClose() {
-    if (AnimRewindFrame(mpAnimTrans0, 1.0f) != 0) {
+    if (AnimRewindFrame(mpAnimIn, 1.0f) != 0) {
         mState = SORT_MENU_STATE_CLOSED;
         mIdle = true;
         mOpen = false;
@@ -324,15 +324,15 @@ bool CSortMenu::OnFileEvent(CEventFile* pEventFile) {
         mArcResAcc->Attach(fileData, "arc");
 
         buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_sort.brlyt");
-        bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_sort_in.brlan");
-        bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc,
+        bindLayoutAnimTransform(mpLayout, &mpAnimIn, mArcResAcc, "mf00_reg00_sort_in.brlan");
+        bindLayoutAnimTransform(mpLayout, &mpAnimInfoIn, mArcResAcc,
                                 "mf00_reg00_sort_info_in.brlan");
 
         ApplyFontToTxtPanes(mpLayout->GetRootPane(),
                             CDeviceFont::getFontInfo(1)->getFont());
 
-        mpLayout->SetAnimationEnable(mpAnimTrans1, false);
-        mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+        mpLayout->SetAnimationEnable(mpAnimInfoIn, false);
+        mpLayout->SetAnimationEnable(mpAnimIn, true);
         mpLayout->Animate(0);
 
         if (mpLayout != nullptr) {

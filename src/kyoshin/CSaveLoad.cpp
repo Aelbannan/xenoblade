@@ -171,13 +171,13 @@ void CSLCur::bindPane() {
 }
 
 CSLSub::CSLSub(nw4r::lyt::ArcResourceAccessor* accessor)
-    : mAccessor(accessor), mLayout(nullptr), mAnimTrans(nullptr), mState(0), mShown(false), mIdle(1) {}
+    : mAccessor(accessor), mLayout(nullptr), mAnimIn(nullptr), mState(0), mShown(false), mIdle(1) {}
 
 CSLSub::~CSLSub() {}
 
 void CSLSub::create() {
     buildLayout(&mLayout, mAccessor, "mf70_cf60_syswin16.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnimTrans, mAccessor, "mf70_cf60_syswin16_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, mAccessor, "mf70_cf60_syswin16_in.brlan");
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
                         CDeviceFont::getFontInfo(1)->getFont());
     bindPane();
@@ -211,14 +211,14 @@ void CSLSub::setBusy() {
 }
 
 void CSLSub::tickIn() {
-    if (advanceAnimTransform(mAnimTrans, 1.0f) != 0) {
+    if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mState = STATE_SHOWN;
         mIdle = 1;
     }
 }
 
 void CSLSub::tickOut() {
-    if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = STATE_IDLE;
         mShown = false;
         mIdle = 1;
@@ -226,14 +226,14 @@ void CSLSub::tickOut() {
 }
 
 void CSLSub::bindPane() {
-    mLayout->SetAnimationEnable(mAnimTrans, true);
-    mAnimTrans->SetFrame(0.0f);
+    mLayout->SetAnimationEnable(mAnimIn, true);
+    mAnimIn->SetFrame(0.0f);
     mLayout->Animate(0);
 }
 
 CSaveLoad::CSaveLoad(u8 loadMode, u8 cantCancel)
-    : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr), mAnimTransA(nullptr),
-      mAnimTransB(nullptr), mCur(nullptr), mCursor(nullptr), mScrollBar(0), mConfirmWin(0),
+    : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr), mAnimIn(nullptr),
+      mAnimInfoIn(nullptr), mCur(nullptr), mCursor(nullptr), mScrollBar(0), mConfirmWin(0),
       mResultWin(0), mSub(nullptr), mIsOpen(0), mState(SAVE_LOAD_STATE_CLOSED), mReady(false), mIdle(1),
       mCursorRow(0), mScrollTop(0), mConfirmCursor(1), mLoadMode(loadMode), mDone(0), mCantCancel(cantCancel),
       mDeleteMode(0), mLoadConfirmed(0), mErrorPending(0), mMsgKind(0) {
@@ -384,7 +384,7 @@ void CSaveLoad::reset() {
 }
 
 bool CSaveLoad::isReady() {
-    if (!mScrollBar.isVisible()) return false;
+    if (!mScrollBar.isReady()) return false;
     if (!mConfirmWin.isReady()) return false;
     if (!mResultWin.isReady()) return false;
     if (!mData.isReady()) return false;
@@ -416,7 +416,7 @@ void CSaveLoad::open() {
     vec.x = 210.0f;
     vec.y = 118.0f;
     vec.z = 0.0f;
-    mScrollBar.InitRootPane(&vec);
+    mScrollBar.setRootPaneTranslate(&vec);
 
     int val = (u16)gSaveSlotCount;
     mScrollBar.UpdateThumb(3, val);
@@ -699,14 +699,14 @@ u8 CSaveLoad::getHelpKind() {
 }
 
 void CSaveLoad::tickOpenA() {
-    if (advanceAnimTransform(mAnimTransA, 1.0f) != 0) {
+    if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mState = SAVE_LOAD_STATE_OPENING_SLOTS;
         enAnimB();
     }
 }
 
 void CSaveLoad::tickOpenB() {
-    if (advanceAnimTransform(mAnimTransB, 1.0f) != 0) {
+    if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = SAVE_LOAD_STATE_SELECT;
         mCur.mVisible = 1;
         refresh();
@@ -715,14 +715,14 @@ void CSaveLoad::tickOpenB() {
 }
 
 void CSaveLoad::tickCloseB() {
-    if (AnimRewindFrame(mAnimTransB, 1.0f) != 0) {
+    if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         mState = SAVE_LOAD_STATE_CLOSING;
         enAnimA();
     }
 }
 
 void CSaveLoad::tickCloseA() {
-    if (AnimRewindFrame(mAnimTransA, 1.0f) != 0) {
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = SAVE_LOAD_STATE_CLOSED;
         mIdle = 1;
     }
@@ -914,14 +914,14 @@ void CSaveLoad::tickSlot() {
 
 void CSaveLoad::enAnimA() {
     // Enable animation B, disable animation A
-    mLayout->SetAnimationEnable(mAnimTransB, false);
-    mLayout->SetAnimationEnable(mAnimTransA, true);
+    mLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mLayout->SetAnimationEnable(mAnimIn, true);
 }
 
 void CSaveLoad::enAnimB() {
     // Enable animation A, disable animation B
-    mLayout->SetAnimationEnable(mAnimTransA, false);
-    mLayout->SetAnimationEnable(mAnimTransB, true);
+    mLayout->SetAnimationEnable(mAnimIn, false);
+    mLayout->SetAnimationEnable(mAnimInfoIn, true);
 }
 
 // Refresh cursor/button display state for the save/load screen.
@@ -1230,8 +1230,8 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     accessor->Attach(fileData, "arc");
 
     buildLayout(&mLayout, mArcAccessor, "mf95_sys10_sv00.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnimTransA, mArcAccessor, "mf95_sys10_sv00_in.brlan");
-    bindLayoutAnimTransform(mLayout, &mAnimTransB, mArcAccessor, "mf95_sys10_sv00_info_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, mArcAccessor, "mf95_sys10_sv00_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimInfoIn, mArcAccessor, "mf95_sys10_sv00_info_in.brlan");
 
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
                         CDeviceFont::getFontInfo(1)->getFont());

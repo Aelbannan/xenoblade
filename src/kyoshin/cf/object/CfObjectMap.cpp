@@ -36,7 +36,7 @@ void cf::CfObjectMap::release() {
     if (this->mMpfData != nullptr) {
         this->mMpfData = nullptr;
         CDeviceVI::waitForDrawDone();
-        this->mMpf.resetMpfInstance();
+        this->mMpf.detach();
         this->mLoadFlags &= ~cf::CfObject::LOAD_MAP_PARTS;
     }
     if (this->mHasLod != 0) {
@@ -72,7 +72,7 @@ void cf::CfObjectMap::setVisible(int flag) {
 void cf::CfObjectMap::refreshRegion() {
     if (mLoadFlags & cf::CfObject::LOAD_MAP_PARTS) {
         CScnItemCamera* camera = gmScene->findViewCamera(gmCurrentView);
-        mMpf.checkMpfFlags(&camera->mTransform.mLocalMat);
+        mMpf.update(&camera->mTransform.mLocalMat);
     }
 }
 
@@ -91,7 +91,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
     }
     int handle = CfRes::tryLoadMap(a, b, 3);
     if (handle != 0) {
-        this->mMapId = packToken08(a, b);
+        this->mMapId = packMapToken(a, b);
         this->mObjectFlags &= OBJ_IN_SCRIPT;
         this->mUpdateStep = 1;
         this->mResToken = handle;
@@ -107,7 +107,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
             ResInfoEntry* res = CfRes::tryGetMapLodEntry();
-            if (res->mInfo->isResource(res, packToken08(mapId, areaId)) && KyoshinHeap::getLodBuffer() != nullptr) {
+            if (res->mInfo->isResource(res, packMapToken(mapId, areaId)) && KyoshinHeap::getLodBuffer() != nullptr) {
                 this->mLodData = KyoshinHeap::getLodBuffer();
                 this->mHasLod = 1;
             } else {
@@ -220,10 +220,10 @@ void cf::CfObjectMap::updateEvents() {
         if (this->mIdData != nullptr) {
             this->mIdItem = gmScene->createItemId(this->mIdData, buf.c_str());
             this->mNodePool.initNodePool(mtl::MemManager::getHandleMEM1(), 0xAF000, 0x32);
-            this->mNodePool.initFromConfig(static_cast<ScnWpoiHeader*>(this->mIdData));
+            this->mNodePool.attachGraph(static_cast<ScnWpoiHeader*>(this->mIdData));
         }
         if (this->mMpfData != nullptr) {
-            if (this->mMpf.initMpfSystem(static_cast<MpfFileHeader*>(this->mMpfData),
+            if (this->mMpf.attach(static_cast<MpfFileHeader*>(this->mMpfData),
                                                gmScene, gmCurrentView) != 0) {
                 this->mLoadFlags |= cf::CfObject::LOAD_MAP_PARTS;
             }

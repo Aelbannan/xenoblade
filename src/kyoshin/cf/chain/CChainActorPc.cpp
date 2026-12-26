@@ -38,19 +38,19 @@ void CChainActorPc::attach(CfObjectActor* obj) {
 // Per-frame update of a party member in the chain.
 void CChainActorPc::update() {
     CChainActor::update();
-    if (mFlags & 1) {
+    if (mFlags & CHAIN_ACTOR_IN_CHAIN) {
         if (isPrimary() && getTargetId() == 0) {
-            setTargetId(findBattleActor());
+            setTargetId(findNearestEnemyId());
         }
         if (getCharaId() == cf::CHARA_SHARLA) {
-            if (mObj->isStatusActive(0xf0)) {
-                if (mObj->isStatusActive(0xf0)) {
-                    mObj->clearStatusId(0xf0);
+            if (mObj->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE)) {
+                if (mObj->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE)) {
+                    mObj->clearStatusId(cf::BATTLE_STATUS_REGENERATION_STANCE);
                 }
             }
-            if (mObj->isStatusActive(0xf1)) {
-                if (mObj->isStatusActive(0xf1)) {
-                    mObj->clearStatusId(0xf1);
+            if (mObj->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS)) {
+                if (mObj->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS)) {
+                    mObj->clearStatusId(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS);
                 }
             }
             if (mObj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) {
@@ -78,7 +78,7 @@ void CChainActorPc::update() {
             mObj->mColi.mLevel = 0x64;
         }
     }
-    if ((mFlags & 1) || (mFlags & 2)) {
+    if ((mFlags & CHAIN_ACTOR_IN_CHAIN) || (mFlags & CHAIN_ACTOR_HELD)) {
         if (0.0f < mObj->getActSpeed()) {
             mObj->mColi.setEnabled(1);
         } else {
@@ -93,7 +93,6 @@ void CChainActorPc::detach() {
 
 }
 
-// External declarations used by setChainMode
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/ObjListAccess.hpp"
@@ -103,7 +102,7 @@ namespace cf {
 // Going in fills the talent gauge of Dunban when row 1 of his skill tree is chosen; going out heals the party by
 // the share of status rate 0x44.
 void CChainActorPc::setChainMode(u32 enable) {
-    u32 bit = mFlags & 1;
+    u32 bit = mFlags & CHAIN_ACTOR_IN_CHAIN;
     if (enable != bit) {
         if (enable != 0) {
             if (mObj->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE)) {
@@ -122,7 +121,7 @@ void CChainActorPc::setChainMode(u32 enable) {
                     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
                         if (!actor->isDead()) {
-                            float damage = cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, actor, nullptr);
+                            float damage = cf::CBattleManager::getInstance()->getHealRate(nullptr, actor, nullptr);
                             float dmg = healRate * actor->getMaxHp();
                             actor->addHp(dmg * damage);
                         }
@@ -199,10 +198,10 @@ int CChainActorPc::getCharaId() {
 // Sharla cannot chain while her rifle cools down or is overheated (full talent gauge).
 bool CChainActorPc::isLocked() {
     if (getCharaId() == cf::CHARA_SHARLA) {
-        if (mObj->isStatusActive(0xf0)) {
+        if (mObj->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE)) {
             return true;
         }
-        if (mObj->isStatusActive(0xf1)) {
+        if (mObj->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS)) {
             return true;
         }
         CfObjectActor* obj = mObj;
@@ -228,8 +227,8 @@ void CChainActorPc::setTargetId(int key) {
 
 }
 
-// Object id of the enemy next to the actor, 0 when there is none.
-int cf::CChainActorPc::findBattleActor() {
+// Object id of the nearest enemy, 0 when there is none.
+int cf::CChainActorPc::findNearestEnemyId() {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE_2, 0);
     ml::CVec3* pos = mObj->getPosVector();
@@ -237,7 +236,7 @@ int cf::CChainActorPc::findBattleActor() {
     if (holder.get()->mObjList.mCount == 0) {
         return 0;
     }
-    int id = holder.get()->findFirstCleanObjectId();
+    int id = holder.get()->findFirstUnmarkedId();
     if (getObjectEne(findObjectById(id)) == nullptr) {
         return 0;
     }

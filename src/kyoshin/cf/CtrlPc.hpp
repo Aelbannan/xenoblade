@@ -31,13 +31,10 @@ public:
     virtual CPad* getActivePad() const;                                    // 0x9C
     virtual CPad* getPad();                                                // 0xA0
 
-    bool isPadIdle();
-    // Queue the arts action picked in the arts menu (row arg1, target arg2).
-    void installArtsAction(char index, char target);
-    // Pad-driven action dispatch for the player's AI action ring.
-    void dispatchPadAction(s8 entry);
-    // First nearby battle object that is not battle-locked (0 if none).
-    u32 findSyncSource();
+    bool canTakeOrders();
+    void queueArts(char index, char target);
+    void queuePaletteEntry(s8 entry);
+    u32 findNearEnemyId();
 
     // Button queries on the active pad.
     bool isHeld(u32 mask) const {
@@ -88,12 +85,12 @@ public:
     virtual bool isTurnAllowed();                                                 // 0x14 0x800 set, 0x1000 clear
     virtual void interactTarget();                                          // 0x5C
     virtual void decideAction();                                           // 0x8C
-    virtual void pollPadLatchBit();                                        // 0xA4
+    virtual void updateJumpButton();                                        // 0xA4
     virtual void updateAim();                                              // 0xA8
-    virtual void menuBattleSweep();                                        // 0xAC
-    virtual void pollActionLatchBit8();                                    // 0xB0
-    virtual void menuComboSweep();                                         // 0xB4
-    virtual void artsWindowDispatch();                                     // 0xB8
+    virtual void updateTargetButtons();                                        // 0xAC
+    virtual void updateBattleButton();                                    // 0xB0
+    virtual void updateOrderButtons();                                         // 0xB4
+    virtual void updatePromptButton();                                     // 0xB8
 
     // Pad-flag bit queries over mCtrlFlags.
     virtual bool isTargetRequested() { return (mCtrlFlags >> 8) & 1; }
@@ -112,7 +109,7 @@ public:
     virtual bool isNextTargetRequested() { return (mCtrlFlags >> 19) & 1; }
     virtual bool isPrevTargetRequested() { return (mCtrlFlags >> 20) & 1; }
     virtual bool isTalkRequested() { return (mCtrlFlags >> 21) & 1; }
-    virtual bool isBattleRequested() { return (mCtrlFlags >> 22) & 1; }
+    virtual bool isExchangeRequested() { return (mCtrlFlags >> 22) & 1; }
     virtual bool isTboxRequested() { return (mCtrlFlags >> 23) & 1; }
 
     // name-guess. Evidence: their constants stand in the pool in front of those of updateInput.
@@ -135,10 +132,33 @@ public:
 
 } // namespace cf
 
+// name-guess, after their use: what a button is for, index into the tables below.
+enum PadButton {
+    BUTTON_CANCEL_TARGET = 1,
+    BUTTON_JUMP = 2,
+    BUTTON_TALK = 4, // or open a treasure box
+    BUTTON_CANCEL = 5, // with the target button
+    BUTTON_TARGET = 7,
+    BUTTON_PREV_TARGET = 8,
+    BUTTON_NEXT_TARGET = 9,
+    BUTTON_CAMERA = 16,
+    BUTTON_AIM = 18,
+    BUTTON_CAMERA_BEHIND = 19,
+    BUTTON_FACE_TARGET = 20,
+    BUTTON_MENU = 21,
+    BUTTON_PROMPT = 22, // the prompt of the party gauge, a vision or the zeal menu
+    BUTTON_BATTLE = 23, // draws the weapon
+    BUTTON_ORDER = 24, // held for the three below
+    BUTTON_ORDER_ATTACK = 25,
+    BUTTON_ORDER_CANCEL = 26,
+    BUTTON_ORDER_RETURN = 27,
+    BUTTON_TURN = 28, // the d-pad, turns the camera
+    BUTTON_TURN_CLASSIC = 29, // the same on the classic controller
+};
+
 // The buttons of the remote and of the classic controller.
 extern u32 sPadMasks[30];
 extern u32 sPadMasksClassic[30];
-// Active pad mask for slot `index` (classic table when a classic controller
-// is attached); setPadConfigEntry writes the standard table.
+// Mask of the PadButton for the controller in use; setPadConfigEntry changes the table of the remote.
 u32 getPadConfigEntry(int index);
 void setPadConfigEntry(int index, u32 value);

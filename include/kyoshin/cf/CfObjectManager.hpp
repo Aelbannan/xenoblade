@@ -33,6 +33,9 @@ class CfObjectActor;
 #include "monolib/util/fixed_ring.hpp"
 #include "kyoshin/util/fixvector.hpp"
 
+// name-guess: how many treasure boxes there can be.
+enum { MAX_TBOX_INFO = 20 };
+
 // name-guess: the manager's objects, sorted by object id.
 typedef mtl::fixed_ring<cf::CfObject*, 0x2BE> ObjectRing;
 
@@ -72,14 +75,13 @@ public:
                     const CfSpawnRecord* payload, cf::CfObjectImpl* impl);
     void loadPopTable();
     void removePopEnemies();
-    void setDispOffArea(cf::CfObject* target, int flag, float value);
+    void setDispOffArea(cf::CfObject* target, int enable, float distance);
     void termManager();
     void removeObject(cf::CfObject* obj);
     void initManager();
     void collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::CfObject*>* list,
-                   ShownObjectList* listSrc, float speed);
-    void hideInArea(cf::CfObject* partner,
-                              reslist<cf::CfObject*>* list, int flag, float limit);
+                   ShownObjectList* shown, float dispRange);
+    void hideInArea(cf::CfObject* target, reslist<cf::CfObject*>* list, int enable, float limit);
     void ensureFactoryPool();
     void resetManagers();
     void addPopId(u32 id);
@@ -105,7 +107,7 @@ public:
     void removeFromLists(cf::CfObject* obj);
     void removeByPopTime(reslist<cf::CfObject*>* list);
     void loadNearestObjects(ShownObjectList* buf);
-    void updateObjects(cf::CfObjectMove* player, int other);
+    void updateObjects(cf::CfObjectMove* player, int skipEnemies);
     u32 addToLists(cf::CfObject* obj);
     s32 updateAreas(cf::CfObjectMove* player);
     void collectAttrAreas(int id);
@@ -244,24 +246,24 @@ extern float sNpcReleaseR;
 extern float sEneReleaseH;
 
 cf::CfObject* gmFirstObject();
-// Readers and writers of the global flags.
-inline s32 gflagHasMask(u32 mask) { return gEventSequenceFlags.test(mask); }
-inline u32 gflagTestBit6() { return gflagHasMask(0x40); }
-inline void gflagSetOrClear(int mask, int on) {
+// Readers and writers of gmManagerFlags. Two of them do the same; retail has both.
+inline s32 testManagerFlags(u32 mask) { return gmManagerFlags.test(mask); }
+inline u32 isEventSequenceRunning() { return testManagerFlags(MANAGER_FLAG_EVENT_SEQUENCE); }
+inline void changeManagerFlags(int mask, int on) {
     if (on != 0) {
-        gEventSequenceFlags.set(mask);
+        gmManagerFlags.set(mask);
     } else {
-        gEventSequenceFlags.reset(mask);
+        gmManagerFlags.reset(mask);
     }
 }
-inline void gflagClearMask(int mask) { gEventSequenceFlags.reset(mask); }
-inline void gflag_setBits(unsigned long flags) { gEventSequenceFlags.set(flags); }
-inline void gflagClearAll() { gEventSequenceFlags.clear(); }
+inline void clearManagerFlags(int mask) { gmManagerFlags.reset(mask); }
+inline void setManagerFlags(unsigned long flags) { gmManagerFlags.set(flags); }
+inline void resetManagerFlags() { gmManagerFlags.clear(); }
 inline u32 gmGetWeaponTable() { return (u32)::cf::CfBdat::spItmWpnListFileData; }
 inline u16 cf::CfPopManager::getLoadState() { return sPopLoadState; }
 inline u16 gmGetMapId() { return gmMapId; }
 inline u16 gmGetAreaId() { return gmAreaId; }
-inline void gflagNandMask(int mask) { gEventSequenceFlags.reset(mask); }
+inline void dropManagerFlags(int mask) { gmManagerFlags.reset(mask); }
 
 cf::CfObject* nextLiveObject(reslist<cf::CfObject*>* list, cf::CfObject* obj);
 void clearFixStrBuf(ml::FixStr<64>* str);
@@ -285,9 +287,8 @@ int cmpSortValue(const SortEntry& a, const SortEntry& b);
 #include "kyoshin/ObjListAccess.hpp"
 class CfCamEventManager;
 
-bool isInDispRange(int modeY, float scale, const ml::CVec3& posA,
-                             const ml::CVec3& posB, int modeNear, int modeScale,
-                             float* outDist, u8* outHit);
+bool isInDispRange(int lowLimit, float range, const ml::CVec3& posA, const ml::CVec3& posB, int isEnemy, int isFar,
+                   float* outDist, u8* outBlocked);
 
 // Manager list / pool helpers (this unit).
 void addToList(reslist<cf::CfObject*>* list, cf::CfObject* obj);

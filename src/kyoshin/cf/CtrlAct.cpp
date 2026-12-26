@@ -92,7 +92,7 @@ void cf::CtrlAct::approachActionTarget() {
                 for (int i = 0; i < (int)this->mPlayer->ring.queue.mSize; i++) {
                     cf::CAIActionSlot& e = this->mPlayer->ring.queue[i];
                     if (e.mArts != nullptr) {
-                        if (e.entry.mType == cf::CAIActionEntry::AI_ACTION_TYPE_3) {
+                        if (e.entry.mType == cf::CAIActionEntry::AI_ACTION_ATTACK_2) {
                             float* h = this->mPlayer->getHitRangeNear();
                             if (height > h[0]) {
                                 height = this->mPlayer->getHitRangeNear()[0];
@@ -105,10 +105,11 @@ void cf::CtrlAct::approachActionTarget() {
                         }
                     } else {
                         u8 kind = e.entry.mType;
-                        if ((u8)(kind + 0xcb) <= 2 || kind == cf::CAIActionEntry::AI_ACTION_TYPE_59) {
-                            f32 h = getChainThreshold();
+                        if (kind == cf::CAIActionEntry::AI_ACTION_REVIVE || kind == cf::CAIActionEntry::AI_ACTION_WAKE ||
+                            kind == cf::CAIActionEntry::AI_ACTION_HELP_UP || kind == cf::CAIActionEntry::AI_ACTION_ENCOURAGE) {
+                            f32 h = getPartyCommandRange();
                             if (height > h) {
-                                height = getChainThreshold();
+                                height = getPartyCommandRange();
                             }
                         }
                     }
@@ -289,7 +290,7 @@ void cf::CtrlAct::parseActEntry() {
         gmScene->getFrameDelta() != 0.0f) {
         f32 delta = gmScene->getFrameDelta();
         f32 rate = mPlayer->getActSpeed();
-        mPlayer->updateEntriesDelta(rate * delta / 30.0f);
+        mPlayer->updateDelays(rate * delta / 30.0f);
     }
 
     if (!mPlayer->hasActorStatus(cf::ACTOR_STATE_ATTACK) && !mPlayer->hasActorStatus(cf::ACTOR_STATE_ARTS) &&
@@ -337,10 +338,10 @@ void cf::CtrlAct::parseActEntry() {
         }
 
         switch (entry.entry.mType) {
-        case cf::CAIActionEntry::AI_ACTION_TYPE_2:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_3:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_84:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_85:
+        case cf::CAIActionEntry::AI_ACTION_ATTACK:
+        case cf::CAIActionEntry::AI_ACTION_ATTACK_2:
+        case cf::CAIActionEntry::AI_ACTION_COUNTER:
+        case cf::CAIActionEntry::AI_ACTION_DOUBLE_ATTACK:
             dispatchEntry(&entry);
             break;
         case cf::CAIActionEntry::AI_ACTION_ATTACK_SLOT_0:
@@ -357,8 +358,8 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_5:
         case cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_6:
         case cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_7:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_13:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_14:
+        case cf::CAIActionEntry::AI_ACTION_RANDOM_ATTACK_ARTS:
+        case cf::CAIActionEntry::AI_ACTION_RANDOM_READY_ATTACK_ARTS:
             runArtsAttack(&entry);
             break;
         case cf::CAIActionEntry::AI_ACTION_ARTS_0:
@@ -379,23 +380,23 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionEntry::AI_ACTION_ARTS_15:
             runArtsAttack(&entry);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_53:
+        case cf::CAIActionEntry::AI_ACTION_REVIVE:
             getObjectActor(findObjectById(entry.mTargetId));
             mPlayer->startAct(cf::ACTION_COMMAND, 0, 4, 1);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_54: {
+        case cf::CAIActionEntry::AI_ACTION_WAKE: {
             cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
             mPlayer->startAct(cf::ACTION_COMMAND, 0, 1, 1);
             CCharVoiceMan::enqueueCtrlActVoiceA(mPlayer, src);
             break;
         }
-        case cf::CAIActionEntry::AI_ACTION_TYPE_55: {
+        case cf::CAIActionEntry::AI_ACTION_HELP_UP: {
             cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
             mPlayer->startAct(cf::ACTION_COMMAND, 0, 0, 1);
             CCharVoiceMan::enqueueCtrlActVoiceB(mPlayer, src);
             break;
         }
-        case cf::CAIActionEntry::AI_ACTION_TYPE_59: {
+        case cf::CAIActionEntry::AI_ACTION_ENCOURAGE: {
             cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
             mPlayer->startAct(cf::ACTION_COMMAND, 0, 2, 1);
             CCharVoiceMan::enqueueCtrlActVoiceC(mPlayer, src);
@@ -453,14 +454,14 @@ void cf::CtrlAct::parseActEntry() {
             mPlayer->setActorStatus(cf::ACTOR_STATE_ORDER_FOLLOW_LEADER);
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_FOLLOW_LEADER, 0);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_56: {
+        case cf::CAIActionEntry::AI_ACTION_VISION_TELL: {
             cf::CfObjectActor* target = getObjectActor(findObjectById(entry.mTargetId));
             if (target != nullptr) {
                 target->ring.mFlags |= cf::CAIActionRing::RING_MARKED;
             }
             break;
         }
-        case cf::CAIActionEntry::AI_ACTION_TYPE_61: {
+        case cf::CAIActionEntry::AI_ACTION_LEVEL_UP: {
             cf::CBattleStateEntry req;
             memset(&req, 0, sizeof(req));
             req.mGiverId = 0;
@@ -470,7 +471,7 @@ void cf::CtrlAct::parseActEntry() {
             cf::CBattleManager::getInstance()->runBattleEvent(mPlayer, &req, nullptr);
             break;
         }
-        case cf::CAIActionEntry::AI_ACTION_TYPE_62: {
+        case cf::CAIActionEntry::AI_ACTION_AIM_AT_ONE: {
             cf::CBattleStateEntry req;
             memset(&req, 0, sizeof(req));
             req.mGiverId = 0;
@@ -492,7 +493,7 @@ void cf::CtrlAct::parseActEntry() {
             arts->mRecastLeft = arts->getRecast();
             break;
         }
-        case cf::CAIActionEntry::AI_ACTION_TYPE_81:
+        case cf::CAIActionEntry::AI_ACTION_SEND_STOCK:
             if (mPlayer->mKindFlags & cf::CfObject::KIND_ENE) {
                 cf::CfObjectEne* enemy = getObjectEne(mPlayer);
                 cf::CfPartyInfo* info = CfPopManager::getInstance()->findParty(enemy->mPopSerial);
@@ -501,7 +502,7 @@ void cf::CtrlAct::parseActEntry() {
                 }
             }
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_82:
+        case cf::CAIActionEntry::AI_ACTION_START_CHAIN:
             if (mPlayer->mKindFlags & cf::CfObject::KIND_ENE) {
                 cf::CBattleManager* manager = cf::CBattleManager::getInstance();
                 manager->mChain.tryActivate(mPlayer);
@@ -514,10 +515,10 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionSlot::REASON_NOT_IN_LINE:
         case cf::CAIActionSlot::REASON_NO_TARGET:
         case cf::CAIActionSlot::REASON_STATUS:
-            mPlayer->trailer.entry.flags &= ~cf::CAIActionEntry::AI_ACTION_FLAG_CASTING;
+            mPlayer->mCurrentAction.entry.flags &= ~cf::CAIActionEntry::AI_ACTION_FLAG_CASTING;
             entry.mArts->mCastLeft = 0.0f;
             mPlayer->startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
-            mPlayer->clearTrailer();
+            mPlayer->clearCurrentAction();
             break;
         case cf::CAIActionSlot::REASON_CASTING:
             if (!mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) &&
@@ -551,8 +552,8 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     int kind = 0;
     u8 b = entry->entry.mType;
     s16 atkIndex = entry->mArtsSlot;
-    if (b == cf::CAIActionEntry::AI_ACTION_TYPE_2 ||
-        b == cf::CAIActionEntry::AI_ACTION_TYPE_3 || (u8)(b + 0xac) <= 1) {
+    if (b == cf::CAIActionEntry::AI_ACTION_ATTACK ||
+        b == cf::CAIActionEntry::AI_ACTION_ATTACK_2 || b == cf::CAIActionEntry::AI_ACTION_COUNTER || b == cf::CAIActionEntry::AI_ACTION_DOUBLE_ATTACK) {
         kind = b;
     }
     int ok = 1;
@@ -594,11 +595,10 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
         int atkCount = atk->mActIdx + 1;
         this->mActionNo = atkCount;
         state->mActionNo = atkCount;
-        // Action types 84 and 85 add their own flag to the attack.
         state->mFlags[1].flags |= cf::CActorMove::MOVE_ATTACK | cf::CActorMove::MOVE_SET;
-        if (kind == cf::CAIActionEntry::AI_ACTION_TYPE_84) {
+        if (kind == cf::CAIActionEntry::AI_ACTION_COUNTER) {
             state->mFlags[1].flags |= cf::CActorMove::MOVE_COUNTER | cf::CActorMove::MOVE_SET;
-        } else if (kind == cf::CAIActionEntry::AI_ACTION_TYPE_85) {
+        } else if (kind == cf::CAIActionEntry::AI_ACTION_DOUBLE_ATTACK) {
             state->mFlags[1].flags |= cf::CActorMove::MOVE_DOUBLE_ATTACK | cf::CActorMove::MOVE_SET;
         }
     } else {
@@ -625,7 +625,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     }
     if (cf::CBattleManager::getInstance()->getActiveVision() != nullptr) {
         if ((cf::CBattleManager::getInstance()->getActiveVision()->mFlags & cf::CVisionSub::VISION_CARRIED_OUT) == 0
-            && cf::CBattleManager::getInstance()->mVision.installStateCallback(this->mPlayer) != 0) {
+            && cf::CBattleManager::getInstance()->mVision.tryCarryOut(this->mPlayer) != 0) {
             return 0;
         }
     }
@@ -666,14 +666,14 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
             u8 v = cf::CBattleManager::getInstance()->mChain.mHead.mState;
             bool chaining = cf::CHAIN_STATE_START <= v && v <= cf::CHAIN_STATE_END_VOICES;
             if (!chaining &&
-                (this->mPlayer->trailer.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_BY_CHAIN) == 0) {
+                (this->mPlayer->mCurrentAction.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_VISION_TELL) == 0) {
                 if (this->mPlayer->mHeldStatusId == atk->mStType) {
                     this->mPlayer->clearStatusId(this->mPlayer->mHeldStatusId);
                     return 1;
                 }
             } else {
                 cf::CBattleState& state = *this->mPlayer;
-                if (this->mPlayer->mHeldStatusId == 0xea && (s32)atk->mStType == 0xea) {
+                if (this->mPlayer->mHeldStatusId == 0xea && (s32)atk->mStType == cf::BATTLE_STATUS_MONADO_ARTS) {
                     state.clearStatusId(this->mPlayer->mHeldStatusId);
                     return 1;
                 }
@@ -763,7 +763,7 @@ int cf::CtrlAct::updateMoveAct() {
             this->mStateFlags |= STATE_FOLLOW_LEADER;
             this->mFollowFrames = 0;
             f32 dt = gmScene->getFrameDelta();
-            this->mActTimer = this->mActTimer + 0.033333335f * dt;
+            this->mActTimer = this->mActTimer + (1.0f / 30.0f) * dt;
             if (this->mActTimer >= 2.0f) {
                 stopAct();
             }
@@ -860,7 +860,7 @@ inline bool cf::CtrlAct::isStepUnsafe(const ml::CVec3& dir) {
     if (!this->canWalkTo(&pos, 1)) {
         ml::CVec3 probe = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
         bool missing = true;
-        if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, 0x4a05, 0, 0) != 0) {
+        if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, SCN_COLI_SKIP_PC, 0, 0) != 0) {
             if (ScnColi_GetHitNormal(0)->y > 0.0f) {
                 missing = false;
             }
@@ -876,7 +876,7 @@ inline bool cf::CtrlAct::isSpotUnsafe(ml::CVec3& pos) {
     if (this->canUseRoutes()) {
         ml::CVec3 probe = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
         bool missing = true;
-        if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, 0x44a05, 0, 0) != 0) {
+        if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, SCN_COLI_SKIP_PC | SCN_COLI_WATER, 0, 0) != 0) {
             if (ScnColi_GetHitNormal(0)->y > 0.0f) {
                 missing = false;
             }
@@ -931,7 +931,7 @@ void cf::CtrlAct::circleTarget() {
     }
     // fallthrough
     case CtrlActFlags::CTRL_ACT_PHASE_UPDATE:
-        this->mActTimer -= 0.033333335f * gmScene->getFrameDelta();
+        this->mActTimer -= (1.0f / 30.0f) * gmScene->getFrameDelta();
         if (this->mActTimer <= 0.0f) {
             haltAct();
         } else {
@@ -970,7 +970,7 @@ void cf::CtrlAct::backOff() {
     }
     // fallthrough
     case CtrlActFlags::CTRL_ACT_PHASE_UPDATE:
-        this->mActTimer -= 0.033333335f * gmScene->getFrameDelta();
+        this->mActTimer -= (1.0f / 30.0f) * gmScene->getFrameDelta();
         if (this->mActTimer <= 0.0f) {
             haltAct();
         } else {
@@ -1033,7 +1033,7 @@ void cf::CtrlAct::approachTarget() {
         }
         ml::CVec3 dir = this->mCentre - *this->mPlayer->getPosVector();
         dir.normalizeSub();
-        this->mActTimer -= 0.033333335f * gmScene->getFrameDelta();
+        this->mActTimer -= (1.0f / 30.0f) * gmScene->getFrameDelta();
         if (this->mActTimer <= 0.0f) {
             haltAct();
             return;
@@ -1073,7 +1073,7 @@ void cf::CtrlAct::pursueTarget() {
         return;
     }
     f32 dt = gmScene->getFrameDelta();
-    this->mActTimer -= 0.033333335f * dt;
+    this->mActTimer -= (1.0f / 30.0f) * dt;
     if (this->mActTimer > 0.0f) {
         ml::CVec3* targetPos = other->getPosVector();
         if (this->findRoute(&routePos, targetPos) != 0) {
@@ -1081,11 +1081,10 @@ void cf::CtrlAct::pursueTarget() {
             this->computeAimVec(&aimVec, &x8, &routePos, 1, 0);
             f32 az = aimVec.z;
             f32 ax = aimVec.x;
-            f32 ang = nw4r::math::Atan2FIdx(ax, az);
-            f32 v = 0.024543693f * ang;
+            f32 heading = nw4r::math::Atan2Rad(ax, az);
             this->mMoveRate = 0.5f;
-            this->mMoveAngle = v;
-            this->mFaceAngle = v;
+            this->mMoveAngle = heading;
+            this->mFaceAngle = heading;
             return;
         }
     }
@@ -1123,7 +1122,7 @@ void cf::CtrlAct::goBeside() {
         }
     case CtrlActFlags::CTRL_ACT_PHASE_UPDATE: {
         f32 dt = gmScene->getFrameDelta();
-        this->mActTimer -= 0.033333335f * dt;
+        this->mActTimer -= (1.0f / 30.0f) * dt;
         if (this->mActTimer <= 0.0f) {
             haltAct();
             break;
@@ -1168,7 +1167,7 @@ void cf::CtrlAct::goBehind() {
         }
     case CtrlActFlags::CTRL_ACT_PHASE_UPDATE: {
         f32 dt = gmScene->getFrameDelta();
-        this->mActTimer -= 0.033333335f * dt;
+        this->mActTimer -= (1.0f / 30.0f) * dt;
         if (this->mActTimer <= 0.0f) {
             haltAct();
             break;
@@ -1220,17 +1219,16 @@ void cf::CtrlAct::swayAround() {
     if (!player->hasActorStatus(cf::ACTOR_STATE_ANY_ORDER)) {
         stopAct();
     } else {
-        this->mActTimer -= 0.033333335f * gmScene->getFrameDelta();
+        this->mActTimer -= (1.0f / 30.0f) * gmScene->getFrameDelta();
         if (this->mActTimer > 0.0f) {
             ml::CVec3 vec;
             if (this->calcSwayDir(&vec) != 0) {
                 f32 az = vec.z;
                 f32 ax = vec.x;
-                f32 ang = nw4r::math::Atan2FIdx(ax, az);
-                f32 v = 0.024543693f * ang;
+                f32 heading = nw4r::math::Atan2Rad(ax, az);
                 this->mMoveRate = 0.5f;
-                this->mMoveAngle = v;
-                this->mFaceAngle = v;
+                this->mMoveAngle = heading;
+                this->mFaceAngle = heading;
             } else {
                 this->mMoveRate = 0.0f;
             }
@@ -1320,7 +1318,7 @@ void cf::CtrlAct::pickCircleDir() {
             cf::CfObjectActor* foe = nullptr;
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(masks[i], 0);
-            int id = holder.get()->findFirstCleanObjectId();
+            int id = holder.get()->findFirstUnmarkedId();
             if (id != 0) {
                 foe = static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(findObjectById(id)));
             }
@@ -1471,7 +1469,7 @@ bool cf::CtrlAct::isMoveBlocked() {
             f32 cos = nw4r::math::CosRad(this->mMoveAngle);
             f32 sin = nw4r::math::SinRad(this->mMoveAngle);
             ml::CVec3 pos = *this->mPlayer->getPosVector() + ml::CVec3(sin, 0.0f, cos);
-            if (ScnColi_QueryVertical(&pos, 4.0f, ScnColi_slopeCos45, 0x4a11, 0, 1) != 0) {
+            if (ScnColi_QueryVertical(&pos, 4.0f, ScnColi_slopeCos45, SCN_COLI_SKIP_ENE, 0, 1) != 0) {
                 // Highest walkable entry under the next step.
                 int best = -1;
                 f32 bestY = -1e+06f;
@@ -1482,7 +1480,7 @@ bool cf::CtrlAct::isMoveBlocked() {
                         best = i;
                     }
                 }
-                if (best >= 0 && ScnColi_HitHasFlag(0x40000, best)) {
+                if (best >= 0 && ScnColi_HitHasFlag(SCN_COLI_WATER, best)) {
                     // Next entry below it: a drop of more than 0.1 doesn't block.
                     f32 low = bestY - 100.0f;
                     for (int i = 0; i < ScnColi_GetHitCount(); i++) {
@@ -1516,7 +1514,7 @@ int cf::CtrlAct::checkGroundAhead(int flag) {
         y = this->mPlayer->getPosVector()->y + 2.0f;
         f32 sin = nw4r::math::SinRad(this->mMoveAngle);
         ml::CVec3 local(this->mPlayer->getPosVector()->x + 0.8f * sin, y, z);
-        if (ScnColi_QueryVertical(&local, -13.0f, ScnColi_slopeCos45, 0x4a05, 0, 1) != 0) {
+        if (ScnColi_QueryVertical(&local, -13.0f, ScnColi_slopeCos45, SCN_COLI_SKIP_PC, 0, 1) != 0) {
             f32 bestY = -1e+06f;
             int best = -1;
             for (u32 i = 0; i < (u32)ScnColi_GetHitCount(); i++) {
@@ -1533,7 +1531,7 @@ int cf::CtrlAct::checkGroundAhead(int flag) {
                     }
                 }
                 this->mStateFlags |= STATE_GROUND_AHEAD;
-                if (ScnColi_HitHasFlag(0x40000, best)) {
+                if (ScnColi_HitHasFlag(SCN_COLI_WATER, best)) {
                     f32 low = bestY - 100.0f;
                     for (int i = 0; i < ScnColi_GetHitCount(); i++) {
                         if (best != i && bestY > ScnColi_GetHitPos(i)->y
@@ -1547,7 +1545,7 @@ int cf::CtrlAct::checkGroundAhead(int flag) {
                     }
                 }
             }
-            if (ScnColi_HitHasFlag(0x20000, best)) {
+            if (ScnColi_HitHasFlag(SCN_COLI_DAMAGE, best)) {
                 if ((target->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) == 0) {
                     this->mStateFlags |= STATE_GROUND_HURTS;
                     return 1;
@@ -1749,8 +1747,8 @@ void cf::CtrlAct::walkToTargetEne(ml::CVec3* pos) {
         probing = true;
         if ((s8)this->mWallCheckTimer-- <= 0) {
             this->mWallCheckTimer = 120;
-            if (isSegmentBlocked(*this->mPlayer->getPosVector() + ml::CVec3(0.0f, 1.5f, 0.0f),
-                                 *pos + ml::CVec3(0.0f, 1.5f, 0.0f), 0x44a11) != 0) {
+            if (probeSegment(*this->mPlayer->getPosVector() + ml::CVec3(0.0f, 1.5f, 0.0f),
+                                 *pos + ml::CVec3(0.0f, 1.5f, 0.0f), SCN_COLI_SKIP_ENE | SCN_COLI_WATER) != 0) {
                 this->mStateFlags &= ~STATE_CLEAR_LINE;
             } else {
                 this->mStateFlags |= STATE_CLEAR_LINE;
@@ -1769,7 +1767,7 @@ void cf::CtrlAct::walkToTargetEne(ml::CVec3* pos) {
             y = this->mPlayer->getPosVector()->y + 2.0f;
             f32 sin = nw4r::math::SinRad(this->mMoveAngle);
             ml::CVec3 ahead(this->mPlayer->getPosVector()->x + 0.5f * sin, y, z);
-            if (ScnColi_QueryVertical(&ahead, -13.0f, ScnColi_slopeCos45, 0x4a11, 0, 0) == 0) {
+            if (ScnColi_QueryVertical(&ahead, -13.0f, ScnColi_slopeCos45, SCN_COLI_SKIP_ENE, 0, 0) == 0) {
                 this->mMoveRate = 0.0f;
             } else if (this->mStateFlags & STATE_STUCK) {
                 this->mMoveRate = 0.0f;

@@ -407,8 +407,8 @@ inline void cf::CfResPcImpl::requestWeaponRes(u32 id) {
             requestWeaponEffect(0x7E300400);
             requestWeaponSound(0xA6300400);
         } else {
-            requestWeaponEffect((part << 10) | 0x78000000 | ((u32)mObject->mDataIndex << 20));
-            requestWeaponSound((part << 10) | 0xA0000000 | ((u32)mObject->mDataIndex << 20));
+            requestWeaponEffect((part << 10) | ((u32)RES_KIND_EFFECT_PC << 27) | ((u32)mObject->mDataIndex << 20));
+            requestWeaponSound((part << 10) | ((u32)RES_KIND_SOUND_PC << 27) | ((u32)mObject->mDataIndex << 20));
         }
     } else {
         mObject->mLoadFlags &= ~cf::CfObject::LOAD_EFFECT;
@@ -710,7 +710,8 @@ void cf::CfResPcImpl::advance() {
     if (mObject->mLoadFlags & cf::CfObject::LOAD_EFFECT) {
         mObject->mEffectResEntry = c;
         int effectId = getResId(6);
-        mObject->mEffectResToken = ((u32)mObject->mDataIndex << 20) | 0x78000000 | (((u32)effectId >> 20 & 0x7F) << 10);
+        mObject->mEffectResToken = ((u32)mObject->mDataIndex << 20) | ((u32)RES_KIND_EFFECT_PC << 27) |
+                                   (((u32)effectId >> 20 & 0x7F) << 10);
     }
     mtl::MemManager::setMemInitFlag(true);
     bool visible = mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE;

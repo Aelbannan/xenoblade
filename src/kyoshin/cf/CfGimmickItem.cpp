@@ -209,7 +209,7 @@ void cf::CfGimmickItem::runEffect() {
         }
 
         if (mCamId != 0) {
-            CfCamEventManager::programEventCam(mCamId);
+            CfCamEventManager::playGimmickCam(mCamId);
         }
     }
 

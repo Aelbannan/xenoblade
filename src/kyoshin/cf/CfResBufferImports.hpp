@@ -15,18 +15,13 @@
 extern u16 gmJumpEffects[2];
 extern u16 gmJumpSounds[2];
 
-// Object id looked up by CfResBuffer::partyRebuild through spawnParty.
+// Character id of the leader.
 extern u16 gmLeaderId;
-
-// (Fake char-data vtable proxy removed: +0x17C sub-object slots 0xA4/0xA8
-// now dispatch through real cf::CActorParam virtuals Func4/Func5.
-// See CfResBuffer.cpp.)
 
 // Command handler table dispatched by CfResBuffer::pumpCommands through
 // member-function pointers.
 typedef int (CfResBuffer::*MenuCmdHandler)(u16, u32, u32*, u32);
 
-// Party-slot character-data lookups used by CfResBuffer::partyRebuild.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 // Functions and variables of other files that CfResBuffer uses.

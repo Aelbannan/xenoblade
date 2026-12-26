@@ -19,10 +19,10 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/CEquipChange.hpp"
 
-static const f32 sArtsFacingRates[6] = { 6.5f, 8.0f, 10.0f, 12.5f, 15.0f, 0.0f };
-static const f32 sArtsClampedRates[6] = { 3.0f, 4.0f, 5.5f, 7.0f, 8.5f, 10.0f };
-static const f32 sArtsScaledSpeeds[6] = { 1.0f, 1.2f, 1.5f, 1.8f, 2.1f, 2.4f };
-static const f32 sArtsGaugeRates[6] = { 0.0f, 0.0f, 3.0f, 5.0f, 10.0f, 15.0f };
+static const f32 sKnockBackSpeeds[6] = { 6.5f, 8.0f, 10.0f, 12.5f, 15.0f, 0.0f };
+static const f32 sBlowSpeeds[6] = { 3.0f, 4.0f, 5.5f, 7.0f, 8.5f, 10.0f };
+static const f32 sBlowSpeedsUp[6] = { 1.0f, 1.2f, 1.5f, 1.8f, 2.1f, 2.4f };
+static const f32 sBlowFaintTimes[6] = { 0.0f, 0.0f, 3.0f, 5.0f, 10.0f, 15.0f };
 
 // CArtsSet and CAttackSet belong to this file, too: their vtables stand beside those of CArtsParam and CAttackParam.
 
@@ -78,7 +78,6 @@ namespace cf {
     }
 }
 
-// The art with the index in the row set in mActiveRow.
 cf::CArtsParam* cf::CArtsSet::getParamAt(unsigned int index) {
     return &mArtsParams[mActiveRow][index];
 }
@@ -189,25 +188,24 @@ int getArtsTier(int x) {
         return 1;
     }
 }
-float cf::CAttackParam::getFacing() const {
+float cf::CAttackParam::getKnockBackSpeed() const {
     int value = mKbLevel;
     if (value < 0) value = 0;
     else if (value > 4) value = 4;
-    return sArtsFacingRates[value];
+    return sKnockBackSpeeds[value];
 }
 
-float cf::CAttackParam::getClampedRate() const {
+float cf::CAttackParam::getBlowSpeed() const {
     int value = mKbLevel;
     if (value < 0) {
         value = 0;
     } else if (value > 5) {
         value = 5;
     }
-    return sArtsClampedRates[value];
+    return sBlowSpeeds[value];
 }
 
-// Speed of the knockback for its level, per frame.
-float cf::CAttackParam::getScaledSpeed() const {
+float cf::CAttackParam::getBlowSpeedUp() const {
     int idx = mKbLevel;
     float scale = 9.8f * (CDeviceVI::getSecPerFrame() * 32.0f / 2.0f);
     if (idx < 0) {
@@ -215,30 +213,26 @@ float cf::CAttackParam::getScaledSpeed() const {
     } else if (idx > 5) {
         idx = 5;
     }
-    return sArtsScaledSpeeds[idx] * scale;
+    return sBlowSpeedsUp[idx] * scale;
 }
 
-float cf::CAttackParam::getGaugeRate() const {
+float cf::CAttackParam::getBlowFaintTime() const {
     int index = mKbLevel;
     if (index < 0)
         index = 0;
     else if (index > 5)
         index = 5;
-    return sArtsGaugeRates[index];
+    return sBlowFaintTimes[index];
 }
-bool cf::CAttackParam::isSpecialKind() const {
+bool cf::CAttackParam::isForAllies() const {
     const unsigned short value = mTargetType;
     return value == ARTS_TARGET_ALLY || value == ARTS_TARGET_FALLEN_ALLY || value == ARTS_TARGET_OTHER_ALLIES;
 }
-bool cf::CAttackParam::hasGauge() const {
+bool cf::CAttackParam::isForOtherAllies() const {
     return mTargetType == ARTS_TARGET_OTHER_ALLIES;
 }
 
-// ---------------------------------------------------------------------------
-// CAttackParam::canAIUse - arts usability gate.
-// Runs the full arts check (CAttackParam::checkUse) and rejects the arts unless the
-// caller explicitly allowed every modifier flag the check may have set.
-// ---------------------------------------------------------------------------
+// Whether the AI may use the art: only the reasons in `flags` are allowed.
 bool cf::CAttackParam::canAIUse(cf::CfObjectActor* actor, int flags) {
     int result = checkUse(actor, flags);
     if (result & USE_NO_ARTS) return false;
@@ -255,12 +249,17 @@ bool cf::CAttackParam::canAIUse(cf::CfObjectActor* actor, int flags) {
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
+// name-guess: the maps 14 to 20, where the Monado has no power during a part of the story.
+static inline bool isMapWithoutMonado() {
+    return (1 << (gmMapId - 1)) & 0xFE000;
+}
+
 // Checks whether an art can be used. The result holds the reasons against it (UseFlag); the tests whose
 // bits are set in `flags` are left out.
 int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     int result = 0;
     cf::CfObjectActor* owner = (cf::CfObjectActor*)static_cast<const cf::CfObjectActor*>(actor)->getOwner();
-    if (mName.empty()) return 1;
+    if (mName.empty()) return USE_NO_ARTS;
     if (actor == nullptr) return 0xfff;
 
     // USE_SEALED: status effects that seal arts.
@@ -303,7 +302,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                 }
             }
         } else {
-            if (!cf::CBattleManager::isChainRunning()) {
+            if (!cf::CBattleManager::isVisionTellRunning()) {
                 // Object kinds to enumerate, by mTargetType and caster side.
                 u32 targetKinds[12][2] = {
                     {0, 0}, {cf::CfObjEnumList::ENUM_ENE, cf::CfObjEnumList::ENUM_PC},
@@ -323,14 +322,14 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
 
                     if (owner->getStatusTable2() != nullptr) {
                         s32 bonus;
-                        if (owner->getStatusTable2()->GetSum(0x77, &bonus) &&
+                        if (owner->getStatusTable2()->GetSum(cf::SKILL_ARTS_RANGE_UP, &bonus) &&
                             (mFlags & ARTS_FLAG_IS_ARTS) && radius >= 15.0f) {
                             radius += bonus;
                             if (radius > 25.0f) radius = 25.0f;
                         }
                     }
                     if (!(mFlags & ARTS_FLAG_IS_ARTS)) {
-                        cf::CBattleStateEntry* entry = owner->lookupStatusEntry(0x95);
+                        cf::CBattleStateEntry* entry = owner->lookupStatusEntry(cf::BATTLE_STATUS_ATTACK_CONE);
                         if (entry != nullptr) {
                             rangeType = cf::CAttackParam::ARTS_RANGE_TYPE_CONE;
                             coneAngle = entry->mValue * ml::deg2rad;
@@ -368,15 +367,17 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
 
                     if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE) {
                         holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
-                        holder.get()->rebuildByDistanceCone(&pos, options, radius, coneAngle, owner->getAdjustedFacing());
+                        holder.get()->filterInCone(&pos, options, radius, coneAngle, owner->getAdjustedFacing());
                         holder.get()->filterInRange(&pos, 0, radius);
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE) {
                         holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                         holder.get()->filterInRange(&pos, 0, radius);
-                        holder.get()->rebuildByDistanceCone(&pos, options, radius, coneAngle, ml::pi + owner->getAdjustedFacing());
+                        holder.get()->filterInCone(&pos, options, radius, coneAngle,
+                                                   ml::pi + owner->getAdjustedFacing());
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_DUAL_CONE) {
                         holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
-                        holder.get()->rebuildByDualCone(&pos, options, radius, coneAngle, owner->getAdjustedFacing() + ml::pi / 2.0f,
+                        holder.get()->filterInTwoCones(&pos, options, radius, coneAngle,
+                                                       owner->getAdjustedFacing() + ml::pi / 2.0f,
                                                         coneAngle, owner->getAdjustedFacing() - ml::pi / 2.0f);
                         holder.get()->filterInRange(&pos, 0, radius);
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_RANGE) {
@@ -385,7 +386,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_SWEEP) {
                         holder.get()->startEnumObjects(kinds, cf::CfObjEnumList::ENUM_OPT_NOT_FALLEN);
                         f32 width = mRangeVal / 100.0f;
-                        holder.get()->filterInSweep(&pos, radius, width, owner->getAdjustedFacing(), options);
+                        holder.get()->filterNearLine(&pos, radius, width, owner->getAdjustedFacing(), options);
                         holder.get()->filterInRange(&pos, 0, radius);
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_TARGET_RANGE) {
                         if ((int)mTargetType == ARTS_TARGET_ALLY || (int)mTargetType == ARTS_TARGET_OTHER_ALLIES) {
@@ -452,7 +453,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     if (!(flags & USE_RECAST) && mRecastLeft > 0.0f) result |= USE_RECAST;
     if (!(flags & USE_CASTING) && mCastLeft > 0.0f) result |= USE_CANNOT_ACT;
 
-    // 0x8: value 08 below zero, unless status 0x30 is active.
+    // 0x8: the gauge field_08 is below zero, unless status 0x30 is active.
     if (!(flags & 0x8)) {
         if (!actor->isStatusActive(0x30) && 0.0f > actor->getValue08()) {
             result |= 0x8;
@@ -480,17 +481,17 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     if (!(flags & USE_SPECIAL_RULES) && (owner->mKindFlags & cf::CfObject::KIND_PC)) {
         if (owner->mDataIndex == cf::CHARA_SHULK) {
             if (mFlags & ARTS_FLAG_TALENT) {
-                if ((int)mStType == 0xea) {
+                if ((int)mStType == cf::BATTLE_STATUS_MONADO_ARTS) {
                     if (owner->getTp() < 100.0f) result |= USE_CANNOT_ACT;
                     int scenario = getGameFlag(FLAG_SCENARIO);
-                    if (0x108 < scenario && scenario < 0x116 && ((1 << (gmMapId - 1)) & 0xFE000)) {
+                    if (0x108 < scenario && scenario < 0x116 && isMapWithoutMonado()) {
                         result |= USE_CANNOT_ACT;
                     }
                 }
             } else if (mFlags & ARTS_FLAG_IS_ARTS) {
                 if (mFlags & ARTS_FLAG_MONADO) {
                     int scenario = getGameFlag(FLAG_SCENARIO);
-                    if (0x108 < scenario && scenario < 0x116 && ((1 << (gmMapId - 1)) & 0xFE000)) {
+                    if (0x108 < scenario && scenario < 0x116 && isMapWithoutMonado()) {
                         result |= USE_CANNOT_ACT;
                     }
                 } else if ((int)mStType == cf::BATTLE_STATUS_HP_TO_TP && owner->getHp() < 2.0f) {
@@ -505,16 +506,16 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
         }
         if (owner->mDataIndex == cf::CHARA_SHARLA) {
             if (mFlags & ARTS_FLAG_IS_ARTS) {
-                if ((owner->mTarget[0] ? owner->mTarget[0]->mMoveState : 0) == 0xe) result |= USE_CANNOT_ACT;
-                if ((owner->mTarget[0] ? owner->mTarget[0]->mMoveState : 0) == 0xd) result |= USE_CANNOT_ACT;
+                if (owner->getMoveState() == 0xe) result |= USE_CANNOT_ACT;
+                if (owner->getMoveState() == 0xd) result |= USE_CANNOT_ACT;
             }
             if (owner->getTp() >= 100.0f) result |= USE_CANNOT_ACT;
         }
         if (owner->mDataIndex == cf::CHARA_RIKI && (mFlags & ARTS_FLAG_IS_ARTS)) {
             if ((int)mStType == cf::BATTLE_STATUS_PLAY_DEAD) {
-                CfEnumListHolder summons;
-                summons.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
-                if (summons.get()->mObjList.mCount <= 1) result |= USE_CANNOT_ACT;
+                CfEnumListHolder living;
+                living.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
+                if (living.get()->mObjList.mCount <= 1) result |= USE_CANNOT_ACT;
             }
             if ((int)mStType == cf::BATTLE_STATUS_ADD_PARTY_GAUGE &&
                 owner->getTensionLevel() < TENSION_HIGH) result |= USE_CANNOT_ACT;
@@ -524,7 +525,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                 if (owner->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) result |= USE_CANNOT_ACT;
                 if (!CPcEffect07::hasEffect()) result |= USE_CANNOT_ACT;
             } else if (mFlags & ARTS_FLAG_IS_ARTS) {
-                if ((int)mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_4) {
+                if ((int)mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_AURA) {
                     if (CPcEffect07::findFreeSlot() == -1) result |= USE_CANNOT_ACT;
                 } else if ((int)mIdx == 0xb) {
                     if (owner->getHpRatio() <= 0.2f) result |= USE_CANNOT_ACT;
@@ -539,7 +540,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                         for (int row = 0; row <= 1; row++) {
                             for (int col = 0; col < 8; col++) {
                                 cf::CArtsParam* arts = owner->getArtsSet2()->getArtsParamRC(row, col);
-                                if ((int)arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_4 && type == arts->mElem) found = 1;
+                                if ((int)arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_AURA && type == arts->mElem) found = 1;
                             }
                         }
                         if (found == 0) result |= USE_CANNOT_ACT;
@@ -557,8 +558,6 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
 
 const cf::CfObjectActor* cf::CActorParam::getOwner() const { return nullptr; }
 
-// Inverted-flags arts gate: mask to 0xFFF bits, invert, run
-// the full arts check, and is true only when the check returned 0.
 bool cf::CAttackParam::isUsable(cf::CfObjectActor* actor, int flags) {
     int result = checkUse(actor, ~(flags & 0xFFF));
     return result == 0;

@@ -39,7 +39,7 @@ namespace cf {
         virtual void setupActionTable();              //0x5FC
         virtual void onBecomeLeader();         //0x600
         virtual void onLeaveLeader();         //0x604
-        virtual void startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e); //0x608 (CfObjectMove slot 0x204)
+        virtual void startEffect(int slot, CfObjectModel* target, int effectId, u16 interval, u8 flags); //0x608 (CfObjectMove slot 0x204)
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
         virtual void updateStats(CtrlObjectParamEntry* arts);            //0xA4

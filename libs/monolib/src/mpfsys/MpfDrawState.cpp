@@ -53,12 +53,12 @@ void mpfsys::MpfDrawState::update(void) { updateLayers(); }
 void mpfsys::MpfDrawState::submitDraw(
     MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 paintMode) {
     sMpfsysDrawState = this;
-    if (desc->ofsDrawNode != 0) {
+    if (desc->ofsBillboards != 0) {
         CScnItemCamera* camera = mCamera->findViewCamera(mView);
         f32 fovY = camera->mFovY;
         pushLayerDraw(desc, camera->mTransform.mLocalMat, slotChain, drawCfg, fovY);
         MPFDrawDisplayList::getInstance()->paintDrawNode(
-            desc->getData<MPFDrawNode>(desc->ofsDrawNode), mDirty, paintMode);
+            desc->getData<MPFDrawHeader>(desc->ofsBillboards), mDirty, paintMode);
     }
     mDirty = 0;
 }
@@ -73,13 +73,13 @@ static inline void setEntryArea(MPFDrawCfg* cfg, u32 total, u32 used) {
 // 63 quads (position, colour and texture coordinate indices) padded to 0x300 bytes.
 void mpfsys::MpfDrawState::buildDisplayList(
     const MpfFileHeader* desc, MPFDrawCfg* cfg, u32 total) {
-    u32 nodeOffset = desc->ofsDrawNode;
+    u32 nodeOffset = desc->ofsBillboards;
     cfg->flags = 0;
     cfg->capacity = 0;
     if (nodeOffset == 0) {
         return;
     }
-    const MPFDrawNode* node = desc->getData<MPFDrawNode>(nodeOffset);
+    const MPFDrawHeader* node = desc->getData<MPFDrawHeader>(nodeOffset);
     const MPFDrawItem* item = desc->getData<MPFDrawItem>(node->itemOffset);
     // The entries start behind the header; the lists then take the front of that area:
     // the template and two double-buffered cut lists of each item.

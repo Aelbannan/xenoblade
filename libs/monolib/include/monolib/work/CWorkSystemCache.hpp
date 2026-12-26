@@ -4,17 +4,20 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/util/reslist.hpp"
 
-// One entry stored in CWorkSystemCache's resource list. The list is a
-// _reslist_base<CCacheItem*>, so each node holds a *pointer* to one of these.
+// A file that CWorkSystemCache keeps for some frames.
 class CCacheItem {
 public:
     virtual ~CCacheItem();
+
+    // name-guess: both
+    void countDown();
+    bool isExpired() const;
 
     char mName[0x38]; // 0x4 file name without extension; name-guess: could be a shorter buffer and more members
     u8* mData; // 0x3c the file data
     u32 mSize; // 0x40 size of the file data
     s32 mFramesLeft; // 0x44 the item goes at 0
-    u8 mKeep; // 0x48 name-guess: mFramesLeft does not run
+    bool mKeep; // 0x48 name-guess: mFramesLeft does not run
     u8 pad_49[0x4c - 0x49];                // 0x49..0x4c
     u32 mInUse; // 0x4c name-guess: with mData, keeps the item
 };
@@ -32,17 +35,17 @@ public:
 
     DECL_WORKTHREAD_CREATE(CWorkSystemCache);
 
+    // name-guess: these three
+    static u32 getItemCount();
+    // Gives out the file of the item at `index`; false when there is none.
+    static bool getItem(int index, u8** outData, const char** outName, u32* outSize);
+    static void removeItem(CCacheItem* item);
+
     //0x0: vtable
     //0x0-1c4: CWorkThread
     CacheList mCache;  // 0x1C4
     u32 pad_1E4;       // 0x1E4
+
+private:
+    static CWorkSystemCache* spInstance;
 };
-
-// Cache helpers, defined in CWorkSystemCache.cpp.
-
-void SysCacheDecLoginRef(CCacheItem* item);
-u32 SysCacheCountListNodes(void);
-bool SysCacheFetchIndexedEntry(int index, u8** outData, const char** outName, u32* outSize);
-void SysCacheRemoveItem(CCacheItem* item);
-bool SysCacheItemWaitReady(CCacheItem* item);
-

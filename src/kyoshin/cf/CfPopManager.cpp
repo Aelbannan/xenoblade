@@ -994,7 +994,7 @@ void cf::CfPopManager::update(f32 range) {
     }
     updateTimers();
     bool isPaused = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP);
-    bool isAfterEvent = gEventSequenceFlags.test(EVENT_SEQ_FLAG_SPAWN_AT_ONCE);
+    bool isAfterEvent = gmManagerFlags.test(MANAGER_FLAG_SPAWN_AT_ONCE);
     int timeOfDay = getClockTimeOfDay();
     u32 eventFrame = gCfTEventFrameCounter;
     bool waitPop = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP);
@@ -1040,7 +1040,7 @@ void cf::CfPopManager::update(f32 range) {
     if (isAfterEvent) {
         mNearCursor = 0;
         limit = count;
-        gEventSequenceFlags.reset(EVENT_SEQ_FLAG_SPAWN_AT_ONCE);
+        gmManagerFlags.reset(MANAGER_FLAG_SPAWN_AT_ONCE);
     } else if (isPaused) {
         int half = count >> 1;
         if (half > 16) {

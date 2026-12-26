@@ -15,22 +15,22 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-/* Shop window widget; receives its arc through IWorkEvent::OnFileEvent. */
+// The window of a shopkeeper with its three answers.
 class CSelShopWin : public IWorkEvent {
 public:
     CSelShopWin();
     virtual ~CSelShopWin();
-    void loadShopWinArc();
-    void driveShopWinAnim();
-    void drawShopWin(nw4r::lyt::DrawInfo* drawInfo);
-    void teardownShopWin();
-    void showShopWin();
-    void hideShopWin();
-    void markShopWinBuilt();
+    void load();
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void term();
+    void open();
+    void close();
+    void markReady();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    bool isShopWinLoaded();
-    bool isShopWinAnimActive();
+    bool isReady();
+    bool isIdle();
 
     // +0x04
     CLayoutRegion mMemRegion;
@@ -42,24 +42,24 @@ public:
     nw4r::lyt::Layout* mLayout;
     // +0x20
     nw4r::lyt::AnimTransform* mAnimTransform;
-    // +0x24
-    u8 mIsLayoutBuilt;
-    // +0x25
-    bool mIsLoaded;
-    // +0x26 0 idle, 1 opening, 2 open, 3 closing
-    // mAnimState (name-guess)
-    enum AnimState {
+    // +0x24 the layout is built: it is animated and drawn
+    u8 mLoaded;
+    // +0x25 false while the archive is loading
+    bool mReady;
+    // name-guess
+    enum State {
         STATE_CLOSED = 0,
         STATE_OPENING = 1,
         STATE_OPEN = 2,
         STATE_CLOSING = 3
     };
 
-    u8 mAnimState;
-    // +0x27
-    bool mAnimActive;
-    void advanceShopWinOpen();
-    void rewindShopWinClose();
+    // +0x26 a State
+    u8 mState;
+    // +0x27 no opening or closing animation runs
+    bool mIdle;
+    void stepOpenAnim();
+    void stepCloseAnim();
 
     nw4r::math::VEC3 getPanePos(int idx);
 };

@@ -20,8 +20,6 @@
 namespace nw4r {
 namespace lyt {
 class AnimTransform;
-class Layout;
-class DrawInfo;
 }
 }
 
@@ -100,7 +98,7 @@ public:
     CItemFour mItems;                        // +0xA0 (count at +0x170)
     CCur18 mCursor;                          // +0x174
     CSysWin mSystemWindow;                   // +0x18C
-    s8 mMaxVisibleItems;                     // +0x1C8
+    s8 mCursorIndex;                         // +0x1C8 0-3 an item, 4 "take all", 5 leave
     u8 mHasSpecialItem;                      // +0x1C9
     bool mPaneVisible[6];                    // +0x1CA
     CItemData* mVisibleEntries[6]; // +0x1D0
@@ -134,8 +132,8 @@ public:
     CFileHandle* mFileHandle;
     u8* mLoadedFileData;  // name-guess: +0x208 the loaded file, freed in Term
     u8 mSlotCursorActive; // name-guess: +0x20C the cursor is on the gem slots
-    s8 mSlotCursorRow;    // name-guess: +0x20D row of the slot cursor
-    s8 mSlotCursorCol;    // name-guess: +0x20E column of the slot cursor
+    s8 mSlotCursorCol;    // name-guess: +0x20D column of the slot cursor
+    s8 mSlotCursorRow;    // name-guess: +0x20E row of the slot cursor
     u8 mInitialSpecialItem;// name-guess: +0x20F first value of mHasSpecialItem
     CItemBoxPage mPage;               // +0x210
 };

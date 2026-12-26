@@ -327,7 +327,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
     if (this->mClimbFlags.test(CLIMB_PLAYER) && this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
         ml::CVec3 diff = this->mPos - this->mPrevPos;
         if (diff.lenSq() <= 64.0f) {
-            if (isSegmentBlocked(this->mPos, this->mPrevPos, 0, 0x4000)) {
+            if (probeSegment(this->mPos, this->mPrevPos, 0, 0x4000)) {
                 this->mMoveFlags.set(MOVE_FATAL);
             }
         }
@@ -454,7 +454,7 @@ void cf::CActParamAnimGame::updateClimb() {
                 } else {
                     start = this->mPos + ml::CVec3(0.0f, -1.5f, 0.0f);
                 }
-                if (isSegmentBlocked(start, start + facing * 3.0f, this->mCollisionMask) != 0 &&
+                if (probeSegment(start, start + facing * 3.0f, this->mCollisionMask) != 0 &&
                     ScnColi_HitHasFlag(0x2000, 0)) {
                     ml::CVec3 normal;
                     ScnColi_CopyHitNormal(&normal, 0);
@@ -471,7 +471,7 @@ void cf::CActParamAnimGame::updateClimb() {
             facing.x = nw4r::math::SinRad(this->mRotY);
             facing.z = nw4r::math::CosRad(this->mRotY);
             facing.y = 0.0f;
-            if (isSegmentBlocked(start, start + facing * 2.0f, this->mCollisionMask) != 0 &&
+            if (probeSegment(start, start + facing * 2.0f, this->mCollisionMask) != 0 &&
                 ScnColi_HitHasFlag(0x2000, 0)) {
                 ml::CVec3 normal;
                 ScnColi_CopyHitNormal(&normal, 0);
@@ -554,16 +554,16 @@ void cf::CActParamAnimGame::updateClimb() {
             bool hit;
             if (move.x || move.y || move.z) {
                 ml::CVec3 from = target + move - ahead;
-                hit = isSegmentBlocked(from, from + ahead * 3.0f, 0, 0x2000) != 0;
+                hit = probeSegment(from, from + ahead * 3.0f, 0, 0x2000) != 0;
                 if (!hit) {
-                    hit = isSegmentBlocked(target, target + ahead * 2.0f, 0, 0x2000) != 0;
+                    hit = probeSegment(target, target + ahead * 2.0f, 0, 0x2000) != 0;
                 }
             } else {
-                hit = isSegmentBlocked(target, target + ahead * 2.0f, 0, 0x2000) != 0;
+                hit = probeSegment(target, target + ahead * 2.0f, 0, 0x2000) != 0;
             }
             if (!hit) {
                 nw4r::math::VEC3Add(target, target, ml::CVec3(0.01f, 0.01f, 0.01f));
-                hit = isSegmentBlocked(target, target + ahead * 2.0f, 0, 0x2000) != 0;
+                hit = probeSegment(target, target + ahead * 2.0f, 0, 0x2000) != 0;
             }
             if (hit) {
                 ml::CVec3 normal;
@@ -628,7 +628,7 @@ void cf::CActParamAnimGame::updateClimb() {
                                 f32 mag = PSVECMag(step);
                                 f32 inv = 1.0f / mag;
                                 step *= inv * (0.4f + mag);
-                                if (isSegmentBlocked(target, target + step, this->mCollisionMask) != 0) {
+                                if (probeSegment(target, target + step, this->mCollisionMask) != 0) {
                                     ScnColi_CopyHitPos(&step, 0);
                                     move.x = step.x - target.x;
                                     move.z = step.z - target.z;
@@ -642,10 +642,10 @@ void cf::CActParamAnimGame::updateClimb() {
                             target.y -= 1.4f - (ScnColi_GetHitPos(0)->y - target.y);
                         }
                         // Still a wall ahead at the new place: stay on it.
-                        hit = isSegmentBlocked(target - ahead, target + ahead * 2.0f, 0, 0x2000) != 0;
+                        hit = probeSegment(target - ahead, target + ahead * 2.0f, 0, 0x2000) != 0;
                         if (!hit) {
                             nw4r::math::VEC3Add(target, target, ml::CVec3(0.01f, 0.01f, 0.01f));
-                            hit = isSegmentBlocked(target - ahead, target + ahead * 2.0f, 0, 0x2000) != 0;
+                            hit = probeSegment(target - ahead, target + ahead * 2.0f, 0, 0x2000) != 0;
                         }
                         if (hit && normal.y <= ScnColi_slopeCos45) {
                             ml::CVec3 wall;
@@ -1012,7 +1012,7 @@ bool cf::CActParamAnimGame::probeClimbOnBelow() {
     // The movement must point the way the actor faces.
     if (dir.x * facing.x + dir.z * facing.z >= 0.8f) {
         // Wall ahead of the actor (wall mask 0x2000, no region filter).
-        if (isSegmentBlocked(pos - facing, pos + facing * 2.0f, 0, 0x2000) != 0) {
+        if (probeSegment(pos - facing, pos + facing * 2.0f, 0, 0x2000) != 0) {
             ml::CVec3 hit;
             ScnColi_CopyHitPos(&hit, 0);
             f32 dx = hit.x - pos.x;
@@ -1021,7 +1021,7 @@ bool cf::CActParamAnimGame::probeClimbOnBelow() {
                 ml::CVec3 norm;
                 ScnColi_CopyHitNormal(&norm, 0);
                 // The same ray with the region filter must meet the same point.
-                if (isSegmentBlocked(pos - facing, pos + facing * 2.0f, this->mCollisionMask) != 0) {
+                if (probeSegment(pos - facing, pos + facing * 2.0f, this->mCollisionMask) != 0) {
                     ml::CVec3 hit2;
                     ScnColi_CopyHitPos(&hit2, 0);
                     hit2 -= hit;
@@ -1164,9 +1164,9 @@ bool cf::CActParamAnimGame::probeClimbWall() {
         if (dir.x * facing.x + dir.z * facing.z >= 0.8f) {
             // Wall mask 0x2000 without region filter, at head height and then at knee height.
             ml::CVec3 pos = this->mPos + ml::CVec3(0.0f, 2.0f, 0.0f);
-            if (isSegmentBlocked(pos - facing, pos + facing * 2.0f, 0, 0x2000) != 0) {
+            if (probeSegment(pos - facing, pos + facing * 2.0f, 0, 0x2000) != 0) {
                 pos = this->mPos + ml::CVec3(0.0f, 0.5f, 0.0f);
-                if (isSegmentBlocked(pos - facing, pos + facing * 2.0f, 0, 0x2000) != 0) {
+                if (probeSegment(pos - facing, pos + facing * 2.0f, 0, 0x2000) != 0) {
                     ml::CVec3 hit;
                     ScnColi_CopyHitPos(&hit, 0);
                     f32 dx = hit.x - pos.x;
@@ -1175,7 +1175,7 @@ bool cf::CActParamAnimGame::probeClimbWall() {
                         ml::CVec3 norm;
                         ScnColi_CopyHitNormal(&norm, 0);
                         // The same ray with the region filter must meet the same point.
-                        if (isSegmentBlocked(pos - facing, pos + facing * 2.0f, this->mCollisionMask) != 0) {
+                        if (probeSegment(pos - facing, pos + facing * 2.0f, this->mCollisionMask) != 0) {
                             ml::CVec3 hit2;
                             ScnColi_CopyHitPos(&hit2, 0);
                             hit2 -= hit;

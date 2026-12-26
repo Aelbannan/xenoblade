@@ -16,10 +16,8 @@ class CProcess;
 
 namespace nw4r { namespace lyt {
 class Layout;
-class Pane;
 class ArcResourceAccessor;
 class AnimTransform;
-class DrawInfo;
 } }
 namespace nw4r { namespace math { struct VEC3; } }
 

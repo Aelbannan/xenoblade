@@ -215,7 +215,7 @@ namespace ml {
         }
 
         /* Unofficial. The difference by value; retail measures distances with the length of its result
-        (CBattleManager's actor distances, CAIAction::tagDispatch). operator- is not what they use. */
+        (CBattleManager's actor distances, CAIAction::checkAction). operator- is not what they use. */
         static CVec3 difference(const CVec3& lhs, const CVec3& rhs){
             CVec3 out;
             return out.sub(lhs, rhs);

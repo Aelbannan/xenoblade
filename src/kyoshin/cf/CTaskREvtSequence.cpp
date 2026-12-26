@@ -2,6 +2,7 @@
 
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfRes.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 #include "kyoshin/cf/CfCamBase.hpp"
 #include <types.h>
 #include "kyoshin/CtrlWork.hpp"
@@ -178,8 +179,8 @@ int cf::CREvtModel::releaseAfterLastStep() {
     }
     u32 curStep = spEvtSeqState->mStep;
     if ((s32)(mParam->mLastStep + 1) > (s32)curStep) {
-        u32 h = mParam->mPackedSlots[0];
-        if (h != 0 && (s32)((h >> 8) & 0xFF) == (s32)curStep) {
+        u32 steps = mParam->mReloadSteps[0];
+        if (steps != 0 && (s32)((steps >> 8) & 0xFF) == (s32)curStep) {
             unload();
         }
         return 0;
@@ -205,9 +206,9 @@ void cf::CTaskREvtSequence::BootSequence() {
     if (!isEventPending()) {
         return;
     }
-    gEventSequenceFlags.set(2);
-    gmRemoveByKind(4);
-    gEventSequenceFlags.set(EVENT_SEQ_FLAG_RUNNING);
+    gmManagerFlags.set(MANAGER_FLAG_NO_POP);
+    gmRemoveByKind(cf::CfObject::KIND_ENE);
+    gmManagerFlags.set(MANAGER_FLAG_EVENT_SEQUENCE);
 }
 
 void cf::CTaskREvtSequence::ReadHeader() {
@@ -284,11 +285,11 @@ void cf::CTaskREvtSequence::CreateObjects() {
                 if (strcmp(entry->mName, "pc100101") == 0) {
                     strcpy(entry->mName, "np620109");
                     entry->mResId = 0x1BE00409;  // np 62 01 09
-                    entry->mKind = 3;
+                    entry->mKind = CREvtModelParam::KIND_NPC;
                 } else if (strcmp(entry->mName, "pc090101") == 0) {
                     strcpy(entry->mName, "np730109");
                     entry->mResId = 0x1C900409;  // np 73 01 09
-                    entry->mKind = 3;
+                    entry->mKind = CREvtModelParam::KIND_NPC;
                 }
             }
             mObjects.push_back(cf::CREvtModel::create(entry));
@@ -473,7 +474,7 @@ void cf::CTaskREvtSequence::StartSequence() {
     for (u32 i = spEvtSeqState->mData->mCameraCount;
          i < spEvtSeqState->mData->mModelCount + spEvtSeqState->mData->mCameraCount; i++) {
         cf::CREvtModelMap* e = static_cast<cf::CREvtModelMap*>(spEvtSeqState->mObjects[i]);
-        if (e->mModelKind == 1 && e->isMapModel()) {
+        if (e->mModelKind == cf::CREvtModel::MODEL_MAP && e->isMapModel()) {
             hasMap = 1;
         }
     }
@@ -814,7 +815,7 @@ void cf::CTaskREvtSequence::Term() {
         StopSequence();
     }
     CTaskCulling::setOccDisabled(0);
-    gEventSequenceFlags.reset(EVENT_SEQ_FLAG_RUNNING);
+    gmManagerFlags.reset(MANAGER_FLAG_EVENT_SEQUENCE);
     setMaruShadowLift(mOldShadowValue);
 }
 
@@ -1063,7 +1064,7 @@ cf::CREvtModelObj* cf::CREvtModelObj::findSameName() {
     }
     for (; i < end; i++) {
         cf::CREvtModel* entry = static_cast<cf::CREvtModel*>(spEvtSeqState->mObjects[i]);
-        if (entry->mModelKind == 3 && entry != this) {
+        if (entry->mModelKind == cf::CREvtModel::MODEL_OBJ && entry != this) {
             if (strcmp(getName(), entry->getName()) == 0) {
                 return static_cast<cf::CREvtModelObj*>(entry);
             }
@@ -1084,10 +1085,10 @@ bool cf::CREvtModelObj::isSameNameBusy() {
     }
     for (; i < end; i++) {
         cf::CREvtModelObj* entry = static_cast<cf::CREvtModelObj*>(spEvtSeqState->mObjects[i]);
-        if (entry->mModelKind == 3 && entry != this) {
+        if (entry->mModelKind == cf::CREvtModel::MODEL_OBJ && entry != this) {
             if (strcmp(getName(), entry->getName()) == 0) {
                 int busy =
-                    entry->mAllocData != nullptr || entry->mFileHandle != nullptr;
+                    entry->mFileData != nullptr || entry->mFile != nullptr;
                 if (busy) {
                     return true;
                 }
@@ -1277,7 +1278,7 @@ void cf::CTaskREvtSequence::HideLodParts() {
     }
     for (u32 i = 0; i < mData->mModelCount; i++) {
         cf::CREvtModelMap* entry = static_cast<cf::CREvtModelMap*>(mObjects[mData->mCameraCount + i]);
-        if (entry->mModelKind == 1) {
+        if (entry->mModelKind == cf::CREvtModel::MODEL_MAP) {
             if (entry->mVisible == 0) {
                 return;
             }
@@ -1333,7 +1334,7 @@ void cf::CREvtModel::insertIntoModelList() {
 
 // Counts the claim of the current step (a pc model weighs 6) and reports the claimed step.
 inline int cf::CREvtModel::claimStep(cf::CTaskREvtSequence* seq, u32 step, s32* out) {
-    if (mModelKind == 2) {
+    if (mModelKind == cf::CREvtModel::MODEL_PC) {
         seq->mClaims[step] += 6;
     } else {
         seq->mClaims[step] += 1;
@@ -1351,11 +1352,11 @@ bool cf::CREvtModel::isLoadDue(s32* out) {
     }
     if (isFlag(cf::CREvtModel::FLAG_UNLOADED)) {
         for (int i = 0; i < 8; i++) {
-            u16 slot = mParam->mPackedSlots[i];
-            if (slot == 0) {
+            u16 steps = mParam->mReloadSteps[i];
+            if (steps == 0) {
                 break;
             }
-            u32 step = slot & 0xFF;
+            u32 step = steps & 0xFF;
             if ((s32)spEvtSeqState->mStep == (s32)(step - (spEvtSeqState->mData->mLoadAhead + 2))) {
                 if (out != nullptr) {
                     *out = step;
@@ -1371,7 +1372,7 @@ bool cf::CREvtModel::isLoadDue(s32* out) {
         }
         return true;
     }
-    if ((mParam->mFlags & 0x200) != 0) {
+    if ((mParam->mFlags & CREvtModelParam::FLAG_ALWAYS_DUE) != 0) {
         return true;
     }
     s32 size = 0;
@@ -1400,38 +1401,37 @@ bool cf::CREvtModel::isLoadDue(s32* out) {
     return false;
 }
 
-// The weapon to show for a packed resource id: the one a party member carries, else the
-// equipped one of the character slot, else the id itself. Ids belong together when their
-// second fields agree in the tens.
-u32 EvtSeqResolvePackedResId(u32 resId) {
-    u32 idType, idChara, idParam2, idParam3;
-    unpackToken(resId, &idType, &idChara, &idParam2, &idParam3);
-    u32 weaponType, weaponChara, weaponParam2, weaponParam3;
+// The weapon to show in place of the one with the token: the one its owner carries in the party, else the one in the
+// owner's equipment, else the token itself. The tens of the first number of a weapon are its owner.
+u32 EvtSeqGetWeaponToken(u32 token) {
+    u32 kind, number1, number2, number3;
+    unpackToken(token, &kind, &number1, &number2, &number3);
+    u32 weaponKind, weaponNumber1, weaponNumber2, weaponNumber3;
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
          it != cf::CfGameManager::getPcList()->end(); it++) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
-        CScnItemModel* part = actor->mWeaponModels[0];
-        if (part != nullptr) {
-            u32 packed = parseTokenFile(part->getName());
-            unpackToken(packed, &weaponType, &weaponChara, &weaponParam2, &weaponParam3);
-            if (weaponChara / 10 == idChara / 10) {
-                return packed;
+        CScnItemModel* weapon = actor->mWeaponModels[0];
+        if (weapon != nullptr) {
+            u32 weaponToken = parseTokenFile(weapon->getName());
+            unpackToken(weaponToken, &weaponKind, &weaponNumber1, &weaponNumber2, &weaponNumber3);
+            if (weaponNumber1 / 10 == number1 / 10) {
+                return weaponToken;
             }
         }
-        part = actor->mWeaponModels[1];
-        if (part != nullptr) {
-            u32 packed = parseTokenFile(part->getName());
-            unpackToken(packed, &weaponType, &weaponChara, &weaponParam2, &weaponParam3);
-            if (weaponChara / 10 == idChara / 10) {
-                return packed;
+        weapon = actor->mWeaponModels[1];
+        if (weapon != nullptr) {
+            u32 weaponToken = parseTokenFile(weapon->getName());
+            unpackToken(weaponToken, &weaponKind, &weaponNumber1, &weaponNumber2, &weaponNumber3);
+            if (weaponNumber1 / 10 == number1 / 10) {
+                return weaponToken;
             }
         }
     }
-    u32 fallback = cf::CfGameManager::getCharSlotRes(idChara / 10, 5);
-    unpackToken(fallback, &weaponType, &weaponChara, &weaponParam2, &weaponParam3);
-    u32 result = resId;
-    if (weaponChara / 10 == idChara / 10) {
-        result = fallback;
+    u32 equipped = cf::CfGameManager::getCharSlotRes(number1 / 10, 5);
+    unpackToken(equipped, &weaponKind, &weaponNumber1, &weaponNumber2, &weaponNumber3);
+    u32 result = token;
+    if (weaponNumber1 / 10 == number1 / 10) {
+        result = equipped;
     }
     return result;
 }
@@ -1455,10 +1455,10 @@ void cf::CTaskREvtSequence::releaseStart() {
     }
 }
 
-// Whether the first other pc model is character 3 or 8. When it is another one, every pc
-// model is let through from the next call on.
-int cf::CREvtModelPc::checkRunGate() {
-    if (spEvtSeqState->mSeqFlags & cf::CTaskREvtSequence::FLAG_PC_GATE_OPEN) {
+// name-guess. Whether the first other pc model of the event is Fiora, too. When it is someone else, every later call
+// says yes.
+int cf::CREvtModelPc::needsOwnFiles() {
+    if (spEvtSeqState->mSeqFlags & cf::CTaskREvtSequence::FLAG_PC_OWN_FILES) {
         return 1;
     }
     u32 end = spEvtSeqState->mData->mCameraCount + spEvtSeqState->mData->mModelCount;
@@ -1466,15 +1466,15 @@ int cf::CREvtModelPc::checkRunGate() {
         end = spEvtSeqState->mObjects.size();
     }
     for (u32 i = spEvtSeqState->mData->mCameraCount; i < end; i++) {
-        cf::CREvtModel* entry =
+        cf::CREvtModel* model =
             static_cast<cf::CREvtModel*>(spEvtSeqState->mObjects[i]);
-        if (entry->mModelKind == 2 && entry != this) {
-            u32 out0, out1, out2, out3;
-            unpackToken(entry->mParam->mResId, &out0, &out1, &out2, &out3);
-            if (out1 == 3 || out1 == 8) {
+        if (model->mModelKind == cf::CREvtModel::MODEL_PC && model != this) {
+            u32 kind, charaId, variant, part;
+            unpackToken(model->mParam->mResId, &kind, &charaId, &variant, &part);
+            if (charaId == cf::CHARA_FIORA || charaId == cf::CHARA_FIORA_MECHON) {
                 return 1;
             }
-            spEvtSeqState->mSeqFlags |= cf::CTaskREvtSequence::FLAG_PC_GATE_OPEN;
+            spEvtSeqState->mSeqFlags |= cf::CTaskREvtSequence::FLAG_PC_OWN_FILES;
             break;
         }
     }

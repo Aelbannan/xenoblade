@@ -50,8 +50,8 @@ public:
     void PageUp();
     void PageDown();
     void ToggleSort();
-    void ConfirmSort(int flag);
-    void ApplySortSelection();
+    void CloseSortMenu(int isSilent);
+    void Confirm();
     u32 GetSelectedQuestLo();
     void StepIn();
     void StepInfoIn();

@@ -58,13 +58,13 @@ void CMenuPTState::Move() {
         if ((u8)(mPhase + 0xff) <= 1) {
             if (mPartyStateWin.QueryMenuClose() == 0) {
                 CPad* pad = cf::CfGameManager::getCurrentPad();
-                int accept;
+                int leave;
                 if (cf::CfGameManager::isClassicController(-1)) {
-                    accept = (pad->mPressedButtonFlags >> 23) & 1;
+                    leave = (pad->mPressedButtonFlags >> 23) & 1;
                 } else {
-                    accept = (pad->mPressedButtonFlags >> 10) & 1;
+                    leave = (pad->mPressedButtonFlags >> 10) & 1;
                 }
-                if (accept != 0) {
+                if (leave != 0) {
                     mPartyStateWin.StepPartySub();
                     CMainMenu* mainMenu = CMainMenu::getInstance();
                     if (mainMenu != nullptr) {

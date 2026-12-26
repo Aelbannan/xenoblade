@@ -9,59 +9,53 @@
 
 namespace cf {
 
-// Reset the talk help: enable the switch flag and clear the latched condition.
 void CHelp_Talk::reset() {
     CHelpSwitch::reset();
     mConditionMet = false;
 }
 
-// The player talks to the character mTalkTargetId with the attitude mActionId. Without the test of mConditionMet in the
-// first `if` the code changes.
+// Whether the player has ended a talk that fits the conditions. Without the test of mConditionMet in the first `if` the
+// code changes.
 bool CHelp_Talk::isTriggered() {
-    // Get the current voice action for player 0.
-    CfObjectActor* voice = getObjectActor(CfGameManager::getPlayer(0));
-    bool voiceActive = false;
+    CfObjectActor* player = getObjectActor(CfGameManager::getPlayer(0));
+    bool isTalking = false;
 
-    if (voice != nullptr) {
-        if (voice->hasActorStatus(ACTOR_STATE_TALK)) {
-            voiceActive = true;
+    if (player != nullptr) {
+        if (player->hasActorStatus(ACTOR_STATE_TALK)) {
+            isTalking = true;
         }
     }
 
-    // Slot 0x20 is CHelpSwitch::changeSwitch (not a Talk-only vf20).
-    if (changeSwitch(voiceActive)) {
-        if (voiceActive) {
-        mConditionMet = true;
+    if (changeSwitch(isTalking)) {
+        if (isTalking) {
+            mConditionMet = true;
 
-        if (mConditionMet && mTalkTargetId != 0) {
-            cf::CfObjectActor* targetResult = static_cast<cf::CfObjectActor*>(
-                getObjectActor(CfGameManager::getPlayer(0)));
-            // The player's talk target, compared by its object id.
-            CfObjectNpc* targetObj = targetResult != nullptr
-                ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
-                    targetResult->getTargetId()))->getNpc())
-                : nullptr;
+            if (mConditionMet && mTalkTargetId != 0) {
+                cf::CfObjectActor* talker = static_cast<cf::CfObjectActor*>(
+                    getObjectActor(CfGameManager::getPlayer(0)));
+                CfObjectNpc* npc = talker != nullptr
+                    ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
+                        talker->getTargetId()))->getNpc())
+                    : nullptr;
 
-            mConditionMet = targetObj != nullptr && mTalkTargetId == targetObj->mDataIndex;
-        }
+                mConditionMet = npc != nullptr && mTalkTargetId == npc->mDataIndex;
+            }
 
-        // If the condition is still met and mCheckSelectFlag is set, check a global flag.
-        if (mConditionMet && mCheckSelectFlag != 0) {
-            mConditionMet = getGameFlag(FLAG_SELECT + 56) != 0;
-        }
+            if (mConditionMet && mCheckSelectFlag != 0) {
+                mConditionMet = getGameFlag(FLAG_SELECT + 56) != 0;
+            }
 
-        // If the condition is still met and mCheckActorState is set, check the talk NPC's icon type.
-        if (mConditionMet && mCheckActorState != 0) {
-            cf::CfObjectActor* actorResult = static_cast<cf::CfObjectActor*>(
-                getObjectActor(CfGameManager::getPlayer(0)));
-            CfObjectNpc* stateObj = actorResult != nullptr
-                ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
-                    actorResult->getTargetId()))->getNpc())
-                : nullptr;
-            mConditionMet = stateObj != nullptr && stateObj->getIconType() == 3;
-        }
+            if (mConditionMet && mCheckActorState != 0) {
+                cf::CfObjectActor* talker = static_cast<cf::CfObjectActor*>(
+                    getObjectActor(CfGameManager::getPlayer(0)));
+                CfObjectNpc* npc = talker != nullptr
+                    ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
+                        talker->getTargetId()))->getNpc())
+                    : nullptr;
+                mConditionMet = npc != nullptr && npc->getIconType() == 3;
+            }
         } else {
-            // No voice active: report the current latched condition as-is.
+            // The talk is over.
             return mConditionMet;
         }
     }

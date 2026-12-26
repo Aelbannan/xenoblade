@@ -20,12 +20,12 @@ public:
     static WORK_ID allocWID(CWorkThread* thread);
     static void freeWID(WORK_ID wid){
         sAllocFlags[wid / 32] &= ~(1 << wid % 32);
-        sWorkThreads[0][wid] = nullptr;
+        sWorkThreads[wid] = nullptr;
     }
 
     static mtl::ALLOC_HANDLE getWorkMem();
 
-    // Handle for all work memory allocations (read by CWorkThread's flat ctor).
+    // Handle for all work memory allocations.
     static mtl::ALLOC_HANDLE sAllocHandle;
 
 private:
@@ -43,5 +43,5 @@ private:
     static u32* sAllocFlags;
 
     //Registered work threads, by ID
-    static CWorkThread** sWorkThreads[2];
+    static CWorkThread** sWorkThreads;
 };

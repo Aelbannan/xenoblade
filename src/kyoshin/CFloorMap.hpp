@@ -130,7 +130,7 @@ public:
     void ResetScrollBar() {
         if (mpScrollBar) {
             nw4r::math::VEC3 pos(-120.0f, -50.0f, 0.0f);
-            mpScrollBar->InitRootPane(&pos);
+            mpScrollBar->setRootPaneTranslate(&pos);
             mpScrollBar->UpdateThumb(5, mEntries[mFloorIndex].mRowCount);
             mpScrollBar->PlaceThumb(0);
         }

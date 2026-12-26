@@ -25,25 +25,25 @@ public:
     static CMenuPTGauge* create(CProcess* parent, CScn* scene);
     static CMenuPTGauge* sInstance;
 
-    void PTGaugeDispat(s32 partyVal);
-    void PTGaugeTickDn(s32 partyVal);
-    void PTGaugeSpecUp(s32 partyVal);
-    void PTGaugeClsAct(s32 partyVal);
-    void PTGaugeEntAct(s32 partyVal);
-    void PTGaugeClsAnm(s32 partyVal);
-    void PTGaugeIdlAct(s32 partyVal);
+    void updatePoints(s32 points);
+    void updateDrain(s32 points);
+    void updateWait(s32 points);
+    void updateFull0(s32 points);
+    void updateFull1(s32 points);
+    void updateFull2(s32 points);
+    void updateFull3(s32 points);
 
     static CMenuPTGauge* getInstance();
-    static void tickSP();
+    static void startDrain();
 
     CScn* mScn; // 0x60 -- owning scene; addRenderCB target in Init
     CLayoutRegion mLayoutMem; // 0x64 -- layout memory region
     nw4r::lyt::Layout* mLayout; // 0x74 -- layout draw target
-    nw4r::lyt::AnimTransform* mAnimDefault; // 0x78 -- main animation (PTGauge_00)
-    nw4r::lyt::AnimTransform* mAnimOpen; // 0x7C -- open animation (PTGauge_01)
-    nw4r::lyt::AnimTransform* mAnimClose; // 0x80 -- close animation (PTGauge_02)
-    nw4r::lyt::AnimTransform* mAnimIdle; // 0x84 -- idle animation (PTGauge_03)
-    nw4r::lyt::AnimTransform* mAnimSpecial; // 0x88 -- special animation (PTGauge_04)
+    nw4r::lyt::AnimTransform* mAnimIn; // 0x78 the gauge comes; backwards it goes
+    nw4r::lyt::AnimTransform* mAnimFull1; // 0x7C one part is full
+    nw4r::lyt::AnimTransform* mAnimFull2; // 0x80 two parts are full
+    nw4r::lyt::AnimTransform* mAnimFull3; // 0x84 all three are full
+    nw4r::lyt::AnimTransform* mAnimWait; // 0x88 another chain is possible
     // mPhase (name-guess)
     enum Phase {
         PHASE_WAIT = 0,
@@ -53,11 +53,17 @@ public:
     };
 
     s32 mPhase; // 0x8C -- a Phase
-    s32 mActionIdx; // 0x90 index of the running action, 0 to 2
-    s32 mGaugeBase; // 0x94 -- gauge starting value
-    s32 mGaugePrev; // 0x98 -- gauge display / previous value
-    s32 mSpecialGaugeTimer; // 0x9C -- special gauge countdown (300 on special start, -30 per tick; pane width scales by timer/300)
-    s32 mGaugeInit; // 0xA0 -- gauge panel initialised flag (non-zero = needs layout fixup)
+    // name-guess: what the shown gauge does.
+    enum Action {
+        ACTION_POINTS = 0, // follows the points of the party
+        ACTION_DRAIN = 1,  // runs empty
+        ACTION_WAIT = 2    // waits for another chain
+    };
+    s32 mAction; // 0x90 an Action
+    s32 mFullParts; // 0x94 full parts of the gauge, 0 to 3
+    s32 mPrevFullParts; // 0x98 mFullParts before ACTION_WAIT
+    s32 mDrainPoints; // 0x9C points left while the gauge runs empty, 30 less every frame
+    s32 mShownPoints; // 0xA0 points the width of the gauge stands for
 };
 
 typedef void (CMenuPTGauge::*CMenuPTGaugePtmf)(s32);

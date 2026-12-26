@@ -49,4 +49,4 @@ public:
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
-#include "kyoshin/cf/CfObjectEnumList.hpp"  // rebuildByDistanceCone
+#include "kyoshin/cf/CfObjectEnumList.hpp"  // filterInCone

@@ -1537,7 +1537,7 @@ void CKizunagram::kizCloseChart(int playSound) {
 void CKizunagram::kizOpenWinNop() {}
 
 // Cursor steps: move the marker 20 units, then refresh the selection.
-void CKizunagram::kizCursorDir1() {
+void CKizunagram::kizMoveUp() {
     mLine.placeKizMarker(nw4r::math::VEC3(0.0f, -20.0f, 0.0f));
     mLine.tickKizMarker();
     mMoveState = KIZUNAGRAM_MOVE_FREE;
@@ -1546,7 +1546,7 @@ void CKizunagram::kizCursorDir1() {
     mLine.refreshKizEntryPanes();
 }
 
-void CKizunagram::kizCursorDir2() {
+void CKizunagram::kizMoveDown() {
     mLine.placeKizMarker(nw4r::math::VEC3(0.0f, 20.0f, 0.0f));
     mLine.tickKizMarker();
     mMoveState = KIZUNAGRAM_MOVE_FREE;
@@ -1554,7 +1554,7 @@ void CKizunagram::kizCursorDir2() {
     mInfo.refreshKizLineDisplay(mLine.mNpcId);
     mLine.refreshKizEntryPanes();
 }
-void CKizunagram::kizCursorDir3() {
+void CKizunagram::kizMoveLeft() {
     mLine.placeKizMarker(nw4r::math::VEC3(20.0f, 0.0f, 0.0f));
     mLine.tickKizMarker();
     mMoveState = KIZUNAGRAM_MOVE_FREE;
@@ -1563,7 +1563,7 @@ void CKizunagram::kizCursorDir3() {
     mLine.refreshKizEntryPanes();
 }
 
-void CKizunagram::kizCursorDir4() {
+void CKizunagram::kizMoveRight() {
     mLine.placeKizMarker(nw4r::math::VEC3(-20.0f, 0.0f, 0.0f));
     mLine.tickKizMarker();
     mMoveState = KIZUNAGRAM_MOVE_FREE;
@@ -1575,22 +1575,22 @@ void CKizunagram::kizCursorDir4() {
 void CKizunagram::tickKizMove() {
     switch (mMoveState) {
     case KIZUNAGRAM_MOVE_FREE:
-        return publishKizScaledVals();
+        return beginKizSlide();
     case KIZUNAGRAM_MOVE_SNAPPING:
-        return slideKizDown();
+        return slideKizToNpc();
     case KIZUNAGRAM_MOVE_SNAPPED:
         return tickCurByFlag();
     }
 }
 // Scales the lines, and the cursor with them.
-void CKizunagram::kizCursorHoldA() {
+void CKizunagram::kizScaleOn() {
     advanceAnimTransform(mLine.mAnimScale, 1.0f);
     mLine.mpLayout->Animate(0);
     nw4r::math::_VEC2 p = mLine.getLinePanePair();
     mCur.mpLayout->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(p));
 }
 
-void CKizunagram::kizCursorHoldB() {
+void CKizunagram::kizScaleBack() {
     AnimRewindFrame(mLine.mAnimScale, 1.0f);
     mLine.mpLayout->Animate(0);
     nw4r::math::_VEC2 p = mLine.getLinePanePair();
@@ -1676,8 +1676,8 @@ void CKizunagram::tickKizLine() {
     }
 }
 
-// Move state 0: when the marker snapped, slide the rest of the way in three steps.
-void CKizunagram::publishKizScaledVals() {
+// When a person is near the cursor the chart slides to him in three steps.
+void CKizunagram::beginKizSlide() {
     if (mLine.tickKizMarker() != 0) {
         nw4r::math::VEC3 v = mLine.mSnapOffset;
         mMoveFrames = 3.0f;
@@ -1687,8 +1687,8 @@ void CKizunagram::publishKizScaledVals() {
     }
 }
 
-// Move state 1: slide the marker one step; at the end refresh the selection.
-void CKizunagram::slideKizDown() {
+// Slides the chart one step.
+void CKizunagram::slideKizToNpc() {
     mLine.placeKizMarker(nw4r::math::VEC3(mMoveStepX, mMoveStepY, 0.0f));
     mMoveFrames -= 1.0f;
     if (mMoveFrames <= 0.0f) {
@@ -1717,7 +1717,7 @@ CColorS10 kizLineTevColorRegion1AWhite(0xb5, 0xb1, 0xab, 0xff);
 u16 sKizRowCursor;
 u16 sKizRevealCursor;
 
-// Move state 2: show the cursor phase for the snap state.
+// The cursor has another picture on a person.
 void CKizunagram::tickCurByFlag() {
     if (mLine.mOnPcBase != 0) {
         mCur.setCurPanePhase(1);

@@ -171,33 +171,33 @@ void CMenuItemExchange::handleListInput() {
                    getPartyCount() > 1) {
             mItemBoxLine.Info2SelectNext();
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
-            mItemBoxLine.ResolveEntry();
+            mItemBoxLine.Confirm();
             if (mItemBoxLine.IsItemChosen()) {
                 mTitleAHelp.markReplayClose();
-                mItemBoxLine.LeaveState3();
+                mItemBoxLine.Close();
                 mGridWaitFrames = 0.0f;
                 mPhase = ITEM_EXCHANGE_PHASE_OPEN_GRID;
             }
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
             if (mItemBoxLine.IsBusy()) {
-                mItemBoxLine.ConfirmOverlayOrHint();
+                mItemBoxLine.Cancel();
             } else {
                 mTitleAHelp.beginClose();
-                mItemBoxLine.LeaveState3();
+                mItemBoxLine.Close();
                 mPhase = ITEM_EXCHANGE_PHASE_WAIT_CLOSE;
             }
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
-            mItemBoxLine.CursorPageBack();
+            mItemBoxLine.CursorUp();
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
-            mItemBoxLine.CursorPageDown();
+            mItemBoxLine.CursorDown();
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
-            mItemBoxLine.CursorPageUp();
+            mItemBoxLine.CursorLeft();
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
-            mItemBoxLine.CursorPageDownRow();
+            mItemBoxLine.CursorRight();
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0) {
             mItemBoxLine.ShowDetailWin();
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0) {
-            mItemBoxLine.RefreshTabSelect();
+            mItemBoxLine.CursorToTabs();
         }
     } else {
         mItemBoxLine.ShowPartyCursor(false);
@@ -214,37 +214,37 @@ void CMenuItemExchange::handleListInput() {
                 mItemBoxLine.Info2SelectNext();
             }
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0) {
-            mItemBoxLine.ResolveEntry();
+            mItemBoxLine.Confirm();
             if (mItemBoxLine.IsItemChosen()) {
                 mTitleAHelp.markReplayClose();
-                mItemBoxLine.LeaveState3();
+                mItemBoxLine.Close();
                 mGridWaitFrames = 0.0f;
                 mPhase = ITEM_EXCHANGE_PHASE_OPEN_GRID;
             }
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0) {
             if (mItemBoxLine.IsBusy()) {
-                mItemBoxLine.ConfirmOverlayOrHint();
+                mItemBoxLine.Cancel();
             } else {
                 mTitleAHelp.beginClose();
-                mItemBoxLine.LeaveState3();
+                mItemBoxLine.Close();
                 mPhase = ITEM_EXCHANGE_PHASE_WAIT_CLOSE;
             }
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
-            mItemBoxLine.CursorPageBack();
+            mItemBoxLine.CursorUp();
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0) {
-            mItemBoxLine.CursorPageDown();
+            mItemBoxLine.CursorDown();
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
-            mItemBoxLine.CursorPageUp();
+            mItemBoxLine.CursorLeft();
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
-            mItemBoxLine.CursorPageDownRow();
+            mItemBoxLine.CursorRight();
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0) {
             mItemBoxLine.ShowDetailWin();
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_1) != 0) {
-            mItemBoxLine.RefreshTabSelect();
+            mItemBoxLine.CursorToTabs();
         }
     }
 
-    u8 focus = mItemBoxLine.ResolveFocusId();
+    u8 focus = mItemBoxLine.GetHelpRow();
     mTitleAHelp.layoutHelpRow(focus);
 }
 
@@ -289,26 +289,26 @@ void CMenuItemExchange::handleGridInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 select;
     u32 cancel;
+    u32 up;
+    u32 down;
     u32 left;
     u32 right;
-    u32 down;
-    u32 up;
     u32 sort;
     u32 category;
     if (cf::CfGameManager::isClassicController(-1)) {
-        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         sort = (pad->mPad.mPressedButtonFlags >> 24) & 1;
         category = (pad->mPad.mPressedButtonFlags >> 10) & 1;
     } else {
-        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
         sort = (pad->mPad.mPressedButtonFlags >> 11) & 1;
@@ -323,21 +323,21 @@ void CMenuItemExchange::handleGridInput() {
         } else if (!mItemBoxGrid.IsExchanged() &&
                    !mItemBoxGrid.IsSubWinActive()) {
             mTitleAHelp.markReplayClose();
-            mItemBoxGrid.AdvanceBoxState();
+            mItemBoxGrid.Close();
             mPhase = ITEM_EXCHANGE_PHASE_REOPEN_LIST;
         }
+    } else if (up != 0) {
+        mItemBoxGrid.GridMoveCursorUp();
+    } else if (down != 0) {
+        mItemBoxGrid.GridMoveCursorDown();
     } else if (left != 0) {
         mItemBoxGrid.GridMoveCursorLeft();
     } else if (right != 0) {
         mItemBoxGrid.GridMoveCursorRight();
-    } else if (down != 0) {
-        mItemBoxGrid.GridMoveCursorDown();
-    } else if (up != 0) {
-        mItemBoxGrid.GridMoveCursorUp();
     } else if (sort != 0) {
         mItemBoxGrid.OpenSortMenu();
     } else if (category != 0) {
-        mItemBoxGrid.SelectCatRow();
+        mItemBoxGrid.CursorToTabs();
     }
 
     // Help bar follows the grid's current mode.
@@ -345,12 +345,12 @@ void CMenuItemExchange::handleGridInput() {
     if (mItemBoxGrid.IsExchanged()) {
         sItemExTabMode = mItemBoxGrid.GetsPresent();
         mTitleAHelp.beginClose();
-        mItemBoxGrid.AdvanceBoxState();
+        mItemBoxGrid.Close();
         mPhase = ITEM_EXCHANGE_PHASE_WAIT_CLOSE;
     }
     if (mItemBoxGrid.HasNothingToExchange()) {
         mTitleAHelp.markReplayClose();
-        mItemBoxGrid.AdvanceBoxState();
+        mItemBoxGrid.Close();
         mPhase = ITEM_EXCHANGE_PHASE_REOPEN_LIST;
     }
 }

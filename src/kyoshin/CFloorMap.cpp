@@ -2031,7 +2031,7 @@ void CFloorMap::Teardown() {
 
 // name-guess: CFloorMap::IsReady
 bool CFloorMap::IsReady() {
-    if (mScrollBar.isVisible()) {
+    if (mScrollBar.isReady()) {
         return mReady;
     }
     return false;
@@ -2059,7 +2059,7 @@ void CFloorMap::ShowPrevFloor() {
 
     if (mCursor.mpScrollBar) {
         nw4r::math::VEC3 vec(-120.0f, -50.0f, 0.0f);
-        mCursor.mpScrollBar->InitRootPane(&vec);
+        mCursor.mpScrollBar->setRootPaneTranslate(&vec);
         mCursor.mpScrollBar->UpdateThumb(5, mCursor.mEntries[mCursor.mFloorIndex].mRowCount);
         mCursor.mpScrollBar->PlaceThumb(0);
     }
@@ -2097,7 +2097,7 @@ void CFloorMap::ShowNextFloor() {
 
     if (mCursor.mpScrollBar) {
         nw4r::math::VEC3 vec(-120.0f, -50.0f, 0.0f);
-        mCursor.mpScrollBar->InitRootPane(&vec);
+        mCursor.mpScrollBar->setRootPaneTranslate(&vec);
         mCursor.mpScrollBar->UpdateThumb(5, mCursor.mEntries[mCursor.mFloorIndex].mRowCount);
         mCursor.mpScrollBar->PlaceThumb(0);
     }

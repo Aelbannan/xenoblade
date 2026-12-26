@@ -1,12 +1,5 @@
-// Translation unit: monolib/src/scn/CWalker
-//
-// Two related scene classes sharing an identical 0x28-byte state block:
-//   CWalker -- route/path follower state machine ("walker")
-//   CWalkerNode -- setup/init wrapper
-//
-// All methods call the global scene manager at sWalkGraph
-// (CWalkGraph) and the node-pool manager at sWalkerPool
-// (CWalkerPool).
+// CWalker follows a route through the walk graph (sWalkGraph); CWalkerNode is a walker of the
+// pool (sWalkerPool).
 
 #include <harness_catalog.h>
 #include <types.h>
@@ -18,15 +11,13 @@
 #include <monolib/scn/CWalker.hpp>
 #include <monolib/scn/CWalkGraph.hpp>
 
-// ------------------------------------------------------------------
 // CWalker walker methods
-// ------------------------------------------------------------------
 
-// runWalkerTick -- one tick of the route follower: locate the graph nodes under
+// One tick of the route follower: locate the graph nodes under
 // `pos` and `target`, then write the direction to travel to `outDir`. Reuses the
 // stored node path while it is still valid (FLAG_PATH; FLAG_LONG_PATH = path through
 // several regions) and searches a new one otherwise. Returns 0 when a direction
-// was found, 1 when fetchWalkTarget supplied it, 2 when there is no route.
+// was found, 1 when getClosedNodeDir supplied it, 2 when there is no route.
 s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanceA,
                                      f32 clearanceB, const ml::CVec3* target) {
     if ((mFlags & FLAG_READY) && (mFlags & FLAG_HAS_NODES)) {
@@ -75,7 +66,7 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
                 s32 valid = 1;
                 if (mFlags & FLAG_LONG_PATH) {
                     if (mNodeIdx - mSegIdx >= mLimit) {
-                        if (manager->compareRecords(region, mNodes[mSegIdx], mNodes[mSegIdx + 1])) {
+                        if (manager->areLinksAtSameNode(region, mNodes[mSegIdx], mNodes[mSegIdx + 1])) {
                             mSegIdx++;
                             mFlags &= ~(FLAG_PATH | FLAG_LONG_PATH);
                             mSegCount = 0;
@@ -158,7 +149,7 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
                         mSegPos = mSegPos + 1;
                     }
                     if (node != mNodes[mNodeIdx + mSegPos]) {
-                        if (manager->fetchWalkTarget(outDir, node, mNodes[mNodeIdx + mSegPos])) {
+                        if (manager->getClosedNodeDir(outDir, node, mNodes[mNodeIdx + mSegPos])) {
                             mStuck = 0;
                             return 1;
                         }
@@ -224,7 +215,7 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
     return 2;
 }
 
-// findWalkRoute -- locate the node, search the walk graph and return the contact position
+// Locate the node, search the walk graph and return the contact position
 bool CWalker::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target,
                                       f32 range, f32 clearanceA, f32 clearanceB) {
     s32 local;
@@ -239,13 +230,13 @@ bool CWalker::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec
     return false;
 }
 
-// updateWalker -- locate the node, then step (stepMode) or search the walk graph
+// Locate the node, then step (stepMode) or search the walk graph
 bool CWalker::updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 clearanceA,
                                      f32 clearanceB, u32 stepMode) {
     s32 local;
     if (solveWalkStep(&local, pos, clearanceA, clearanceB)) {
         CWalkGraph* manager = &sWalkGraph;
-        if (manager->isNodeBlocked(local)) {
+        if (manager->isNodeClosed(local)) {
             return false;
         }
         if (stepMode) {
@@ -258,13 +249,13 @@ bool CWalker::updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 cl
     return false;
 }
 
-// findNodeAt -- whether there is a node under `pos` (solveWalkStep without the node result). name-guess
+// Whether there is a node under `pos` (solveWalkStep without the node result). name-guess
 bool CWalker::findNodeAt(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     s32 local;
     return solveWalkStep(&local, pos, clearanceA, clearanceB);
 }
 
-// solveWalkPair -- locate the node under `pos` and store it as the goal node (mGoalNode/mGoalRegion)
+// Locate the node under `pos` and store it as the goal node (mGoalNode/mGoalRegion)
 bool CWalker::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     if ((mFlags & FLAG_READY) && (mFlags & FLAG_HAS_NODES)) {
         CWalkGraph* manager = &sWalkGraph;
@@ -294,7 +285,7 @@ bool CWalker::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB
     return false;
 }
 
-// solveWalkStep -- locate the node under `pos` and store it as the current node (mCurNode/mCurRegion)
+// Locate the node under `pos` and store it as the current node (mCurNode/mCurRegion)
 bool CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     if ((mFlags & FLAG_READY) && (mFlags & FLAG_HAS_NODES)) {
         CWalkGraph* manager = &sWalkGraph;
@@ -325,19 +316,17 @@ bool CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f
     return false;
 }
 
-// ------------------------------------------------------------------
 // CWalkerNode methods
-// ------------------------------------------------------------------
 
-// attachScnNode -- attach to node pool
-void CWalkerNode::attachScnNode(u32 index) {
+// Attach to node pool
+void CWalkerNode::attachRoute(u32 index) {
     mNodes = sWalkerPool.getNodeBlock(index);
     mFlags |= FLAG_HAS_NODES;
     mNodeBlock = index;
 }
 
-// initScnDefaults -- initialize defaults
-void CWalkerNode::initScnDefaults() {
+// Initialize defaults
+void CWalkerNode::setDefaults() {
     mFlags |= FLAG_READY;
     mNodeIdx = 0;
     mSegIdx = 0;
@@ -350,8 +339,8 @@ void CWalkerNode::initScnDefaults() {
     mStuck = 0;
 }
 
-// resetScnState -- clear/reset
-void CWalkerNode::resetScnState() {
+// Clear/reset
+void CWalkerNode::reset() {
     mNodes = nullptr;
     mFlags = 0;
 }

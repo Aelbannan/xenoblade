@@ -17,31 +17,31 @@ public:
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x18
     nw4r::lyt::Layout* mLayout; // 0x1C
     nw4r::lyt::AnimTransform* mAnimTransform; // 0x20
-    u8 mReady; // 0x24 - layout built and ready to draw
-    bool mVisible; // 0x25 - display requested (triggers show animation)
+    u8 mLoaded; // 0x24
+    bool mReady; // 0x25
     u8 mState; // 0x26 - 0=hidden, 1=entering, 2=visible, 3=leaving
-    bool mActive; // 0x27 - true when idle, false during transitions
-    f32 mAnimOffset; // 0x28 - scroll-in/out animation offset
-    f32 mScrollPosY; // 0x2C - Y position from layout
-    f32 mScrollRatio; // 0x30 - scroll position ratio (0.0-1.0)
-    f32 mThumbHeight; // 0x34 - visible thumb area height
-    f32 mContentHeight; // 0x38 - full content height
-    u8 mDirection; // 0x3C - 0=horizontal, 1=vertical (constructor param)
+    bool mIdle; // 0x27 - the bar does not fade in or out
+    f32 mFadeInDelay; // 0x28 - frames since requestScrollIn(); the bar fades in after 5
+    f32 mFullHeight; // 0x2C - of the thumb when all rows fit
+    f32 mRowHeight; // 0x30 - how far the thumb moves for a row
+    f32 mThumbX; // 0x34
+    f32 mThumbTopY; // 0x38 - of the thumb at the first row
+    u8 mBarIndex; // 0x3C - 0-5, which of the bars of the layout
 
-    CScrollBar(u8 direction);
+    CScrollBar(u8 barIndex);
     virtual ~CScrollBar();
 
     void loadLayoutArc();
     void UpdateDispatch();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void Teardown();
-    bool isVisible();
-    bool isActive();
-    void InitRootPane(const nw4r::math::VEC3* pos);
+    bool isReady();
+    bool isIdle();
+    void setRootPaneTranslate(const nw4r::math::VEC3* pos);
     void requestScrollIn();
     void requestScrollOut();
-    void UpdateThumb(u32 scrollFrom, u32 scrollTo);
-    void PlaceThumb(u16 count);
+    void UpdateThumb(u32 visibleRows, u32 rowCount);
+    void PlaceThumb(u16 topRow);
     void StepScrollIn();
     void StepScrollOut();
     void MarkLayoutReady();

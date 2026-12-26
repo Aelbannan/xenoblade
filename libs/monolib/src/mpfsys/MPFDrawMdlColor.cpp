@@ -7,7 +7,7 @@
 
 #include <revolution/GX.h>
 
-// Model to draw. Offsets are relative to sMpfDrawDataBase.
+// Model to draw. Offsets are relative to sMpfFile.
 struct MPFDrawMdlData {
     u32 polyListOff; // +0x00: polygon list
     u32 matListOff;  // +0x04: material table
@@ -85,8 +85,8 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
     u32 i;
     s32 j;
 
-    polys = sMpfDrawDataBase->getData<const MPFDrawMdlPolyNoColor>(data->polyListOff);
-    mats = sMpfDrawDataBase->getData<const MPFDrawMdlMat>(data->matListOff);
+    polys = sMpfFile->getData<const MPFDrawMdlPolyNoColor>(data->polyListOff);
+    mats = sMpfFile->getData<const MPFDrawMdlMat>(data->matListOff);
     sLastBillDrawData = data;
     GXSetCurrentMtx(GX_PNMTX1);
 
@@ -120,9 +120,9 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
                 mpfsys::MpfDrawState::resetAmbient();
             }
             mpfsys::MpfDrawState::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
-            GXSetArray(GX_VA_POS, sMpfDrawDataBase->getData<u8>(poly->posOff), 12);
-            GXSetArray(GX_VA_TEX0, sMpfDrawDataBase->getData<u8>(poly->texOff), 8);
-            GXCallDisplayList(sMpfDrawDataBase->getData<u8>(poly->dlOff), poly->dlSize);
+            GXSetArray(GX_VA_POS, sMpfFile->getData<u8>(poly->posOff), 12);
+            GXSetArray(GX_VA_TEX0, sMpfFile->getData<u8>(poly->texOff), 8);
+            GXCallDisplayList(sMpfFile->getData<u8>(poly->dlOff), poly->dlSize);
         }
     }
 
@@ -141,8 +141,8 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     s32 i;
     s32 j;
 
-    polys = sMpfDrawDataBase->getData<const MPFDrawMdlPolyNoColor>(data->polyListOff);
-    mats = sMpfDrawDataBase->getData<const MPFDrawMdlMat>(data->matListOff);
+    polys = sMpfFile->getData<const MPFDrawMdlPolyNoColor>(data->polyListOff);
+    mats = sMpfFile->getData<const MPFDrawMdlMat>(data->matListOff);
     GXSetCurrentMtx(GX_PNMTX1);
     sLastBillDrawData = data;
 
@@ -173,9 +173,9 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
                 mpfsys::MpfDrawState::resetAmbient();
             }
             mpfsys::MpfDrawState::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
-            GXSetArray(GX_VA_POS, sMpfDrawDataBase->getData<u8>(poly->posOff), 12);
-            GXSetArray(GX_VA_TEX0, sMpfDrawDataBase->getData<u8>(poly->texOff), 8);
-            GXCallDisplayList(sMpfDrawDataBase->getData<u8>(poly->dlOff), poly->dlSize);
+            GXSetArray(GX_VA_POS, sMpfFile->getData<u8>(poly->posOff), 12);
+            GXSetArray(GX_VA_TEX0, sMpfFile->getData<u8>(poly->texOff), 8);
+            GXCallDisplayList(sMpfFile->getData<u8>(poly->dlOff), poly->dlSize);
         }
     }
 
@@ -194,8 +194,8 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
     u32 i;
     s32 j;
 
-    polys = sMpfDrawDataBase->getData<const MPFDrawMdlPolyColor>(data->polyListOff);
-    mats = sMpfDrawDataBase->getData<const MPFDrawMdlMat>(data->matListOff);
+    polys = sMpfFile->getData<const MPFDrawMdlPolyColor>(data->polyListOff);
+    mats = sMpfFile->getData<const MPFDrawMdlMat>(data->matListOff);
     sLastBillDrawData = data;
     GXSetCurrentMtx(GX_PNMTX1);
 
@@ -229,10 +229,10 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
                 mpfsys::MpfDrawState::resetAmbient();
             }
             mpfsys::MpfDrawState::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
-            GXSetArray(GX_VA_POS, sMpfDrawDataBase->getData<u8>(poly->posOff), 12);
-            GXSetArray(GX_VA_CLR0, sMpfDrawDataBase->getData<u8>(poly->clrOff), 3);
-            GXSetArray(GX_VA_TEX0, sMpfDrawDataBase->getData<u8>(poly->texOff), 8);
-            GXCallDisplayList(sMpfDrawDataBase->getData<u8>(poly->dlOff), poly->dlSize);
+            GXSetArray(GX_VA_POS, sMpfFile->getData<u8>(poly->posOff), 12);
+            GXSetArray(GX_VA_CLR0, sMpfFile->getData<u8>(poly->clrOff), 3);
+            GXSetArray(GX_VA_TEX0, sMpfFile->getData<u8>(poly->texOff), 8);
+            GXCallDisplayList(sMpfFile->getData<u8>(poly->dlOff), poly->dlSize);
         }
     }
 
@@ -251,8 +251,8 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     s32 i;
     s32 j;
 
-    polys = sMpfDrawDataBase->getData<const MPFDrawMdlPolyColor>(data->polyListOff);
-    mats = sMpfDrawDataBase->getData<const MPFDrawMdlMat>(data->matListOff);
+    polys = sMpfFile->getData<const MPFDrawMdlPolyColor>(data->polyListOff);
+    mats = sMpfFile->getData<const MPFDrawMdlMat>(data->matListOff);
     sLastBillDrawData = data;
     GXSetCurrentMtx(GX_PNMTX1);
 
@@ -283,10 +283,10 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
                 mpfsys::MpfDrawState::resetAmbient();
             }
             mpfsys::MpfDrawState::bindTexture(mats[poly->matIdx].texIdx, mats[poly->matIdx].lodBias);
-            GXSetArray(GX_VA_POS, sMpfDrawDataBase->getData<u8>(poly->posOff), 12);
-            GXSetArray(GX_VA_CLR0, sMpfDrawDataBase->getData<u8>(poly->clrOff), 3);
-            GXSetArray(GX_VA_TEX0, sMpfDrawDataBase->getData<u8>(poly->texOff), 8);
-            GXCallDisplayList(sMpfDrawDataBase->getData<u8>(poly->dlOff), poly->dlSize);
+            GXSetArray(GX_VA_POS, sMpfFile->getData<u8>(poly->posOff), 12);
+            GXSetArray(GX_VA_CLR0, sMpfFile->getData<u8>(poly->clrOff), 3);
+            GXSetArray(GX_VA_TEX0, sMpfFile->getData<u8>(poly->texOff), 8);
+            GXCallDisplayList(sMpfFile->getData<u8>(poly->dlOff), poly->dlSize);
         }
     }
 

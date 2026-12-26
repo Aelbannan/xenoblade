@@ -145,7 +145,7 @@ CTitleAHelp::CTitleAHelp(char* name, u8 helpId) {
     mLayout = nullptr;
     mAnimIn = nullptr;
     mAnimChange = nullptr;
-    mLoaded = false;
+    mVisible = false;
     mState = TITLE_HELP_CLOSED;
     mName = name;
     mHelpId = helpId;
@@ -163,32 +163,32 @@ void CTitleAHelp::load() {
 }
 
 void CTitleAHelp::updateHelp() {
-    if(!mLoaded) return;
+    if(!mVisible) return;
     switch(mState) {
         case TITLE_HELP_IN:
-            stepOpenAnim();
+            stepIn();
             break;
         case TITLE_HELP_CHANGE:
-            stepShownAnim();
+            stepChange();
             break;
         case TITLE_HELP_CHANGE_BACK:
-            stepCloseAnim();
+            stepChangeBack();
             break;
         case TITLE_HELP_OUT:
-            stepHiddenAnim(); // no break in the original
+            stepOut(); // no break in the original
     }
     mLayout->Animate(0);
 }
 
 void CTitleAHelp::drawHelp(nw4r::lyt::DrawInfo* drawInfo) {
-    if (!mLoaded)
+    if (!mVisible)
         return;
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
 void CTitleAHelp::teardown() {
     closeFileHandle(&mFileHandle);
-    mLoaded = false;
+    mVisible = false;
     if(mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -199,8 +199,8 @@ void CTitleAHelp::teardown() {
 
 bool CTitleAHelp::isInitialized() { return mReady; }
 
-bool CTitleAHelp::isActive() {
-	return mLoaded;
+bool CTitleAHelp::isVisible() {
+	return mVisible;
 }
 
 bool CTitleAHelp::isIdle() { return mIdle; }
@@ -358,8 +358,8 @@ void CTitleAHelp::setCautionVisible(bool visible) {
     pane->SetVisible(visible);
 }
 
-void CTitleAHelp::setActive(bool active) {
-    mLoaded = active;
+void CTitleAHelp::setVisible(bool visible) {
+    mVisible = visible;
 }
 
 CColorS10 sTitleAHelpTevColorBlack(0xa8, 0x52, 0x08, 0x00);
@@ -374,7 +374,7 @@ void CTitleAHelp::applyPaneTevColorsAlt() {
     PaneMatSetTevColorsByName(mLayout, "txt_tit", &sTitleAHelpTevColorAltBlack, &sTitleAHelpTevColorAltWhite);
 }
 
-void CTitleAHelp::stepOpenAnim() {
+void CTitleAHelp::stepIn() {
     if(advanceAnimTransform(mAnimIn, 1.0f)) {
         mLayout->SetAnimationEnable(mAnimIn, 0);
         mLayout->SetAnimationEnable(mAnimChange, 1);
@@ -382,7 +382,7 @@ void CTitleAHelp::stepOpenAnim() {
     }
 }
 
-void CTitleAHelp::stepShownAnim() {
+void CTitleAHelp::stepChange() {
     if(advanceAnimTransform(mAnimChange, 1.0f)) {
         mState = TITLE_HELP_OPEN;
         mIdle = true;
@@ -390,7 +390,7 @@ void CTitleAHelp::stepShownAnim() {
     }
 }
 
-void CTitleAHelp::stepCloseAnim() {
+void CTitleAHelp::stepChangeBack() {
     if(AnimRewindFrame(mAnimChange, 1.0f)) {
         if(mReplaying == 0) {
             mLayout->SetAnimationEnable(mAnimChange, 0);
@@ -402,7 +402,7 @@ void CTitleAHelp::stepCloseAnim() {
     }
 }
 
-void CTitleAHelp::stepHiddenAnim() {
+void CTitleAHelp::stepOut() {
     if(AnimRewindFrame(mAnimIn, 1.0f)) {
         mState = TITLE_HELP_CLOSED;
         mIdle = true;
@@ -436,7 +436,7 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         setNameText(mName);
         layoutHelpRow(mHelpId);
         mReady = true;
-        mLoaded = true;
+        mVisible = true;
         mFileHandle = nullptr;
 
         mMemRegion.validateHeap();

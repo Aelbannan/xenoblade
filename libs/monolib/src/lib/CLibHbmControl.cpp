@@ -127,7 +127,7 @@ void CLibHbmControl::wkUpdate(){
         case PHASE_WAIT_FILES:
             // Give up when the files do not arrive in time.
             if(!CDeviceFileCri::getInstance()->isException() && --mWaitTimer <= 0){
-                wkSetEvent(CWorkThread::EVT_NONE);
+                wkSetEvent(CWorkThread::EVT_EXIT);
                 break;
             }
 
@@ -150,7 +150,7 @@ void CLibHbmControl::wkUpdate(){
 
             switch(HBMCalc(&mHBMControllerData)){
                 case HBM_SELECT_HOMEBTN:
-                    wkSetEvent(CWorkThread::EVT_NONE);
+                    wkSetEvent(CWorkThread::EVT_EXIT);
                     break;
                 case HBM_SELECT_BTN1:
                     CWorkSystem::callExitFunc();

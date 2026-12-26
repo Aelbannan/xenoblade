@@ -21,7 +21,6 @@ cf::CfObjectObj::~CfObjectObj() {
 }
 
 int cf::CfObjectObj::initialize(CfObjectImpl* impl) {
-    // Qualified call forces direct (non-virtual) dispatch to the CfObjectModel impl.
     this->CfObjectModel::initialize(impl);
     return 1;
 }
@@ -29,10 +28,8 @@ int cf::CfObjectObj::initialize(CfObjectImpl* impl) {
 void cf::CfObjectObj::loadRow() {}
 
 int cf::CfObjectObj::setup(u32 resId1, u32 resId0) {
-    // 0x17c then 0x178 virtual init calls on the model.
     releaseMotion();
     releaseModel();
-    // Clear the resource handle / object type pair.
     mModelData = nullptr;
     mMotionData = nullptr;
     setResId(1, resId1);
@@ -49,7 +46,7 @@ int cf::CfObjectObj::setup(u32 resId1, u32 resId0) {
 void cf::CfObjectObj::update() {
     this->CfObjectMove::update();
     if (this->isReady() && this->mPendingMoveId != 0) {
-        static_cast<CfObjectImplObj*>(this->mImpl)->syncSlotState(this->mPendingMoveId);
+        static_cast<CfObjectImplObj*>(this->mImpl)->showPart(this->mPendingMoveId);
         this->mPendingMoveId = 0;
     }
 }
@@ -58,7 +55,7 @@ void cf::CfObjectObj::update() {
 void cf::CfObjectObj::setMoveId(u16 id) {
     if (mImpl != nullptr) {
         if (isReady()) {
-            static_cast<CfObjectImplObj*>(mImpl)->syncSlotState(id);
+            static_cast<CfObjectImplObj*>(mImpl)->showPart(id);
             mPendingMoveId = 0;
         } else {
             mPendingMoveId = id;

@@ -118,7 +118,7 @@ void CMenuMapSelect::Move() {
         break;
 
     case MAP_SELECT_STATE_WAIT_FLOOR_FADE:
-        if (!mFade.IsVisible()) break;
+        if (!mFade.IsIdle()) break;
         mState = MAP_SELECT_STATE_FLOOR_MAP;
         break;
 
@@ -127,7 +127,7 @@ void CMenuMapSelect::Move() {
         break;
 
     case MAP_SELECT_STATE_FLOOR_EXIT:
-        if (!mFade.IsVisible()) break;
+        if (!mFade.IsIdle()) break;
         mFloorMap.Teardown();
         mTitleAHelp.setTitleVisible(true);
         mTitleAHelp.setInfoText(BdatTouchStringCell("MNU_map", "name", 3));
@@ -138,12 +138,12 @@ void CMenuMapSelect::Move() {
         break;
 
     case MAP_SELECT_STATE_WAIT_EXIT_FADE:
-        if (!mFade.IsVisible()) break;
+        if (!mFade.IsIdle()) break;
         mState = MAP_SELECT_STATE_WORLD_MAP;
         break;
 
     case MAP_SELECT_STATE_EXIT_SCENE:
-        if (!mFade.IsVisible()) break;
+        if (!mFade.IsIdle()) break;
         cf::CfGameManager::warpToLandmark(mFloorMap.GetSelectedLandmark(), 0);
         mState = MAP_SELECT_STATE_COMPLETE;
         if (CMainMenu::isOpen()) {
@@ -200,37 +200,37 @@ bool CMenuMapSelect::isCreated() {
 // Input on the world map.
 void CMenuMapSelect::handleWorldMapInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    u32 back;
-    u32 close;
+    u32 confirm;
+    u32 cancel;
     u32 up;
     u32 down;
     u32 pageUp;
     u32 pageDown;
-    u32 select;
+    u32 leave;
     if (cf::CfGameManager::isClassicController(-1)) {
-        back = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        close = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        select = (pad->mPad.mPressedButtonFlags >> 23) & 1;
+        leave = (pad->mPad.mPressedButtonFlags >> 23) & 1;
     } else {
-        back = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        close = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        select = (pad->mPad.mPressedButtonFlags >> 10) & 1;
+        leave = (pad->mPad.mPressedButtonFlags >> 10) & 1;
     }
 
-    if (back) {
-        // Back: fade out and leave the world map.
-        mFade.In();
+    if (confirm) {
+        // Fades to the map of the chosen area.
+        mFade.FadeIn();
         mState = MAP_SELECT_STATE_FLOOR_SETUP;
         playUISound(3);
-    } else if (close) {
+    } else if (cancel) {
         mTitleAHelp.beginClose();
         mMapSel.beginClose();
         mState = MAP_SELECT_STATE_FLAG_READY;
@@ -242,15 +242,14 @@ void CMenuMapSelect::handleWorldMapInput() {
         mMapSel.movePageUp();
     } else if (pageDown) {
         mMapSel.movePageDown();
-    } else if (select) {
-        // Confirm selection.
+    } else if (leave) {
         closeMainMenu();
     }
 }
 
 // Loads the floor map for the place under the cursor.
 void CMenuMapSelect::setupFloorMap() {
-    if (mFade.IsVisible()) {
+    if (mFade.IsIdle()) {
         mFloorMap = CFloorMap();
 
         u8 sel = mMapSel.getMapGridCell();
@@ -315,7 +314,7 @@ inline void CMenuMapSelect::closeMainMenu() {
 inline void CMenuMapSelect::decide() {
     mFloorMap.OpenRowWindow();
     if (mFloorMap.GetSelectedLandmark() != 0) {
-        mFade.In();
+        mFade.FadeIn();
         mState = MAP_SELECT_STATE_EXIT_SCENE;
     }
 }
@@ -325,7 +324,7 @@ inline void CMenuMapSelect::cancel() {
     if (mFloorMap.IsAskActive()) {
         mFloorMap.CancelAsk();
     } else if (!mFloorMap.IsSysWinBusy()) {
-        mFade.In();
+        mFade.FadeIn();
         mState = MAP_SELECT_STATE_FLOOR_EXIT;
         playUISound(6);
     } else {

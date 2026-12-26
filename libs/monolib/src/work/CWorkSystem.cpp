@@ -128,7 +128,7 @@ bool CWorkSystem::wkStandbyLogin(){
 bool CWorkSystem::wkStandbyLogout(){
     //"Failed to log out"
     wkCheckTimeout(30000, !hasChild(this),
-                   "\x83\x8d\x83\x4f\x83\x41\x83\x45\x83\x67\x82\xc9\x8e\xb8\x94\x73\x82\xb5\x82\xdc\x82\xb5\x82\xbd");
+                   "ログアウトに失敗しました");
 
     if(CScriptCode::getInstance() != nullptr){
         unregisterScnCommands();
@@ -137,7 +137,7 @@ bool CWorkSystem::wkStandbyLogout(){
     if(!hasChild(this)){
         CTaskManager::Release();
         CScnColiHandle* scn = getScnHandle();
-        scn->reset(); //probably class function
+        scn->reset();
 
         mMemHandle = mtl::INVALID_HANDLE;
 
@@ -148,8 +148,6 @@ bool CWorkSystem::wkStandbyLogout(){
     return false;
 }
 
-// Parameterless create: forwards to the DECL_WORKTHREAD_CREATE(CWorkSystem)
-// inline with the class name and the CWorkControl root as parent.
 CWorkSystem* CWorkSystem::create() {
     return create("CWorkSystem", CWorkControl::getInstance());
 }

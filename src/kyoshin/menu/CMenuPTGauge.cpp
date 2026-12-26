@@ -20,23 +20,23 @@
 
 #include "kyoshin/CUICfManager.hpp"
 
-// Handlers by mActionIdx and by mGaugeBase.
+// Handlers by mAction and by mFullParts.
 CMenuPTGaugePtmf sPTGaugeActionDispatch[] = {
-    &CMenuPTGauge::PTGaugeDispat,
-    &CMenuPTGauge::PTGaugeTickDn,
-    &CMenuPTGauge::PTGaugeSpecUp,
+    &CMenuPTGauge::updatePoints,
+    &CMenuPTGauge::updateDrain,
+    &CMenuPTGauge::updateWait,
 };
 CMenuPTGaugePtmf sPTGaugeValueDispatch[] = {
-    &CMenuPTGauge::PTGaugeClsAct,
-    &CMenuPTGauge::PTGaugeEntAct,
-    &CMenuPTGauge::PTGaugeClsAnm,
-    &CMenuPTGauge::PTGaugeIdlAct,
+    &CMenuPTGauge::updateFull0,
+    &CMenuPTGauge::updateFull1,
+    &CMenuPTGauge::updateFull2,
+    &CMenuPTGauge::updateFull3,
 };
 
 CMenuPTGauge::CMenuPTGauge(CScn* scene)
-    : mScn(scene), mLayout(nullptr), mAnimDefault(nullptr), mAnimOpen(nullptr),
-      mAnimClose(nullptr), mAnimIdle(nullptr), mAnimSpecial(nullptr), mPhase(PHASE_WAIT),
-      mActionIdx(0), mGaugeBase(0), mGaugePrev(0), mSpecialGaugeTimer(0), mGaugeInit(-1) {}
+    : mScn(scene), mLayout(nullptr), mAnimIn(nullptr), mAnimFull1(nullptr),
+      mAnimFull2(nullptr), mAnimFull3(nullptr), mAnimWait(nullptr), mPhase(PHASE_WAIT),
+      mAction(ACTION_POINTS), mFullParts(0), mPrevFullParts(0), mDrainPoints(0), mShownPoints(-1) {}
 CMenuPTGauge::~CMenuPTGauge() {}
 
 void CMenuPTGauge::Init() {
@@ -48,27 +48,27 @@ void CMenuPTGauge::Init() {
     buildLayout(&mLayout, accessor, "mf71_battle70_party00.brlyt");
 
     accessor = CUICfManager::getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimDefault, accessor, "mf71_battle70_party00_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, accessor, "mf71_battle70_party00_in.brlan");
 
     accessor = CUICfManager::getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimOpen, accessor, "mf71_battle70_party00_full_part1.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimFull1, accessor, "mf71_battle70_party00_full_part1.brlan");
 
     accessor = CUICfManager::getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimClose, accessor, "mf71_battle70_party00_full_part2.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimFull2, accessor, "mf71_battle70_party00_full_part2.brlan");
 
     accessor = CUICfManager::getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimIdle, accessor, "mf71_battle70_party00_full.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimFull3, accessor, "mf71_battle70_party00_full.brlan");
 
     accessor = CUICfManager::getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimSpecial, accessor, "mf71_battle70_party00_wait.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimWait, accessor, "mf71_battle70_party00_wait.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
     mLayout->Animate(0);
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimDefault);
-    mLayout->SetAnimationEnable(mAnimDefault, true);
+    mLayout->BindAnimation(mAnimIn);
+    mLayout->SetAnimationEnable(mAnimIn, true);
 
     mScn->addRenderCB(this, 0xa, 0);
 
@@ -104,21 +104,21 @@ void CMenuPTGauge::Move() {
     switch (mPhase) {
     case PHASE_WAIT: {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        if (bm->mActorList1.size() == 0) {
+        if (bm->mActors.size() == 0) {
             break;
         }
 
-        mGaugeBase = 0;
-        mActionIdx = 0;
+        mFullParts = 0;
+        mAction = ACTION_POINTS;
         mPhase = PHASE_APPEARING;
 
         if (mLayout != nullptr) {
-            if (mGaugeInit != 0) {
-                mGaugeInit = 0;
+            if (mShownPoints != 0) {
+                mShownPoints = 0;
                 nw4r::lyt::Pane* pane =
                     mLayout->GetRootPane()->FindPaneByName("pic_gage00", true);
                 if (pane != nullptr) {
-                    // Collapse the gauge pane using the zeroed gauge value.
+                    // The gauge starts empty.
                     f32 gaugeZero = 0.0f;
                     f32 ratio = gaugeZero / 300.0f;
                     nw4r::lyt::Size size;
@@ -132,51 +132,51 @@ void CMenuPTGauge::Move() {
         break;
     }
     case PHASE_APPEARING: {
-        if (advanceAnimTransform(mAnimDefault, 1.0f) != 0) {
+        if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
             mPhase = PHASE_ACTIVE;
         }
         break;
     }
     case PHASE_ACTIVE: {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        s32 partyVal = bm->mPartyGauge.gaugeValue;
+        s32 points = bm->mPartyGauge.gaugeValue;
 
-        (this->*sPTGaugeActionDispatch[mActionIdx])(partyVal);
+        (this->*sPTGaugeActionDispatch[mAction])(points);
 
-        if (partyVal <= 0) {
+        if (points <= 0) {
             bm = cf::CBattleManager::getInstance();
-            if (bm->mActorList1.size() == 0) {
+            if (bm->mActors.size() == 0) {
                 mPhase = PHASE_DISAPPEARING;
                 mLayout->Animate(0);
                 mLayout->UnbindAllAnimation();
-                mLayout->BindAnimation(mAnimDefault);
-                mLayout->SetAnimationEnable(mAnimDefault, true);
+                mLayout->BindAnimation(mAnimIn);
+                mLayout->SetAnimationEnable(mAnimIn, true);
                 playUISound(0xa1);
                 break;
             }
         }
 
-        if (mActionIdx >= 1) {
+        if (mAction >= ACTION_DRAIN) {
             break;
         }
 
         bm = cf::CBattleManager::getInstance();
-        if (!bm->mChain.isTryExtend()) {
+        if (!bm->mChain.isSelectingArts()) {
             break;
         }
 
-        mActionIdx = 2;
+        mAction = ACTION_WAIT;
         mLayout->Animate(0);
         mLayout->UnbindAllAnimation();
-        mLayout->BindAnimation(mAnimSpecial);
-        mLayout->SetAnimationEnable(mAnimSpecial, true);
-        mAnimSpecial->SetFrame(0.0f);
+        mLayout->BindAnimation(mAnimWait);
+        mLayout->SetAnimationEnable(mAnimWait, true);
+        mAnimWait->SetFrame(0.0f);
         mLayout->Animate(0);
-        mGaugePrev = mGaugeBase;
+        mPrevFullParts = mFullParts;
         break;
     }
     case PHASE_DISAPPEARING: {
-        if (AnimRewindFrame(mAnimDefault, 1.0f) != 0) {
+        if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
             mPhase = PHASE_WAIT;
         }
         break;
@@ -224,164 +224,164 @@ CMenuPTGauge* CMenuPTGauge::getInstance() {
     return CMenuPTGauge::sInstance;
 }
 
-void CMenuPTGauge::tickSP() {
-    // A full gauge starts the special animation for 300 frames.
+// A full gauge runs empty.
+void CMenuPTGauge::startDrain() {
     CMenuPTGauge* gauge = CMenuPTGauge::sInstance;
     if (gauge->mPhase == PHASE_ACTIVE) {
-        if (gauge->mActionIdx < 1) {
+        if (gauge->mAction < ACTION_DRAIN) {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-            if (bm->mPartyGauge.gaugeValue == 0x12c) {
-                gauge->mActionIdx = 1;
-                gauge->mSpecialGaugeTimer = 0x12c;
+            if (bm->mPartyGauge.gaugeValue == 300) {
+                gauge->mAction = ACTION_DRAIN;
+                gauge->mDrainPoints = 300;
             }
         }
     }
 }
 // The gauge is as wide as the points of the party.
-void CMenuPTGauge::PTGaugeDispat(s32 partyVal) {
-    if (mLayout != nullptr && mGaugeInit != partyVal) {
-        mGaugeInit = partyVal;
+void CMenuPTGauge::updatePoints(s32 points) {
+    if (mLayout != nullptr && mShownPoints != points) {
+        mShownPoints = points;
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("pic_gage00", true);
         if (pane != nullptr) {
             nw4r::lyt::Size size;
             // 300 points fill it.
-            size.width = 128.0f * ((float)partyVal / 300.0f);
+            size.width = 128.0f * ((float)points / 300.0f);
             size.height = pane->GetSize().height;
             pane->SetSize(size);
         }
     }
-    (this->*sPTGaugeValueDispatch[mGaugeBase])(partyVal);
+    (this->*sPTGaugeValueDispatch[mFullParts])(points);
 }
 
 // The gauge runs empty with the time.
-void CMenuPTGauge::PTGaugeTickDn(s32 partyVal) {
-    s32 v = (s32)((f32)mSpecialGaugeTimer - 30.0f);
-    mSpecialGaugeTimer = v;
+void CMenuPTGauge::updateDrain(s32 points) {
+    s32 v = (s32)((f32)mDrainPoints - 30.0f);
+    mDrainPoints = v;
     if (v < 0) {
-        mActionIdx = 0;
-        mGaugeBase = 0;
-        mSpecialGaugeTimer = 0;
+        mAction = ACTION_POINTS;
+        mFullParts = 0;
+        mDrainPoints = 0;
     }
-    s32 cur = mSpecialGaugeTimer;
-    if (mLayout != nullptr && mGaugeInit != cur) {
-        mGaugeInit = cur;
+    s32 left = mDrainPoints;
+    if (mLayout != nullptr && mShownPoints != left) {
+        mShownPoints = left;
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("pic_gage00", true);
         if (pane != nullptr) {
             nw4r::lyt::Size size;
-            // 128.0f scaled by cur / 300.0f.
-            size.width = 128.0f * ((f32)cur / 300.0f);
+            // 300 points fill it.
+            size.width = 128.0f * ((f32)left / 300.0f);
             size.height = pane->GetSize().height;
             pane->SetSize(size);
         }
     }
 }
-void CMenuPTGauge::PTGaugeSpecUp(s32 partyVal) {
-    advanceAnimTransform(mAnimSpecial, 1.0f);
+void CMenuPTGauge::updateWait(s32 points) {
+    advanceAnimTransform(mAnimWait, 1.0f);
 
-    // Another chain is possible: the special animation goes on.
+    // While another chain is possible the animation goes on.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    if (!bm->mChain.isTryExtend()) {
+    if (!bm->mChain.isSelectingArts()) {
         // Back to the animation for the points of the party.
-        mActionIdx = 0;
-        mAnimSpecial->SetFrame(0.0f);
+        mAction = ACTION_POINTS;
+        mAnimWait->SetFrame(0.0f);
         mLayout->Animate(0);
-        mGaugeBase = mGaugePrev;
+        mFullParts = mPrevFullParts;
 
-        if (partyVal >= 300) {
+        if (points >= 300) {
             mLayout->Animate(0);
             mLayout->UnbindAllAnimation();
-            mLayout->BindAnimation(mAnimIdle);
-            mLayout->SetAnimationEnable(mAnimIdle, true);
-            mAnimIdle->SetFrame(0.0f);
+            mLayout->BindAnimation(mAnimFull3);
+            mLayout->SetAnimationEnable(mAnimFull3, true);
+            mAnimFull3->SetFrame(0.0f);
             mLayout->Animate(0);
-        } else if (partyVal >= 200) {
+        } else if (points >= 200) {
             mLayout->Animate(0);
             mLayout->UnbindAllAnimation();
-            mLayout->BindAnimation(mAnimClose);
-            mLayout->SetAnimationEnable(mAnimClose, true);
-            mAnimClose->SetFrame(0.0f);
+            mLayout->BindAnimation(mAnimFull2);
+            mLayout->SetAnimationEnable(mAnimFull2, true);
+            mAnimFull2->SetFrame(0.0f);
             mLayout->Animate(0);
         } else {
             mLayout->Animate(0);
             mLayout->UnbindAllAnimation();
-            mLayout->BindAnimation(mAnimOpen);
-            mLayout->SetAnimationEnable(mAnimOpen, true);
-            mAnimOpen->SetFrame(0.0f);
+            mLayout->BindAnimation(mAnimFull1);
+            mLayout->SetAnimationEnable(mAnimFull1, true);
+            mAnimFull1->SetFrame(0.0f);
             mLayout->Animate(0);
         }
     }
 }
 // The first of the three parts is full.
-void CMenuPTGauge::PTGaugeClsAct(s32 partyVal) {
-    if ((float)partyVal >= 100.0f) {
-        mGaugeBase = 1;
+void CMenuPTGauge::updateFull0(s32 points) {
+    if ((float)points >= 100.0f) {
+        mFullParts = 1;
         mLayout->Animate(0);
         mLayout->UnbindAllAnimation();
-        mLayout->BindAnimation(mAnimOpen);
-        mLayout->SetAnimationEnable(mAnimOpen, true);
-        mAnimOpen->SetFrame(0.0f);
+        mLayout->BindAnimation(mAnimFull1);
+        mLayout->SetAnimationEnable(mAnimFull1, true);
+        mAnimFull1->SetFrame(0.0f);
         mLayout->Animate(0);
         playUISound(0x65); // SE
     }
 }
 // The second part is full, or the first one is no longer.
-void CMenuPTGauge::PTGaugeEntAct(s32 partyVal) {
-    advanceAnimTransform(mAnimOpen, 1.0f);
-    if ((float)partyVal >= 200.0f) {
-        mGaugeBase = 2;
+void CMenuPTGauge::updateFull1(s32 points) {
+    advanceAnimTransform(mAnimFull1, 1.0f);
+    if ((float)points >= 200.0f) {
+        mFullParts = 2;
         mLayout->Animate(0);
         mLayout->UnbindAllAnimation();
-        mLayout->BindAnimation(mAnimClose);
-        mLayout->SetAnimationEnable(mAnimClose, true);
-        mAnimClose->SetFrame(0.0f);
+        mLayout->BindAnimation(mAnimFull2);
+        mLayout->SetAnimationEnable(mAnimFull2, true);
+        mAnimFull2->SetFrame(0.0f);
         mLayout->Animate(0);
         playUISound(0x65); // SE
     } else {
-        if (partyVal < 100) {
-            mGaugeBase = 0;
-            mAnimOpen->SetFrame(0.0f);
+        if (points < 100) {
+            mFullParts = 0;
+            mAnimFull1->SetFrame(0.0f);
         }
     }
 }
 
-void CMenuPTGauge::PTGaugeClsAnm(s32 partyVal) {
-    advanceAnimTransform(mAnimClose, 1.0f);
+void CMenuPTGauge::updateFull2(s32 points) {
+    advanceAnimTransform(mAnimFull2, 1.0f);
 
-    if ((float)partyVal >= 300.0f) {
-        mGaugeBase = 3;
+    if ((float)points >= 300.0f) {
+        mFullParts = 3;
         mLayout->Animate(0);
         mLayout->UnbindAllAnimation();
-        mLayout->BindAnimation(mAnimIdle);
-        mLayout->SetAnimationEnable(mAnimIdle, true);
-        mAnimIdle->SetFrame(0.0f);
+        mLayout->BindAnimation(mAnimFull3);
+        mLayout->SetAnimationEnable(mAnimFull3, true);
+        mAnimFull3->SetFrame(0.0f);
         mLayout->Animate(0);
         playUISound(0x66);
     } else {
-        if (partyVal < 200) {
-            mGaugeBase = 1;
+        if (points < 200) {
+            mFullParts = 1;
             mLayout->Animate(0);
             mLayout->UnbindAllAnimation();
-            mLayout->BindAnimation(mAnimOpen);
-            mLayout->SetAnimationEnable(mAnimOpen, true);
-            mAnimOpen->SetFrame(0.0f);
+            mLayout->BindAnimation(mAnimFull1);
+            mLayout->SetAnimationEnable(mAnimFull1, true);
+            mAnimFull1->SetFrame(0.0f);
             mLayout->Animate(0);
         }
     }
 }
 
 // The third part is no longer full.
-void CMenuPTGauge::PTGaugeIdlAct(s32 partyVal) {
-    advanceAnimTransform(mAnimIdle, 1.0f);
+void CMenuPTGauge::updateFull3(s32 points) {
+    advanceAnimTransform(mAnimFull3, 1.0f);
 
-    if (partyVal < 300) {
-        mGaugeBase = 2;
+    if (points < 300) {
+        mFullParts = 2;
         mLayout->Animate(0);
         mLayout->UnbindAllAnimation();
-        mLayout->BindAnimation(mAnimClose);
-        mLayout->SetAnimationEnable(mAnimClose, true);
-        mAnimClose->SetFrame(0.0f);
+        mLayout->BindAnimation(mAnimFull2);
+        mLayout->SetAnimationEnable(mAnimFull2, true);
+        mAnimFull2->SetFrame(0.0f);
         mLayout->Animate(0);
     }
 }

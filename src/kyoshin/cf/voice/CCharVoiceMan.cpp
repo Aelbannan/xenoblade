@@ -175,7 +175,7 @@ void cf::CCharVoiceMan::tick(){
         bool ge;
         // Battle-participant count changed: gate a frequency voice node.
         int oldCount = m->mPrevBattleCount;
-        int count = cf::CBattleManager::getInstance()->mActorList3.size();
+        int count = cf::CBattleManager::getInstance()->mEnemyActors.size();
         m->mPrevBattleCount = count;
         if (count != oldCount && !(m->mVoiceTimer < 150.0f) &&
             !(gmGameFlags & GAME_FLAG_EVENT)) {
@@ -217,7 +217,7 @@ void cf::CCharVoiceMan::tick(){
         // Interact/battle voice: probe the top gauges and enqueue on rising edge.
         u8 oldInteract = m->mInteractState;
         cf::CBattleManager* battle = cf::CBattleManager::getInstance();
-        int icount = battle->mActorList3.size();
+        int icount = battle->mEnemyActors.size();
         int iresult;
         cf::CfObjectActor* arr2[3];
         if (icount <= 0) {
@@ -258,7 +258,7 @@ interactStore:
 
         // No battle participants and the flag is clear: rolling gauge node.
         if (m->mBattleActive != 0) {
-            if ((int)cf::CBattleManager::getInstance()->mActorList3.size() <= 0 &&
+            if ((int)cf::CBattleManager::getInstance()->mEnemyActors.size() <= 0 &&
                 !(gmGameFlags & GAME_FLAG_EVENT)) {
                 float g = m->mVoiceTimer;
                 float timerRatio = g / 1800.0f;
@@ -395,7 +395,7 @@ void cf::CCharVoiceMan::pushFreshSoundNode(cf::CfObjectActor* actor, cf::CfObjec
     spCharVoiceMan->mPendingActorId = 0;
 }
 // Append a freshly-created sound node to the manager's voice-event list.
-void cf::CCharVoiceMan::pushChainVoiceNode(cf::CfObjectActor* actor, cf::CfObjectActor* target) {
+void cf::CCharVoiceMan::pushVisionTellNode(cf::CfObjectActor* actor, cf::CfObjectActor* target) {
     cf::CVS_THREAD* node = cf::CVS_THREAD_VISION_TELL::create(actor, target);
     addVoiceThread(node);
 }
@@ -652,7 +652,7 @@ void cf::CCharVoiceMan::resetAndAppend() {
 // flag the manager's byte 0x22A.
 void cf::CCharVoiceMan::flagBattleActiveVoice() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    int count = bm->mActorList2.size();
+    int count = bm->mPartyActors.size();
     if (count > 0 && !(gmGameFlags & GAME_FLAG_EVENT)) {
         spCharVoiceMan->mBattleActive = 1;
     }
@@ -851,7 +851,7 @@ void cf::CCharVoiceMan::FactoryEvent2(cf::CfObject* actor) {
 
 // Whether the gauges of the current player and its target allow a character voice.
 int cf::CCharVoiceMan::checkBattleGauge() {
-    if ((int)cf::CBattleManager::getInstance()->mActorList3.size() <= 0)
+    if ((int)cf::CBattleManager::getInstance()->mEnemyActors.size() <= 0)
         return 0;
 
     cf::CfObjectActor* actor = getPlayerActor(0);

@@ -100,16 +100,16 @@ void cf::CfObjectMove::update() {
         }
     }
     if (mImpl != nullptr) {
-        // Freeze everyone while the game is paused by an event; NPCs and
-        // enemies keep updating under the 0x40000 mode.
+        // The impl stands still during an event, but not when only a voice plays. NPCs and enemies
+        // go on while GAME_FLAG_EVENT_STARTED is set.
         bool frozen = gmTestGameFlags(GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT);
         if (gmGameFlags & GAME_FLAG_VOICE_EVENT) {
             frozen = 0;
         }
         if (!frozen) {
-            mImpl->updateState();
+            mImpl->update();
         } else if (((mKindFlags & KIND_NPC) || (mKindFlags & KIND_ENE)) && gmTestGameFlags(GAME_FLAG_EVENT_STARTED)) {
-            mImpl->updateState();
+            mImpl->update();
         }
         if ((mKindFlags & KIND_PC) || (mKindFlags & KIND_ENE)) {
             bool effReady = 0;
@@ -134,7 +134,7 @@ namespace cf {
 
 void cf::CfObjectMove::vfunc6C(const ml::CVec3* vec) {
     if (mImpl != nullptr) {
-        mImpl->noopA8(vec);
+        mImpl->vfuncA8(vec);
     }
 }
 } // namespace cf
@@ -300,12 +300,8 @@ void cf::CfObjectMove::setLoadDelay(float seconds) {
 }
 
 bool cf::CfObjectMove::isNearCamera() {
-    // Distance/state check for the movement update (called by updateTransparency):
-    // resolves the scene object, then depending on the mObjectFlags bits either
-    // attaches the position region to the scene's target vector (bit 2), or
-    // compares the squared distance between the position-query result and the
-    // scene target against a threshold (bit 8), or attaches with a fallback
-    // distance that grows when the camera/player differs from the object.
+    // Whether the camera is in or close to the object: an enemy by its collision volume, a treasure box within 1.8,
+    // others with a margin, which is larger for those the camera does not follow.
     bool result = false;
     CScnItemCamera* res = CfRes::getScene()->findCamera(-1);
     if (res != nullptr) {
@@ -375,7 +371,7 @@ namespace cf {
 
 
 
-// Movement-rate update.
+// Every frame: appearing and disappearing, and fading in and out.
 void cf::CfObjectMove::updateFade() {
     float v = gmScene->getFrameDelta();
 
@@ -482,7 +478,7 @@ void cf::CfObjectMove::moveByController() {
     cf::CfObjectEne* enemy = getObjectEne(this);
     if (enemy != nullptr && (enemy->mSpawnFlags & cf::CfObjectEne::SPAWN_HELD)) {
         force = 1;
-    } else if (isKind(KIND_NPC) && mMoveMode == 3) {
+    } else if (isKind(KIND_NPC) && mMoveMode == MOVE_MODE_POINTS) {
         force = 1;
     }
     if (ml::math::abs(rate) > ml::epsilon || force != 0) {
@@ -616,8 +612,7 @@ void cf::CfObjectMove::setupModel() {
                 mTarget[0]->mSwimDepthOverride = 0.4f;
             }
         }
-        // Push the mode bytes to the CActParamAnim helper, then reset them
-        // unless the busy bit is set.
+        // Starts the action that was asked for before the motion was there. An NPC keeps it.
         int noBlend = mActBits.mNoBlend;
         mTarget[0]->startAnimSlot(mActId,
                       noBlend != 0, mActTag, 0);
@@ -668,7 +663,7 @@ void cf::CfObjectMove::setupModel() {
         }
     }
     if (mImpl != nullptr) {
-        mImpl->startDispatch();
+        mImpl->onModelReady();
     }
 }
 
@@ -785,18 +780,18 @@ void cf::CfObjectMove::setMoveMode(int mode) {
     if (target != nullptr) {
         this->mPrevMoveMode = (u8)target->mMoveMode;
         this->mMoveMode = (u8)mode;
-        if (mode == 1) {
-            target->setMoveMode(1);
-        } else if (mode == 2) {
-            target->setMoveMode(2);
-        } else if (mode == 3) {
-            target->setMoveMode(3);
-        } else if (mode == 5) {
-            target->setMoveMode(5);
-        } else if (mode == 4) {
-            target->setMoveMode(4);
+        if (mode == MOVE_MODE_WALK) {
+            target->setMoveMode(MOVE_MODE_WALK);
+        } else if (mode == MOVE_MODE_WALK_AND_STAND) {
+            target->setMoveMode(MOVE_MODE_WALK_AND_STAND);
+        } else if (mode == MOVE_MODE_POINTS) {
+            target->setMoveMode(MOVE_MODE_POINTS);
+        } else if (mode == MOVE_MODE_CORP_MOTION) {
+            target->setMoveMode(MOVE_MODE_CORP_MOTION);
+        } else if (mode == MOVE_MODE_LOOP_MOTION) {
+            target->setMoveMode(MOVE_MODE_LOOP_MOTION);
         } else {
-            target->setMoveMode(0);
+            target->setMoveMode(MOVE_MODE_STAND);
         }
     }
 }
@@ -884,7 +879,6 @@ void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
         } else {
             CfObject::setPosOnGround(vec, amount);
         }
-        // Both dispatch paths raise busy bit 8.
         this->mObjectFlags |= OBJ_PUT_ON_GROUND;
     }
     if (this->mTarget[0] != nullptr) {
@@ -900,7 +894,7 @@ namespace cf {
 
 void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
     if (!isKind(KIND_AIRBORNE)) {
-        // Same positive &&-chain shape as Func25.
+        // As in setPosOnGround.
         if (isKind(KIND_AREA_NPC) &&
             isKind(KIND_NPC) &&
             amount > 4.0f && gmMapId == 4u &&
@@ -936,8 +930,7 @@ namespace cf {
 
 
 void cf::CfObjectMove::setRot(const ml::CVec3* vec) {
-    // Z-only movement (X within epsilon but Z outside it) marks the target
-    // with the 0x20 flag so its next update re-aims instead of sliding.
+    // A map object that is tilted does not turn by its motion.
     if ((this->mKindFlags & KIND_OBJ) != 0) {
         if (ml::math::abs(vec->x) > ml::epsilon ||
             ml::math::abs(vec->z) > ml::epsilon) {
@@ -1090,7 +1083,7 @@ void cf::CfObjectMove::setActSpeed(float value) {
 
 namespace cf {
 
-// Slots 0x8C/0x94: load from the C4 target, else the shared time source.
+// Play speed of the action, that of the game without a motion.
 float cf::CfObjectMove::getActSpeed() {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != nullptr) {
@@ -1137,11 +1130,11 @@ void cf::CfObjectMove::movePoints(u32 begin, u32 end, int count, const ml::CVec3
 
 namespace cf {
 
-// Forward the move-to request to the NPC movement target.
-void cf::CfObjectMove::moveTo(const ml::CVec3* vec, float step, float angle, bool run) {
+// Lets the NPC go to a place.
+void cf::CfObjectMove::moveTo(const ml::CVec3* vec, float time, float angle, bool run) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mController);
     if (target != nullptr) {
-        target->moveTo(vec, step, angle, run);
+        target->moveTo(vec, time, angle, run);
     }
 }
 } // namespace cf
@@ -1155,7 +1148,7 @@ void cf::CfObjectMove::setScheduleType(u8 enable) {
 
 namespace cf {
 
-// 1, or the CtrlNpc action-advance query result.
+// Whether the NPC has reached the place, also without a controller.
 bool CfObjectMove::isMoveEnd() const {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(mController);
     bool result = true;
@@ -1256,12 +1249,12 @@ void cf::CfObjectMove::useBattleMotion(int flag) {
 
 namespace cf {
 
-void cf::CfObjectMove::startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e) {
+void cf::CfObjectMove::startEffect(int slot, CfObjectModel* target, int effectId, u16 interval, u8 flags) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != nullptr) {
         if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
-            r->registerSlot(a, b, c, d, e);
+            r->registerSlot(slot, target, effectId, interval, flags);
         }
     }
 }
@@ -1717,8 +1710,7 @@ void cf::CfObjectMove::setWeaponMount(const char* value, u32 index) {
 }
 } // namespace cf
 
-// name-guess: resource and sound calls handed to the resource driver
-// (CfResImpl).
+// name-guess: resource and sound calls handed to mRes.
 void cf::CfObjectMove::playSound(int soundId, int relayId, int priority, f32 volume, f32 maxVolume) {
     mRes->playSound(soundId, relayId, priority, volume, maxVolume);
 }

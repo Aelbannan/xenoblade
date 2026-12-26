@@ -68,11 +68,11 @@ CDevice* CDevice::getInstance(){
     return spInstance;
 }
 
-int CDevice::getDevSys1Handle(){
+mtl::ALLOC_HANDLE CDevice::getDevSys1Handle(){
     return sDeviceRegion1Handle;
 }
 
-int CDevice::getDevSys2Handle(){
+mtl::ALLOC_HANDLE CDevice::getDevSys2Handle(){
     return sDeviceRegion2Handle;
 }
 
@@ -99,7 +99,7 @@ bool CDevice::isColdStartReady(){
     bool result = true;
     for(reslist<CWorkThread*>::const_iterator it = spInstance->mChildren.begin(); it != spInstance->mChildren.end(); ++it){
         //BUG: no check that cast is valid - skip devices that were never created.
-        if(!static_cast<CDeviceBase*>(*it)->CDeviceBase_inline2()) continue;
+        if(!static_cast<CDeviceBase*>(*it)->isCreated()) continue;
         bool running = (*it)->isRunning();
         //If a cold-start device isn't running yet, save its name.
         if(!running){
@@ -163,7 +163,7 @@ CWorkThread* CDevice::getException(){
 bool CDevice::wkStandbyLogin(){
     CDeviceException::create("CDeviceException", this);
     CDevice::initDevices();
-    this->wkSetEvent(EVT_9);
+    this->wkSetEvent(EVT_NO_HALT);
     return CWorkThread::wkStandbyLogin();
 }
 

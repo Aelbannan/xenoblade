@@ -101,7 +101,7 @@ CQuestWindow* spQuestWindow;
 // installMoveHook until it may open.
 CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     : mpScn(scn), mMemRegion(), mpWindowArcFile(nullptr), mpCommonArcFile(nullptr), mpTagProcessor(nullptr),
-      mpArcAccessor(nullptr), mAnimA(nullptr), mAnimB(nullptr), mCursor() {
+      mpArcAccessor(nullptr), mAnimIn(nullptr), mAnimLoop(nullptr), mCursor() {
     mQuestId = id;
     mWindowState = QUEST_WINDOW_STATE_INIT;
     mCursorIndex = 0;
@@ -244,9 +244,9 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
         mpArcAccessor = CLibLayout::createArcResourceAccessor();
         mpArcAccessor->Attach(fileData, "arc");
         buildLayout(&mLayout, mpArcAccessor, "mf70_cf60_qst_acp.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimA, mpArcAccessor,
+        bindLayoutAnimTransform(mLayout, &mAnimIn, mpArcAccessor,
                       "mf70_cf60_qst_acp_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimB, mpArcAccessor,
+        bindLayoutAnimTransform(mLayout, &mAnimLoop, mpArcAccessor,
                       "mf70_cf60_qst_acp_roop.brlan");
 
         // Bind the font handle into the layout's root pane.
@@ -272,8 +272,8 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
             static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_purpose", true));
         purposeText->SetTagProcessor(mpTagProcessor);
 
-        enableAnimA();
-        mAnimA->SetFrame(0.0f);
+        enableAnimIn();
+        mAnimIn->SetFrame(0.0f);
         mLayout->Animate(0);
 
         mCursor = CCur18(CUICfManager::getArcResourceAccessor());
@@ -326,27 +326,27 @@ CQuestWindow* CQuestWindow::create(CProcess* parent, CScn* scene, u32 id, u32 fl
 // Window open animation: once animation A has ended, switches the layout to animation
 // B, shows the cursor and marks the window as running.
 void CQuestWindow::completeWindowOpen() {
-    if (advanceAnimTransform(mAnimA, 1.0f) != 0) {
-        enableAnimB();
+    if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
+        enableAnimLoop();
         mCursor.SetVisible(1);
         mWindowState = QUEST_WINDOW_STATE_RUNNING;
     }
 }
 
-// Input of the open window. A report closes with the back button, an offer lets the
+// Input of the open window. A report closes with the confirm button, an offer lets the
 // cursor choose between its two rows. Animation B always advances.
 void CQuestWindow::handleQuestInput() {
     if (mReportOnly != 0) {
-        // Report-only window: the back button closes it.
+        // Report-only window: the confirm button closes it.
         const CPad* pad = cf::CfGameManager::getCurrentPad();
-        u32 back;
+        u32 confirm;
         if (cf::CfGameManager::isClassicController(-1)) {
-            back = (pad->mPressedButtonFlags >> 21) & 1;
+            confirm = (pad->mPressedButtonFlags >> 21) & 1;
         } else {
-            back = (pad->mPressedButtonFlags >> 4) & 1;
+            confirm = (pad->mPressedButtonFlags >> 4) & 1;
         }
-        if (back) {
-            enableAnimA();
+        if (confirm) {
+            enableAnimIn();
             playUISound(3);
             mWindowState = QUEST_WINDOW_STATE_CLOSING;
             mCursor.SetVisible(0);
@@ -354,19 +354,19 @@ void CQuestWindow::handleQuestInput() {
     } else if (mForce == 0) {
         // Two-choice window: the cursor wraps between rows 0 and 1.
         const cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-        u32 back;
+        u32 confirm;
         u32 up;
         u32 down;
         if (cf::CfGameManager::isClassicController(-1)) {
             up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-            back = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+            confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         } else {
             up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-            back = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+            confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         }
-        if (back) {
+        if (confirm) {
             if (mCursorIndex >= 0) {
                 mSelectNum = mCursorIndex + 1;
                 if (mCursorIndex != 0) {
@@ -375,7 +375,7 @@ void CQuestWindow::handleQuestInput() {
                 playUISound(3);
                 mWindowState = QUEST_WINDOW_STATE_CLOSING;
                 mCursor.SetVisible(0);
-                enableAnimA();
+                enableAnimIn();
             }
         } else if (up) {
             mCursorIndex--;
@@ -395,26 +395,26 @@ void CQuestWindow::handleQuestInput() {
     } else {
         // Single-choice window: the cursor stays on row 0.
         const cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-        u32 back;
+        u32 confirm;
         u32 up;
         u32 down;
         if (cf::CfGameManager::isClassicController(-1)) {
             up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-            back = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+            confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         } else {
             up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-            back = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+            confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         }
-        if (back) {
+        if (confirm) {
             if (mCursorIndex >= 0) {
                 mCursorIndex = 0;
                 mSelectNum = 1;
                 playUISound(3);
                 mWindowState = QUEST_WINDOW_STATE_CLOSING;
                 mCursor.SetVisible(0);
-                enableAnimA();
+                enableAnimIn();
             }
         } else if (up) {
             mCursorIndex--;
@@ -432,14 +432,14 @@ void CQuestWindow::handleQuestInput() {
             playUISound(1);
         }
     }
-    advanceAnimTransform(mAnimB, 1.0f);
+    advanceAnimTransform(mAnimLoop, 1.0f);
 }
 
 // Close transition: once the open animation has run back, the window asks to be
 // removed. A report also gives the experience, money and items, counts the quest
 // for the awards and passes Colony 6 progress on.
 void CQuestWindow::close() {
-    if (AnimRewindFrame(mAnimA, 1.0f) == 0) return;
+    if (AnimRewindFrame(mAnimIn, 1.0f) == 0) return;
     if ((s32)mCloseEffectIndex > 0) {
         CTaskGameEff::bindIndexedEffect(mCloseEffectIndex, cf::CfGameManager::getPlayer(0));
     }
@@ -809,15 +809,15 @@ void CQuestWindow::refreshQuestContent() {
     mpScn->addRenderCB(this, 0x10, 0);
 }
 
-void CQuestWindow::enableAnimA() {
-    mLayout->SetAnimationEnable(mAnimB, false);
-    mLayout->SetAnimationEnable(mAnimA, true);
+void CQuestWindow::enableAnimIn() {
+    mLayout->SetAnimationEnable(mAnimLoop, false);
+    mLayout->SetAnimationEnable(mAnimIn, true);
 }
 
 // Switches the layout from animation A to animation B.
-void CQuestWindow::enableAnimB() {
-    mLayout->SetAnimationEnable(mAnimA, false);
-    mLayout->SetAnimationEnable(mAnimB, true);
+void CQuestWindow::enableAnimLoop() {
+    mLayout->SetAnimationEnable(mAnimIn, false);
+    mLayout->SetAnimationEnable(mAnimLoop, true);
 }
 
 // Puts the cursor on the pane of the selected answer. Windows with a single answer

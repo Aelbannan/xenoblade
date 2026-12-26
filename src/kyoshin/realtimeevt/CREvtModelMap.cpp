@@ -35,30 +35,30 @@ CREvtModelMap* CREvtModelMap::sFieldMapModel;
 CREvtModelMap* CREvtModelMap::sVisibleModel;
 
 CREvtModelMap::CREvtModelMap(CREvtModelParam* pData)
-    : CREvtModel(pData, 1),
+    : CREvtModel(pData, MODEL_MAP),
       mVisible(1),
       mIsFieldMap(0),
-      mFileHandle1(nullptr),
-      mFileData1(nullptr),
-      mFileHandle2(nullptr),
-      mFileData2(nullptr),
-      mFileHandle3(nullptr),
-      mFileData3(nullptr),
+      mMapFile(nullptr),
+      mMapData(nullptr),
+      mLodFile(nullptr),
+      mLodData(nullptr),
+      mLightFile(nullptr),
+      mLightData(nullptr),
       mLightCtrl(nullptr),
       mMapModel(nullptr),
       mObjCount(0),
       mLoadStep(-1)
 {
     memset(mObjVisible, 0, sizeof(mObjVisible));
-    u32 out0, out1, out2, out3;
-    unpackToken(mParam->mResId, &out0, &out1, &out2, &out3);
-    if (out0 == 1) {
+    u32 kind, mapId, areaId, number3;
+    unpackToken(mParam->mResId, &kind, &mapId, &areaId, &number3);
+    if (kind == RES_KIND_MAP) {
         mIsFieldMap = 1;
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepLoad);
         mFlags |= FLAG_READY;
         sVisibleModel = this;
     } else {
-        mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepProbe);
+        mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepWaitForLoad);
         insertIntoModelList();
         if (mParam->mLoadStep != 0) {
             mFlags |= FLAG_READY | FLAG_WAITS;
@@ -97,7 +97,7 @@ bool CREvtModelMap::isMapModel() {
 
 bool CREvtModelMap::isBusy()
 {
-    return mFileHandle1 || mFileHandle2 || mFileHandle3;
+    return mMapFile || mLodFile || mLightFile;
 }
 
 int CREvtModelMap::reset()
@@ -114,39 +114,39 @@ int CREvtModelMap::reset()
         gmScene->mLgtCtrl->removeController(mLightCtrl);
         mLightCtrl = nullptr;
     }
-    nw4r::g3d::ResFileData* fileData1 = mFileData1;
+    nw4r::g3d::ResFileData* fileData1 = mMapData;
     if (fileData1) {
         if (fileData1) {
             mtl::MemManager::deallocate(fileData1);
-            mFileData1 = nullptr;
+            mMapData = nullptr;
         }
     }
-    u8* fileData2 = mFileData2;
+    u8* fileData2 = mLodData;
     if (fileData2) {
         if (fileData2) {
             mtl::MemManager::deallocate(fileData2);
-            mFileData2 = nullptr;
+            mLodData = nullptr;
         }
     }
-    u8* fileData3 = mFileData3;
+    u8* fileData3 = mLightData;
     if (fileData3) {
         if (fileData3) {
             mtl::MemManager::deallocate(fileData3);
-            mFileData3 = nullptr;
+            mLightData = nullptr;
         }
     }
-    if (mFileHandle1) {
-        CDeviceFile::cancel(mFileHandle1);
+    if (mMapFile) {
+        CDeviceFile::cancel(mMapFile);
     }
-    if (mFileHandle2) {
-        CDeviceFile::cancel(mFileHandle2);
+    if (mLodFile) {
+        CDeviceFile::cancel(mLodFile);
     }
-    if (mFileHandle3) {
-        CDeviceFile::cancel(mFileHandle3);
+    if (mLightFile) {
+        CDeviceFile::cancel(mLightFile);
     }
-    mFileHandle1 = nullptr;
-    mFileHandle2 = nullptr;
-    mFileHandle3 = nullptr;
+    mMapFile = nullptr;
+    mLodFile = nullptr;
+    mLightFile = nullptr;
     return 1;
 }
 
@@ -172,7 +172,7 @@ void CREvtModelMap::showFieldMap()
     CTaskLOD::enableLOD();
 }
 
-void CREvtModelMap::stepProbe()
+void CREvtModelMap::stepWaitForLoad()
 {
     s32* pId = &mLoadStep;
     *pId = -1;
@@ -200,46 +200,46 @@ void CREvtModelMap::stepLoad()
         filePath += ".map";
         if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
             u32 innerFlags = mParam->mFlags;
-            if ((innerFlags & CREvtModelParam::FLAG_ARCHIVE_READ) &&
+            if ((innerFlags & CREvtModelParam::FLAG_SCENE_HEAP) &&
                 !(innerFlags & CREvtModelParam::FLAG_EXTERNAL_PACK)) {
                 mtl::ALLOC_HANDLE handle = gmScene->getBaseHandle();
-                mFileHandle1 = CDeviceFile::readFile(
+                mMapFile = CDeviceFile::readFile(
                     handle, filePath.mString, this, 0, 0);
-                CDeviceFile::addHandleFallback(mFileHandle1, mtl::MemManager::getHandleMEM2());
+                CDeviceFile::addHandleFallback(mMapFile, mtl::MemManager::getHandleMEM2());
             } else {
                 mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-                mFileHandle1 = CDeviceFile::readFile(
+                mMapFile = CDeviceFile::readFile(
                     handle, filePath.mString, this, 0, 0);
-                CDeviceFile::addHandleFallback(mFileHandle1, gmScene->getBaseHandle());
+                CDeviceFile::addHandleFallback(mMapFile, gmScene->getBaseHandle());
             }
             if (CTaskREvtSequence::usesSceneHeap()) {
-                CDeviceFile::addHandleFallback(mFileHandle1, getTexWorkMemHandle());
+                CDeviceFile::addHandleFallback(mMapFile, getTexWorkMemHandle());
             }
-            CDeviceFile::addHandleFallback(mFileHandle1, mtl::MemManager::getHandleMEM1());
-            if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
-                CDeviceFile::setHandleTailAlloc(mFileHandle1);
+            CDeviceFile::addHandleFallback(mMapFile, mtl::MemManager::getHandleMEM1());
+            if (mParam->mFlags & CREvtModelParam::FLAG_TAIL_ALLOC) {
+                CDeviceFile::setHandleTailAlloc(mMapFile);
             }
             filePath = baseBuf;
             filePath += mParam->mName;
             filePath += ".lod";
             if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
-                if (mParam->mFlags & CREvtModelParam::FLAG_ARCHIVE_READ) {
+                if (mParam->mFlags & CREvtModelParam::FLAG_SCENE_HEAP) {
                     mtl::ALLOC_HANDLE handle = gmScene->getBaseHandle();
-                    mFileHandle2 = CDeviceFile::readFile(
+                    mLodFile = CDeviceFile::readFile(
                         handle, filePath.mString, this, 0, 0);
-                    CDeviceFile::addHandleFallback(mFileHandle2, mtl::MemManager::getHandleMEM2());
+                    CDeviceFile::addHandleFallback(mLodFile, mtl::MemManager::getHandleMEM2());
                 } else {
                     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-                    mFileHandle2 = CDeviceFile::readFile(
+                    mLodFile = CDeviceFile::readFile(
                         handle, filePath.mString, this, 0, 0);
-                    CDeviceFile::addHandleFallback(mFileHandle2, gmScene->getBaseHandle());
+                    CDeviceFile::addHandleFallback(mLodFile, gmScene->getBaseHandle());
                 }
                 if (CTaskREvtSequence::usesSceneHeap()) {
-                    CDeviceFile::addHandleFallback(mFileHandle2, getTexWorkMemHandle());
+                    CDeviceFile::addHandleFallback(mLodFile, getTexWorkMemHandle());
                 }
-                CDeviceFile::addHandleFallback(mFileHandle2, mtl::MemManager::getHandleMEM1());
-                if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
-                    CDeviceFile::setHandleTailAlloc(mFileHandle2);
+                CDeviceFile::addHandleFallback(mLodFile, mtl::MemManager::getHandleMEM1());
+                if (mParam->mFlags & CREvtModelParam::FLAG_TAIL_ALLOC) {
+                    CDeviceFile::setHandleTailAlloc(mLodFile);
                 }
             }
             filePath = baseBuf;
@@ -247,22 +247,22 @@ void CREvtModelMap::stepLoad()
             filePath += ".lgt";
             if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
                 u32 innerFlags = mParam->mFlags;
-                if ((innerFlags & CREvtModelParam::FLAG_ARCHIVE_READ) &&
+                if ((innerFlags & CREvtModelParam::FLAG_SCENE_HEAP) &&
                     !(innerFlags & CREvtModelParam::FLAG_EXTERNAL_PACK)) {
-                    mFileHandle3 = CDeviceFile::readFile(
+                    mLightFile = CDeviceFile::readFile(
                         gmScene->getBaseHandle(), filePath.mString, this, 0, 0);
-                    CDeviceFile::addHandleFallback(mFileHandle3, mtl::MemManager::getHandleMEM2());
+                    CDeviceFile::addHandleFallback(mLightFile, mtl::MemManager::getHandleMEM2());
                 } else {
-                    mFileHandle3 = CDeviceFile::readFile(
+                    mLightFile = CDeviceFile::readFile(
                         mtl::MemManager::getHandleMEM2(), filePath.mString, this, 0, 0);
-                    CDeviceFile::addHandleFallback(mFileHandle3, gmScene->getBaseHandle());
+                    CDeviceFile::addHandleFallback(mLightFile, gmScene->getBaseHandle());
                 }
                 if (CTaskREvtSequence::usesSceneHeap()) {
-                    CDeviceFile::addHandleFallback(mFileHandle2, getTexWorkMemHandle());
+                    CDeviceFile::addHandleFallback(mLodFile, getTexWorkMemHandle());
                 }
-                CDeviceFile::addHandleFallback(mFileHandle3, mtl::MemManager::getHandleMEM1());
-                if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
-                    CDeviceFile::setHandleTailAlloc(mFileHandle3);
+                CDeviceFile::addHandleFallback(mLightFile, mtl::MemManager::getHandleMEM1());
+                if (mParam->mFlags & CREvtModelParam::FLAG_TAIL_ALLOC) {
+                    CDeviceFile::setHandleTailAlloc(mLightFile);
                 }
             }
             mFlags |= FLAG_FILES_ASKED;
@@ -277,8 +277,8 @@ void CREvtModelMap::stepLoad()
 void CREvtModelMap::stepSetup()
 {
     if (mFlags & FLAG_FILES_ASKED) {
-        if (!mFileHandle1 && mFileData1 && !mMapModel) {
-            mMapModel = gmScene->loadModel(mFileData1, 7, 1);
+        if (!mMapFile && mMapData && !mMapModel) {
+            mMapModel = gmScene->loadModel(mMapData, 7, 1);
             mMapModel->setVisible(0);
             mMapModel->setAnimSpeed(0.0f);
             mMapModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
@@ -287,7 +287,7 @@ void CREvtModelMap::stepSetup()
                 sVisibleModel = nullptr;
             }
         }
-        if (mFileHandle2 || mFileHandle3 || mFileHandle1) {
+        if (mLodFile || mLightFile || mMapFile) {
             if (!(mFlags & FLAG_FILE_MISSING)) {
                 return;
             }
@@ -356,11 +356,11 @@ void CREvtModelMap::setModelVisible(u32 visible)
             }
         } else if (mMapModel) {
             if (visible) {
-                if (mFileData2) {
-                    CTaskLOD::acquireLODResource(mFileData2, 1);
+                if (mLodData) {
+                    CTaskLOD::acquireLODResource(mLodData, 1);
                 }
-                if (mFileData3) {
-                    mLightCtrl = gmScene->mLgtCtrl->createController(mFileData3, 7);
+                if (mLightData) {
+                    mLightCtrl = gmScene->mLgtCtrl->createController(mLightData, 7);
                     if (cf::CfGameManager::getMap() &&
                         cf::CfGameManager::getMap()->mEnvLgtCtrl) {
                         IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
@@ -418,27 +418,27 @@ int CREvtModelMap::getLoadFileCount() { return mIsFieldMap != 0 ? 0 : 3; }
 
 bool CREvtModelMap::OnFileEvent(CEventFile* pEvent)
 {
-    if (pEvent->mFileHandle == mFileHandle1) {
+    if (pEvent->mFileHandle == mMapFile) {
         if (pEvent->mResult == CBM_DONE) {
-            mFileData1 = reinterpret_cast<nw4r::g3d::ResFileData*>(mFileHandle1->getData());
+            mMapData = reinterpret_cast<nw4r::g3d::ResFileData*>(mMapFile->getData());
         } else {
             mFlags |= FLAG_FILE_MISSING;
         }
-        mFileHandle1 = nullptr;
+        mMapFile = nullptr;
         return 1;
     }
-    if (pEvent->mFileHandle == mFileHandle2) {
+    if (pEvent->mFileHandle == mLodFile) {
         if (pEvent->mResult == CBM_DONE) {
-            mFileData2 = mFileHandle2->getData();
+            mLodData = mLodFile->getData();
         }
-        mFileHandle2 = nullptr;
+        mLodFile = nullptr;
         return 1;
     }
-    if (pEvent->mFileHandle == mFileHandle3) {
+    if (pEvent->mFileHandle == mLightFile) {
         if (pEvent->mResult == CBM_DONE) {
-            mFileData3 = mFileHandle3->getData();
+            mLightData = mLightFile->getData();
         }
-        mFileHandle3 = nullptr;
+        mLightFile = nullptr;
         return 1;
     }
     return 0;

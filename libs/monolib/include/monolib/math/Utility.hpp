@@ -33,7 +33,7 @@ namespace ml{
         return x * x;
     }
 
-    //Smaller of the two; keeps b when they are equal (CBattleManager::updateBattleAction, processBattleMove).
+    //Smaller of the two; keeps b when they are equal (CBattleManager::carryOutBlow, carryOutEffect).
     inline float min(float a, float b) {
         return a < b ? a : b;
     }

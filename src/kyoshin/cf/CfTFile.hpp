@@ -26,19 +26,19 @@ public:
     bool isLoadFailed() { return (mFlags >> 2) & 1; }
     bool isFileIdle();
     CmTextTable* getTable() { return &mData; }  // name-guess
-    void cancelResetNibble();
-    void cancelResetFull();
+    void cancel();
+    void reset();
     void copyPayload(CfTFile* src);
     int loadEventArchive(u32 token);
     TextEntry* firstEntry3();
     TextEntry* findEntryByKey(int key);
 
-    u8 mPad004[0x824 - 0x004];  // 0x004
-    char* mDataAligned;         // 0x824 (32-byte aligned sub-buffer)
-    CFileHandle* mFile;         // 0x828 (active file handle, CDeviceFile::cancel target)
-    u32 mFlags;                 // 0x82C
-    u32 mToken;                 // 0x830 (packed name of the loaded file, 0 = none)
-    CmTextTable mData;          // 0x834 (parsed file-event tables)
+    u8 mBuffer[0x820];    // 0x004: room for the text of the file, aligned to 32 bytes
+    char* mText;          // 0x824: the text, inside mBuffer
+    CFileHandle* mFile;   // 0x828: while the file is being read
+    u32 mFlags;           // 0x82C
+    u32 mToken;           // 0x830: name of the file, 0 = none
+    CmTextTable mData;    // 0x834: what the file says
 };
 
 } // namespace cf

@@ -48,10 +48,10 @@ public:
     virtual ~CModelDispEquip();
     virtual bool OnFileEvent(CEventFile* event);
     virtual void onItemMount(CActParamAnim* parent, int kind, int index);
-    virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra);
-    virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* cmd);
-    virtual void driveMoveSounds(CActParamAnim* src, const CfMoveSndParam* param);
-    virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);
+    virtual void onTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 prevKind, u32 actionNo);
+    virtual void onRequest(CActParamAnim* src, const ActParamRequestRec* rec);
+    virtual void onSound(CActParamAnim* src, const ActParamSoundRec* rec);
+    virtual void onEffect(CActParamAnim* src, const ActParamEffectRec* rec);
     virtual void OnScheduleDelete(CSchedule* pSchedule);
 
     void SyncScalePose();
@@ -116,6 +116,6 @@ public:
     };
 };
 
-// Points an act-param anim at its event listener (both listener words).
+// Points an act-rec anim at its event listener (both listener words).
 class CActParamAnim;
 void setActParamParent(CActParamAnim* anim, IActParamEvent* listener);

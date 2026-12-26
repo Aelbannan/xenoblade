@@ -24,7 +24,7 @@ struct CfMoveSubEntry {
     // name-guess: bits of mFlags, named after their use.
     enum PointFlag {
         POINT_TURN_BACK = 0x4, // go backwards from here
-        POINT_ACTION = 0x8, // play action 0x66
+        POINT_ACTION = 0x8, // plays ACTION_ON_ROUTE
         POINT_IDLE = 0x10, // play an idle animation
         POINT_WANDER = 0x20, // wander around it for mPatTime
         POINT_STAY = 0x80, // stay here
@@ -59,7 +59,7 @@ public:
         STATE_HOLD = 0x1, // stands still until the act it started is over (checkTalkHold)
         STATE_HAS_CALL_POINT = 0x2, // mGoalPos is a call point
         STATE_IN_GROUP = 0x4, // follows a group leader
-        STATE_PLAYS_ACTION = 0x8, // plays action 0x66
+        STATE_PLAYS_ACTION = 0x8, // plays ACTION_ON_ROUTE
         STATE_CALLED = 0x10, // came because another enemy called
         STATE_HAS_GOAL = 0x20, // mPosition is the goal of the walk
         STATE_FIXED = 0x40, // keeps its place and heading (ACTOR_FLAG_FIXED)
@@ -87,7 +87,9 @@ public:
         STATE_AT_HOME = 0x20000000, // back at home, waits
         STATE_FELL = 0x40000000, // fell deep, mFallFrames runs
         STATE_FIRST_PLACE = 0x80000000, // has no first place in the formation yet
-        STATE_ENDED_BY_BATTLE = 0x809EC180 // cleared by every update in battle
+        // cleared by every update in battle
+        STATE_ENDED_BY_BATTLE = STATE_IDLE_WANTED | STATE_IDLE_DELAYED | STATE_CALL_WAITING | STATE_CALLING |
+            STATE_DETOUR_ALL | STATE_CHECKS_STUCK | STATE_TURNS_FIRST | STATE_FLYER_GROUNDED | STATE_FIRST_PLACE
     };
 
     // name-guess: bits of mMoveFlags, set once from the enemy tables.
@@ -106,6 +108,14 @@ public:
         MOVE_AT_PLACE = 0x800 // stands at its place
     };
 
+    // name-guess: values of mMoveMode.
+    enum MoveMode {
+        MODE_STAND = 0,
+        MODE_ROUTE = 1,
+        MODE_WANDER = 2,
+        MODE_FORMATION = 3
+    };
+
     // name-guess: bits of mRateFlags.
     enum WanderFlag {
         WANDER_ON_CIRCLE = 0x1,
@@ -121,7 +131,7 @@ public:
         LIST_WEAVES = 0x2, // turned to a side
         LIST_AT_ENTRY = 0x4, // wanders around an entry
         LIST_HAS_CALL_POINT = 0x8,
-        LIST_CALL_ACTION = 0x10, // action 0x66 at the call point
+        LIST_CALL_ACTION = 0x10, // ACTION_ON_ROUTE at the call point
         LIST_CALL_IDLE = 0x20, // idle animation at the call point
         LIST_NO_DETOUR = 0x40, // goes straight to the entry
         LIST_SLOW_TURN = 0x80, // while mSlowTurnTimer runs
@@ -192,7 +202,7 @@ public:
     CfMoveSubEntry mMoveEntries[8];    // 0x78 route
     u8 pad_118[0x12C - 0x118];         // 0x118 (never touched)
     void (CtrlMoveEne::*mMoveHook)();  // 0x12C current movement state
-    ml::CVec3 mLastPos;                // 0x138 where mStuckFrames started to count
+    ml::CVec3 mLastPos;                // 0x138 where mStuckFrames or mStationaryFrames started to count
     ml::CVec3 mReturnPos;              // 0x144 home
     ml::CVec3 mDetourPos;              // 0x150
     int mCallTargetId;                 // 0x15C object to call the others against
@@ -205,11 +215,11 @@ public:
     f32 mFallFrames;                   // 0x178
     u32 mStateFlags;                   // 0x17C StateFlag
     u32 mMoveFlags;                    // 0x180 MoveFlag
-    u16 mStuckFrames;                  // 0x184 updates spent near mLastPos (up to 60)
+    u16 mStuckFrames;                  // 0x184 updates spent near mLastPos (up to 60); on the way home: updates since it left
     u16 mWalkFrames;                   // 0x186 updates on the way to a goal (up to 600)
     s16 mAnimDelayTimer;               // 0x188 updates until the delayed idle animation
     u16 mDetourTimer;                  // 0x18A updates until the next look ahead, tries of a detour
-    u16 mMoveMode;                     // 0x18C 0 stands, 1 route, 2 wanders, 3 formation
+    u16 mMoveMode;                     // 0x18C MoveMode
     s16 mPartsMode;                    // 0x18E part it is placed on: 1, 2, 3, or 0 for none
     u16 mPlayersAwayFrames;            // 0x190 updates without a player in range
     s16 mApproachHeightTimer;          // 0x192 updates to keep mApproachHeight
@@ -217,24 +227,24 @@ public:
     s16 mLeaderLeftFrames;             // 0x196 updates since the leader left the battle
     s16 mBattleFrames;                 // 0x198 updates in battle (up to 300)
     u8 pad_19A[2];                     // 0x19A (never touched)
-    f32 mStationaryFrames;             // 0x19C
+    f32 mStationaryFrames;             // 0x19C frames spent near mLastPos in battle, then those of STATE_STUCK
 
     // Rate selectors (sRateSelectors).
-    void rateStop(s32* out1, f32* out2);    // rate 0.0f
-    void rateWalk(s32* out1, f32* out2);
-    void rateWalkWait300(s32* out1, f32* out2);
-    void rateWalkWait600(s32* out1, f32* out2);
-    void rateWalkWait900(s32* out1, f32* out2);
-    void rateRun(s32* out1, f32* out2);    // rate 1.0f
-    void rateRunWait300(s32* out1, f32* out2);
-    void rateRunWait600(s32* out1, f32* out2);
-    void rateRunWait900(s32* out1, f32* out2);
-    void rateRun20(s32* out1, f32* out2);
-    void rateRun30Wait300(s32* out1, f32* out2);
-    void rateRun40Wait600(s32* out1, f32* out2);
-    void rateRun50Wait900(s32* out1, f32* out2);
-    void rateWalkPlayAnim20(s32* out1, f32* out2);
-    void rateRun30PlayAnim10(s32* out1, f32* out2);
+    void rateStop(s32* waitFrames, f32* rate);    // rate 0.0f
+    void rateWalk(s32* waitFrames, f32* rate);
+    void rateWalkWait300(s32* waitFrames, f32* rate);
+    void rateWalkWait600(s32* waitFrames, f32* rate);
+    void rateWalkWait900(s32* waitFrames, f32* rate);
+    void rateRun(s32* waitFrames, f32* rate);    // rate 1.0f
+    void rateRunWait300(s32* waitFrames, f32* rate);
+    void rateRunWait600(s32* waitFrames, f32* rate);
+    void rateRunWait900(s32* waitFrames, f32* rate);
+    void rateRun20(s32* waitFrames, f32* rate);
+    void rateRun30Wait300(s32* waitFrames, f32* rate);
+    void rateRun40Wait600(s32* waitFrames, f32* rate);
+    void rateRun50Wait900(s32* waitFrames, f32* rate);
+    void rateWalkPlayAnim20(s32* waitFrames, f32* rate);
+    void rateRun30PlayAnim10(s32* waitFrames, f32* rate);
 
     // Walk speed as a share of the run speed.
     inline f32 getMoveRate();
@@ -286,7 +296,7 @@ public:
 
 inline f32 cf::CtrlMoveEne::getMoveRate() {
     return *mCtrl->getMove()->getRunSpeed()
-               ? mCtrl->getMove()->getRateRatio()
+               ? mCtrl->getMove()->getWalkSpeedRatio()
                : 0.0f;
 }
 

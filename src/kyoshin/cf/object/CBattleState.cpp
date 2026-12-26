@@ -55,7 +55,7 @@ static inline int getEnterStatusKind(int value) {
     case cf::BATTLE_STATUS_STR_UP: case cf::BATTLE_STATUS_AGI_UP: case cf::BATTLE_STATUS_ETH_UP: case cf::BATTLE_STATUS_ARM_PHY_UP:
     case cf::BATTLE_STATUS_ARM_ETH_UP: case cf::BATTLE_STATUS_MAX_HP_UP: case cf::BATTLE_STATUS_PHYS_ARTS_UP:
     case cf::BATTLE_STATUS_ARTS_GUARD: case cf::BATTLE_STATUS_PIERCE_ARMOUR: case cf::BATTLE_STATUS_PIERCE_ALL_ARMOUR:
-    case cf::BATTLE_STATUS_EVADE: case 0xd2: case 0xd3: case 0xec:
+    case cf::BATTLE_STATUS_EVADE: case 0xd2: case 0xd3: case cf::BATTLE_STATUS_ALL_RESIST_UP:
     case cf::BATTLE_STATUS_REFLECT: case cf::BATTLE_STATUS_HEAL_ON_HIT_RATE: case 0x12d:
         kind = STATUS_KIND_BUFF;
         break;
@@ -72,11 +72,11 @@ static inline int getEnterStatusKind(int value) {
     case cf::BATTLE_STATUS_DRAIN_HP_RATE: case cf::BATTLE_STATUS_DRAIN_DAMAGE: case cf::BATTLE_STATUS_DRAIN_TP: case cf::BATTLE_STATUS_AURA_SEAL:
         kind = STATUS_KIND_DEBUFF;
         break;
-    case 0xea: case cf::BATTLE_STATUS_HATE_AROUND: case 0xee: case cf::BATTLE_STATUS_RECAST_STANCE: case 0xf0: case 0xf1: case 0xf2: case 0xf3:
-    case 0xf4: case 0xf5: case 0xf6: case cf::BATTLE_STATUS_PLAY_DEAD: case 0xf9: case 0xfa: case 0xfb: case cf::BATTLE_STATUS_SURVIVE:
-    case 0xfd: case 0xfe: case cf::BATTLE_STATUS_SURVIVE_2: case cf::BATTLE_STATUS_MIN_HATE: case 0x102:
+    case cf::BATTLE_STATUS_MONADO_ARTS: case cf::BATTLE_STATUS_HATE_AROUND: case cf::BATTLE_STATUS_DUEL: case cf::BATTLE_STATUS_RECAST_STANCE: case cf::BATTLE_STATUS_REGENERATION_STANCE: case cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS: case cf::BATTLE_STATUS_VANISH: case cf::BATTLE_STATUS_PARTY_STR_UP:
+    case cf::BATTLE_STATUS_DUEL_DOUBLE_ATTACK: case cf::BATTLE_STATUS_HIT_AND_EVADE_UP: case cf::BATTLE_STATUS_STEAL_TP: case cf::BATTLE_STATUS_PLAY_DEAD: case cf::BATTLE_STATUS_RANDOM_BUFF: case cf::BATTLE_STATUS_CURE_AND_REGENERATE: case cf::BATTLE_STATUS_BERSERK: case cf::BATTLE_STATUS_SURVIVE:
+    case cf::BATTLE_STATUS_SPIKE_STANCE: case cf::BATTLE_STATUS_HATE_STANCE: case cf::BATTLE_STATUS_SURVIVE_2: case cf::BATTLE_STATUS_MIN_HATE: case cf::BATTLE_STATUS_HASTE_AND_CURE:
     case cf::BATTLE_STATUS_COUNTER_DAMAGE: case cf::BATTLE_STATUS_ELEMENT_AURA_WIDE: case cf::BATTLE_STATUS_FULL_TP:
-    case 0x10b: case 0x10c: case cf::BATTLE_STATUS_LEVEL_UP: case cf::BATTLE_STATUS_AIM_AT_ONE: case 0x113: case 0x114: case 0x115: case 0x116:
+    case cf::BATTLE_STATUS_DUEL_CRITICAL: case 0x10c: case cf::BATTLE_STATUS_LEVEL_UP: case cf::BATTLE_STATUS_AIM_AT_ONE: case cf::BATTLE_STATUS_ENEMY_REGENERATION: case cf::BATTLE_STATUS_ENEMY_EVASION: case 0x115: case cf::BATTLE_STATUS_EVADES_ALL:
         kind = STATUS_KIND_HELD;
         break;
     default:
@@ -327,7 +327,7 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* entry) {
         }
             break;
         case 0x99: case cf::BATTLE_STATUS_HATE_CUT: case cf::BATTLE_STATUS_HEAL: case cf::BATTLE_STATUS_REVIVE:
-        case cf::BATTLE_STATUS_REMOVE_BUFFS: case 0xd9: case cf::BATTLE_STATUS_ADD_HATE:
+        case cf::BATTLE_STATUS_REMOVE_BUFFS: case cf::BATTLE_STATUS_REMOVE_ENEMY_AURAS: case cf::BATTLE_STATUS_ADD_HATE:
         case cf::BATTLE_STATUS_TP_TO_HATE: case cf::BATTLE_STATUS_INSTANT_DEATH: case cf::BATTLE_STATUS_GIVE_HP:
         case cf::BATTLE_STATUS_MAX_HP_TO_TP: case cf::BATTLE_STATUS_DRAIN_HP: case cf::BATTLE_STATUS_DRAIN_HP_RATE:
         case cf::BATTLE_STATUS_DRAIN_DAMAGE:
@@ -392,9 +392,7 @@ void cf::CBattleState::addGemEntry(cf::CBattleStateEntry* entry) {
     }
 }
 
-// Stage the non-empty records of an 8-entry arts table as staging entries
-// (0x2000 type, 0x4000 when the record's top flag bit is set), then keep a
-// verbatim copy of the table.
+// Makes an entry of every gem in the table that is not empty and keeps a copy of the table.
 void cf::CBattleState::setGemTable(const cf::CBattleStateGemTable* table) {
     this->clearGemEntries();
 

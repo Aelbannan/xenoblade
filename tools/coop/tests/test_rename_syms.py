@@ -24,6 +24,14 @@ class RenameSymsTest(unittest.TestCase):
         text = json.dumps(data, indent=2, ensure_ascii=False)
         self.assertEqual(json.loads(text)["targets"][0]["symbol"], "__sinit_\\CTagProcessor_cpp")
 
+    def test_names_may_change_places(self):
+        text = "up__1AFv = .text:0x1; // a\ndown__1AFv = .text:0x2; // b\nup__1AFv = .text:0x3;\nfoo = .data:0x4;\n"
+        out, n = rename_syms.rename_symbols(
+            text, [("up__1AFv", "down__1AFv"), ("down__1AFv", "up__1AFv"), ("gone", "x")])
+        self.assertEqual(n, 2)
+        self.assertEqual(out, "down__1AFv = .text:0x1; // a\nup__1AFv = .text:0x2; // b\n"
+                              "up__1AFv = .text:0x3;\nfoo = .data:0x4;\n")
+
     def test_exact_match_only(self):
         data = {"targets": [{"symbol": "foo_bar"}, {"name": "foo"}]}
         self.assertEqual(rename_syms.rename_targets(data, [("foo", "baz")]), 1)

@@ -74,7 +74,7 @@ static inline void shutdownGame(bool direct){
         prepareReset();
     }
 
-    //Restart
+    //Shut the console down
     OSReport("exit wii power off\n");
     OSShutdownSystem();
 }
@@ -85,7 +85,6 @@ static inline void returnToWiiMenu(bool direct){
         prepareReset();
     }
 
-    //Restart
     OSReport("exit wii menu\n");
     OSShutdownSystem();
 }

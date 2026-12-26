@@ -365,7 +365,7 @@ void CDeviceFontLayer::replayQueue(int flag) {
 void CDeviceFontLayer::wkUpdate() {
     if (mRemoveRequest == 0)
         return;
-    wkSetEvent(EVT_NONE);
+    wkSetEvent(EVT_EXIT);
 }
 
 bool CDeviceFontLayer::wkStandbyLogout() {
@@ -378,7 +378,7 @@ bool CDeviceFontLayer::wkStandbyLogout() {
 void CDeviceFontLayer::allocFontHeap() {
     if (sFontCommandBuffer != nullptr)
         return;
-    int handle = CDevice::getDevSys1Handle();
+    mtl::ALLOC_HANDLE handle = CDevice::getDevSys1Handle();
     sFontCommandBuffer = new (handle, 16) u8[0x10000];
     sFontCommandCursor = 0;
 }

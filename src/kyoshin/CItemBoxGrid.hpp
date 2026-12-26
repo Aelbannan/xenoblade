@@ -218,14 +218,14 @@ public:
     bool HasNothingToExchange(); // name-guess
     bool IsSubWinActive();
     void InitItemDisplay();
-    void AdvanceBoxState();
+    void Close();
     void ClearListSlots();
     void IncListIndex();
     void DecListIndex();
+    void GridMoveCursorUp();
+    void GridMoveCursorDown();
     void GridMoveCursorLeft();
     void GridMoveCursorRight();
-    void GridMoveCursorDown();
-    void GridMoveCursorUp();
     void NextGridPage();
     void PrevGridPage();
     void OpenSortMenu();
@@ -233,8 +233,8 @@ public:
     void HandleConfirmBtn(); // name-guess
     void SetExchangeItem(u16 val); // name-guess
     bool IsExchanged(); // name-guess
-    void tick();
-    void SelectCatRow();
+    void ShowSlotHelp();
+    void CursorToTabs();
     u8 GetPromptState();
     void AdvanceOpenAnim();
     void FinishOpenAnim();
@@ -322,8 +322,8 @@ public:
     bool mNothingToExchange;                            // +0x542 name-guess: no tab has an entry
     u8 mLoadsBdat;                                      // +0x543 name-guess: load the two menu tables here (no caller has them yet)
     u8 mInSlotSelect;                                   // +0x544 the cursor is on the crystal slots of mInfo
-    s8 mSlotRow;                                        // +0x545
-    s8 mSlotCol;                                        // +0x546
+    s8 mSlotCol;                                        // +0x545
+    s8 mSlotRow;                                        // +0x546
     u8 mSortCursor;                                     // +0x547
     u8 mSortTop;                                        // +0x548
     bool mConfirmed;                                    // +0x549 name-guess: ITEM_GRID_GAME_CLEAR: the choice was confirmed

@@ -172,7 +172,7 @@ void CMenuQuestLog::gateList() {
 // Input while the list is open.
 void CMenuQuestLog::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    int up, trigger3, decide, cancel, left, right, down;
+    int up, sort, decide, cancel, left, right, down;
     // The bit positions differ between Classic Controller and Wiimote.
     if (cf::CfGameManager::isClassicController(-1)) {
         u32 f = pad->mTurboPressButtonFlags;
@@ -183,7 +183,7 @@ void CMenuQuestLog::handleInput() {
         right = (f & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         decide = (p >> 21) & 1;
         cancel = (p >> 22) & 1;
-        trigger3 = (p >> 24) & 1;
+        sort = (p >> 24) & 1;
     } else {
         u32 f = pad->mTurboPressButtonFlags;
         u32 p = pad->mPad.mPressedButtonFlags;
@@ -193,11 +193,11 @@ void CMenuQuestLog::handleInput() {
         right = (f & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         decide = (p >> 4) & 1;
         cancel = (p >> 5) & 1;
-        trigger3 = (p >> 11) & 1;
+        sort = (p >> 11) & 1;
     }
 
     if (decide) {
-        mQstLogList.ApplySortSelection();
+        mQstLogList.Confirm();
         if (!mQstLogList.IsIdle()) {
             mTitleAHelp.markReplayClose();
             mQstLogList.BeginClose(0);
@@ -207,7 +207,7 @@ void CMenuQuestLog::handleInput() {
         }
     } else if (cancel) {
         if (mQstLogList.IsSortMenuOpen()) {
-            mQstLogList.ConfirmSort(0);
+            mQstLogList.CloseSortMenu(0);
             mTitleAHelp.layoutHelpRow(0x3c);
         } else {
             mTitleAHelp.beginClose();
@@ -222,7 +222,7 @@ void CMenuQuestLog::handleInput() {
         mQstLogList.PageUp();
     } else if (right) {
         mQstLogList.PageDown();
-    } else if (trigger3) {
+    } else if (sort) {
         mQstLogList.ToggleSort();
         mTitleAHelp.layoutHelpRow(mQstLogList.IsSortMenuOpen() ? 0x3e : 0x3c);
     }

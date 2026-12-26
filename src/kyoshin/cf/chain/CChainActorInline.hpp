@@ -31,3 +31,10 @@ namespace cf {
         return 0.0f;
     }
 }
+
+// Raises the damage by the rate of one actor status. name-guess
+static inline void addDamageRate(cf::CActorMove* damage, cf::CfObjectActor* obj, int id) {
+    f32 bonus = (f32)damage->getRoundedDamage() * cf::getActorStatusRate(obj, id);
+    damage->mDamage += bonus;
+    damage->mDamageRate += cf::getActorStatusRate(obj, id);
+}

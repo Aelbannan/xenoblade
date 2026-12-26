@@ -6,19 +6,7 @@
 
 class CView;
 
-
-// CSplitFrame: manages a two-pane split-screen layout for CView children.
-//
-// Layout offsets (size: 0x18):
-//   0x00  void*    mVtable      - vtable pointer
-//   0x04  CView*   mParent      - owning parent view
-//   0x08  u8       mVertical    - nonzero = vertical split (top/bottom)
-//   0x09  u8       mPadding9    - alignment padding
-//   0x0A  s16      mSplitX      - horizontal split position (pixels from left)
-//   0x0C  s16      mSplitY      - vertical split position (pixels from top)
-//   0x0E  u16      mPaddingE    - alignment padding
-//   0x10  WORK_ID  mView1       - first child view work ID
-//   0x14  WORK_ID  mView2       - second child view work ID
+// Splits a view into two panes, each with a view of its own.
 class CSplitFrame {
 public:
     virtual ~CSplitFrame();
@@ -31,11 +19,11 @@ public:
     void setSplitLine(s16 line);
 
     CView* mParent; // 0x4
-    u8 mVertical; // 0x8  nonzero = vertical split
-    u8 mPadding9;
-    s16 mSplitX; // 0xa
-    s16 mSplitY; // 0xc
-    u16 mPaddingE;
+    u8 mVertical; // 0x8 nonzero: the panes lie one above the other
+    u8 pad_09;
+    s16 mSplitX; // 0xa distance of the line from the left
+    s16 mSplitY; // 0xc and from the top
+    u16 pad_0E;
     WORK_ID mView1; // 0x10
     WORK_ID mView2; // 0x14
 

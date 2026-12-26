@@ -23,14 +23,14 @@ struct MPFDrawVert {
 };
 
 // Height plane of a ground triangle: y = slopeX * x + slopeZ * z + height.
-struct MPFDrawTri {
+struct MPFDrawPlane {
     s16 slopeX; // 0x0 (GQR5 fixed point, scale 14)
     s16 slopeZ; // 0x2
     f32 height; // 0x4
 };
 
 // Ground triangle.
-struct MPFDrawEntry {
+struct MPFDrawFace {
     u16 vertex0;       // 0x0
     u16 vertex1;       // 0x2
     u16 vertex2;       // 0x4
@@ -95,10 +95,10 @@ struct MPFDrawItem {
 };
 
 // Header of the arena: offsets of the tables, and the area they cover.
-struct MPFDrawNode {
+struct MPFDrawHeader {
     u32 itemOffset;       // 0x00
     u32 itemCount;        // 0x04
-    u32 entryOffset;      // 0x08
+    u32 faceOffset;      // 0x08
     u32 vertexOffset;     // 0x0C
     u32 planeOffset;      // 0x10
     u32 colorOffset;      // 0x14
@@ -206,18 +206,18 @@ public:
     void collectActiveSlots();
     MPFDrawSlot* allocateDrawSlot(u32 count, s32 item, s32 part, s32 gridX, s32 gridZ, f32 x, f32 z);
     void createSlotFromPool(MPFDrawSlot* slot);
-    bool testDrawEntry(const MPFDrawEntry* entry);
+    bool testDrawFace(const MPFDrawFace* entry);
     bool walkDrawCells();
     bool probeDrawCell(MPFDrawCell* cell);
     bool shiftDrawSlot();
     bool trackGridStep(s32 index, s32 density, f32 range);
     bool buildDrawItem(s32 index, s32 density, f32 range);
-    void paintDrawNode(MPFDrawNode* node, s32 updateAll, s32 place);
+    void paintDrawNode(MPFDrawHeader* node, s32 updateAll, s32 place);
     void setupDrawCmds(MPFDispEntry* entry);
     static void scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s32* countOut, s32* maskOut);
     void writeDispList(MPFDispEntry* entries, s32* counter, s32 limit);
-    void setPlainDrawNode(MPFDrawNode* node);
-    void setColorDrawNode(MPFDrawNode* node);
+    void setPlainHeader(MPFDrawHeader* node);
+    void setColorHeader(MPFDrawHeader* node);
     void drawPlainList();
     void drawColoredList();
 
@@ -233,9 +233,9 @@ private:
     void setProbeColor(const MPFDrawCol* color);
     void setProbeColor(const ml::CVec3& color);
 
-    MPFDrawNode* mNode;         // 0x04
+    MPFDrawHeader* mHeader;         // 0x04
     MPFDrawVert* mVerts;        // 0x08
-    MPFDrawTri* mTris;          // 0x0C
+    MPFDrawPlane* mPlanes;          // 0x0C
     MPFDrawCol* mCols;          // 0x10
     MPFDrawProbe* mProbe;       // 0x14 billboard being placed
     MPFDrawItem* mItem;         // 0x18
@@ -244,7 +244,7 @@ private:
     u16* mCellIndex;            // 0x24
     u8* mSrcArena;              // 0x28 display-list templates, 0x300 bytes per item
     u8* mDstArena;              // 0x2C cut display lists, two of 0x300 bytes per item
-    MPFDrawEntry* mEntries;     // 0x30
+    MPFDrawFace* mFaces;     // 0x30
     MPFDrawCell* mCells;        // 0x34
     u32 mItemMask;              // 0x38
     u32 mInitialFade;           // 0x3C (15 while everything is placed at once)

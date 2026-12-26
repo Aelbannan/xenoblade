@@ -469,7 +469,7 @@ void MemManager::initialize() {
 
     if (mem1RegionLo >= mem1RegionMax) {
         //Program region exceeded the limit
-        OSReport("ProgSizeOver/*\x83\x76\x83\x8D\x83\x4F\x83\x89\x83\x80\x97\xCC\x88\xE6\x82\xAA\x8C\xC0\x8A\x45\x82\xF0\x92\xB4\x82\xA6\x82\xDC\x82\xB5\x82\xBD*/\n");
+        OSReport("ProgSizeOver/*プログラム領域が限界を超えました*/\n");
     }
 
     lbl_80665E38 = true;
@@ -678,8 +678,8 @@ bool MemManager::erase(ALLOC_HANDLE handle) {
 }
 
 /*
-Tests whether the memory region indicated by 'handle'
-contains any allocations.
+Tests whether 'handle' stands for a memory region that exists.
+The name says something else: allocations in the region do not matter.
 */
 bool MemManager::empty(ALLOC_HANDLE handle) {
     //Handle specifies an invalid region

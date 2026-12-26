@@ -78,21 +78,21 @@ void CMenuKeyAssign::Term() {
 // when there is none.
 inline void CMenuKeyAssign::openKeyAssignPick(cf::CfObjectMove* player, int& handled) {
     cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mImpl);
-    int pick = pc->mChainPick.mVisionPick;
-    switch (pc->mChainPick.mResult) {
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_1:
+    int pick = pc->mPartyCommand.mVisionPick;
+    switch (pc->mPartyCommand.mCommand) {
+    case cf::PARTY_COMMAND_REVIVE:
         openKeyAssignColumns(pick + 0x1b, 0, 0);
         handled = 1;
         break;
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_2:
+    case cf::PARTY_COMMAND_WAKE:
         openKeyAssignColumns(pick + 0x1c, 0, 0);
         handled = 1;
         break;
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_3:
+    case cf::PARTY_COMMAND_HELP_UP:
         openKeyAssignColumns(pick + 0x1d, 0, 0);
         handled = 1;
         break;
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_4:
+    case cf::PARTY_COMMAND_VISION_TELL:
         if (pick == 1) {
             openKeyAssignColumns(0x1e, 0, 0);
         } else {
@@ -100,11 +100,11 @@ inline void CMenuKeyAssign::openKeyAssignPick(cf::CfObjectMove* player, int& han
         }
         handled = 1;
         break;
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_7:
+    case cf::PARTY_COMMAND_ENCOURAGE:
         openKeyAssignColumns(pick + 0x25, 0, 0);
         handled = 1;
         break;
-    case cf::CfObjectImplPc::PC_BATTLE_STATE_8:
+    case cf::PARTY_COMMAND_8:
         openKeyAssignColumns(pick + 0x26, 0, 0);
         handled = 1;
         break;
@@ -140,10 +140,10 @@ void CMenuKeyAssign::Move() {
 
     if (cf::CfGameManager::isClassicController(-1)) {
         // ---- classic controller ----
-        cf::CChainState* chainState = &cf::CBattleManager::getInstance()->mChainState;
-        bool battleMode = chainState != nullptr && chainState->mState != 0;
+        cf::CVisionTell* visionTell = &cf::CBattleManager::getInstance()->mVisionTell;
+        bool battleMode = visionTell != nullptr && visionTell->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
-        if (chain != nullptr && chain->isActive()) {
+        if (chain != nullptr && chain->isRunning()) {
             if (CMenuArtsSelect::isAvailable()) {
                 openKeyAssignColumns(0x19, 1, 0);
             } else {
@@ -188,7 +188,7 @@ void CMenuKeyAssign::Move() {
                 }
             }
         } else if (player != nullptr && player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT)) {
-            if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
+            if (cf::CBattleManager::getInstance()->mActors.size() == 0) {
                 int id = player->getTargetId();
                 if (id != 0) {
                     cf::CfObject* target = findObjectById(id);
@@ -260,10 +260,10 @@ void CMenuKeyAssign::Move() {
         }
     } else {
         // ---- Wii remote ----
-        cf::CChainState* chainState = &cf::CBattleManager::getInstance()->mChainState;
-        bool battleMode = chainState != nullptr && chainState->mState != 0;
+        cf::CVisionTell* visionTell = &cf::CBattleManager::getInstance()->mVisionTell;
+        bool battleMode = visionTell != nullptr && visionTell->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
-        if (chain != nullptr && chain->isActive()) {
+        if (chain != nullptr && chain->isRunning()) {
             if (CMenuArtsSelect::isAvailable()) {
                 openKeyAssignColumns(0x19, 1, 0);
             } else {
@@ -305,7 +305,7 @@ void CMenuKeyAssign::Move() {
                 }
             }
         } else if (player != nullptr && player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT)) {
-            if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
+            if (cf::CBattleManager::getInstance()->mActors.size() == 0) {
                 int id = player->getTargetId();
                 if (id != 0) {
                     cf::CfObject* target = findObjectById(id);

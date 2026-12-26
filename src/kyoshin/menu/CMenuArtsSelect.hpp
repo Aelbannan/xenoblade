@@ -49,7 +49,7 @@ public:
     void advanceSlotToggle(s32 index);
     void refreshHelpText();
     void refreshPaneTextures();
-    bool isSlotAvailable(s32 index);
+    bool isSlotOutOfRange(s32 index);
     int checkSlotUsable(s32 index);
     void updateSlotStates();
     void bindEntryPanes();

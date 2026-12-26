@@ -10,11 +10,11 @@ namespace cf {
     class CChainTemp {
     public:
         f32 mRecasts[3][8]; //0x0
-        bool mEnabled;        //0x60 holds saved times
+        bool mIsSaved;        //0x60 holds saved times
 
         CChainTemp(){
             std::memset(mRecasts, 0, sizeof(mRecasts));
-            mEnabled = false;
+            mIsSaved = false;
         }
         virtual ~CChainTemp(){}
 

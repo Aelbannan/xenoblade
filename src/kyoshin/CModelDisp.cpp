@@ -387,7 +387,7 @@ void CModelDisp::onItemMount(CActParamAnim* parent, int kind, int index) {
 }
 
 // The weapons follow the animation of the body.
-void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec*, u32, u32) {
+void CModelDisp::onTransition(CActParamAnim* src, u32 kind, const CActParamRec*, u32, u32) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &mSubs[i];
         if (sub->mModel == src->mModel) {

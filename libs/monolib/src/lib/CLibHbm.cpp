@@ -184,7 +184,7 @@ void CLibHbm::wkUpdate(){
             bool criException = fileCri->isException();
 
             if(criException){
-                if(!CLibHbmControl::getInstance()->isNoEvent() && mState < STATE_START && !mHadDiscError){
+                if(!CLibHbmControl::getInstance()->isExiting() && mState < STATE_START && !mHadDiscError){
                     if(mState == STATE_NONE){
                         setState(STATE_START);
                     }
@@ -201,7 +201,7 @@ void CLibHbm::wkUpdate(){
                 }
             }else{
                 if(mHadDiscError){
-                    CLibHbmControl::getInstance()->wkSetEvent(EVT_NONE);
+                    CLibHbmControl::getInstance()->wkSetEvent(EVT_EXIT);
                 }
 
                 mHadDiscError = false;
@@ -356,8 +356,8 @@ bool CLibHbm::OnFileEvent(CEventFile* pFile){
             mFlags |= FLAG_LOAD_FAILED;
 
             if(CLibHbmControl::getInstance() != nullptr){
-                if(!CLibHbmControl::getInstance()->isNoEvent()){
-                    CLibHbmControl::getInstance()->wkSetEvent(EVT_NONE);
+                if(!CLibHbmControl::getInstance()->isExiting()){
+                    CLibHbmControl::getInstance()->wkSetEvent(EVT_EXIT);
                 }
             }
         }

@@ -37,31 +37,29 @@ cf::CfObjEnumList::CfObjEnumList() {
     mOptions = 0;
 }
 
-// appendEnumEntries: append a copy of every source-list entry to this list and
-// point a new mObjList.mItems slot at it.
+// Adds copies of all entries of another list.
 void cf::CfObjEnumList::appendEnumEntries(cf::CfObjEnumList* src) {
     for (u32 i = 0; i < src->mObjList.mCount; i++) {
         mObjInfo.push_back(*src->mObjList[i]);
-        // Post-increment: single mObjList.mCount load feeds both the slot address
-        // and the stored-back count (a separate count statement would force
-        // an aliasing reload).
         mObjList.push_back(&mObjInfo.back());
     }
 }
 
-// name-guess. Puts an entry back into the list, unless a filter rejects it. flags: 1 keeps the rejected ones too, with
-// `mark` set, 2 turns the choice round.
-inline void cf::CfObjEnumList::keepOrMark(sObjInfo* p, bool rejected, u32 mark, u32 flags) {
-    if (flags & 2) {
+// name-guess: attributes of ground that does not hide what is behind it; the queries leave it out.
+enum { COLI_SEE_THROUGH = 0x44A45 };
+
+// name-guess. Puts an entry back into the list, unless a filter rejects it (see FilterOption).
+inline void cf::CfObjEnumList::keepOrMark(sObjInfo* info, bool rejected, u32 mark, u32 options) {
+    if (options & FILTER_INVERT) {
         rejected = !rejected;
     }
     if (rejected) {
-        p->mMarks |= mark;
-        if (flags & 1) {
-            mObjList.push_back(p);
+        info->mMarks |= mark;
+        if (options & FILTER_KEEP) {
+            mObjList.push_back(info);
         }
     } else {
-        mObjList.push_back(p);
+        mObjList.push_back(info);
     }
 }
 
@@ -101,8 +99,7 @@ void cf::CfObjEnumList::startEnumObjects(u32 kind, u32 options) {
     runEnumObjects(mType, mOptions);
 }
 
-// name-guess: the tests that all kinds of objects share. options: 1 = also objects that are not ready, 2 = only
-// visible ones.
+// name-guess: the tests that all kinds of objects share.
 static inline void rejectHidden(bool& rejected, cf::CfObject* object, u32 options) {
     if (!rejected && !(options & cf::CfObjEnumList::ENUM_OPT_NOT_READY) && !object->isReady()) {
         rejected = true;
@@ -356,8 +353,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         object = firstNpcObject();
         while (object != nullptr) {
             bool rejected = false;
-            cf::CfObjectMove* move =
-                getMoveObject(object);
+            cf::CfObjectMove* move = getMoveObject(object);
             if (!(object->mKindFlags & cf::CfObject::KIND_NPC)) {
                 rejected = true;
             }
@@ -457,10 +453,11 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             rejectHidden(rejected, object, options);
             if (!rejected && (options & ENUM_OPT_BIT_15) &&
-                (u16)(object->mDataIndex + 0xFED1) <= 1) {
+                (object->mDataIndex == 0x12F || object->mDataIndex == 0x130)) {
                 rejected = true;
             }
             if (!rejected) {
+                // Warp points only count once the map has been explained.
                 bool unavailable = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
                 if (unavailable) {
                     cf::CfObjectColl* coll = toCollObject(object);
@@ -500,8 +497,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         flags &= ~ENUM_TBOX;
     } else if (flags & ENUM_FIGHTER) {
         cf::CBattleManager* manager = cf::CBattleManager::getInstance();
-        cf::CfObjectActor* source =
-            manager->getFirstActor();
+        cf::CfObjectActor* source = manager->getFirstActor();
         object = source;
         while (object != nullptr) {
             bool rejected = false;
@@ -521,8 +517,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         flags &= ~ENUM_FIGHTER;
     } else if (flags & ENUM_FIGHTER_PC) {
         cf::CBattleManager* manager = cf::CBattleManager::getInstance();
-        cf::CfObjectActor* source =
-            manager->getFirstActor();
+        cf::CfObjectActor* source = manager->getFirstActor();
         object = source;
         while (object != nullptr) {
             bool rejected = false;
@@ -545,8 +540,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         flags &= ~ENUM_FIGHTER_PC;
     } else if (flags & ENUM_FIGHTER_NOT_ENE) {
         cf::CBattleManager* manager = cf::CBattleManager::getInstance();
-        cf::CfObjectActor* source =
-            manager->getFirstActor();
+        cf::CfObjectActor* source = manager->getFirstActor();
         object = source;
         while (object != nullptr) {
             bool rejected = false;
@@ -569,8 +563,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         flags &= ~ENUM_FIGHTER_NOT_ENE;
     } else if (flags & ENUM_FIGHTER_NOT_NPC) {
         cf::CBattleManager* manager = cf::CBattleManager::getInstance();
-        cf::CfObjectActor* source =
-            manager->getFirstActor();
+        cf::CfObjectActor* source = manager->getFirstActor();
         object = source;
         while (object != nullptr) {
             bool rejected = false;
@@ -609,10 +602,8 @@ void cf::CfObjEnumList::appendObjectById(int objectId) {
     addObject(obj);
 }
 
-// findFirstCleanObjectId: find the first entry (cycling from index 0 through
-// count-1) whose mMarks has none of the 0x70 flag bits set; return its
-// objectId, or 0 if every entry is flagged.
-u32 cf::CfObjEnumList::findFirstCleanObjectId() {
+// Id of the first object that no filter has marked, or 0. The list may hold marked ones with FILTER_KEEP.
+u32 cf::CfObjEnumList::findFirstUnmarkedId() {
     u32 count = mObjList.size();
     if (count == 0) {
         return 0;
@@ -647,9 +638,9 @@ void cf::CfObjEnumList::sortEntriesByDistance(ml::CVec3* spot) {
         return;
     }
     for (u32 i = 0; i < mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = mObjList[i];
-        ml::CVec3 delta = *p->object->getPosVector() - *spot;
-        p->mSortValue = PSVECMag(delta);
+        cf::CfObjEnumList::sObjInfo* info = mObjList[i];
+        ml::CVec3 delta = *info->object->getPosVector() - *spot;
+        info->mSortValue = PSVECMag(delta);
     }
     mObjList.mReverse = 0;
     mObjList.sort(0, mObjList.mCount - 1);
@@ -661,37 +652,31 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
     if (mObjList.mCount < 2) {
         return;
     }
-    CView* vf = mScene->getView(0);
-    CScnItemCamera* pose = mScene->findCamera(0);
+    CView* view = mScene->getView(0);
+    CScnItemCamera* camera = mScene->findCamera(0);
 
-    // Pass 1: view-space transform of each entry without the bit-0 mark.
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObject* obj = mObjList[i]->object;
-        cf::CfObjEnumList::sObjInfo* p = mObjList[i];
-        if ((p->mMarks & MARK_DONE) != 0) {
+        cf::CfObjEnumList::sObjInfo* info = mObjList[i];
+        if ((info->mMarks & MARK_DONE) != 0) {
             continue;
         }
-        ml::CMat34* blk = obj->findNodeMatrix("move");
-        ml::CVec3 center = blk != nullptr ? blk->getTranslation()
-                                 : *obj->getPosVector();
-        CamMan_ProjectToScreen(&p->mScreenPos, pose, center);
-        p->mMarks |= MARK_DONE;
+        ml::CMat34* mtx = obj->findNodeMatrix("move");
+        ml::CVec3 center = mtx != nullptr ? mtx->getTranslation() : *obj->getPosVector();
+        CamMan_ProjectToScreen(&info->mScreenPos, camera, center);
+        info->mMarks |= MARK_DONE;
     }
 
-    // Pass 2: sort value = view-space x - frame origin/2.  The halved origin
-    // stays an int; the int->float conversion happens inside the loop.
-    s16 half = vf->getRect().mSize.x / 2;
+    // From the middle of the screen.
+    s16 half = view->getRect().mSize.x / 2;
     for (u32 i = 0; i < mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = mObjList[i];
-        p->mSortValue = p->mScreenPos.x - (float)half;
+        cf::CfObjEnumList::sObjInfo* info = mObjList[i];
+        info->mSortValue = info->mScreenPos.x - (float)half;
     }
 
-    // Pass 3: quicksort the embedded sortable list.
     mObjList.mReverse = 0;
     mObjList.sort(0, mObjList.mCount - 1);
 
-    // Pass 4: find the unmarked entry nearest the screen centre (smallest
-    // |sort value|, truncated to int), seeded from entry 0.
     int nearest = (int)ml::math::abs(mObjList[0]->mSortValue);
     u32 start = 0;
     for (u32 i = 0; i < mObjList.mCount; i++) {
@@ -705,41 +690,33 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
         }
     }
 
-    // Pass 5: snapshot the list, clear it, then re-append every entry
-    // rotated so the centre-most one comes first.
-    cf::CfObjEnumList::OBJ_LIST ctx = mObjList;
+    cf::CfObjEnumList::OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    for (u32 i = 0; i < ctx.mCount; i++) {
-        mObjList.push_back(ctx[(start + i) % ctx.mCount]);
+    for (u32 i = 0; i < entries.mCount; i++) {
+        mObjList.push_back(entries[(start + i) % entries.mCount]);
     }
 }
 
-// Sorts the list by HP.
-void cf::CfObjEnumList::resortByActorValue() {
+// Sorts by HP, highest first.
+void cf::CfObjEnumList::sortEntriesByHp() {
     if (mObjList.mCount < 2) {
         return;
     }
     for (u32 i = 0; i < mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = mObjList[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = mObjList[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor != nullptr) {
-            p->mSortValue = actor->getHp();
+            info->mSortValue = actor->getHp();
         }
     }
     mObjList.mReverse = 1;
     mObjList.sort(0, mObjList.mCount - 1);
 }
 
-// filterOnScreen: rebuild the list with a visibility test through the scene's
-// camera and view. Two points per entry are tried (the bound node and a lower
-// one, or the entry's position twice); an entry is visible when one of them is
-// inside the view rectangle widened by 20 pixels and neither the ground nor a
-// collision object lies between it and the camera. Options bit 1 inverts the
-// test; rejected entries get the 0x10 mark and stay in the list only with
-// options bit 0.
+// Keeps the objects that the camera sees. Two points of each are tried, its middle and a lower one: one of them has to
+// be on the screen, or up to 20 pixels outside, with neither the ground nor a collision object in front of it.
 void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
-    // Remember the scene for later refreshes.
     mScene = scene;
     u32 count = mObjList.mCount;
     if (count == 0) {
@@ -747,21 +724,20 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
     }
     CScnItemCamera* camera = scene->findCamera(0);
     CView* view = scene->getView(0);
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    for (u32 i = 0; i < ctx.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObject* obj = p->object;
+    for (u32 i = 0; i < entries.mCount; i++) {
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObject* obj = info->object;
         ml::CVec3 points[2];
         ml::CMat34* mtx = obj->getMoveNodeMatrix();
-        ml::CVec3& screenPos = p->mScreenPos;
+        ml::CVec3& screenPos = info->mScreenPos;
         if (mtx != nullptr) {
             ml::CVec3 pos = mtx->getTranslation();
             points[0] = pos;
             points[1] = pos;
-            points[1].y = obj->getPosVector()->y +
-                          (points[1].y - obj->getPosVector()->y) * 0.2f;
+            points[1].y = obj->getPosVector()->y + (points[1].y - obj->getPosVector()->y) * 0.2f;
         } else {
             points[0] = *obj->getPosVector();
             points[1] = points[0];
@@ -769,7 +745,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
         int visible;
         for (int k = 0; k < 2; k++) {
             visible = CamMan_ProjectToScreen(&screenPos, camera, points[k]);
-            p->mMarks |= MARK_DONE;
+            info->mMarks |= MARK_DONE;
             if (visible) {
                 ml::CRect16 rect;
                 rect = view->getRect();
@@ -784,13 +760,11 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
             }
             if (visible) {
                 ml::CVec3 raised = points[k] + ml::CVec3(0.0f, 0.1f, 0.0f);
-                if (ScnColi_QuerySegment(&camera->mTransform.mPrevPos, &raised, 0x44A45,
-                                                0, 0) != 0) {
+                if (ScnColi_QuerySegment(&camera->mTransform.mPrevPos, &raised, COLI_SEE_THROUGH, 0, 0) != 0) {
                     visible = false;
                 }
                 if (visible) {
-                    visible = !sColiManager->querySegment(&camera->mTransform.mPrevPos,
-                                               &points[k], 1, nullptr);
+                    visible = !sColiManager->querySegment(&camera->mTransform.mPrevPos, &points[k], 1, nullptr);
                 }
             }
             if (visible) {
@@ -798,151 +772,129 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
             }
         }
         bool rejected = !visible;
-        keepOrMark(p, rejected, MARK_HIDDEN, options);
+        keepOrMark(info, rejected, MARK_HIDDEN, options);
     }
 }
 
-// Marks (0x10) and drops the entries that something hides from `eye`. options: 1 keeps the marked ones in the list, 2
-// turns the choice round.
+// Keeps the objects that can be seen from `eye`.
 void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* eye, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObject* objView =
-            p->object;
-        ml::CMat34* v = objView->getEffectPointMatrix(0x64);
-        if (v == nullptr) {
-            v = objView->getMoveNodeMatrix();
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObject* obj = info->object;
+        ml::CMat34* mtx = obj->getEffectPointMatrix(100);
+        if (mtx == nullptr) {
+            mtx = obj->getMoveNodeMatrix();
         }
-        ml::CVec3 pos = v != nullptr ? v->getTranslation() : *objView->getPosVector();
-        bool flag = false;
-        if (ScnColi_QuerySegment(eye, &pos, 0x44A45, 0, 0) != 0) {
-            flag = true;
+        ml::CVec3 pos = mtx != nullptr ? mtx->getTranslation() : *obj->getPosVector();
+        bool rejected = false;
+        if (ScnColi_QuerySegment(eye, &pos, COLI_SEE_THROUGH, 0, 0) != 0) {
+            rejected = true;
         }
-        if (!flag) {
-            flag |= sColiManager->querySegment(&pos, eye, 1, nullptr);
+        if (!rejected) {
+            rejected |= sColiManager->querySegment(&pos, eye, 1, nullptr);
         }
-        keepOrMark(p, flag, MARK_HIDDEN, options);
+        keepOrMark(info, rejected, MARK_HIDDEN, options);
     }
 }
 
-// Marks (0x20) and drops the entries that are farther than `threshold` from `spot`. options: 1 keeps the marked ones in
-// the list, 2 turns the choice round, 8 also needs a free line to `spot`.
-void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
-                    float threshold) {
+// Keeps the objects whose body is within `range` of `spot`.
+void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options, float range) {
     if (mObjList.mCount == 0) {
         return;
     }
-    // The list is copied and filled again from the copy.
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    for (u32 i = 0; i < ctx.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObject* obj = p->object;
-        cf::CfObjectMove* aux = getMoveObject(obj);
-        // Three stacked delta temps (address-taken array keeps the middle
-        // dead copy alive): VEC3Sub fills slot 0, scalar copies fill slots
-        // 1 and 2, PSVECMag consumes slot 2.
+    for (u32 i = 0; i < entries.mCount; i++) {
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObject* obj = info->object;
+        cf::CfObjectMove* move = getMoveObject(obj);
         ml::CVec3 diff;
         diff.set(*obj->getPosVector() - *spot);
-        p->mSortValue = PSVECMag(diff);
-        if (aux != nullptr) {
-            float radius = aux->mColi.mBodySize.x;
-            p->mSortValue -= radius;
+        info->mSortValue = PSVECMag(diff);
+        if (move != nullptr) {
+            float radius = move->mColi.mBodySize.x;
+            info->mSortValue -= radius;
         }
-        bool rejected = p->mSortValue > threshold;
-        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != nullptr) {
-            rejected = !aux->mColi.touchesSphere(*spot, threshold);
+        bool rejected = info->mSortValue > range;
+        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && move != nullptr) {
+            rejected = !move->mColi.touchesSphere(*spot, range);
         }
-        if (!rejected && (options & 8)) {
-            rejected = probePartnerSegment(aux, spot) == 0;
+        if (!rejected && (options & FILTER_LINE_FREE)) {
+            rejected = isLineFree(move, spot) == 0;
         }
-        keepOrMark(p, rejected, MARK_OUT_OF_RANGE, options);
+        keepOrMark(info, rejected, MARK_OUT_OF_RANGE, options);
     }
 }
 
-// Marks (0x40) and drops the entries that are not within the distance and the angle `cone` around `angleOffset`, seen
-// from `spot`. flags: 1 keeps the marked ones in the list, 2 turns the choice round, 8 also needs a free line to
-// `spot`.
-void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
-                   float range, float cone, float angleOffset) {
+// Keeps the objects within `range` of `spot` and within the angle `cone` around the heading `angle`.
+void cf::CfObjEnumList::filterInCone(ml::CVec3* spot, u32 options, float range, float cone, float angle) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    for (u32 i = 0; i < ctx.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObject* obj = p->object;
-        float targetDist = range;
-        cf::CfObjectMove* aux = getMoveObject(obj);
-        if (aux != nullptr) {
-            targetDist += aux->mColi.mBodySize.x;
+    for (u32 i = 0; i < entries.mCount; i++) {
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObject* obj = info->object;
+        float reach = range;
+        cf::CfObjectMove* move = getMoveObject(obj);
+        if (move != nullptr) {
+            reach += move->mColi.mBodySize.x;
         }
-        // Entries outside the cone are marked 0x40.
-        bool rejected = !isInCone(*obj->getPosVector(), targetDist,
-                                  cone, angleOffset, *spot);
-        // Precise aux-side cone probe rescues coarse rejections (accept on
-        // true); the FD3FC fallback double-checks coarse acceptances
-        // (reject on zero).
-        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != nullptr) {
-            rejected = !aux->mColi.touchesCone(*spot, range, cone, angleOffset);
+        bool rejected = !isInCone(*obj->getPosVector(), reach, cone, angle, *spot);
+        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && move != nullptr) {
+            rejected = !move->mColi.touchesCone(*spot, range, cone, angle);
         }
-        if (!rejected && (flags & 8)) {
-            rejected = probePartnerSegment(aux, spot) == 0;
+        if (!rejected && (options & FILTER_LINE_FREE)) {
+            rejected = isLineFree(move, spot) == 0;
         }
-        keepOrMark(p, rejected, MARK_OUT_OF_CONE, flags);
+        keepOrMark(info, rejected, MARK_OUT_OF_CONE, options);
     }
 }
 
-// As rebuildByDistanceCone, but an entry may be in either of two cones.
-void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
-                   float range, float cone, float angleOffset,
-                   float cone2, float angleMax) {
+// The same for two cones; an object in either stays.
+void cf::CfObjEnumList::filterInTwoCones(ml::CVec3* spot, u32 options, float range, float cone, float angle,
+                                         float cone2, float angle2) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    for (u32 i = 0; i < ctx.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObject* obj = p->object;
-        float targetDist = range;
-        cf::CfObjectMove* aux = getMoveObject(obj);
-        if (aux != nullptr) {
-            targetDist += aux->mColi.mBodySize.x;
+    for (u32 i = 0; i < entries.mCount; i++) {
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObject* obj = info->object;
+        float reach = range;
+        cf::CfObjectMove* move = getMoveObject(obj);
+        if (move != nullptr) {
+            reach += move->mColi.mBodySize.x;
         }
-        // Entries outside both cones are marked 0x40.
-        bool rejected = !isInCone(*obj->getPosVector(), targetDist,
-                                  cone, angleOffset, *spot);
+        bool rejected = !isInCone(*obj->getPosVector(), reach, cone, angle, *spot);
         if (rejected) {
-            rejected = !isInCone(*obj->getPosVector(), targetDist,
-                                 cone2, angleMax, *spot);
+            rejected = !isInCone(*obj->getPosVector(), reach, cone2, angle2, *spot);
         }
-        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != nullptr) {
-            // Both cone pairs must miss for the entry to stay rejected.
-            rejected = !aux->mColi.touchesCone(*spot, range, cone, angleOffset) &&
-                       !aux->mColi.touchesCone(*spot, range, cone2, angleMax);
+        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && move != nullptr) {
+            rejected = !move->mColi.touchesCone(*spot, range, cone, angle) &&
+                       !move->mColi.touchesCone(*spot, range, cone2, angle2);
         }
-        if (!rejected && (flags & 8)) {
-            rejected = probePartnerSegment(aux, spot) == 0;
+        if (!rejected && (options & FILTER_LINE_FREE)) {
+            rejected = isLineFree(move, spot) == 0;
         }
-        keepOrMark(p, rejected, MARK_OUT_OF_CONE, flags);
+        keepOrMark(info, rejected, MARK_OUT_OF_CONE, options);
     }
 }
 
 // Distance in the ground plane from `pos` to the segment a-b.
-static inline float distToSegmentXZ(const ml::CVec3& pos, const ml::CVec3& a,
-                                    const ml::CVec3& b) {
+static inline float distToSegmentXZ(const ml::CVec3& pos, const ml::CVec3& a, const ml::CVec3& b) {
     ml::CVec3 dir = b - a;
     float t = (dir.x * (pos.x - a.x) + dir.z * (pos.z - a.z)) /
               (dir.x * dir.x + dir.z * dir.z);
@@ -960,399 +912,388 @@ static inline float distToSegmentXZ(const ml::CVec3& pos, const ml::CVec3& a,
     return ml::math::sqrt(distSq);
 }
 
-// Marks (0x70) and drops the entries that are farther than `threshold` from a line in the direction `angle`, which runs
-// from `threshold` to `range` in front of `spot`. options as in rebuildByDistanceCone.
-void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
-                    float threshold, float angle, u32 options) {
+// Keeps the objects within `width` of a line that runs in the direction `angle`, from `width` to `range` in front of
+// `spot`.
+void cf::CfObjEnumList::filterNearLine(ml::CVec3* spot, float range, float width, float angle, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
 
-    ml::CVec3 pa = ml::CMat33().setRotY(angle) * ml::CVec3(0.0f, 0.0f, threshold) + *spot;
-    ml::CVec3 pb = ml::CMat33().setRotY(angle) * ml::CVec3(0.0f, 0.0f, range) + *spot;
+    ml::CVec3 start = ml::CMat33().setRotY(angle) * ml::CVec3(0.0f, 0.0f, width) + *spot;
+    ml::CVec3 end = ml::CMat33().setRotY(angle) * ml::CVec3(0.0f, 0.0f, range) + *spot;
 
-    for (u32 i = 0; i < ctx.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObject* obj = p->object;
-        cf::CfObjectMove* aux = getMoveObject(obj);
-        float dist = distToSegmentXZ(*obj->getPosVector(), pa, pb);
-        if (aux != nullptr) {
-            dist -= aux->mColi.mBodySize.x;
+    for (u32 i = 0; i < entries.mCount; i++) {
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObject* obj = info->object;
+        cf::CfObjectMove* move = getMoveObject(obj);
+        float dist = distToSegmentXZ(*obj->getPosVector(), start, end);
+        if (move != nullptr) {
+            dist -= move->mColi.mBodySize.x;
         }
-        bool hit = dist <= threshold;
+        bool hit = dist <= width;
         bool rejected = !hit;
         if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected) {
-            cf::CfObjectMove* aux2 = getMoveObject(obj);
-            if (aux2 != nullptr) {
-                rejected = !aux2->mColi.touchesPath(pa, pb, threshold);
+            cf::CfObjectMove* body = getMoveObject(obj);
+            if (body != nullptr) {
+                rejected = !body->mColi.touchesPath(start, end, width);
             }
         }
-        if (!rejected && (options & 8)) {
-            rejected = probePartnerSegment(aux, spot) == 0;
+        if (!rejected && (options & FILTER_LINE_FREE)) {
+            rejected = isLineFree(move, spot) == 0;
         }
-        keepOrMark(p, rejected, MARK_REJECTED, options);
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
-// filterBattleStatus: rebuild the object list filtering entries through the
-// arts-state gate: getObjectActor(object) then the actor's CBattleState status test.
-// flags bit 1 inverts the accept decision; accepted entries get the 0x70
-// mark and are only re-appended when flags bit 0 is set.
-void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
+// Keeps the actors with this battle status.
+void cf::CfObjEnumList::filterBattleStatus(u32 status, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    cf::CfObjEnumList::sObjInfo** it = &ctx[0];
-    u32 invert = flags & 2;       // accept-hit instead of reject-hit
-    u32 appendMarked = flags & 1; // re-append 0x70-marked entries
-    u32 n = ctx.mCount;
+    cf::CfObjEnumList::sObjInfo** it = &entries[0];
+    u32 invert = options & FILTER_INVERT;
+    u32 keep = options & FILTER_KEEP;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; ++it, i++) {
-        cf::CfObjEnumList::sObjInfo* p = *it;
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = *it;
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
-        bool hit = actor->isStatusActive(tag);
-        bool ok = !hit;
+        bool active = actor->isStatusActive(status);
+        bool rejected = !active;
         if (invert) {
-            ok = !ok;
+            rejected = !rejected;
         }
-        if (ok) {
-            p->mMarks |= MARK_REJECTED;
-            if (!appendMarked) {
+        if (rejected) {
+            info->mMarks |= MARK_REJECTED;
+            if (!keep) {
                 continue;
             }
-            mObjList.push_back(p);
+            mObjList.push_back(info);
         } else {
-            mObjList.push_back(p);
+            mObjList.push_back(info);
         }
     }
 }
 
-// filterBattleStatus(2-tag): rebuild the object list keeping only entries whose actor
-// fails BOTH tag probes (isBattleStatusActive with tag1 and tag2).  options bit 1
-// inverts the keep decision; rejected entries get the 0x70 mark and are only
-// re-appended when options bit 0 is set.
-void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
+// Keeps the actors with one of the two.
+void cf::CfObjEnumList::filterBattleStatus(u32 status1, u32 status2, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
         bool rejected = false;
-        if (!actor->isStatusActive(tag1) &&
-            !actor->isStatusActive(tag2)) {
+        if (!actor->isStatusActive(status1) &&
+            !actor->isStatusActive(status2)) {
             rejected = true;
         }
-        keepOrMark(p, rejected, MARK_REJECTED, options);
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
-// Marks (0x70) and drops the actors that are not in the status `kind`; for 0x1C their action must have ended, too. The
-// options are those of filterInRange, here and below.
-void cf::CfObjEnumList::filterActorStatus(u32 kind, u32 options) {
+// Keeps the actors in this state; a defeated one stays only when the action of its defeat has ended.
+void cf::CfObjEnumList::filterActorStatus(u32 status, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
-        bool rejected = !actor->hasActorStatus((int)kind);
-        if (kind == 0x1c && !rejected && !actor->isActEnd()) {
-            rejected = !rejected;   // rejected is provably 0 here -> becomes 1
+        bool rejected = !actor->hasActorStatus((int)status);
+        if (status == cf::ACTOR_STATE_DEFEATED && !rejected && !actor->isActEnd()) {
+            rejected = !rejected;
         }
-        keepOrMark(p, rejected, MARK_REJECTED, options);
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
-// Marks and drops the actors that are in neither of the two statuses.
-void cf::CfObjEnumList::filterActorStatus(u32 kind1, u32 kind2, u32 options) {
+// Keeps the actors in one of the two states.
+void cf::CfObjEnumList::filterActorStatus(u32 status1, u32 status2, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
         bool rejected = false;
-        if (!actor->hasActorStatus((int)kind1)) {
-            if (!actor->hasActorStatus((int)kind2)) {
+        if (!actor->hasActorStatus((int)status1)) {
+            if (!actor->hasActorStatus((int)status2)) {
                 rejected = true;
             }
         }
-        if (kind1 == 0x1c && !rejected && !actor->isActEnd()) {
+        if (status1 == cf::ACTOR_STATE_DEFEATED && !rejected && !actor->isActEnd()) {
             rejected = !rejected;
         }
-        keepOrMark(p, rejected, MARK_REJECTED, options);
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
-// Keeps the actors whose HP ratio is below `threshold`. The flags are those of keepOrMark.
-void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
+// Keeps the actors whose HP ratio is below `ratio`.
+void cf::CfObjEnumList::filterHpRatioBelow(u32 options, float ratio) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
         float value = actor->getHpRatio();
-        bool rejected = value >= threshold;
-        keepOrMark(p, rejected, MARK_REJECTED, flags);
+        bool rejected = value >= ratio;
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
-// Keeps the actors whose HP ratio is at least `threshold`. The flags are those of keepOrMark.
-void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
+// Keeps the actors whose HP ratio is at least `ratio`.
+void cf::CfObjEnumList::filterHpRatioAtLeast(u32 options, float ratio) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
         float value = actor->getHpRatio();
-        bool rejected = value < threshold;
-        keepOrMark(p, rejected, MARK_REJECTED, flags);
+        bool rejected = value < ratio;
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
-// Keeps the actors whose TP ratio is below `threshold`. The flags are those of keepOrMark.
-void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
+// Keeps the actors whose TP ratio is below `ratio`.
+void cf::CfObjEnumList::filterTpRatioBelow(u32 options, float ratio) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
         float value = actor->getTpRatio();
-        bool rejected = value >= threshold;
-        keepOrMark(p, rejected, MARK_REJECTED, flags);
+        bool rejected = value >= ratio;
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
-// Keeps the actors whose TP ratio is at least `threshold`. The flags are those of keepOrMark.
-void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
+// Keeps the actors whose TP ratio is at least `ratio`.
+void cf::CfObjEnumList::filterTpRatioAtLeast(u32 options, float ratio) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
         float value = actor->getTpRatio();
-        bool rejected = value < threshold;
-        keepOrMark(p, rejected, MARK_REJECTED, flags);
+        bool rejected = value < ratio;
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
-// Marks and drops the actors that do not aim at the object `spotId` or are not in the battle.
-void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
+// Keeps the actors of the battle that aim at `actorId`.
+void cf::CfObjEnumList::filterTargeting(u32 actorId, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
         bool rejected = false;
-        u32 subId = actor->getTargetId();
-        if (subId != spotId ||
+        u32 targetId = actor->getTargetId();
+        if (targetId != actorId ||
             !cf::CBattleManager::getInstance()->isBattleMember(actor)) {
             rejected = true;
         }
-        keepOrMark(p, rejected, MARK_REJECTED, options);
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
-// Marks and drops the actors that are on the same side as the object `spotId` or aim at it.
-void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
+// Keeps the opponents of `actorId` that do not aim at it.
+void cf::CfObjEnumList::filterFreeOpponents(u32 actorId, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    cf::CfObject* obj = findObjectById(spotId);
+    cf::CfObject* obj = findObjectById(actorId);
     u32 flags = obj->mKindFlags;
-    u32 n = ctx.mCount;
-    bool flagBit1 = flags & 2;
-    bool flagBit2 = flags & 4;
+    u32 n = entries.mCount;
+    bool isPc = flags & cf::CfObject::KIND_PC;
+    bool isEne = flags & cf::CfObject::KIND_ENE;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
         bool rejected = false;
-        if (flagBit1 && (actor->mKindFlags & cf::CfObject::KIND_PC)) {
+        if (isPc && (actor->mKindFlags & cf::CfObject::KIND_PC)) {
             rejected = true;
-        } else if (flagBit2 && (actor->mKindFlags & cf::CfObject::KIND_ENE)) {
-            rejected = true;
-        }
-        u32 subId = actor->getTargetId();
-        if (subId == spotId) {
+        } else if (isEne && (actor->mKindFlags & cf::CfObject::KIND_ENE)) {
             rejected = true;
         }
-        keepOrMark(p, rejected, MARK_REJECTED, options);
+        u32 targetId = actor->getTargetId();
+        if (targetId == actorId) {
+            rejected = true;
+        }
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
-// Marks and drops the actors that somebody in the battle aims at, other than `actorId`.
-void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
+// Keeps the actors that nobody in the battle but `actorId` aims at.
+void cf::CfObjEnumList::filterUntargeted(u32 actorId, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
         u32 ownId;
-        bool found = false;
-        // Battle-manager actor list, walked through each actor's
-        // CfObjectMove part (null-guarded upcast to cf::CfObject).
-        cf::CfObject* cur = cf::CBattleManager::getInstance()->getFirstActor();
-        while (cur != nullptr) {
-            cf::CfObjectActor* cand = getObjectActor(cur);
-            if (cand == nullptr || cand == actor) {
-                cur = cf::CBattleManager::getInstance()->getNextActor(cur);
-            } else if (cand->mObjectId == actorId) {
-                cur = cf::CBattleManager::getInstance()->getNextActor(cur);
+        bool targeted = false;
+        cf::CfObject* object = cf::CBattleManager::getInstance()->getFirstActor();
+        while (object != nullptr) {
+            cf::CfObjectActor* other = getObjectActor(object);
+            if (other == nullptr || other == actor) {
+                object = cf::CBattleManager::getInstance()->getNextActor(object);
+            } else if (other->mObjectId == actorId) {
+                object = cf::CBattleManager::getInstance()->getNextActor(object);
             } else {
                 ownId = actor->mObjectId;
-                if (ownId == cand->getTargetId() &&
-                    cf::CBattleManager::getInstance()->isBattleMember(cand)) {
-                    found = true;
+                if (ownId == other->getTargetId() &&
+                    cf::CBattleManager::getInstance()->isBattleMember(other)) {
+                    targeted = true;
                     break;
                 }
-                cur = cf::CBattleManager::getInstance()->getNextActor(cur);
+                object = cf::CBattleManager::getInstance()->getNextActor(object);
             }
         }
-        keepOrMark(p, found, MARK_REJECTED, options);
+        keepOrMark(info, targeted, MARK_REJECTED, options);
     }
 }
 
-// Marks and drops the actors that are not using an art of the type `group`.
+// Keeps the actors that use an art of the type `group`.
 void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
         bool rejected = !actor->hasActorStatus(cf::ACTOR_STATE_ANY_CAST);
         if (!rejected) {
-            cf::CAttackParam* blk =
-                actor->getMove()->mArts;
-            if (blk != nullptr) {
-                if (group != blk->mArtsType) {
+            cf::CAttackParam* arts = actor->getMove()->mArts;
+            if (arts != nullptr) {
+                if (group != arts->mArtsType) {
                     rejected = true;
                 }
             } else {
                 rejected = true;
             }
         }
-        keepOrMark(p, rejected, MARK_REJECTED, options);
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
-// Marks and drops the actors that are not using an art of the kinds 2, 3 and 6.
+// Keeps the actors that use an art of the kinds 2, 3 or 6.
 void cf::CfObjEnumList::filterArtsKind(u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        cf::CfObjectActor* actor = getObjectActor(p->object);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        cf::CfObjectActor* actor = getObjectActor(info->object);
         if (actor == nullptr) {
             continue;
         }
         bool rejected = true;
         if (actor->hasActorStatus(cf::ACTOR_STATE_ARTS)) {
-            cf::CAttackParam* blk = actor->getMove()->mArts;
-            if (blk != nullptr) {
-                int t = blk->mAtkType;
-                if (t == 2 || t == 3 || t == 6) {
+            cf::CAttackParam* arts = actor->getMove()->mArts;
+            if (arts != nullptr) {
+                int type = arts->mAtkType;
+                if (type == 2 || type == 3 || type == 6) {
                     rejected = false;
                 }
             }
         }
-        keepOrMark(p, rejected, MARK_REJECTED, options);
+        keepOrMark(info, rejected, MARK_REJECTED, options);
     }
 }
 
@@ -1361,22 +1302,20 @@ void cf::CfObjEnumList::removeMarked() {
     if (mObjList.mCount == 0) {
         return;
     }
-    OBJ_LIST ctx = mObjList;
+    OBJ_LIST entries = mObjList;
 
     mObjList.mCount = 0;
-    u32 n = ctx.mCount;
+    u32 n = entries.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx[i];
-        if ((p->mMarks & MARK_REJECTED) == 0) {
-            mObjList.push_back(p);
+        cf::CfObjEnumList::sObjInfo* info = entries[i];
+        if ((info->mMarks & MARK_REJECTED) == 0) {
+            mObjList.push_back(info);
         }
     }
 }
 
-// findNextCleanObjectId: search forward from (index + 1) mod count for the first
-// entry whose mMarks has none of the 0x70 flag bits set; return its
-// objectId, or 0 if the whole cycle is flagged.
-u32 cf::CfObjEnumList::findNextCleanObjectId(int index) {
+// Id of the next object after `index` that is not marked, round the end of the list, or 0.
+u32 cf::CfObjEnumList::findNextUnmarkedId(int index) {
     for (int i = (index + 1) % mObjList.size(); index != i; i = (i + 1) % mObjList.size()) {
         if ((mObjList[i]->mMarks & MARK_REJECTED) == 0) {
             return mObjList[i]->objectId;
@@ -1388,11 +1327,10 @@ u32 cf::CfObjEnumList::findNextCleanObjectId(int index) {
     return mObjList[index]->objectId;
 }
 
-// findPrevCleanObjectId: search backward from (index + count - 1) mod count for the
-// first entry whose mMarks has none of the 0x70 flag bits set; return its
-// objectId, or 0 if the whole cycle is flagged.
-u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
-    for (int i = (index + mObjList.size() - 1) % mObjList.size(); index != i; i = (i + mObjList.size() - 1) % mObjList.size()) {
+// The same backwards.
+u32 cf::CfObjEnumList::findPrevUnmarkedId(int index) {
+    for (int i = (index + mObjList.size() - 1) % mObjList.size(); index != i;
+         i = (i + mObjList.size() - 1) % mObjList.size()) {
         if ((mObjList[i]->mMarks & MARK_REJECTED) == 0) {
             return mObjList[i]->objectId;
         }
@@ -1403,16 +1341,16 @@ u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
     return mObjList[index]->objectId;
 }
 
-// name-guess. The registers of probePartnerSegment show the subtraction there inside one more inline function than a
+// name-guess. The registers of isLineFree show the subtraction there inside one more inline function than a
 // direct CVec3::sub. Which function that was is not known; CfGimmick.cpp has a helper of the same kind.
 static inline void getDifference(ml::CVec3& out, const ml::CVec3& lhs, const ml::CVec3& rhs) {
     ml::CVec3::sub(out, lhs, rhs);
 }
 
 // Whether the line between `spot` and the object is free: in the direct line or in one of four that are shifted by one
-// unit in x and z. `list` is not used.
-int cf::CfObjEnumList::probePartnerSegment(cf::CfObjectMove* aux, const ml::CVec3* spot) {
-    if (aux == nullptr) {
+// unit in x and z.
+int cf::CfObjEnumList::isLineFree(cf::CfObjectMove* move, const ml::CVec3* spot) {
+    if (move == nullptr) {
         return 1;
     }
     ml::CVec3 objPos;
@@ -1421,12 +1359,12 @@ int cf::CfObjEnumList::probePartnerSegment(cf::CfObjectMove* aux, const ml::CVec
     spotPos.x = spot->x;
     spotPos.y = spot->y;
     spotPos.z = spot->z;
-    ml::CMat34* mtx = aux->getMoveNodeMatrix();
+    ml::CMat34* mtx = move->getMoveNodeMatrix();
     if (mtx != nullptr) {
         ml::CVec3 trans = mtx->getTranslation();
         objPos = trans;
     } else {
-        objPos = *aux->getPosVector();
+        objPos = *move->getPosVector();
     }
     spotPos.y += 0.1f;
     objPos.y += 0.1f;
@@ -1436,7 +1374,7 @@ int cf::CfObjEnumList::probePartnerSegment(cf::CfObjectMove* aux, const ml::CVec
         high = &spotPos;
         low = &objPos;
     }
-    if (ScnColi_QuerySegment(high, low, 0x44A45, 0, 0) == 0) {
+    if (ScnColi_QuerySegment(high, low, COLI_SEE_THROUGH, 0, 0) == 0) {
         return 1;
     }
     getDifference(zero, *high, *high);
@@ -1449,7 +1387,7 @@ int cf::CfObjEnumList::probePartnerSegment(cf::CfObjectMove* aux, const ml::CVec
     for (int i = 0; i < 4; i++) {
         ml::CVec3 start = offsets[i] + *high;
         ml::CVec3 end = offsets[i] + *low;
-        if (ScnColi_QuerySegment(&start, &end, 0x44A45, 0, 0) == 0) {
+        if (ScnColi_QuerySegment(&start, &end, COLI_SEE_THROUGH, 0, 0) == 0) {
             return 1;
         }
     }

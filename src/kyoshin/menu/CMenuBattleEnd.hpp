@@ -4,15 +4,11 @@
 
 namespace nw4r {
 namespace lyt {
-class Layout;
 class AnimTransform;
-class ArcResourceAccessor;
-class Pane;
 }
 }
 class CScn;
 class CProcess;
-class CEventFile;
 
 #include "monolib/work/CProcess.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
@@ -72,6 +68,5 @@ public:
     u8  _padB6[2];
     u32 mNumber;                            // 0xB8
 };
-
 
 #include "kyoshin/cf/CfGameManagerData.hpp"

@@ -41,9 +41,19 @@ namespace cf {
     // An object that can move: characters, enemies, NPCs and map objects.
     class CfObjectMove : public CfObjectModel {
     public:
+        // name-guess: how an NPC moves (CtrlNpc::mMoveMode).
+        enum MoveMode {
+            MOVE_MODE_STAND = 0,
+            MOVE_MODE_WALK = 1, // walks around where it stands
+            MOVE_MODE_WALK_AND_STAND = 2, // the same, stands for a while after each walk
+            MOVE_MODE_POINTS = 3, // script movePoint
+            MOVE_MODE_LOOP_MOTION = 4, // script loopMotion
+            MOVE_MODE_CORP_MOTION = 5, // script corpMotion
+            MOVE_MODE_TO_POINT = 6 // script moveTo
+        };
+
         CActParamAnimGame* getAnimTarget() { return mTarget[0]; }
-        // One of the two sub anim targets (attached parts), NULL when absent.
-        // name-guess: advance the two secondary anim targets (mTarget[1..2]).
+        // name-guess: advances the animations of the weapons (mTarget[1..2]).
         void tickSubAnims() {
             for (int i = 0; i < 2; i++) {
                 if (mTarget[i + 1] != nullptr) {
@@ -102,7 +112,7 @@ namespace cf {
             if (mTarget[0] != nullptr) return mTarget[0]->mInput;
             return mController;
         }
-        virtual void setMoveMode(int action);             //0x114
+        virtual void setMoveMode(int mode);               //0x114
         virtual int getMoveMode() { return mMoveMode; }  //0x118
         virtual int getPrevMoveMode() { return mPrevMoveMode; } //0x11C
         virtual void setRunSpeed(float value);                //0x134
@@ -115,7 +125,7 @@ namespace cf {
         void setupModel();
         virtual void setMoveSpeedRate(float value);                //0x13C
         virtual float getMoveSpeedRate();                         //0x140
-        virtual void setResId(u32 a, u32 b);           //0x144
+        virtual void setResId(u32 slot, u32 id);         //0x144
         virtual u32 getResId(u32 idx);                      //0x148
         virtual void setGravityOff(int flag);               //0x150
         virtual void setPosLocked(int flag);               //0x154
@@ -140,7 +150,7 @@ namespace cf {
         virtual const char* getObjectName();
         virtual void movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, float angle);  //0x1E0
         // The npc controller does these.
-        virtual void moveTo(const ml::CVec3* vec, float step, float angle, bool run);  //0x1E4
+        virtual void moveTo(const ml::CVec3* vec, float time, float angle, bool run);  //0x1E4
         virtual bool isMoveEnd() const;  //0x1E8 (true, or the CtrlNpc action-advance query)
         virtual void setWalkRadius(float value); //0x1EC
         virtual void setWalkIdleTime(int value); //0x1F0
@@ -148,7 +158,7 @@ namespace cf {
         virtual void loopMotion(int motionId); //0x1F8
         virtual void corpMotion(int a, int b, int c); //0x1FC
         virtual bool isActor() { return false; } //0x200 (tested in CfResReloadImpl::setupModel)
-        virtual void startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e); //0x204
+        virtual void startEffect(int slot, CfObjectModel* target, int effectId, u16 interval, u8 flags); //0x204
         virtual void killEffect(u32 slot); //0x208
         virtual void stopEffect(u32 flag); //0x20C
         virtual bool hasEffect(u32 flag); //0x210
@@ -165,18 +175,18 @@ namespace cf {
         ml::CVec3* getMoveDelta();
         // Play an act. noBlend: start at once; tag: kept in mActTag.
         void startAct(int anim, int noBlend, int tag, int seed);
-        // name-guess: no animation, or its state bit 0x8000 is clear.
-        bool isAnimFlag8000Clear() const {
-            bool clear = true;
-            if (mTarget[0] != nullptr && (mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_ON_GROUND) != 0) clear = false;
-            return clear;
+        // name-guess: also when there is no animation.
+        bool isOffGround() const {
+            bool offGround = true;
+            if (mTarget[0] != nullptr && (mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_ON_GROUND) != 0) offGround = false;
+            return offGround;
         }
         // name-guess: radius of the collision volume.
         f32 getColiRadius() const { return mColi.mBodySize.x; }
-        // Movement rate over the rate scale (callers check the scale first).
-        f32 getRateRatio() {
-            f32 scale = *getRunSpeed();
-            return *getWalkSpeed() / scale;
+        // name-guess: walk speed as a part of the run speed (callers check first that this is not 0).
+        f32 getWalkSpeedRatio() {
+            f32 runSpeed = *getRunSpeed();
+            return *getWalkSpeed() / runSpeed;
         }
         void resetAct();
         void setScheduleType(u8 enable);  // script setScheduleType, npc only
@@ -234,7 +244,7 @@ namespace cf {
         };
         s16 mControllerKind;     // 0x6CA argument of the last createController, -1 = none yet
         u16 mShadowMono;         // 0x6CC put into the model together with the shadow (setShadowVisible)
-        s8 mMoveMode;            // 0x6CE last setMoveMode
+        s8 mMoveMode;            // 0x6CE last setMoveMode (MoveMode)
         s8 mPrevMoveMode;        // 0x6CF the npc controller's mode before that
         u16 mGroupId;           // 0x6D0-0x6D1 group id (high 12 bits) / slot (low nibble); ctor stores 0
         // name-guess: group id and slot nibble.

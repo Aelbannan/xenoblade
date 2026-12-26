@@ -2,14 +2,14 @@
 
 #include <types.h>
 
-// name-guess: a table of 32 entries in the data of the characters.
+// name-guess: what the party wore, the weather and the time at 32 events, so that they look the same when
+// they are watched again (CTaskREvent.cpp). It is part of the save.
 struct CEventDataTable {
-    // Each slot's clock is set to 12:00, its weather cleared, and each of
-    // its 8 rows zeroed (word) and set to 1 (5 bytes). (CTaskREvent.cpp)
+    // 12:00, no weather, the first outfits and no weapons.
     void init();
 
-    u8 mBytes[32][8][5];     // +0x000 (32 x 0x28)
-    u32 mWords[32][8];       // +0x500 (32 x 0x20)
+    u8 mOutfits[32][8][5];   // +0x000 by event, character and part: variant of the model
+    u32 mWeapons[32][8];     // +0x500 by event and character: resource token
     u8 mWeather[32];         // +0x900 getWeather at the event
     u16 mClock[32];          // +0x920 time at the event: hour << 8 | minute
 };

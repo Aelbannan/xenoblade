@@ -11,8 +11,8 @@ public:
     ~CfEnumListHolder();
     cf::CfObjEnumList* get();
     // name-guess: queries on the held list. The arguments are evaluated before get().
-    void rebuildByDistanceCone(ml::CVec3* pos, u32 flags, f32 range, f32 cone, f32 angle) {
-        get()->rebuildByDistanceCone(pos, flags, range, cone, angle);
+    void filterInCone(ml::CVec3* pos, u32 flags, f32 range, f32 cone, f32 angle) {
+        get()->filterInCone(pos, flags, range, cone, angle);
     }
     void filterInRange(ml::CVec3* pos, u32 flags, f32 range) { get()->filterInRange(pos, flags, range); }
 

@@ -171,57 +171,56 @@ void CMenuItem::HandleInput() {
     mTitleAHelp.layoutHelpRow(mode);
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    bool up, down;
-    int turboCancel, cancel, pageTurn, decide;
-    bool leftTrigger, xHeld, yHeld;
+    bool confirm, cancel;
+    int up, left, down, right;
+    bool sort, detail, tabs;
     if (cf::CfGameManager::isClassicController(-1)) {
         // Classic controller bit layout.
-        turboCancel = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        pageTurn = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        up = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0;
-        down = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0;
-        cancel = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        decide = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        leftTrigger = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_Y) != 0;
-        xHeld = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0;
-        yHeld = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        confirm = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0;
+        cancel = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        sort = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_Y) != 0;
+        detail = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0;
+        tabs = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0;
     } else {
-        turboCancel = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        pageTurn = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        up = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0;
-        down = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0;
-        cancel = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        decide = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        leftTrigger = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_FS_C) != 0;
-        xHeld = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0;
-        yHeld = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_1) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        confirm = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0;
+        cancel = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        sort = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_FS_C) != 0;
+        detail = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0;
+        tabs = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_1) != 0;
     }
 
-    if (up) {
+    if (confirm) {
         mItemBoxGrid.HandleConfirmBtn();
-    } else if (down) {
+    } else if (cancel) {
         if (mItemBoxGrid.IsItemBoxActive()) {
             mItemBoxGrid.HandleCancelBtn(0);
         } else {
-            // Scroll failed: hide the help prompt, refresh the grid and move
-            // to state 3.
+            // Nothing is open on top of the item box: close the menu.
             mTitleAHelp.beginClose();
-            mItemBoxGrid.AdvanceBoxState();
+            mItemBoxGrid.Close();
             mState = MENU_ITEM_STATE_CLOSING;
         }
-    } else if (turboCancel != 0) {
-        mItemBoxGrid.GridMoveCursorLeft();
-    } else if (pageTurn != 0) {
-        mItemBoxGrid.GridMoveCursorRight();
-    } else if (cancel != 0) {
-        mItemBoxGrid.GridMoveCursorDown();
-    } else if (decide != 0) {
+    } else if (up != 0) {
         mItemBoxGrid.GridMoveCursorUp();
-    } else if (leftTrigger) {
+    } else if (down != 0) {
+        mItemBoxGrid.GridMoveCursorDown();
+    } else if (left != 0) {
+        mItemBoxGrid.GridMoveCursorLeft();
+    } else if (right != 0) {
+        mItemBoxGrid.GridMoveCursorRight();
+    } else if (sort) {
         mItemBoxGrid.OpenSortMenu();
-    } else if (xHeld) {
-        mItemBoxGrid.tick();
-    } else if (yHeld) {
-        mItemBoxGrid.SelectCatRow();
+    } else if (detail) {
+        mItemBoxGrid.ShowSlotHelp();
+    } else if (tabs) {
+        mItemBoxGrid.CursorToTabs();
     }
 }

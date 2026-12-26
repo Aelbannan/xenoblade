@@ -7306,9 +7306,6 @@ monolib/src/scn/CScnEnvLgtCtrl.cpp:
 	.sdata      start:0x80666408 end:0x80666438
 	.sdata2     start:0x8066D780 end:0x8066D838
 
-monolib/src/effect/Unknown1.cpp:
-	.sdata      start:0x80666438 end:0x80666440
-
 monolib/src/effect/EffCtl.cpp:
 	.text       start:0x804C8684 end:0x804C8718
 	.ctors      start:0x804F5AC4 end:0x804F5AC8

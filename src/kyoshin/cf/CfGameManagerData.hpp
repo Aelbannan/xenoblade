@@ -22,7 +22,7 @@ enum GameStateFlag {
     GAME_FLAG_EVENT_QUIT = 0x100, // name-guess: quitScene fades an event out, its sound commands do nothing
     GAME_FLAG_GAME_OVER = 0x200, // see beginGameOver
     GAME_FLAG_EVENT_SEQUENCE = 0x400, // see beginEventSequence
-    GAME_FLAG_MAP_SET_UP = 0x800, // name-guess: refreshMapAreaEvents has run
+    GAME_FLAG_MAP_SET_UP = 0x800, // name-guess: CfResBuffer::enterMapArea has run
     GAME_FLAG_MAP_OBJ_LOADED = 0x1000, // name-guess: the file of the map objects is there
     GAME_FLAG_PC_CTRL_OFF = 0x2000, // script command setPcCtrl
     GAME_FLAG_LEADER_ON_VOLUME = 0x4000, // name-guess: the leader stood on a volume when the party was made again
@@ -63,7 +63,7 @@ enum PauseFlag {
     PAUSE_FLAG_WAIT_POP = 0x10, // script command waitPop
     PAUSE_FLAG_WAIT_NEAR_POP = 0x20, // name-guess: the enemies near the party are loaded first, see isNearPopReady
     PAUSE_FLAG_LOW_MEMORY = 0x40, // name-guess: no room was left for a file
-    PAUSE_FLAG_KEEP_PARTY_PLACE = 0x80, // name-guess: partyMove does not line the members up
+    PAUSE_FLAG_KEEP_PARTY_PLACE = 0x80, // name-guess: CfResBuffer::placeParty does not line the members up
     PAUSE_FLAG_CLOCK_BACK = 0x100, // name-guess: setClock has put the clock three hours back
     PAUSE_FLAG_BIT_09 = 0x200, // meaning not known: holds the awards back, never set
     PAUSE_FLAG_PARTY_PRELOADED = 0x400, // see preloadPartyModels

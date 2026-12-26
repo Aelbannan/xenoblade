@@ -61,8 +61,8 @@ public:
     CFileHandle* mFileHandle;                   // 0x14
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // 0x18
     nw4r::lyt::Layout* mLayout;                 // 0x1C
-    nw4r::lyt::AnimTransform* mAnimTrans1;      // 0x20
-    nw4r::lyt::AnimTransform* mAnimTrans0;      // 0x24
+    nw4r::lyt::AnimTransform* mAnimIn;      // 0x20
+    nw4r::lyt::AnimTransform* mAnimInfoIn;      // 0x24
     // 0x28 - panel built/active gate (CPartyState::advancePanel/CPartyState::draw) // name-guess
     u8 mPanelActive;
     // mPanelState (name-guess)
@@ -95,8 +95,6 @@ struct CPartyStateFiveFloats {
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-
-class CScn;
 
 #include <stdio.h>
 

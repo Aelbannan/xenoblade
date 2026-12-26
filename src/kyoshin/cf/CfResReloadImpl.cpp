@@ -265,7 +265,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
     }
     if (isNamedEneObject(mObject)) {
         if (found == nullptr) {
-            maybeNullThenFlag(1);
+            setOnlyNamedShown(1);
         }
     }
 }
@@ -347,7 +347,7 @@ void cf::CfResReloadImpl::advanceReload() {
         mObject->mEffectResEntry = entry;
         cf::CfObjectMove* par = mObject;
         if (par->mKindFlags & cf::CfObject::KIND_NPC) {
-            par->mEffectResToken = (entry->mResId & 0x07FFFFFF) | 0x88000000;
+            par->mEffectResToken = (entry->mResId & 0x07FFFFFF) | ((u32)RES_KIND_EFFECT_NPC << 27);
         } else {
             par->mEffectResToken = (entry->mResId & 0x07FFFFFF) | 0x80000000;
         }

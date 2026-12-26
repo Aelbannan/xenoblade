@@ -180,8 +180,8 @@ void CMCCrystalData::sortIdOrder() {
             u32 a = nextItem->mWord.mId;
             BdatGetItemId(item->mWord.mId);
             BdatGetItemId(a);
-            a = item->IsKind9State2();
-            u32 b = nextItem->IsKind9State2();
+            a = item->isDropCrystal();
+            u32 b = nextItem->isDropCrystal();
             // Cylinders come first.
             if ((u16)item->getImpl()->isCylinder(item) != 0) {
                 a = 0;
@@ -261,7 +261,7 @@ CMCCrystalBox::CMCCrystalBox(u8 parentType)
     rankTab = 0;
     gridActive = 0;
     gridCursorRow = 0;
-    gridCursorCol = 0;
+    gridTopRow = 0;
     gridCount = 0;
     cursorCrystalId = 0;
     sortCursor = 0;
@@ -378,7 +378,7 @@ void CMCCrystalBox::teardownCrystalBox() {
 bool CMCCrystalBox::isCrystalBoxReady() {
     if (!sortMenu.IsReady()) return false;
     if (!crystalInfo.isReady()) return false;
-    if (!mScrollBar.isVisible()) return false;
+    if (!mScrollBar.isReady()) return false;
     if (sysWin.isReady()) return ready;
     return false;
 }
@@ -403,7 +403,7 @@ void CMCCrystalBox::openCrystalBox() {
     CMCCrystalData* d = &data;
     crystalInfo.ShowItem(d->getSubCategory(idx), d->getItemObject(idx));
     rebuildCrystalGridTable();
-    mScrollBar.InitRootPane(&nw4r::math::VEC3(-71.0f, 44.0f, 0.0f));
+    mScrollBar.setRootPaneTranslate(&nw4r::math::VEC3(-71.0f, 44.0f, 0.0f));
     mScrollBar.UpdateThumb(8, 0);
     mScrollBar.PlaceThumb(0);
     mScrollBar.requestScrollIn();
@@ -466,7 +466,7 @@ void CMCCrystalBox::closePairSelect() {
     playBoxInfoAnim();
 }
 
-void CMCCrystalBox::stepCrystalBoxCursorPrev() {
+void CMCCrystalBox::cursorUp() {
     if (sysWin.isOpened()) return;
     if (gridActive != 0) {
         gridCursorRow--;
@@ -474,14 +474,14 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
             // The cursor stays in the skill list.
         } else {
             gridCursorRow = 0;
-            gridCursorCol--;
-            if (gridCursorCol < 0) {
+            gridTopRow--;
+            if (gridTopRow < 0) {
                 if (gridCount >= 8) {
                     gridCursorRow = 7;
-                    gridCursorCol = gridCount - 8;
+                    gridTopRow = gridCount - 8;
                 } else {
                     gridCursorRow = gridCount - 1;
-                    gridCursorCol = 0;
+                    gridTopRow = 0;
                     if (gridCursorRow < 0) {
                         gridCursorRow = 0;
                     }
@@ -490,7 +490,7 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        mScrollBar.PlaceThumb(gridCursorCol);
+        mScrollBar.PlaceThumb(gridTopRow);
         playUISound(1);
     } else if (sortMenuOpen) {
         sortMenu.CursorUp();
@@ -523,29 +523,29 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
     }
 }
 
-void CMCCrystalBox::stepCrystalBoxCursorNext() {
+void CMCCrystalBox::cursorDown() {
     if (sysWin.isOpened()) return;
     if (gridActive != 0) {
         if (gridCount >= 8) {
             gridCursorRow++;
             if (gridCursorRow >= 8) {
                 gridCursorRow = 7;
-                gridCursorCol = gridCursorCol + 1;
-                if (gridCursorCol > gridCount - 8) {
+                gridTopRow = gridTopRow + 1;
+                if (gridTopRow > gridCount - 8) {
                     gridCursorRow = 0;
-                    gridCursorCol = 0;
+                    gridTopRow = 0;
                 }
             }
         } else {
             gridCursorRow++;
             if (gridCursorRow >= gridCount) {
                 gridCursorRow = 0;
-                gridCursorCol = 0;
+                gridTopRow = 0;
             }
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        mScrollBar.PlaceThumb(gridCursorCol);
+        mScrollBar.PlaceThumb(gridTopRow);
         playUISound(1);
     } else if (sortMenuOpen) {
         sortMenu.CursorDown();
@@ -577,25 +577,25 @@ void CMCCrystalBox::stepCrystalBoxCursorNext() {
     }
 }
 
-void CMCCrystalBox::stepCrystalBoxPageBack() {
+void CMCCrystalBox::cursorLeft() {
     if (sysWin.isOpened()) return;
     if (gridActive != 0) {
         if (gridCount >= 8) {
-            gridCursorCol = gridCursorCol - 8;
-            if (gridCursorCol < 0) {
-                gridCursorRow = gridCursorCol + 7;
-                gridCursorCol = 0;
+            gridTopRow = gridTopRow - 8;
+            if (gridTopRow < 0) {
+                gridCursorRow = gridTopRow + 7;
+                gridTopRow = 0;
                 if (gridCursorRow < 0) {
                     gridCursorRow = 0;
                 }
             }
         } else {
             gridCursorRow = 0;
-            gridCursorCol = 0;
+            gridTopRow = 0;
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        mScrollBar.PlaceThumb(gridCursorCol);
+        mScrollBar.PlaceThumb(gridTopRow);
         playUISound(1);
     } else if (sortMenuOpen) {
         sortMenu.PageUp();
@@ -657,28 +657,28 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
     }
 }
 
-void CMCCrystalBox::pageCrystalBoxCursorFwd() {
+void CMCCrystalBox::cursorRight() {
     if (sysWin.isOpened()) return;
     if (gridActive != 0) {
         if (gridCount >= 8) {
-            gridCursorCol = gridCursorCol + 8;
-            if (gridCursorCol > gridCount - 8) {
-                gridCursorRow = gridCursorCol - (gridCount - 8);
-                gridCursorCol = gridCount - 8;
+            gridTopRow = gridTopRow + 8;
+            if (gridTopRow > gridCount - 8) {
+                gridCursorRow = gridTopRow - (gridCount - 8);
+                gridTopRow = gridCount - 8;
                 if (gridCursorRow >= 8) {
                     gridCursorRow = 7;
                 }
             }
         } else {
             gridCursorRow = gridCount - 1;
-            gridCursorCol = 0;
+            gridTopRow = 0;
             if (gridCursorRow < 0) {
                 gridCursorRow = 0;
             }
         }
         rebuildCrystalGridTable();
         refreshCrystalBoxCursors();
-        mScrollBar.PlaceThumb(gridCursorCol);
+        mScrollBar.PlaceThumb(gridTopRow);
         playUISound(1);
     } else if (sortMenuOpen) {
         sortMenu.PageDown();
@@ -808,7 +808,7 @@ void CMCCrystalBox::cancelCrystalBox(int a) {
     } else if (gridActive != 0) {
         gridActive = 0;
         gridCursorRow = 0;
-        gridCursorCol = 0;
+        gridTopRow = 0;
         refreshCrystalBoxCursors();
         rebuildCrystalGridTable();
     } else if (sortMenuOpen) {
@@ -1237,7 +1237,7 @@ void CMCCrystalBox::showSkillHelp() {
     if (sysWin.isOpened()) return;
     gridActive = 1;
     gridCursorRow = 0;
-    gridCursorCol = 0;
+    gridTopRow = 0;
     refreshCrystalBoxCursors();
     rebuildCrystalGridTable();
     playUISound(2);
@@ -1377,7 +1377,7 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
     if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
-            if (it->IsKind9State2()) {
+            if (it->isDropCrystal()) {
                 tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(0x155), nullptr));
             } else {
                 const char* m = nullptr;
@@ -1439,7 +1439,7 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
     if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
-            if (it->IsKind9State2()) {
+            if (it->isDropCrystal()) {
                 tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(0x155), nullptr));
             } else {
                 const char* m = nullptr;
@@ -1501,7 +1501,7 @@ void CMCCrystalBox::setBoxSlotIcon(u16 id, CItemData* item, u8 i) {
     if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
-            if (it->IsKind9State2() || it->IsKind9State1() ||
+            if (it->isDropCrystal() || it->isListCrystal() ||
                 it->mWord.mKind == ITEM_KIND_CRYSTAL) {
                 const char* m = nullptr;
                 switch ((u16)it->getImpl()
@@ -1572,7 +1572,7 @@ void CMCCrystalBox::setPlacedSlotIcon(u16 id, CItemData* item, u8 i) {
     if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
-            if (it->IsKind9State2() || it->IsKind9State1() ||
+            if (it->isDropCrystal() || it->isListCrystal() ||
                 it->mWord.mKind == ITEM_KIND_CRYSTAL) {
                 const char* m = nullptr;
                 switch ((u16)it->getImpl()
@@ -1925,7 +1925,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
     crystalInfo.ClearSlots();
     cursorCrystalId = 0;
     for (u8 i = 0; i < 8; i++) {
-        int row = i + gridCursorCol;
+        int row = i + gridTopRow;
         if (row >= n) break;
         CMCCrystalGridRec& rec = recs[row];
         if (i == gridCursorRow) {
@@ -1934,7 +1934,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
         crystalInfo.FillSlot(i, rec.mSkillId, rec.mValue, rec.mFromCursor);
     }
     mScrollBar.UpdateThumb(8, n);
-    mScrollBar.PlaceThumb(gridCursorCol);
+    mScrollBar.PlaceThumb(gridTopRow);
     gridCount = n;
 }
 

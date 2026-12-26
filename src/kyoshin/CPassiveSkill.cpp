@@ -41,7 +41,7 @@ const u8 sPassiveSkillCharRows[8][8] = {
 
 // Cursor constructor (visible=1, everything else 0).
 UI::CPassiveSkillCur::CPassiveSkillCur(nw4r::lyt::ArcResourceAccessor* accessor)
-    : mArcResAcc(accessor), mpLayout(nullptr), mpAnimTrans0(nullptr), mpAnimTrans1(nullptr),
+    : mArcResAcc(accessor), mpLayout(nullptr), mpAnimLoop(nullptr), mpAnimOn(nullptr),
       mActive(0), mVisible(1), field_16(0) {}
 
 UI::CPassiveSkillCur::~CPassiveSkillCur() {}
@@ -51,10 +51,10 @@ UI::CPassiveSkillCur::~CPassiveSkillCur() {}
 // first enabled before animating once.
 void UI::CPassiveSkillCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs05.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs05_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs05_on.brlan");
-    mpLayout->SetAnimationEnable(mpAnimTrans1, 0);
-    mpLayout->SetAnimationEnable(mpAnimTrans0, 1);
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs05_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs05_on.brlan");
+    mpLayout->SetAnimationEnable(mpAnimOn, 0);
+    mpLayout->SetAnimationEnable(mpAnimLoop, 1);
     mpLayout->Animate(0);
 }
 // Steps the opening or the looping animation.
@@ -64,7 +64,7 @@ void UI::CPassiveSkillCur::stepAnim() {
     }
     switch (mActive) {
     case 0:
-        advanceAnimTransform(mpAnimTrans0, 1.0f);
+        advanceAnimTransform(mpAnimLoop, 1.0f);
         break;
     case 1:
         finishOpenAnim();
@@ -84,9 +84,9 @@ void UI::CPassiveSkillCur::releaseLayout() {
 // name-guess.
 void UI::CPassiveSkillCur::startOpenAnim() {
     mActive = 1;
-    mpLayout->SetAnimationEnable(mpAnimTrans0, 0);
-    mpLayout->SetAnimationEnable(mpAnimTrans1, 1);
-    mpAnimTrans1->SetFrame(0.0f);
+    mpLayout->SetAnimationEnable(mpAnimLoop, 0);
+    mpLayout->SetAnimationEnable(mpAnimOn, 1);
+    mpAnimOn->SetFrame(0.0f);
 }
 
 // Shows only the cursor frame with this number; 0xFF hides both.
@@ -100,12 +100,12 @@ void UI::CPassiveSkillCur::syncSlotPanes(u8 frame) {
 }
 // After the opening animation, hides the cursor and goes back to the loop.
 void UI::CPassiveSkillCur::finishOpenAnim() {
-    if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
+    if (advanceAnimTransform(mpAnimOn, 1.0f) != 0) {
         mActive = 0;
         mVisible = 1;
-        mpLayout->SetAnimationEnable(mpAnimTrans1, 0);
-        mpLayout->SetAnimationEnable(mpAnimTrans0, 1);
-        mpAnimTrans0->SetFrame(0.0f);
+        mpLayout->SetAnimationEnable(mpAnimOn, 0);
+        mpLayout->SetAnimationEnable(mpAnimLoop, 1);
+        mpAnimLoop->SetFrame(0.0f);
     }
 }
 // The two arrows beside the character: they loop, and one lights up when the character changes.

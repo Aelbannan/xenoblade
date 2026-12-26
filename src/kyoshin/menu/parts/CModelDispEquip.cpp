@@ -741,7 +741,7 @@ void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
 }
 
 // The weapons follow the animation of the body.
-void CModelDispEquip::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec*, u32, u32) {
+void CModelDispEquip::onTransition(CActParamAnim* src, u32 kind, const CActParamRec*, u32, u32) {
     CActParamHolder* holder = &actParamHolder;
     for (u8 i = 0; i < 2; i++) {
         if (holder->animModelPtrs[i] != nullptr) {
@@ -752,16 +752,16 @@ void CModelDispEquip::driveTransition(CActParamAnim* src, u32 kind, const CActPa
     }
 }
 
-void CModelDispEquip::driveRequest(CActParamAnim*, const CfMoveParam*) {}
+void CModelDispEquip::onEffect(CActParamAnim*, const ActParamEffectRec*) {}
 
 // Starts the effect of the weapons, or puts the running ones on channel 1.
-void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* cmd) {
+void CModelDispEquip::onRequest(CActParamAnim* src, const ActParamRequestRec* rec) {
     CActParamHolder* holder = &actParamHolder;
-    if (cmd->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_A) {
+    if (rec->mMode == ActParamRequestRec::REQUEST_WEAPON_EFFECT_START) {
         int val = 0xb;
-        u8 c = cmd->mName[0];
+        u8 c = rec->mName[0];
         if ((u8)(c - '0') <= 9)
-            val = atoi(cmd->mName);
+            val = atoi(rec->mName);
         for (u8 i = 0; i < 2; i++) {
             if (holder->animModelPtrs[i] != nullptr &&
                 holder->animPtrs[i] == nullptr) {
@@ -775,7 +775,7 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
                 }
             }
         }
-    } else if (cmd->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_SLOTS_A) {
+    } else if (rec->mMode == ActParamRequestRec::REQUEST_WEAPON_EFFECT_STOP) {
         for (u8 i = 0; i < 2; i++) {
             CSchedule* effect = holder->animPtrs[i];
             if (effect != nullptr)
@@ -784,7 +784,7 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
     }
 }
 
-void CModelDispEquip::driveMoveSounds(CActParamAnim*, const CfMoveSndParam*) {}
+void CModelDispEquip::onSound(CActParamAnim*, const ActParamSoundRec*) {}
 
 // An effect has ended by itself: forget it.
 void CModelDispEquip::OnScheduleDelete(CSchedule* pSchedule) {

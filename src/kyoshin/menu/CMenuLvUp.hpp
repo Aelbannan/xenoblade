@@ -32,23 +32,23 @@ struct CMenuLvUpEntry {
     // mState (name-guess)
     enum State {
         STATE_FREE = 0,
-        STATE_GROW = 1,
-        STATE_SHRINK = 2,
+        STATE_LEVEL_UP = 1,
+        STATE_MARK = 2,
         STATE_NEXT_MARK = 3
     };
 
     CMenuLvUpEntry()
-        : mGrowLayout(nullptr), mGrowAnim(nullptr), mShrinkLayout(nullptr),
-          mShrinkAnim(nullptr), mActorId(0), mState(STATE_FREE),
-          mLastProcessedQueueState(CMenuLvUpState::MARK_NONE) {}
+        : mLevelUpLayout(nullptr), mLevelUpAnim(nullptr), mMarkLayout(nullptr),
+          mMarkAnim(nullptr), mActorId(0), mState(STATE_FREE),
+          mLastMark(CMenuLvUpState::MARK_NONE) {}
 
-    nw4r::lyt::Layout* mGrowLayout;      // +0x00 first layout ("grow", mf71_battle18_lv.brlyt)
-    nw4r::lyt::AnimTransform* mGrowAnim; // +0x04 first anim (mf71_battle18_lv_in.brlan)
-    nw4r::lyt::Layout* mShrinkLayout;    // +0x08 second layout ("shrink", mf71_battle19_mstr.brlyt)
-    nw4r::lyt::AnimTransform* mShrinkAnim; // +0x0C second anim (mf71_battle19_mstr_in.brlan)
+    nw4r::lyt::Layout* mLevelUpLayout;    // +0x00 mf71_battle18_lv.brlyt
+    nw4r::lyt::AnimTransform* mLevelUpAnim; // +0x04
+    nw4r::lyt::Layout* mMarkLayout;       // +0x08 mf71_battle19_mstr.brlyt: a link point, an art or a skill
+    nw4r::lyt::AnimTransform* mMarkAnim;    // +0x0C
     u32 mActorId;                        // +0x10 actor id (findObjectById)
     u8 mState;                           // +0x14 a State
-    u8 mLastProcessedQueueState;         // +0x15 the Mark shown last
+    u8 mLastMark;         // +0x15 the Mark shown last
     CMenuLvUpState mQueuedStates[0x20];              // +0x16..0x35 queued-state list (0 = empty)
     u8 pad_36;                            // +0x36
     u8 pad_37;                            // +0x37
@@ -70,10 +70,10 @@ public:
     static void showLevelUp(u32 actorId, u32 artsLearned);
     static void showLinkPoint(u32 actorId);
     static void showSkillLearned(u32 actorId);
-    void registerAction(u32 actorId, int state);
-    void driveEntryState(CMenuLvUpEntry* entry);
+    void queueMark(u32 actorId, int state);
+    void showNextMark(CMenuLvUpEntry* entry);
     void placeEntry(CMenuLvUpEntry* entry);
-    void teardownEntry(CMenuLvUpEntry* entry);
+    void freeLostEntry(CMenuLvUpEntry* entry);
 
     static CMenuLvUp* sInstance;
 

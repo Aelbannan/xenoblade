@@ -329,7 +329,7 @@ void cf::CHelpManager::dispatchScenarioHelp() {
 void cf::CHelpManager::updateBattleHelpState(cf::CfObjectActor* obj) {
     // During battle: record whether the actor list is non-empty.
     if (obj->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) {
-        mEnemiesLeft = (u8)(cf::CBattleManager::getInstance()->mActorList3.size() != 0);
+        mEnemiesLeft = (u8)(cf::CBattleManager::getInstance()->mEnemyActors.size() != 0);
     }
 }
 

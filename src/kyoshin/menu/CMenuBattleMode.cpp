@@ -34,14 +34,14 @@ void CMenuBattleMode::Init() {
     buildLayout(&mLayout, accessor, "mf71_battle40_mark.brlyt");
 
     accessor = CUICfManager::getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimDefault, accessor, "mf71_battle40_mark_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, accessor, "mf71_battle40_mark_in.brlan");
 
     accessor = CUICfManager::getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimLabel, accessor, "mf71_battle40_mark_roop.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimLoop, accessor, "mf71_battle40_mark_roop.brlan");
 
-    mLayout->SetAnimationEnable(mAnimLabel, false);
-    mLayout->SetAnimationEnable(mAnimDefault, true);
-    mAnimDefault->SetFrame(0.0f);
+    mLayout->SetAnimationEnable(mAnimLoop, false);
+    mLayout->SetAnimationEnable(mAnimIn, true);
+    mAnimIn->SetFrame(0.0f);
     mLayout->Animate(0);
 
     mScn->addRenderCB(this, 7, 0);
@@ -80,42 +80,42 @@ void CMenuBattleMode::Move() {
             break;
         }
         getObjectActor(player);
-        if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
+        if (cf::CBattleManager::getInstance()->mActors.size() == 0) {
             break;
         }
-        mLayout->SetAnimationEnable(mAnimLabel, false);
-        mLayout->SetAnimationEnable(mAnimDefault, true);
-        mState = BATTLE_MODE_STATE_DEFAULT_ANIM;
+        mLayout->SetAnimationEnable(mAnimLoop, false);
+        mLayout->SetAnimationEnable(mAnimIn, true);
+        mState = BATTLE_MODE_STATE_IN;
         break;
     }
 
-    case BATTLE_MODE_STATE_DEFAULT_ANIM:
-        if (advanceAnimTransform(mAnimDefault, 1.0f)) {
-            mLayout->SetAnimationEnable(mAnimDefault, false);
-            mLayout->SetAnimationEnable(mAnimLabel, true);
-            mAnimLabel->SetFrame(0.0f);
-            mState = BATTLE_MODE_STATE_LABEL_ANIM;
+    case BATTLE_MODE_STATE_IN:
+        if (advanceAnimTransform(mAnimIn, 1.0f)) {
+            mLayout->SetAnimationEnable(mAnimIn, false);
+            mLayout->SetAnimationEnable(mAnimLoop, true);
+            mAnimLoop->SetFrame(0.0f);
+            mState = BATTLE_MODE_STATE_LOOP;
         }
         break;
 
-    case BATTLE_MODE_STATE_LABEL_ANIM: {
-        advanceAnimTransform(mAnimLabel, 1.0f);
+    case BATTLE_MODE_STATE_LOOP: {
+        advanceAnimTransform(mAnimLoop, 1.0f);
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player == nullptr) {
             break;
         }
         getObjectActor(player);
-        if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
+        if (cf::CBattleManager::getInstance()->mActors.size() != 0) {
             break;
         }
-        mLayout->SetAnimationEnable(mAnimLabel, false);
-        mLayout->SetAnimationEnable(mAnimDefault, true);
-        mState = BATTLE_MODE_STATE_HIDE;
+        mLayout->SetAnimationEnable(mAnimLoop, false);
+        mLayout->SetAnimationEnable(mAnimIn, true);
+        mState = BATTLE_MODE_STATE_OUT;
         break;
     }
 
-    case BATTLE_MODE_STATE_HIDE:
-        if (AnimRewindFrame(mAnimDefault, 1.0f)) {
+    case BATTLE_MODE_STATE_OUT:
+        if (AnimRewindFrame(mAnimIn, 1.0f)) {
             mState = BATTLE_MODE_STATE_IDLE;
         }
         break;
@@ -154,7 +154,7 @@ void CMenuBattleMode::cbRenderBefore(CScn*) {
 CMenuBattleMode* CMenuBattleMode::sInstance;
 
 inline CMenuBattleMode::CMenuBattleMode(CScn* scene)
-    : mScn(scene), mLayout(nullptr), mAnimDefault(nullptr), mAnimLabel(nullptr),
+    : mScn(scene), mLayout(nullptr), mAnimIn(nullptr), mAnimLoop(nullptr),
       mState(BATTLE_MODE_STATE_IDLE) {}
 
 CMenuBattleMode* CMenuBattleMode::create(CProcess* parent, CScn* scene) {

@@ -6,18 +6,17 @@
 #include "monolib/math/CVec3.hpp"
 
 namespace cf {
-    //size: 0x738
+    //size: 0x740
     class CfObjectTbox : public CfObjectObj {
     public:
         TboxInfo mTbox;     // 0x720-0x73B
         u32 mDropperId; // 0x73C object id of the beaten enemy that left the box
     CfObjectTbox();
     virtual ~CfObjectTbox();
-    // name-guess (slot 0x60): update. Sets the point enabled from the
-    // global event flag, then runs the CfObjectObj update.
+    // Hides the box during an event.
     virtual void update();
-    // name-guess: forwards to the Tbox impl's syncChildState.
-    void syncChildState(s16 flag);
+    // name-guess: see CfObjectImplTbox::setGlowSignal.
+    void setGlowSignal(s16 signal);
     TboxInfo* getTboxInfo() { return &mTbox; }
     // Settings of the box, for gmCreateTbox.
     void setTboxId(u32 id) { mTbox.mObjectId = id; }
@@ -27,9 +26,5 @@ namespace cf {
     void setTboxRotY(float val) { mTbox.mRotY = val; }
     void setTboxArea(u16 a, u16 b) { mTbox.mMapId = a; mTbox.mAreaId = b; }
     };
-}
-
-namespace cf {
-class CfResTboxImpl;  // full def in kyoshin/cf/CfResTboxImpl.hpp
 }
 

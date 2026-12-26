@@ -217,7 +217,7 @@ void CMenuQstCnt::requestClose() {
 
 // Starts to open, with a sound.
 void CMenuQstCnt::SignalReady() {
-    if (!CMenuLandTelop::isIdle() || cf::CfGameManager::isSceneStopped() || CMenuLandTelop::isQstCntActive()) {
+    if (!CMenuLandTelop::isSysWin() || cf::CfGameManager::isSceneStopped() || CMenuLandTelop::isQstCntActive()) {
         playUISound(0x1f);
         mState = QST_CNT_STATE_OPENING;
     }

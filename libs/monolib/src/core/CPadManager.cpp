@@ -10,16 +10,16 @@ const int NUM_BUTTONS_WIIMOTE_NUNCHUCK = 14;
 const int NUM_BUTTONS_CLASSIC = 16;
 
 // Only the first one is used.
-CPadData* sPadDataSlots[2];
+CPadData* CPadManager::spPadData;
 
 CWpadStatus* CPadManager::getWpadStatus(int index){
-    return &sPadDataSlots[0]->mWpadStatuses[index];
+    return &spPadData->mWpadStatuses[index];
 }
 
 void* CPadManager::wpadAllocFunc(u32 size){
     //If CPadManager's handle isn't null, use it for allocations. Otherwise, just use the MEM2 handle.
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    if(sPadDataSlots[0] != nullptr) handle = sPadDataSlots[0]->mAllocHandle;
+    if(spPadData != nullptr) handle = spPadData->mAllocHandle;
     return mtl::MemManager::allocate_head(handle, size, 4);
 }
 
@@ -32,37 +32,37 @@ int CPadManager::wpadDeallocFunc(void* pData){
 
 PadUpdateFunc CPadManager::initialize(mtl::ALLOC_HANDLE handle){
     CPadData* padData = static_cast<CPadData*>(mtl::MemManager::allocate_head(handle, sizeof(CPadData), 32));
-    sPadDataSlots[0] = padData;
+    spPadData = padData;
 
-    sPadDataSlots[0]->unk5118 = 0;
-    sPadDataSlots[0]->mAllocHandle = handle;
+    spPadData->unk5118 = 0;
+    spPadData->mAllocHandle = handle;
 
     WPADRegisterAllocator(wpadAllocFunc, wpadDeallocFunc);
-    KPADInitEx(&sPadDataSlots[0]->mWpadStatus, 128);
+    KPADInitEx(&spPadData->mWpadStatus, 128);
     
-    std::memset(&sPadDataSlots[0]->mPads, 0, sizeof(sPadDataSlots[0]->mPads));
-    std::memset(&sPadDataSlots[0]->mDummyPad, 0, sizeof(CPad));
+    std::memset(&spPadData->mPads, 0, sizeof(spPadData->mPads));
+    std::memset(&spPadData->mDummyPad, 0, sizeof(CPad));
     
-    sPadDataSlots[0]->mMainPad = &sPadDataSlots[0]->mDummyPad;
-    sPadDataSlots[0]->mMainGCPad = &sPadDataSlots[0]->mDummyPad;
+    spPadData->mMainPad = &spPadData->mDummyPad;
+    spPadData->mMainGCPad = &spPadData->mDummyPad;
 
-    sPadDataSlots[0]->mConfig.turboHoldTimerThreshold = TURBO_HOLD_TIMER_THRESHOLD;
-    sPadDataSlots[0]->mConfig.turboInputFrames = TURBO_INPUT_FRAMES;
-    sPadDataSlots[0]->mConfig.longHoldTimerThreshold = LONG_HOLD_TIMER_THRESHOLD;
-    sPadDataSlots[0]->mConfig.shortPressMaxFrames = SHORT_PRESS_MAX_FRAMES;
-    sPadDataSlots[0]->mConfig.mLStickDeadzone = 0.15f;
-    sPadDataSlots[0]->mConfig.mRStickDeadzone = 0.15f;
-    sPadDataSlots[0]->mConfig.mListeners = nullptr;
+    spPadData->mConfig.turboHoldTimerThreshold = TURBO_HOLD_TIMER_THRESHOLD;
+    spPadData->mConfig.turboInputFrames = TURBO_INPUT_FRAMES;
+    spPadData->mConfig.longHoldTimerThreshold = LONG_HOLD_TIMER_THRESHOLD;
+    spPadData->mConfig.shortPressMaxFrames = SHORT_PRESS_MAX_FRAMES;
+    spPadData->mConfig.mLStickDeadzone = 0.15f;
+    spPadData->mConfig.mRStickDeadzone = 0.15f;
+    spPadData->mConfig.mListeners = nullptr;
 
-    sPadDataSlots[0]->mConnectCallback = nullptr;
+    spPadData->mConnectCallback = nullptr;
 
     //Reset the connected flag for all controllers
     for(int i = 0; i < TOTAL_CONTROLLERS; i++){
-        sPadDataSlots[0]->mPads[i].mConnected = false;
+        spPadData->mPads[i].mConnected = false;
     }
 
 
-    sPadDataSlots[0]->mConfig.mFlags = 0b11;
+    spPadData->mConfig.mFlags = 0b11;
 
     //Wait until the status isn't 3
     while(WPADGetStatus() != WPAD_LIB_STATUS_3){}
@@ -74,12 +74,12 @@ PadUpdateFunc CPadManager::initialize(mtl::ALLOC_HANDLE handle){
         KPADChannel channel = (KPADChannel)i; //Required for matching
         KPADEnableAimingMode(channel);
         KPADSetConnectCallback(channel, kpadConnectCallback);
-        sPadDataSlots[0]->mPads[channel].mChannel = channel;
+        spPadData->mPads[channel].mChannel = channel;
     }
 
     //GC controllers
     for(int i = 0; i < PAD_CHANMAX; i++){
-        sPadDataSlots[0]->mPads[WPAD_MAX_CONTROLLERS + i].mChannel = i;
+        spPadData->mPads[WPAD_MAX_CONTROLLERS + i].mChannel = i;
     }
 
     KPADReset();
@@ -89,7 +89,7 @@ PadUpdateFunc CPadManager::initialize(mtl::ALLOC_HANDLE handle){
 }
 
 void CPadManager::destroy(){
-    DELETE_OBJ(sPadDataSlots[0]);
+    DELETE_OBJ(spPadData);
     
     //Reset the callbacks for each Wii controller port
     for(int i = 0; i < WPAD_MAX_CONTROLLERS; i++){
@@ -99,15 +99,15 @@ void CPadManager::destroy(){
 }
 
 void CPadManager::updateLongHoldTimerThreshold(u32 threshold){
-    sPadDataSlots[0]->mConfig.longHoldTimerThreshold = threshold;
+    spPadData->mConfig.longHoldTimerThreshold = threshold;
 }
 
 void CPadManager::setRightStickDeadzoneDefault(){
-    sPadDataSlots[0]->mConfig.mRStickDeadzone = 0.15f;
+    spPadData->mConfig.mRStickDeadzone = 0.15f;
 }
 
 void CPadManager::setRightStickDeadzone(float value){
-    sPadDataSlots[0]->mConfig.mRStickDeadzone = value;
+    spPadData->mConfig.mRStickDeadzone = value;
 }
 
 
@@ -155,13 +155,13 @@ void CPad::checkExtension(s32 chan){
 }
 
 void CPadManager::kpadConnectCallback(s32 chan, s32 result){
-    if(sPadDataSlots[0] == nullptr) return;
+    if(spPadData == nullptr) return;
 
-    if(sPadDataSlots[0]->mConfig.mFlags & 1){
+    if(spPadData->mConfig.mFlags & 1){
         CPad* pad = getPadData(0, chan);
         pad->setExtensionCB(chan, result);
 
-        PadConnectFunc func = sPadDataSlots[0]->mConnectCallback;
+        PadConnectFunc func = spPadData->mConnectCallback;
         if(func != nullptr){
             func(chan, result);
         }
@@ -169,16 +169,16 @@ void CPadManager::kpadConnectCallback(s32 chan, s32 result){
 }
 
 void CPadManager::wpadExtensionCallback(s32 chan, s32 dev){
-    if(sPadDataSlots[0] == nullptr) return;
+    if(spPadData == nullptr) return;
 
-    if(sPadDataSlots[0]->mConfig.mFlags & 1){
+    if(spPadData->mConfig.mFlags & 1){
         CPad* pad = getPadData(0, chan);
         pad->setWiiPadType(dev);
     }
 }
 
 void CPadManager::updatePadExtensions(){
-    if(sPadDataSlots[0]->mConfig.mFlags & 1){
+    if(spPadData->mConfig.mFlags & 1){
         for(int i = 0; i < WPAD_MAX_CONTROLLERS; i++){
             KPADChannel channel = (KPADChannel)i; //Required for matching
             WPADSetExtensionCallback(channel, wpadExtensionCallback);
@@ -324,14 +324,14 @@ u32 CPad::calculateFlagValue(CWpadStatus* pPadStatus, const PadButtonMapping* pC
 
 void CPad::updateFlagValues(u32 buttonFlags){
     //Set digital joystick direction inputs using the deadzone for each stick
-    if(mLStickXRaw <= -sPadDataSlots[0]->mConfig.mLStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_LSTICK_LEFT;
-    if(mLStickXRaw > sPadDataSlots[0]->mConfig.mLStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_LSTICK_RIGHT;
-    if(mLStickYRaw <= -sPadDataSlots[0]->mConfig.mLStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_LSTICK_DOWN;
-    if(mLStickYRaw > sPadDataSlots[0]->mConfig.mLStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_LSTICK_UP;
-    if(mRStickXRaw <= -sPadDataSlots[0]->mConfig.mRStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_RSTICK_LEFT;
-    if(mRStickXRaw > sPadDataSlots[0]->mConfig.mRStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_RSTICK_RIGHT;
-    if(mRStickYRaw <= -sPadDataSlots[0]->mConfig.mRStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_RSTICK_DOWN;
-    if(mRStickYRaw > sPadDataSlots[0]->mConfig.mRStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_RSTICK_UP;
+    if(mLStickXRaw <= -CPadManager::spPadData->mConfig.mLStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_LSTICK_LEFT;
+    if(mLStickXRaw > CPadManager::spPadData->mConfig.mLStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_LSTICK_RIGHT;
+    if(mLStickYRaw <= -CPadManager::spPadData->mConfig.mLStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_LSTICK_DOWN;
+    if(mLStickYRaw > CPadManager::spPadData->mConfig.mLStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_LSTICK_UP;
+    if(mRStickXRaw <= -CPadManager::spPadData->mConfig.mRStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_RSTICK_LEFT;
+    if(mRStickXRaw > CPadManager::spPadData->mConfig.mRStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_RSTICK_RIGHT;
+    if(mRStickYRaw <= -CPadManager::spPadData->mConfig.mRStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_RSTICK_DOWN;
+    if(mRStickYRaw > CPadManager::spPadData->mConfig.mRStickDeadzone) buttonFlags |= PAD_INPUT_FLAG_RSTICK_UP;
 
     //Update the button flag values
     mLongHoldButtonFlags = 0;
@@ -356,22 +356,22 @@ void CPad::updateFlagValues(u32 buttonFlags){
             mButtonHoldTimersTurbo[i]++;
 
             //BUG?: This should maybe be < instead? This makes the limit 1 more than the max
-            if(mButtonHoldTimers[i] <= sPadDataSlots[0]->mConfig.longHoldTimerThreshold){
+            if(mButtonHoldTimers[i] <= CPadManager::spPadData->mConfig.longHoldTimerThreshold){
                 mButtonHoldTimers[i]++;
             }
 
             //Enable the bit in the turbo press flagset on every nth frame as long as the timer has passed the threshold
-            if(mButtonHoldTimersTurbo[i] >= sPadDataSlots[0]->mConfig.turboHoldTimerThreshold +
-            sPadDataSlots[0]->mConfig.turboInputFrames){
+            if(mButtonHoldTimersTurbo[i] >= CPadManager::spPadData->mConfig.turboHoldTimerThreshold +
+            CPadManager::spPadData->mConfig.turboInputFrames){
                 mTurboPressButtonFlags |= bit;
-                mButtonHoldTimersTurbo[i] -= sPadDataSlots[0]->mConfig.turboInputFrames;
+                mButtonHoldTimersTurbo[i] -= CPadManager::spPadData->mConfig.turboInputFrames;
             }
 
-            if(mButtonHoldTimers[i] >= sPadDataSlots[0]->mConfig.longHoldTimerThreshold){
+            if(mButtonHoldTimers[i] >= CPadManager::spPadData->mConfig.longHoldTimerThreshold){
                 mLongHoldButtonFlags |= bit;
             }
         }else if(mReleasedButtonFlags & bit){
-            if(sPadDataSlots[0]->mConfig.shortPressMaxFrames >= mButtonHoldTimers[i]){
+            if(CPadManager::spPadData->mConfig.shortPressMaxFrames >= mButtonHoldTimers[i]){
                 mShortPressButtonFlags |= bit;
             }
         }
@@ -380,7 +380,7 @@ void CPad::updateFlagValues(u32 buttonFlags){
         bit <<= 1;
     }
 
-    CPadListener* node = sPadDataSlots[0]->mConfig.mListeners;
+    CPadListener* node = CPadManager::spPadData->mConfig.mListeners;
 
     while(node != nullptr){
         node->onPadUpdate(this);
@@ -435,7 +435,7 @@ void CPadManager::updatePadInputs(){
     for(int i = 0; i < WPAD_MAX_CONTROLLERS; i++){
         KPADChannel channel = (KPADChannel)i;
 
-        KPADReadEx(channel, &sPadDataSlots[0]->mWpadStatuses[i], 16, &result);
+        KPADReadEx(channel, &spPadData->mWpadStatuses[i], 16, &result);
 
         CPad* pad = getPadData(0, channel);
 
@@ -495,24 +495,24 @@ void CPad::updateMotor(){
 to the entry corresponding to the controllers in the earliest ports, but will instead be
 set to the dummy entry if no controller is connected. */
 void CPadManager::updateMainControllers(){
-    sPadDataSlots[0]->mMainPad = &sPadDataSlots[0]->mDummyPad;
+    spPadData->mMainPad = &spPadData->mDummyPad;
     
     //Find the first connected controller, starting with Wii controller ports first
     for(int i = 0; i < TOTAL_CONTROLLERS; i++){
         //A connected controller was found, update the pointer
-        if(sPadDataSlots[0]->mPads[i].mConnected){
-            sPadDataSlots[0]->mMainPad = &sPadDataSlots[0]->mPads[i];
+        if(spPadData->mPads[i].mConnected){
+            spPadData->mMainPad = &spPadData->mPads[i];
             break;
         }
     }
     
-    sPadDataSlots[0]->mMainGCPad = &sPadDataSlots[0]->mDummyPad;
+    spPadData->mMainGCPad = &spPadData->mDummyPad;
 
     //Find the first connected GC controller
     for(int i = 4; i < TOTAL_CONTROLLERS; i++){
         //A connected controller was found, update the pointer
-        if(sPadDataSlots[0]->mPads[i].mConnected){
-            sPadDataSlots[0]->mMainGCPad = &sPadDataSlots[0]->mPads[i];
+        if(spPadData->mPads[i].mConnected){
+            spPadData->mMainGCPad = &spPadData->mPads[i];
             break;
         }
     }
@@ -522,7 +522,7 @@ void CPadManager::update(){
     updatePadExtensions();
     updatePadInputs();
 
-    sPadDataSlots[0]->mMainPad->updateMotor();
+    spPadData->mMainPad->updateMotor();
 
     //Update the first controller pointers
     updateMainControllers();
@@ -532,31 +532,31 @@ CPad* CPadManager::getPadData(s32 type, s32 channel){
     switch(type){
         case PAD_SYSTEM_GC:
         //Gamecube controllers
-        if(channel < PAD_CHANMAX) return &sPadDataSlots[0]->mPads[WPAD_MAX_CONTROLLERS + channel];
+        if(channel < PAD_CHANMAX) return &spPadData->mPads[WPAD_MAX_CONTROLLERS + channel];
         break;
         case PAD_SYSTEM_WII:
         //Wii controllers
-        if(channel < WPAD_MAX_CONTROLLERS) return &sPadDataSlots[0]->mPads[channel];
+        if(channel < WPAD_MAX_CONTROLLERS) return &spPadData->mPads[channel];
         break;
     }
 
-    return &sPadDataSlots[0]->mDummyPad;
+    return &spPadData->mDummyPad;
 }
 
 CPad* CPadManager::getDummyPad(){
-    return &sPadDataSlots[0]->mDummyPad;
+    return &spPadData->mDummyPad;
 }
 
 //Returns the controller data for the current main controller (controller in earliest port, Wii ports have priority).
 CPad* CPadManager::getMainPad(){
-    return sPadDataSlots[0]->mMainPad;
+    return spPadData->mMainPad;
 }
 
 //Returns the controller data for the current main GC controller (controller in earliest port).
 CPad* CPadManager::getMainGCPad(){
-    return sPadDataSlots[0]->mMainGCPad;
+    return spPadData->mMainGCPad;
 }
 
 CPad* CPadManager::getPad(int index){
-    return &sPadDataSlots[0]->mPads[index];
+    return &spPadData->mPads[index];
 }

@@ -265,7 +265,7 @@ void CQstLogList::Teardown() {
 }
 
 bool CQstLogList::IsReady() {
-    if (!mScrollBar.isVisible()) {
+    if (!mScrollBar.isReady()) {
         return false;
     }
     if (mSortMenu.IsReady()) {
@@ -285,7 +285,7 @@ void CQstLogList::BeginOpen() {
         EnableInAnim();
         MoveCursor();
         nw4r::math::VEC3 pos(214.0f, 118.0f, 0.0f);
-        mScrollBar.InitRootPane(&pos);
+        mScrollBar.setRootPaneTranslate(&pos);
         mScrollBar.UpdateThumb(10, (u16)sQuestCount);
         mScrollBar.PlaceThumb(mTopRow);
         mScrollBar.requestScrollIn();
@@ -446,21 +446,21 @@ void CQstLogList::ToggleSort() {
 }
 
 // Closes the sort menu.
-void CQstLogList::ConfirmSort(int flag) {
+void CQstLogList::CloseSortMenu(int isSilent) {
     if (mSortMenu.IsIdle()) {
         mCur18.SetVisible(1);
         mSortMenu.Close();
         mSortMenuOpen = false;
         RefreshHeader();
         MoveCursor();
-        if (flag == 0) {
+        if (isSilent == 0) {
             playUISound(6);
         }
     }
 }
 
 // Takes the row of the sort menu, or, in the list, the quest.
-void CQstLogList::ApplySortSelection() {
+void CQstLogList::Confirm() {
     if (mSortMenuOpen) {
         if (!mSortMenu.IsIdle()) {
             return;
@@ -469,7 +469,7 @@ void CQstLogList::ApplySortSelection() {
         mSortTop = mSortMenu.GetTop();
         mCursorRow = 0;
         mTopRow = 0;
-        ConfirmSort(1);
+        CloseSortMenu(1);
         RefreshRows();
     } else {
         if (sQuestCount > 0) {
@@ -551,7 +551,7 @@ void CQstLogList::RefreshRows() {
         }
     }
     sQuestCount = total;
-    if (mScrollBar.isVisible()) {
+    if (mScrollBar.isReady()) {
         mScrollBar.UpdateThumb(10, (u16)sQuestCount);
     }
 }

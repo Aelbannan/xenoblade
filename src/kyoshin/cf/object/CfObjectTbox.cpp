@@ -33,6 +33,6 @@ void cf::CfObjectTbox::update() {
     CfObjectObj::update();
 }
 
-void cf::CfObjectTbox::syncChildState(s16 flag) {
-    if (mImpl != nullptr) static_cast<cf::CfObjectImplTbox*>(mImpl)->syncChildState(flag);
+void cf::CfObjectTbox::setGlowSignal(s16 signal) {
+    if (mImpl != nullptr) static_cast<cf::CfObjectImplTbox*>(mImpl)->setGlowSignal(signal);
 }

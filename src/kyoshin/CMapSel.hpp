@@ -47,8 +47,8 @@ public:
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x1C
     TPLPalette* mAllocatedMem;                      // 0x20 - loaded map image
     nw4r::lyt::Layout* mLayout;                    // 0x24
-    nw4r::lyt::AnimTransform* mAnimTransform1;     // 0x28
-    nw4r::lyt::AnimTransform* mAnimTransform2;     // 0x2C
+    nw4r::lyt::AnimTransform* mAnimIn;     // 0x28
+    nw4r::lyt::AnimTransform* mAnimInfoIn;     // 0x2C
     u8 mActive;                                    // 0x30
     u8 mState;                                     // 0x31
     u8 mVisible;                                   // 0x32

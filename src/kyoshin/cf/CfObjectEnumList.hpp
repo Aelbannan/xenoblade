@@ -58,6 +58,13 @@ public:
         ENUM_OPT_BIT_15 = 0x8000   // no point with the data index 0x12F or 0x130, meaning not known
     };
 
+    // Options of the filters. name-guess
+    enum FilterOption {
+        FILTER_KEEP = 0x1,     // the rejected ones stay in the list, with a mark
+        FILTER_INVERT = 0x2,   // rejects those that would stay
+        FILTER_LINE_FREE = 0x8 // also needs a free line to the object, see isLineFree
+    };
+
     // Bits of sObjInfo::mMarks. name-guess
     enum Mark {
         MARK_DONE = 0x1,          // the screen position is computed
@@ -72,7 +79,7 @@ public:
 
         u32 objectId;
         CfObject* object;
-        ml::CVec3 mScreenPos;  // 0x08 (CamMan_ProjectToScreen)
+        ml::CVec3 mScreenPos;
         float mSortValue;
         u8 mMarks;   // see Mark
     };
@@ -108,46 +115,42 @@ public:
     u32 getObjCount(); // defined in CfObjectManager.cpp
     void appendEnumEntries(CfObjEnumList* src);
     void appendObjectById(int objectId);
-    u32 findFirstCleanObjectId();
-    u32 findNextCleanObjectId(int index);
-    u32 findPrevCleanObjectId(int index);
-    void resortByActorValue();
+    u32 findFirstUnmarkedId();
+    u32 findNextUnmarkedId(int index);
+    u32 findPrevUnmarkedId(int index);
+    void sortEntriesByHp();
     void sortEntriesByScreenX();
     void startEnumObjects(u32 type, u32 filter);
     void runEnumObjects(int flags, u32 options);
     void sortEntriesByDistance(ml::CVec3* spot);
-    void keepOrMark(sObjInfo* p, bool rejected, u32 mark, u32 flags);
-    void rebuildByDistanceCone(ml::CVec3* spot, u32 flags, float range, float cone,
-                               float angleOffset);
-    void rebuildByDualCone(ml::CVec3* spot, u32 flags, float range, float cone,
-                           float angleOffset, float cone2, float angleMax);
+    void keepOrMark(sObjInfo* info, bool rejected, u32 mark, u32 options);
     u32 getObjectIdAt(int index);
     sObjInfo* getEntryAt(int index);
     CfObject* getObjectAt(u32 idx);
 
-    // Filters: rebuild mObjList.mItems from a snapshot, marking rejected entries
-    // in sObjInfo::mMarks. Options bit 1 inverts the test, bit 0 keeps
-    // marked entries in the list.
+    // Filters: they keep the objects that their name says and drop the others. options: see FilterOption.
     void filterOnScreen(CScn* scene, u32 options);
     void filterLineOfSight(ml::CVec3* eye, u32 options);
     void filterInRange(ml::CVec3* spot, u32 options, float range);
-    void filterInSweep(ml::CVec3* spot, float range, float threshold, float angle,
-                       u32 options);
-    void filterBattleStatus(u32 tag, u32 options);
-    void filterBattleStatus(u32 tag1, u32 tag2, u32 options);
-    void filterActorStatus(u32 kind, u32 options);
-    void filterActorStatus(u32 kind1, u32 kind2, u32 options);
-    void filterValueBelow(u32 options, float threshold);
-    void filterValueAtLeast(u32 options, float threshold);
-    void filterValue2Below(u32 options, float threshold);
-    void filterValue2AtLeast(u32 options, float threshold);
-    void filterNotTargeting(u32 actorId, u32 options);
-    void filterNotEngaged(u32 actorId, u32 options);
-    void filterHasRival(u32 actorId, u32 options);
+    void filterInCone(ml::CVec3* spot, u32 options, float range, float cone, float angle);
+    void filterInTwoCones(ml::CVec3* spot, u32 options, float range, float cone, float angle, float cone2,
+                          float angle2);
+    void filterNearLine(ml::CVec3* spot, float range, float width, float angle, u32 options);
+    void filterBattleStatus(u32 status, u32 options);
+    void filterBattleStatus(u32 status1, u32 status2, u32 options);
+    void filterActorStatus(u32 status, u32 options);
+    void filterActorStatus(u32 status1, u32 status2, u32 options);
+    void filterHpRatioBelow(u32 options, float ratio);
+    void filterHpRatioAtLeast(u32 options, float ratio);
+    void filterTpRatioBelow(u32 options, float ratio);
+    void filterTpRatioAtLeast(u32 options, float ratio);
+    void filterTargeting(u32 actorId, u32 options);
+    void filterFreeOpponents(u32 actorId, u32 options);
+    void filterUntargeted(u32 actorId, u32 options);
     void filterArtsGroup(int group, u32 options);
     void filterArtsKind(u32 options);
     void removeMarked();
-    int probePartnerSegment(CfObjectMove* aux, const ml::CVec3* spot);
+    int isLineFree(CfObjectMove* move, const ml::CVec3* spot);
 };
 
 } // namespace cf

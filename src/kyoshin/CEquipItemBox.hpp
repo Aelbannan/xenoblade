@@ -27,7 +27,6 @@ namespace lyt {
     class DrawInfo;
     class AnimTransform;
     class ArcResourceAccessor;
-    class Pane;
 }
 }
 
@@ -46,8 +45,8 @@ public:
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // 0x04
     nw4r::lyt::Layout* mpLayout;                // 0x08
-    nw4r::lyt::AnimTransform* mpAnimTrans0;     // 0x0C
-    nw4r::lyt::AnimTransform* mpAnimTrans1;     // 0x10
+    nw4r::lyt::AnimTransform* mpAnimLoop;     // 0x0C
+    nw4r::lyt::AnimTransform* mpAnimOn;     // 0x10
     u8 mActive;                                 // 0x14
     u8 mVisible;                                // 0x15
 };
@@ -156,13 +155,13 @@ public:
     bool eibSysWinBusy();
     void openEIBBox();
     void finishEIBEntry();
-    void eibNavLeft();
-    void eibNavDown();
-    void eibNavUp();
-    void eibNavRight();
+    void eibCursorUp();
+    void eibCursorDown();
+    void eibCursorLeft();
+    void eibCursorRight();
     void eibPagePrev();
-    void eibConfirmSort();
-    void eibHandleSubPage(int isSilent);
+    void eibToggleSortMenu();
+    void eibCancel(int isSilent);
     void stepEIBSysWin2();
     void eibOpenPages(u32 v, CItemData* focusItem, int flag);
     int takeEIBAction();
@@ -175,7 +174,7 @@ public:
     int getEIBSelCat();
     u32 findEIBEquipSlot();
     void eibTryCloseRow();
-    int eibHudPrompt();
+    int getEIBHelpRow();
     bool isEIBCatMatch();
     void eibPlayEntry();
     void eibCloseAnim();
@@ -240,8 +239,8 @@ public:
     s8 mTabIndex;                                       // 0x373
     s8 mSysWinChoice;                                   // 0x374 cursor of mSysWin1: 0 yes, 1 no
     bool mInSlotSelect;                                 // 0x375 the cursor is on the crystal slots of the item panel
-    s8 mSlotRow;                                        // 0x376
-    s8 mSlotCol;                                        // 0x377
+    s8 mSlotCol;                                        // 0x376
+    s8 mSlotRow;                                        // 0x377
     u8 unk_378;                               // 0x378
     u8 mSortCursor;                                     // 0x379
     u8 mSortTop;                                        // 0x37A

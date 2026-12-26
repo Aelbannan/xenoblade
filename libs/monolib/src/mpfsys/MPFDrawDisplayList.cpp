@@ -156,9 +156,9 @@ void MPFDrawDisplayList::createSlotFromPool(MPFDrawSlot* slot) {
         slot->size = used;
     }
     slot->flags = MPFDrawSlot::FLAG_USED;
-    if (MpfTevZModeFlags & MPF_STATE_SQUARES_20) {
+    if (MpfStateFlags & MPF_STATE_SQUARES_20) {
         slot->flags |= MPFDrawSlot::FLAG_RADIUS_20;
-    } else if (MpfTevZModeFlags & MPF_STATE_SQUARES_40) {
+    } else if (MpfStateFlags & MPF_STATE_SQUARES_40) {
         slot->flags |= MPFDrawSlot::FLAG_RADIUS_40;
     }
 }
@@ -177,7 +177,7 @@ inline void MPFDrawDisplayList::setProbeColor(const ml::CVec3& color) {
 
 // Whether the current billboard stands on a ground triangle; sets its height and the ground
 // colour under it.
-bool MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* entry) {
+bool MPFDrawDisplayList::testDrawFace(const MPFDrawFace* entry) {
     if (!(entry->itemMask & mItemMask)) {
         return false;
     }
@@ -198,7 +198,7 @@ bool MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* entry) {
     f32 cross2 = z2 * x0 - x2 * z0;
 
     if (cross0 * cross1 >= 0.0f && cross0 * cross2 >= 0.0f && cross2 * cross1 >= 0.0f) {
-        MPFDrawTri* plane = &mTris[entry->plane];
+        MPFDrawPlane* plane = &mPlanes[entry->plane];
         f32 slopeX;
         f32 slopeZ;
         OSs16tof32(&plane->slopeX, &slopeX);
@@ -315,9 +315,9 @@ bool MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* entry) {
 
 // Finds the ground under the current billboard through the cell tree.
 bool MPFDrawDisplayList::walkDrawCells() {
-    MPFDrawNode* node;
+    MPFDrawHeader* node;
     MPFDrawProbe* probe = mProbe;
-    node = mNode;
+    node = mHeader;
 
     if (node->minX > probe->pos.x || node->maxX < probe->pos.x) return false;
     if (node->minZ > probe->pos.z || node->maxZ < probe->pos.z) return false;
@@ -338,7 +338,7 @@ bool MPFDrawDisplayList::walkDrawCells() {
                 index++;
                 s32 i = 0;
                 while (i < count) {
-                    if (testDrawEntry(&mEntries[*index])) {
+                    if (testDrawFace(&mFaces[*index])) {
                         if (shiftDrawSlot()) return true;
                     }
                     i++;
@@ -468,7 +468,7 @@ bool MPFDrawDisplayList::shiftDrawSlot() {
 inline void MPFDrawDisplayList::nextItem() {
     s32 next = sMpfsysDrawState->mCellIndex;
     next++;
-    if (mNode->itemCount <= next) {
+    if (mHeader->itemCount <= next) {
         next = 0;
     }
     sMpfsysDrawState->mCellIndex = next;
@@ -476,10 +476,10 @@ inline void MPFDrawDisplayList::nextItem() {
 
 // Whether there is ground in a grid square.
 inline bool MPFDrawDisplayList::probeSquare(f32 x, f32 z, f32 size) {
-    if (mNode->minX > x + size) return false;
-    if (mNode->maxX < x) return false;
-    if (mNode->minZ > z + size) return false;
-    if (mNode->maxZ < z) return false;
+    if (mHeader->minX > x + size) return false;
+    if (mHeader->maxX < x) return false;
+    if (mHeader->minZ > z + size) return false;
+    if (mHeader->maxZ < z) return false;
     mBoundsMinX = x;
     mBoundsMinZ = z;
     mBoundsMaxX = x + size;
@@ -528,27 +528,27 @@ inline void MPFDrawDisplayList::finishSlot() { // name-guess
 // is still on the same square, so that nothing has changed.
 bool MPFDrawDisplayList::trackGridStep(s32 index, s32 density, f32 range) {
     Vec* viewPos = &sMpfsysDrawState->mItemViewPos[index];
-    s32 x = (s32)sMpfProbeRefVec3.x;
-    s32 z = (s32)sMpfProbeRefVec3.z;
+    s32 x = (s32)sMpfViewPos.x;
+    s32 z = (s32)sMpfViewPos.z;
     s32 oldX = (s32)viewPos->x;
     s32 oldZ = (s32)viewPos->z;
-    viewPos->x = sMpfProbeRefVec3.x;
-    viewPos->z = sMpfProbeRefVec3.z;
+    viewPos->x = sMpfViewPos.x;
+    viewPos->z = sMpfViewPos.z;
 
     // Sparse items use larger squares.
     s32 gridX;
     s32 gridZ;
     s32 squareSize;
     s32 step = 1;
-    MpfTevZModeFlags &= ~(MPF_STATE_SQUARES_20 | MPF_STATE_SQUARES_40);
+    MpfStateFlags &= ~(MPF_STATE_SQUARES_20 | MPF_STATE_SQUARES_40);
     if (density < 3) {
         density = density + 1;
-        MpfTevZModeFlags |= MPF_STATE_SQUARES_40;
+        MpfStateFlags |= MPF_STATE_SQUARES_40;
         step = 4;
         squareSize = 40;
     } else if (density < 6) {
         density = (density - 2) * 2;
-        MpfTevZModeFlags |= MPF_STATE_SQUARES_20;
+        MpfStateFlags |= MPF_STATE_SQUARES_20;
         step = 2;
         squareSize = 20;
     } else {
@@ -584,8 +584,8 @@ bool MPFDrawDisplayList::trackGridStep(s32 index, s32 density, f32 range) {
     for (MPFDrawSlot* slot = MpfSlotChainHead; slot != nullptr; slot = slot->next) {
         if ((slot->flags & MPFDrawSlot::FLAG_USED) && slot->item == index) {
             f32 reachSq = (slot->range + diagonal) * (slot->range + diagonal);
-            f32 dx = slot->pos.x - sMpfProbeRefVec3.x;
-            f32 dz = slot->pos.z - sMpfProbeRefVec3.z;
+            f32 dx = slot->pos.x - sMpfViewPos.x;
+            f32 dz = slot->pos.z - sMpfViewPos.z;
             if (dx * dx + dz * dz <= reachSq) {
                 slot->flags &= ~MPFDrawSlot::FLAG_1;
                 s32 bit = (slot->gridX - gridX) / step * squares + (slot->gridZ - gridZ) / step;
@@ -599,14 +599,14 @@ bool MPFDrawDisplayList::trackGridStep(s32 index, s32 density, f32 range) {
     s32 made = 0;
     for (s32 i = 0; i < squares; i++) {
         f32 squareX = i * size + baseX;
-        f32 centerX = 0.5f * size + squareX - sMpfProbeRefVec3.x;
+        f32 centerX = 0.5f * size + squareX - sMpfViewPos.x;
         for (s32 j = 0; j < squares; j++) {
             s32 bit = j + i * squares;
             if (placed[bit >> 5] & (1 << (bit & 31))) {
                 continue;
             }
             f32 squareZ = j * size + baseZ;
-            f32 centerZ = 0.5f * size + squareZ - sMpfProbeRefVec3.z;
+            f32 centerZ = 0.5f * size + squareZ - sMpfViewPos.z;
             if (centerX * centerX + centerZ * centerZ > limit) {
                 continue;
             }
@@ -679,12 +679,12 @@ bool MPFDrawDisplayList::trackGridStep(s32 index, s32 density, f32 range) {
 // fewer of them are placed.
 bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
     Vec* viewPos = &sMpfsysDrawState->mItemViewPos[index];
-    s32 x = (s32)sMpfProbeRefVec3.x;
-    s32 z = (s32)sMpfProbeRefVec3.z;
+    s32 x = (s32)sMpfViewPos.x;
+    s32 z = (s32)sMpfViewPos.z;
     s32 oldX = (s32)viewPos->x;
     s32 oldZ = (s32)viewPos->z;
-    viewPos->x = sMpfProbeRefVec3.x;
-    viewPos->z = sMpfProbeRefVec3.z;
+    viewPos->x = sMpfViewPos.x;
+    viewPos->z = sMpfViewPos.z;
 
     f32 dx;
     f32 dz;
@@ -699,7 +699,7 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
         return true;
     }
 
-    MpfTevZModeFlags &= ~(MPF_STATE_SQUARES_20 | MPF_STATE_SQUARES_40);
+    MpfStateFlags &= ~(MPF_STATE_SQUARES_20 | MPF_STATE_SQUARES_40);
     s32 first;
     s32 count = density * density;
     s32 squares = ((s32)(range / size) + 1) * 2;
@@ -881,22 +881,22 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
 
 // Places what is due this frame and rebuilds the display lists. updateAll handles every item
 // at once and skips the fades; without place, everything stays as it is.
-void MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node, s32 updateAll, s32 place) {
-    mNode = node;
+void MPFDrawDisplayList::paintDrawNode(MPFDrawHeader* node, s32 updateAll, s32 place) {
+    mHeader = node;
     if (node->itemCount == 0) {
         return;
     }
 
     s32 count = 1;
-    mCols = sMpfDrawDataBase->getData<MPFDrawCol>(node->colorOffset);
-    mCellVerts = sMpfDrawDataBase->getData<MPFDrawVert>(node->cellVertexOffset);
-    mCellGrid = sMpfDrawDataBase->getData<u32>(node->gridOffset);
-    mCellIndex = sMpfDrawDataBase->getData<u16>(node->cellIndexOffset);
-    mEntries = sMpfDrawDataBase->getData<MPFDrawEntry>(node->entryOffset);
-    mCells = sMpfDrawDataBase->getData<MPFDrawCell>(node->cellOffset);
-    mVerts = sMpfDrawDataBase->getData<MPFDrawVert>(node->vertexOffset);
-    mTris = sMpfDrawDataBase->getData<MPFDrawTri>(node->planeOffset);
-    mItem = sMpfDrawDataBase->getData<MPFDrawItem>(node->itemOffset);
+    mCols = sMpfFile->getData<MPFDrawCol>(node->colorOffset);
+    mCellVerts = sMpfFile->getData<MPFDrawVert>(node->cellVertexOffset);
+    mCellGrid = sMpfFile->getData<u32>(node->gridOffset);
+    mCellIndex = sMpfFile->getData<u16>(node->cellIndexOffset);
+    mFaces = sMpfFile->getData<MPFDrawFace>(node->faceOffset);
+    mCells = sMpfFile->getData<MPFDrawCell>(node->cellOffset);
+    mVerts = sMpfFile->getData<MPFDrawVert>(node->vertexOffset);
+    mPlanes = sMpfFile->getData<MPFDrawPlane>(node->planeOffset);
+    mItem = sMpfFile->getData<MPFDrawItem>(node->itemOffset);
 
     if (updateAll != 0) {
         mInitialFade = 15;
@@ -909,7 +909,7 @@ void MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node, s32 updateAll, s32 pla
     for (s32 i = 0; i < count; i++) {
         s32 current = sMpfsysDrawState->mCellIndex;
         u32 keepMask = 0;
-        for (s32 k = 0; k < mNode->itemCount; k++) {
+        for (s32 k = 0; k < mHeader->itemCount; k++) {
             if (current == k || updateAll != 0) {
                 if (sMpfDispListBitMaskTable[mItem->layerFlag >> 5] & (1 << (mItem->layerFlag & 31))) {
                     nextItem();
@@ -946,17 +946,17 @@ void MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node, s32 updateAll, s32 pla
         cfg->flags |= MPFDrawCfg::FLAG_SECOND;
         entries += cfg->capacity;
         cfg->secondCount = 0;
-        mDstArena = mSrcArena + mNode->itemCount * 0x300;
+        mDstArena = mSrcArena + mHeader->itemCount * 0x300;
         writeDispList(entries, &cfg->secondCount, cfg->capacity);
         DCStoreRange(entries, cfg->secondCount * sizeof(MPFDispEntry));
     } else {
         cfg->flags |= 3;
         cfg->firstCount = 0;
-        mDstArena = mSrcArena + mNode->itemCount * 0x900;
+        mDstArena = mSrcArena + mHeader->itemCount * 0x900;
         writeDispList(entries, &cfg->firstCount, cfg->capacity);
         DCStoreRange(entries, cfg->firstCount * sizeof(MPFDispEntry));
     }
-    DCStoreRange(mDstArena, mNode->itemCount * 0x600);
+    DCStoreRange(mDstArena, mHeader->itemCount * 0x600);
 }
 
 // Picks the display list of a finished entry: the item's template when it is full, or else a
@@ -1092,8 +1092,8 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
 // Whether any of the slot can be in front of the viewpoint.
 bool MPFDrawSlot::checkProbeRange() {
     ml::CVec3 diff;
-    nw4r::math::VEC3Sub(diff, pos, sMpfProbeRefVec3);
-    f32 depth = sColiProbeCoefVec.x * diff.x + sColiProbeCoefVec.z * diff.z;
+    nw4r::math::VEC3Sub(diff, pos, sMpfViewPos);
+    f32 depth = sMpfViewAxis.x * diff.x + sMpfViewAxis.z * diff.z;
     if (depth <= 0.0f) {
         f32 distSq = diff.x * diff.x + diff.z * diff.z;
         f32 radius;
@@ -1127,7 +1127,7 @@ static inline void startEntry(MPFDispEntry* entry, const MPFDrawSlot* slot) {
 // Writes the billboards in view as quads, one opaque and one translucent entry at a time.
 void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 limit) {
     // Not through getData: the parameters are then saved in another order.
-    MPFDrawItem* items = (MPFDrawItem*)((u8*)sMpfDrawDataBase + mNode->itemOffset);
+    MPFDrawItem* items = (MPFDrawItem*)((u8*)sMpfFile + mHeader->itemOffset);
     s32 currentItem = -1;
     ml::CVec3* corners = (ml::CVec3*)Coli_GetWorkArea();
     s32 variantMask = 0;
@@ -1189,15 +1189,15 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                     if (probe->fade == 0) {
                         continue;
                     }
-                    nw4r::math::VEC3Sub(diff, probe->pos, sMpfProbeRefVec3);
-                    f32 depth = sColiProbeCoefVec.dot(diff);
+                    nw4r::math::VEC3Sub(diff, probe->pos, sMpfViewPos);
+                    f32 depth = sMpfViewAxis.dot(diff);
                     if (depth <= 0.0f) {
                         probe->fade = 0;
                         continue;
                     }
-                    depth *= sBillboardProbeScaleA;
-                    f32 radius = depth * sBillboardProbeScaleB + nearRange;
-                    nw4r::math::VEC3Scale(side, sColiProbeCoefVec, depth);
+                    depth *= sMpfViewAxisInvLenSq;
+                    f32 radius = depth * sMpfViewHeightScale + nearRange;
+                    nw4r::math::VEC3Scale(side, sMpfViewAxis, depth);
                     nw4r::math::VEC3Sub(side, diff, side);
                     if (ml::CVec3::dot(side, side) >= radius * radius) {
                         probe->fade = 0;
@@ -1207,18 +1207,18 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                     alpha = probe->fade * 17;
                     slot->flags |= MPFDrawSlot::FLAG_FADING;
                 } else {
-                    nw4r::math::VEC3Sub(diff, probe->pos, sMpfProbeRefVec3);
+                    nw4r::math::VEC3Sub(diff, probe->pos, sMpfViewPos);
                     distSq = ml::CVec3::dot(diff, diff);
                     if (rangeSq > distSq) {
                         if (nearRange < distSq) {
-                            f32 depth = sColiProbeCoefVec.dot(diff);
+                            f32 depth = sMpfViewAxis.dot(diff);
                             if (depth <= 0.0f) {
                                 probe->fade = 15;
                                 continue;
                             }
-                            depth *= sBillboardProbeScaleA;
-                            f32 radius = depth * sBillboardProbeScaleB + nearRange;
-                            nw4r::math::VEC3Scale(side, sColiProbeCoefVec, depth);
+                            depth *= sMpfViewAxisInvLenSq;
+                            f32 radius = depth * sMpfViewHeightScale + nearRange;
+                            nw4r::math::VEC3Scale(side, sMpfViewAxis, depth);
                             nw4r::math::VEC3Sub(side, diff, side);
                             if (ml::CVec3::dot(side, side) >= radius * radius) {
                                 probe->fade = 15;
@@ -1241,14 +1241,14 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                         if (probe->fade == 0) {
                             continue;
                         }
-                        f32 depth = sColiProbeCoefVec.dot(diff);
+                        f32 depth = sMpfViewAxis.dot(diff);
                         if (depth <= 0.0f) {
                             probe->fade = 0;
                             continue;
                         }
-                        depth *= sBillboardProbeScaleA;
-                        f32 radius = depth * sBillboardProbeScaleB + nearRange;
-                        nw4r::math::VEC3Scale(side, sColiProbeCoefVec, depth);
+                        depth *= sMpfViewAxisInvLenSq;
+                        f32 radius = depth * sMpfViewHeightScale + nearRange;
+                        nw4r::math::VEC3Scale(side, sMpfViewAxis, depth);
                         nw4r::math::VEC3Sub(side, diff, side);
                         if (ml::CVec3::dot(side, side) >= radius * radius) {
                             probe->fade = 0;
@@ -1338,15 +1338,15 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
     }
 }
 
-void MPFDrawDisplayList::setPlainDrawNode(MPFDrawNode* node) {
-    mNode = node;
+void MPFDrawDisplayList::setPlainHeader(MPFDrawHeader* node) {
+    mHeader = node;
     if (node->itemCount != 0) {
         drawPlainList();
     }
 }
 
-void MPFDrawDisplayList::setColorDrawNode(MPFDrawNode* node) {
-    mNode = node;
+void MPFDrawDisplayList::setColorHeader(MPFDrawHeader* node) {
+    mHeader = node;
     if (node->itemCount != 0) {
         drawColoredList();
     }
@@ -1372,7 +1372,7 @@ void MPFDrawDisplayList::drawPlainList() {
     u32 offset;
     u32 positions;
     u32 colors;
-    MPFDrawItem* items = sMpfDrawDataBase->getData<MPFDrawItem>(mNode->itemOffset);
+    MPFDrawItem* items = sMpfFile->getData<MPFDrawItem>(mHeader->itemOffset);
     u8* entries = (u8*)cfg->entries;
     s32 count;
     s32 i;
@@ -1407,7 +1407,7 @@ void MPFDrawDisplayList::drawColoredList() {
     u32 offset;
     u32 positions;
     u32 colors;
-    MPFDrawItem* items = sMpfDrawDataBase->getData<MPFDrawItem>(mNode->itemOffset);
+    MPFDrawItem* items = sMpfFile->getData<MPFDrawItem>(mHeader->itemOffset);
     u8* entries = (u8*)cfg->entries;
     s32 count;
     s32 i;

@@ -739,7 +739,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
     if (offset < mCount) {
         CItemData* item = CItemBlock::getKindItem(mCategory, entries[offset].id);
         if (item != nullptr && item->mBits != 0) {
-            if (item->IsKind9State2()) {
+            if (item->isDropCrystal()) {
                 CItemImpl* inst = item->getImpl();
                 u32 v = inst->isCylinder(item);
                 const char* table = "MNU_item";
@@ -748,7 +748,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
                 if ((u16)v != 0) sel = 0x9e;
                 char* msg = BdatTouchStringCell(table, column, sel);
                 sprintf(mCellComment, "%s", msg);
-            } else if (item->IsKind9State3()) {
+            } else if (item->isMadeCrystal()) {
                 char* msg = BdatTouchStringCell("MNU_item", "name", 0x9c);
                 sprintf(mCellComment, "%s", msg);
             } else {
@@ -1253,8 +1253,8 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
                     swapped = 1;
                 }
             } else if (mode == 9) {
-                u32 a = item->IsKind9State2();
-                u32 b = nextItem->IsKind9State2();
+                u32 a = item->isDropCrystal();
+                u32 b = nextItem->isDropCrystal();
                 if ((u16)item->getImpl()->isCylinder(item) != 0) a = 0;
                 if ((u16)nextItem->getImpl()->isCylinder(nextItem) != 0) b = 0;
                 if (a != 0 || b != 0) {
@@ -1836,7 +1836,7 @@ CItemBoxGrid::CItemBoxGrid(u8 mode, u16 npcId, CScn* menuScene, u8 loadsBdat)
       mCursorCol(0), mCursorRow(0), field_526(0), mMode(mode), mPopupOpen(0),
       mSelectCount(1), mNpcId(npcId), mExchanged(false), mGetsPresent(0), mExchangeItemId(0),
       field_530(0), mSysWinChoice(1), mGemsReturned(0), mNothingToExchange(false), mLoadsBdat(loadsBdat),
-      mInSlotSelect(0), mSlotRow(0), mSlotCol(0), mSortCursor(0), mSortTop(0),
+      mInSlotSelect(0), mSlotCol(0), mSlotRow(0), mSortCursor(0), mSortTop(0),
       mConfirmed(false) {
     memset(mTabCategories, 0, sizeof(mTabCategories));
 
@@ -2144,7 +2144,7 @@ void CItemBoxGrid::InitItemDisplay() {
 }
 
 // Starts to close the item box, unless the sort menu is open.
-void CItemBoxGrid::AdvanceBoxState() {
+void CItemBoxGrid::Close() {
     if ((s32)mState != ITEM_GRID_STATE_OPEN) return;
     if (mSortMenu.IsOpen()) return;
     mState = ITEM_GRID_STATE_CLOSING_INFO;
@@ -2202,8 +2202,8 @@ void CItemBoxGrid::DecListIndex() {
     playUISound(0x70);
 }
 
-// Moves the cursor left: in a question between the answers, in the crystal slots, or in the grid.
-void CItemBoxGrid::GridMoveCursorLeft() {
+// Moves the cursor up: in a question between the answers, in the crystal slots, or in the grid.
+void CItemBoxGrid::GridMoveCursorUp() {
     if (mNothingToExchange) return;
     if (mConfirmWin.isOpened()) {
         if (mConfirmWin.isIdle()) {
@@ -2231,17 +2231,17 @@ void CItemBoxGrid::GridMoveCursorLeft() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCur18.setRootPaneTranslate(&pos);
     } else if (mInSlotSelect) {
-        // The previous column whose slot holds a crystal, going round at the end.
+        // The previous row whose slot holds a crystal, going round at the end.
         CItemBoxPage* page = &mInfo.mPage;
-        s8 idx = mSlotCol - 1;
-        for (; idx != mSlotCol; idx--) {
+        s8 idx = mSlotRow - 1;
+        for (; idx != mSlotRow; idx--) {
             if (idx < 0) idx = 3;
-            if (page->GetItemId((u8)(mSlotRow * 4 + idx))) {
-                mSlotCol = idx;
+            if (page->GetItemId((u8)(mSlotCol * 4 + idx))) {
+                mSlotRow = idx;
                 break;
             }
         }
-        nw4r::math::VEC3 cursorPos = page->GetPos((u8)(mSlotRow * 4 + (u8)mSlotCol));
+        nw4r::math::VEC3 cursorPos = page->GetPos((u8)(mSlotCol * 4 + (u8)mSlotRow));
         mCur18.setRootPaneTranslate(&cursorPos);
     } else if (mPopupOpen) {
         if (mMode == ITEM_GRID_SELL) {
@@ -2266,7 +2266,7 @@ void CItemBoxGrid::GridMoveCursorLeft() {
             mCur18.setRootPaneTranslate(&pos);
         }
     } else if (mMode == ITEM_GRID_GAME_CLEAR) {
-        // Row left, wrapping through the -2 sentinel.
+        // A row up. Above the first row comes the button below the grid (-2), then the last row.
         CItemBoxGridFull* grid = &mGrid;
         mCursorRow -= 1;
         if (mCursorRow < -2) {
@@ -2288,8 +2288,8 @@ void CItemBoxGrid::GridMoveCursorLeft() {
     playUISound(1);
 }
 
-// Moves the cursor right, as GridMoveCursorLeft does. The do/while(0) gives all sounds one end.
-void CItemBoxGrid::GridMoveCursorRight() {
+// Moves the cursor down, as GridMoveCursorUp moves it up. The do/while(0) gives all sounds one end.
+void CItemBoxGrid::GridMoveCursorDown() {
     CItemBoxGridFull* sub;
     u32 entry;
     if (mNothingToExchange) return;
@@ -2319,17 +2319,17 @@ void CItemBoxGrid::GridMoveCursorRight() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCur18.setRootPaneTranslate(&pos);
     } else if (mInSlotSelect) {
-        // The next column whose slot holds a crystal, going round at the end.
-        s8 idx = mSlotCol + 1;
+        // The next row whose slot holds a crystal, going round at the end.
+        s8 idx = mSlotRow + 1;
         CItemBoxPage* page = &mInfo.mPage;
-        for (; idx != mSlotCol; idx++) {
+        for (; idx != mSlotRow; idx++) {
             if (idx >= 4) idx = 0;
-            if (page->GetItemId((u8)(idx + mSlotRow * 4))) {
-                mSlotCol = idx;
+            if (page->GetItemId((u8)(idx + mSlotCol * 4))) {
+                mSlotRow = idx;
                 break;
             }
         }
-        nw4r::math::VEC3 cursorPos = page->GetPos((u32)(u8)(mSlotRow * 4 + mSlotCol));
+        nw4r::math::VEC3 cursorPos = page->GetPos((u32)(u8)(mSlotCol * 4 + mSlotRow));
         mCur18.setRootPaneTranslate(&cursorPos);
     } else if (mPopupOpen) {
             if (mMode == ITEM_GRID_SELL) {
@@ -2353,7 +2353,7 @@ void CItemBoxGrid::GridMoveCursorRight() {
                 mCur18.setRootPaneTranslate(&pos);
             }
     } else if (mMode == ITEM_GRID_GAME_CLEAR) {
-            // Row right, wrapping through the -2 sentinel.
+            // A row down. After the last row comes the button below the grid (-2), then the first row.
             CItemBoxGridFull* grid = &mGrid;
             mCursorRow++;
             if (mCursorRow == -1) {
@@ -2374,8 +2374,8 @@ void CItemBoxGrid::GridMoveCursorRight() {
     playUISound(1);
 }
 
-// Moves the cursor one row back; the sell count falls by ten.
-void CItemBoxGrid::GridMoveCursorDown() {
+// Moves the cursor one column back; the sell count falls by ten.
+void CItemBoxGrid::GridMoveCursorLeft() {
     u32 entry;
     if (mNothingToExchange) return;
     if (mConfirmWin.isOpened()) return;
@@ -2415,15 +2415,15 @@ void CItemBoxGrid::GridMoveCursorDown() {
     }
     if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo.mPage;
-        // The previous row whose slot holds a crystal, going round at the end.
-        for (s8 idx = mSlotRow - 1; idx != mSlotRow; idx--) {
+        // The previous column whose slot holds a crystal, going round at the end.
+        for (s8 idx = mSlotCol - 1; idx != mSlotCol; idx--) {
             if (idx < 0) idx = 2;
-            if (page->GetItemId((u8)(mSlotCol + idx * 4))) {
-                mSlotRow = idx;
+            if (page->GetItemId((u8)(mSlotRow + idx * 4))) {
+                mSlotCol = idx;
                 break;
             }
         }
-        nw4r::math::VEC3 sbuf = page->GetPos((u8)(mSlotCol + mSlotRow * 4));
+        nw4r::math::VEC3 sbuf = page->GetPos((u8)(mSlotRow + mSlotCol * 4));
         mCur18.setRootPaneTranslate(&sbuf);
         playUISound(1);
         return;
@@ -2447,8 +2447,8 @@ void CItemBoxGrid::GridMoveCursorDown() {
     playUISound(1);
 }
 
-// Moves the cursor one row on; the sell count rises by ten.
-void CItemBoxGrid::GridMoveCursorUp() {
+// Moves the cursor one column on; the sell count rises by ten.
+void CItemBoxGrid::GridMoveCursorRight() {
     if (mNothingToExchange) return;
     if (mConfirmWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;
@@ -2488,15 +2488,15 @@ void CItemBoxGrid::GridMoveCursorUp() {
     }
     if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo.mPage;
-        // The next row whose slot holds a crystal, going round at the end.
-        for (s8 idx = mSlotRow + 1; idx != mSlotRow; idx++) {
+        // The next column whose slot holds a crystal, going round at the end.
+        for (s8 idx = mSlotCol + 1; idx != mSlotCol; idx++) {
             if (idx >= 3) idx = 0;
-            if (page->GetItemId((u8)(mSlotCol + idx * 4))) {
-                mSlotRow = idx;
+            if (page->GetItemId((u8)(mSlotRow + idx * 4))) {
+                mSlotCol = idx;
                 break;
             }
         }
-        nw4r::math::VEC3 buf = page->GetPos((u8)(mSlotCol + mSlotRow * 4));
+        nw4r::math::VEC3 buf = page->GetPos((u8)(mSlotRow + mSlotCol * 4));
         mCur18.setRootPaneTranslate(&buf);
         playUISound(1);
         return;
@@ -3073,7 +3073,7 @@ bool CItemBoxGrid::IsExchanged() {
 int CItemBoxGrid::GetsPresent() { return mGetsPresent; }
 
 // Opens the description of the crystal under the cursor, or first moves the cursor to the crystal slots of the item.
-void CItemBoxGrid::tick() {
+void CItemBoxGrid::ShowSlotHelp() {
     if (mPopupOpen) return;
     if (mConfirmWin.isOpened()) return;
     if (mSubMenu.isVisible()) return;
@@ -3088,7 +3088,7 @@ void CItemBoxGrid::tick() {
             return;
         }
         CItemBoxPage* page = &mInfo.mPage;
-        u8 idx = (u8)(mSlotCol + mSlotRow * 4);
+        u8 idx = (u8)(mSlotRow + mSlotCol * 4);
         u16 val = page->GetItemId(idx);
         if (!val) return;
         mState = ITEM_GRID_STATE_MESSAGE_OPENING;
@@ -3111,10 +3111,10 @@ void CItemBoxGrid::tick() {
     CItemBoxPage* page = &mInfo.mPage;
     if (page->SelectFirstSlot()) {
         v = page->mSelSlot;
-        f32 row = 0.25f * v;
+        f32 col = 0.25f * v;
         mInSlotSelect = 1;
-        mSlotRow = row;
-        mSlotCol = v - mSlotRow * 4;
+        mSlotCol = col;
+        mSlotRow = v - mSlotCol * 4;
         mCur07.SetVisible(0);
         mCur18.SetVisible(1);
         nw4r::math::VEC3 buf = page->GetPos((u32)v);
@@ -3126,7 +3126,7 @@ void CItemBoxGrid::tick() {
 }
 
 // Moves the cursor to the row of the tabs.
-void CItemBoxGrid::SelectCatRow() {
+void CItemBoxGrid::CursorToTabs() {
     if ((s32)mState != ITEM_GRID_STATE_OPEN) return;
     if (mPopupOpen) return;
     if (mCursorRow == -1) return;
@@ -3484,7 +3484,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
             CItemImpl* inst = obj->getImpl();
             u16 hasArts = (u16)inst->isCylinder(obj);
             if (hasArts == 0) {
-                if (obj->IsKind9State2()) {
+                if (obj->isDropCrystal()) {
                     name = MakeTplNameSysFile(0x155);
                     tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
                 } else {
@@ -3578,7 +3578,7 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
             CItemImpl* inst = obj->getImpl();
             u16 hasArts = (u16)inst->isCylinder(obj);
             if (hasArts == 0) {
-                if (obj->IsKind9State2() || obj->IsKind9State1() || obj->isKind9()) {
+                if (obj->isDropCrystal() || obj->isListCrystal() || obj->isCrystal()) {
                     name = nullptr;
                     CItemImpl* inst2 = obj->getImpl();
                     u16 v = (u16)inst2->getRank(obj);

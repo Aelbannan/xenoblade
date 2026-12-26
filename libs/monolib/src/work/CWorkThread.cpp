@@ -4,17 +4,17 @@
 #include <cstring>
 
 const char* CWorkThreadSystem::scRegionName = "WorkThreadSystem";
-mtl::ALLOC_HANDLE CWorkThreadSystem::sAllocHandle = 0xFFFFFFFF;
+mtl::ALLOC_HANDLE CWorkThreadSystem::sAllocHandle = mtl::INVALID_HANDLE;
 BOOL CWorkThreadSystem::sMemAvailable;
 u32* CWorkThreadSystem::sAllocFlags;
-CWorkThread** CWorkThreadSystem::sWorkThreads[2];
+CWorkThread** CWorkThreadSystem::sWorkThreads;
 
 void CWorkThreadSystem::initialize(){
     sAllocHandle = mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), REGION_SIZE, scRegionName);
     sMemAvailable = true;
 
     sAllocFlags = new (sAllocHandle) u32[ALLOC_FLAGS_COUNT];
-    sWorkThreads[0] =
+    sWorkThreads =
         static_cast<CWorkThread**>(mtl::MemManager::allocate_head(sAllocHandle, sizeof(CWorkThread*) * MAX_WORK_ID, 4));
 
     for(WORK_ID i = 0; i < ALLOC_FLAGS_COUNT; i++){
@@ -44,7 +44,7 @@ WORK_ID CWorkThreadSystem::allocWID(CWorkThread* thread){
 
                 //Save thread information
                 sAllocFlags[flag] |= mask;
-                sWorkThreads[0][wid] = thread;
+                sWorkThreads[wid] = thread;
 
                 return wid;
             }
@@ -58,7 +58,7 @@ WORK_ID CWorkThreadSystem::allocWID(CWorkThread* thread){
 
 void CWorkThreadSystem::destroy(){
     DELETE_ARRAY(sAllocFlags);
-    DELETE_OBJ(sWorkThreads[0]);
+    DELETE_OBJ(sWorkThreads);
 
     mtl::MemManager::erase(sAllocHandle);
     sAllocHandle = mtl::INVALID_HANDLE;
@@ -92,28 +92,28 @@ mFlags(0){
         mFlags |= THREAD_FLAG_EVT3;
     }
 
-    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_EVT4)){
-        mFlags |= THREAD_FLAG_EVT4;
+    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_PAUSABLE)){
+        mFlags |= THREAD_FLAG_PAUSABLE;
     }
 
     if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_PAUSE)){
         mFlags |= THREAD_FLAG_PAUSE;
     }
 
-    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_EVT7)){
-        mFlags |= THREAD_FLAG_EVT7;
+    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_HALT)){
+        mFlags |= THREAD_FLAG_HALT;
     }
 
-    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_EVT9)){
-        mFlags |= THREAD_FLAG_EVT9;
+    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_NO_HALT)){
+        mFlags |= THREAD_FLAG_NO_HALT;
     }
 
     if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_APPEXCEPTION)){
         mFlags |= THREAD_FLAG_APPEXCEPTION;
     }
 
-    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_NO_EVENT)){
-        mFlags |= THREAD_FLAG_NO_EVENT;
+    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_EXIT)){
+        mFlags |= THREAD_FLAG_EXIT;
     }
 }
 
@@ -161,8 +161,8 @@ void CWorkThread::wkRemoveChild(CWorkThread* pChild){
 
 // Sends the event to this thread and all of its descendants.
 void CWorkThread::wkSetEvent(EVT evt){
-    if(evt == EVT_NONE){
-        mFlags |= THREAD_FLAG_NO_EVENT;
+    if(evt == EVT_EXIT){
+        mFlags |= THREAD_FLAG_EXIT;
     }else{
         mMsgQueue.enqueue(evt);
     }
@@ -180,23 +180,22 @@ void CWorkThread::wkSetEventChild(EVT evt){
 }
 
 bool CWorkThread::wkCheckTimeout(u32 timeout, bool done, const char* pMessage){
-    // isInitialized is effectively static (never touches this).
     if(CDeviceClock::getInstance() == nullptr ||
        (!CDeviceClock::isInitialized() && !done)){
         return false;
     }
 
-    if(mFlags & THREAD_FLAG_EVT1){
+    if(mFlags & THREAD_FLAG_TIMEOUT){
         return true;
     }
 
-    // Only INIT/LOGIN/RUN (states 1..3) are live; anything else counts as timed out.
-    if(mState != THREAD_STATE_INIT && mState != THREAD_STATE_LOGIN && mState != THREAD_STATE_RUN){
+    // A thread that has not started or has logged out counts as timed out.
+    if(mState != THREAD_STATE_INIT && mState != THREAD_STATE_LOGIN && mState != THREAD_STATE_WAIT_LOGOUT){
         return true;
     }
 
     if(timeout == 0){
-        wkSetEvent(EVT_1);
+        wkSetEvent(EVT_TIMEOUT);
         CWorkUtil::dispTree(CWorkControl::getInstance(), 0);
         return true;
     }
@@ -217,7 +216,7 @@ CWorkThread* CWorkThread::getWorkThread(WORK_ID wid){
         return nullptr;
     }
 
-    return CWorkThreadSystem::sWorkThreads[0][wid];
+    return CWorkThreadSystem::sWorkThreads[wid];
 }
 
 void CWorkThread::setWorkParam(u32){}
@@ -232,13 +231,13 @@ bool CWorkThread::wkStandbyInit(){
     return true;
 }
 
-bool CWorkThread::wkStandbyRun(){
-    if(isNoEvent()){
-        mState = THREAD_STATE_RUN;
+bool CWorkThread::wkStandbyExit(){
+    if(isExiting()){
+        mState = THREAD_STATE_WAIT_LOGOUT;
         wkTimeoutInit();
     }
 
-    return mState == THREAD_STATE_RUN;
+    return mState == THREAD_STATE_WAIT_LOGOUT;
 }
 
 bool CWorkThread::wkStandbyShutdown(){
@@ -254,8 +253,8 @@ void CWorkThread::wkStandby(){
 
     while(!mMsgQueue.empty()){
         switch(mMsgQueue.front().command){
-            case EVT_1:{
-                mFlags |= THREAD_FLAG_EVT1;
+            case EVT_TIMEOUT:{
+                mFlags |= THREAD_FLAG_TIMEOUT;
                 break;
             }
 
@@ -270,8 +269,8 @@ void CWorkThread::wkStandby(){
                 break;
             }
 
-            case EVT_4:{
-                mFlags |= THREAD_FLAG_EVT4;
+            case EVT_PAUSABLE:{
+                mFlags |= THREAD_FLAG_PAUSABLE;
                 break;
             }
 
@@ -287,16 +286,16 @@ void CWorkThread::wkStandby(){
                 break;
             }
 
-            case EVT_7:{
-                if(!checkFlag(THREAD_FLAG_EVT9)){
-                    mFlags |= THREAD_FLAG_EVT7;
+            case EVT_HALT:{
+                if(!checkFlag(THREAD_FLAG_NO_HALT)){
+                    mFlags |= THREAD_FLAG_HALT;
                 }
                 break;
             }
 
-            case EVT_8:{
-                if(!checkFlag(THREAD_FLAG_EVT9)){
-                    mFlags &= ~THREAD_FLAG_EVT7;
+            case EVT_UNHALT:{
+                if(!checkFlag(THREAD_FLAG_NO_HALT)){
+                    mFlags &= ~THREAD_FLAG_HALT;
                 }
                 break;
             }
@@ -313,8 +312,8 @@ void CWorkThread::wkStandby(){
                 break;
             }
 
-            case EVT_9:{
-                mFlags |= THREAD_FLAG_EVT9;
+            case EVT_NO_HALT:{
+                mFlags |= THREAD_FLAG_NO_HALT;
                 break;
             }
         }
@@ -331,7 +330,7 @@ void CWorkThread::wkStandby(){
             }
 
             case THREAD_STATE_INIT:{
-                if(isNoEvent()){
+                if(isExiting()){
                     mState = THREAD_STATE_LOGIN;
                     wkTimeoutInit();
                 } else if(!wkStandbyLogin()){
@@ -342,14 +341,14 @@ void CWorkThread::wkStandby(){
             }
 
             case THREAD_STATE_LOGIN:{
-                if(!wkStandbyRun()){
+                if(!wkStandbyExit()){
                     break;
                 }
 
                 //FALLTHROUGH
             }
 
-            case THREAD_STATE_RUN:{
+            case THREAD_STATE_WAIT_LOGOUT:{
                 if(!wkStandbyLogout()){
                     break;
                 }
@@ -372,7 +371,7 @@ void CWorkThread::wkStandby(){
         if(wkStandbyExceptionRetry(mExceptionWorkID)){
             CWorkThread* pExceptionThread = getWorkThread(mExceptionWorkID);
             if(pExceptionThread != nullptr){
-                pExceptionThread->wkSetEvent(EVT_NONE);
+                pExceptionThread->wkSetEvent(EVT_EXIT);
             }
 
             mExceptionWorkID = INVALID_WORK_ID;

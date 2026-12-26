@@ -130,7 +130,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
                     if (dir.x || dir.y || dir.z) {
                         dir.normalizeSub();
                         ml::CVec3 goal(dir.x + mCtrl->mMoveObj->getPosX(), 1.0f + mCtrl->mMoveObj->getPosY(), dir.z + mCtrl->mMoveObj->getPosZ());
-                        if (ScnColi_QueryVertical(&goal, -2.0f, 0.0f, 0x44a05, 0, 0) == 0) {
+                        if (ScnColi_QueryVertical(&goal, -2.0f, 0.0f, SCN_COLI_SKIP_PC | SCN_COLI_WATER, 0, 0) == 0) {
                             mBaseFlags |= BASE_NO_GROUND;
                             mVelocity = *out;
                             return 1;
@@ -215,9 +215,7 @@ int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int 
             }
         } else {
             // Already there: face +Z.
-            out->x = 0.0f;
-            out->y = 0.0f;
-            out->z = 1.0f;
+            out->set(0.0f, 0.0f, 1.0f);
             this->mVelocity = *out;
         }
         return 1;
@@ -245,8 +243,8 @@ void CtrlMoveBase::aimMove(ml::CVec3* dst, const ml::CVec3* src, int flag) {
 // Remembers where the object starts, once, and lets the class set up its movement.
 void CtrlMoveBase::syncPosition() {
     u16 flags = this->mBaseFlags;
-    if ((flags & 1) == 0) {
-        this->mBaseFlags = flags | 1;
+    if ((flags & BASE_HOME_SET) == 0) {
+        this->mBaseFlags = flags | BASE_HOME_SET;
         this->mHomePos = *getPos();
         this->initMove();
     }
@@ -273,8 +271,7 @@ void CtrlMoveBase::clearMoveFlags() {
 
 // Tells the controller to move along `vec` at the given share of the run speed.
 void CtrlMoveBase::setFacing(const ml::CVec3* vec, f32 speed) {
-    this->mCtrl->mMoveAngle =
-        nw4r::math::Atan2FIdx(vec->x, vec->z) * 0.024543693f;
+    this->mCtrl->mMoveAngle = nw4r::math::Atan2Rad(vec->x, vec->z);
     this->mCtrl->mMoveRate = speed;
 }
 
@@ -374,7 +371,7 @@ int CtrlMoveBase::swayMove(ml::CVec3* out) {
     }
 
     goal += ml::CVec3(0.0f, 1.0f, 0.0f);
-    if (ScnColi_QueryVertical(&goal, -4.0f, 0.7071f, 0x4a05, 0, 0) != 0) {
+    if (ScnColi_QueryVertical(&goal, -4.0f, 0.7071f, SCN_COLI_SKIP_PC, 0, 0) != 0) {
         *out = dir;
         return 1;
     }

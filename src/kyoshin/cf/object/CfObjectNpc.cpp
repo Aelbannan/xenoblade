@@ -49,23 +49,19 @@ int CfObjectNpc::initialize(CfObjectImpl* impl) {
     return 1;
 }
 
-// Decides whether the talk mark is shown.
+// Per-frame update. During a talk or an event the NPCs that have no part in it stand still. The NPC that talks goes
+// back to idle a moment after the last window has closed.
 void CfObjectNpc::update() {
     this->savePrevObjState();
 
     bool resetTimer = true;
 
-    // Nothing pending if the global mask is clear AND the NPC is not already
-    // in its "meet" state: skip straight to the timer reset below.
-    if ((gmGameFlags & (GAME_MASK_TALK | GAME_FLAG_EVENT_STARTED)) == 0 &&
-        this->checkObjState(cf::ACTOR_STATE_TALK) == 0) {
-        // fall through to timer reset (resetTimer stays true)
-    } else {
+    if ((gmGameFlags & (GAME_MASK_TALK | GAME_FLAG_EVENT_STARTED)) != 0 ||
+        this->checkObjState(cf::ACTOR_STATE_TALK) != 0) {
         if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_EVENT_STARTED) &&
             this->checkObjState(cf::ACTOR_STATE_TALK) == 0 &&
             this->checkObjFlags(cf::ACTOR_WANTS_TALK) == 0 &&
             this->checkObjFlags(cf::ACTOR_KEEPS_TALK) == 0) {
-            // Fast path: flag the model and reset the trigger timer.
             CScnItemModelNw4r* model = this->mModel;
             if (model != nullptr) {
                 model->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
@@ -76,7 +72,6 @@ void CfObjectNpc::update() {
             return;
         }
 
-        // Dialogue-decided path.
         if (gmScene->getFrameDelta() > 0.0f &&
             this->checkObjState(cf::ACTOR_STATE_TALK) != 0 &&
             this->checkObjFlags(cf::ACTOR_WANTS_TALK) == 0 &&
@@ -91,7 +86,8 @@ void CfObjectNpc::update() {
                 // Read in front of the call.
                 CScn* scene = gmScene;
                 this->mTimer += scene->getFrameDelta() *
-                                static_cast<cf::CfObject*>(this)->getActSpeed() / 30.0f;            }
+                                static_cast<cf::CfObject*>(this)->getActSpeed() / 30.0f;
+            }
             resetTimer = false;
         }
     }

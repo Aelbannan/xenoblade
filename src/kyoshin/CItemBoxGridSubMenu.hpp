@@ -11,7 +11,7 @@ class CItemBoxGridSubMenu : public IWorkEvent {
 public:
     nw4r::lyt::ArcResourceAccessor* mAccessor;       // 0x04 -- resource accessor
     nw4r::lyt::Layout* mLayout;                      // 0x08 -- layout
-    nw4r::lyt::AnimTransform* mAnimDefault;          // 0x0C -- default animation
+    nw4r::lyt::AnimTransform* mAnimIn;          // 0x0C -- default animation
     nw4r::lyt::Pane* mRootPane;                      // 0x10 -- first child pane
     nw4r::lyt::TextBox* mTxtBoxA;                    // 0x14 -- textbox A
     nw4r::lyt::TextBox* mTxtBoxB;                    // 0x18 -- textbox B

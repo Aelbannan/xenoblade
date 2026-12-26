@@ -14,7 +14,7 @@ CMenuFade* spFadeMenu; // name-guess
 // Covers the screen. fadeIn and fadeOut are frames (negative: at once), wait the frames between them
 // (negative: 25). With state 1 it fades out by itself, else create has to ask for it. dir 0 is black, 1 white.
 CMenuFade::CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut)
-    : mScn(scn), mAnimDefault(nullptr), mCurrFrame(0.0f), mFadeIn(fadeIn), mWait(wait),
+    : mScn(scn), mAnimFadeOut(nullptr), mCurrFrame(0.0f), mFadeIn(fadeIn), mWait(wait),
       mFadeOut(fadeOut), mMoveState(MOVE_STATE_FADE_IN), mState(state), mFadeActive(true), mDir(dir) {}
 
 CMenuFade::~CMenuFade() {}
@@ -28,13 +28,13 @@ void CMenuFade::Init() {
     buildLayout(&mLayout, accessor, "fadeout.brlyt");
 
     accessor = CUICfManager::getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimDefault, accessor, "fadeout.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimFadeOut, accessor, "fadeout.brlan");
 
-    mLayout->SetAnimationEnable(mAnimDefault, true);
+    mLayout->SetAnimationEnable(mAnimFadeOut, true);
 
     // Fade steps: frames for the whole animation become a per-tick step
     // (a negative length means a step of 1.0); a negative hold becomes 25.
-    float frameSize = (float)mAnimDefault->GetFrameSize();
+    float frameSize = (float)mAnimFadeOut->GetFrameSize();
     mFadeIn = (mFadeIn < 0.0f) ? 1.0f : frameSize / mFadeIn;
 
     if (mWait < 0.0f) {
@@ -52,7 +52,7 @@ void CMenuFade::Init() {
         mCurrFrame = 0.0f;
         break;
     case 2:
-        mCurrFrame = (float)mAnimDefault->GetFrameSize() - 1.0f;
+        mCurrFrame = (float)mAnimFadeOut->GetFrameSize() - 1.0f;
         break;
     }
 
@@ -65,7 +65,7 @@ void CMenuFade::Init() {
         break;
     }
 
-    mAnimDefault->SetFrame(mCurrFrame);
+    mAnimFadeOut->SetFrame(mCurrFrame);
     mLayout->Animate(0);
 
     mScn->addRenderCB(this, 0xd, 0);
@@ -90,18 +90,18 @@ void CMenuFade::Move() {
     switch (mMoveState) {
     case MOVE_STATE_FADE_IN:
         mCurrFrame += mFadeIn;
-        if (mCurrFrame >= (f32)mAnimDefault->GetFrameSize()) {
-            mCurrFrame = (f32)(mAnimDefault->GetFrameSize() - 1);
+        if (mCurrFrame >= (f32)mAnimFadeOut->GetFrameSize()) {
+            mCurrFrame = (f32)(mAnimFadeOut->GetFrameSize() - 1);
             mMoveState = MOVE_STATE_HOLD;
         }
-        mAnimDefault->SetFrame(mCurrFrame);
+        mAnimFadeOut->SetFrame(mCurrFrame);
         mLayout->Animate(0);
         break;
     case MOVE_STATE_HOLD:
         if (mState == 1) {
             mCurrFrame += 1.0f;
             if (mCurrFrame >= mWait) {
-                mCurrFrame = (f32)(mAnimDefault->GetFrameSize() - 1);
+                mCurrFrame = (f32)(mAnimFadeOut->GetFrameSize() - 1);
                 mMoveState = MOVE_STATE_FADE_OUT;
             }
         } else {
@@ -114,7 +114,7 @@ void CMenuFade::Move() {
             mCurrFrame = 0.0f;
             mRemoveRequest = true;
         }
-        mAnimDefault->SetFrame(mCurrFrame);
+        mAnimFadeOut->SetFrame(mCurrFrame);
         mLayout->Animate(0);
         break;
     }
@@ -138,7 +138,7 @@ void CMenuFade::cbRenderBefore(CScn*) {
 CMenuFade* CMenuFade::create(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn,
                                      f32 wait, f32 fadeOut) {
     if (spFadeMenu != nullptr) {
-        f32 frameSize = (f32)spFadeMenu->mAnimDefault->GetFrameSize();
+        f32 frameSize = (f32)spFadeMenu->mAnimFadeOut->GetFrameSize();
         spFadeMenu->mFadeOut = (fadeOut < 0.0f) ? 1.0f : frameSize / fadeOut;
         spFadeMenu->mMoveState = MOVE_STATE_FADE_OUT;
         spFadeMenu->mFadeActive = true;

@@ -13,7 +13,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 
 namespace nw4r { namespace lyt {
-    class Layout;
     class AnimTransform;
 }}
 class CScn;

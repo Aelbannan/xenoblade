@@ -63,8 +63,8 @@ void CEquipChange::AdvanceScreen() {
     case EQUIP_CHANGE_STATE_CLOSE_ANIM_A: TickInfoCloseAnim(); break;
     case EQUIP_CHANGE_STATE_CLOSE_ANIM_B: TickCloseAnim(); break;
     case EQUIP_CHANGE_STATE_CONFIRM_ANIM: TickBoxOpenAnim(); break;
-    case EQUIP_CHANGE_STATE_ITEM_BOX: OnSubPageClose(); break;
-    case EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING: OnApplyToStA(); break;
+    case EQUIP_CHANGE_STATE_ITEM_BOX: OnItemBoxOpened(); break;
+    case EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING: OnItemBoxClosed(); break;
     case EQUIP_CHANGE_STATE_APPLY_ANIM: TickBoxCloseAnim(); break;
     default:
         break;
@@ -183,10 +183,10 @@ void CEquipChange::CloseScreen() {
 }
 
 // Moves the cursor back, past crystal slots the equipment does not have, or moves the cursor of the item box.
-void CEquipChange::CursorPrev() {
+void CEquipChange::CursorUp() {
     if (mEquipItemBox.getEIBOpenFlag()) {
         if (mEquipItemBox.isEIBIdle())
-            mEquipItemBox.eibNavLeft();
+            mEquipItemBox.eibCursorUp();
         return;
     }
     u8 v = (u8)(mCursor - 1);
@@ -221,10 +221,10 @@ void CEquipChange::CursorPrev() {
 }
 
 // Moves the cursor on, past crystal slots the equipment does not have, or moves the cursor of the item box.
-void CEquipChange::CursorNext() {
+void CEquipChange::CursorDown() {
     if (mEquipItemBox.getEIBOpenFlag()) {
         if (mEquipItemBox.isEIBIdle())
-            mEquipItemBox.eibNavDown();
+            mEquipItemBox.eibCursorDown();
         return;
     }
     u8 v = (u8)(mCursor + 1);
@@ -258,11 +258,11 @@ void CEquipChange::CursorNext() {
     playUISound(1);
 }
 
-// Moves the cursor between the rows, or that of the item box.
-void CEquipChange::CursorUp() {
+// Moves the cursor to the piece of equipment before, or that of the item box to the left.
+void CEquipChange::CursorLeft() {
     if (mEquipItemBox.getEIBOpenFlag()) {
         if (mEquipItemBox.isEIBIdle())
-            mEquipItemBox.eibNavUp();
+            mEquipItemBox.eibCursorLeft();
         return;
     }
     getPartyCount();
@@ -298,7 +298,7 @@ void CEquipChange::CursorUp() {
 void CEquipChange::CursorRight() {
     if (mEquipItemBox.getEIBOpenFlag()) {
         if (mEquipItemBox.isEIBIdle())
-            mEquipItemBox.eibNavRight();
+            mEquipItemBox.eibCursorRight();
         return;
     }
     getPartyCount();
@@ -331,19 +331,19 @@ void CEquipChange::CursorRight() {
     playUISound(1);
 }
 
-void CEquipChange::ConfirmSort() {
+void CEquipChange::ToggleSortMenu() {
     if (mEquipItemBox.getEIBOpenFlag() && mEquipItemBox.isEIBIdle())
-        mEquipItemBox.eibConfirmSort();
+        mEquipItemBox.eibToggleSortMenu();
 }
 
 // Back button in the item box: closes what is open on top of it, or the box itself.
-void CEquipChange::OpenSubPage() {
+void CEquipChange::Cancel() {
     if (!mEquipItemBox.getEIBOpenFlag())
         return;
     if (!mEquipItemBox.isEIBIdle())
         return;
     if (mEquipItemBox.eibInputBlocked()) {
-        mEquipItemBox.eibHandleSubPage(0);
+        mEquipItemBox.eibCancel(0);
     } else {
         mEquipItemBox.finishEIBEntry();
         mState = EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING;
@@ -712,7 +712,7 @@ int CEquipChange::GetMenuId() {
     u8 b = getPartyCount();
     int flag = b > 1;
     if (mEquipItemBox.getEIBOpenFlag())
-        return mEquipItemBox.eibHudPrompt();
+        return mEquipItemBox.getEIBHelpRow();
     if ((u8)MapCursorToCat() == 2) {
         if (flag != 0)
             return 0x15;
@@ -743,7 +743,7 @@ int CEquipChange::GetEquippedResId(u32 ignoreCategory) {
         if (item != nullptr && item->mBits != 0)
             return item->mBits >> 20;
     } else {
-        // box gate closed - key off the cursor-run flag mCursor
+        // The item box is closed: the item under the cursor.
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
         CItemData* item;
         switch (mCursor) {
@@ -763,7 +763,7 @@ int CEquipChange::GetEquippedResId(u32 ignoreCategory) {
     return 0;
 }
 
-// Lift the last box byte if the box gate is open.
+// Whether the worn item cannot be taken off.
 bool CEquipChange::IsEquipKept() {
     if (mEquipItemBox.getEIBOpenFlag())
         return mEquipItemBox.mIsEquipKept;
@@ -826,8 +826,8 @@ void CEquipChange::TickBoxOpenAnim() {
     mState = EQUIP_CHANGE_STATE_ITEM_BOX;
 }
 
-// When the box sub-page closes, enter state 8.
-void CEquipChange::OnSubPageClose() {
+// The item box has opened: its input starts.
+void CEquipChange::OnItemBoxOpened() {
     if (mEquipItemBox.isEIBIdle()) {
         mState = EQUIP_CHANGE_STATE_ITEM_BOX_ACTIVE;
         mIdle = true;
@@ -835,7 +835,7 @@ void CEquipChange::OnSubPageClose() {
 }
 
 // The item box is closing: the item window shows the worn item again.
-void CEquipChange::OnApplyToStA() {
+void CEquipChange::OnItemBoxClosed() {
     if (!mEquipItemBox.isEIBIdle())
         return;
     mState = EQUIP_CHANGE_STATE_APPLY_ANIM;
@@ -844,9 +844,10 @@ void CEquipChange::OnApplyToStA() {
     int hi = MapCursorToSlot();
     int packed = ((lo & 0xF) << 4) | (hi & 0xF);
     CItemData* m = ResolveEquipItem();
-    mItemBoxInfo.SetItem((u16)(packed | ((u32)partyIndex << 8)), m, 1);}
+    mItemBoxInfo.SetItem((u16)(packed | ((u32)partyIndex << 8)), m, 1);
+}
 
-// When the 0x40 anim finishes, enter state 3 and refresh.
+// The item box has closed: back to the places of the equipment.
 void CEquipChange::TickBoxCloseAnim() {
     if (AnimRewindFrame(mAnimBoxIn, 1.0f) != 0) {
         mState = EQUIP_CHANGE_STATE_ACTIVE;
@@ -1194,7 +1195,7 @@ CItemData* CEquipChange::ResolveEquipItem() {
                 if (getBdatStringColumnValue(list, "itemType", family).h == 3)
                     break;
             }
-            sGem.initSlot(family, rec->mSlot.mId, rec->mWord.mRank);
+            sGem.initGem(family, rec->mSlot.mId, rec->mWord.mRank);
             sGem.getImpl()->setSkillValue(&sGem, (s16)rec->mWord.mValue);
             return &sGem;
         }

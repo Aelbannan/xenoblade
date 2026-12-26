@@ -56,7 +56,7 @@ cf::CfObjectModel::~CfObjectModel() {
 void cf::CfObjectModel::release() {
     cf::CfObjectEff::detachFromAll(this);
     if (mImpl != nullptr) {
-        mImpl->resetFull();
+        mImpl->release();
         if (mImpl != nullptr) {
             delete mImpl;
             mImpl = nullptr;
@@ -88,10 +88,10 @@ void cf::CfObjectModel::releaseModelAndMotion() {
     mMotionData = nullptr;
 }
 
-// Deletes the old driver and starts the new one.
+// Deletes the old impl and starts the new one.
 void cf::CfObjectModel::setImpl(CfObjectImpl* impl) {
     if (mImpl != nullptr) {
-        mImpl->resetFull();
+        mImpl->release();
     }
     if (mImpl != nullptr) {
         delete mImpl;
@@ -99,8 +99,8 @@ void cf::CfObjectModel::setImpl(CfObjectImpl* impl) {
     }
     mImpl = impl;
     if (impl != nullptr) {
-        impl->bindDriver(this);
-        mImpl->initFields();
+        impl->setObject(this);
+        mImpl->init();
     }
 }
 
@@ -116,13 +116,13 @@ u32 cf::CfObject::getKindFlags() {
         return result;
     }
     switch (kind) {
-    case RES_TOKEN_PC:
+    case RES_KIND_MODEL_PC:
         return KIND_PC;
-    case RES_TOKEN_NPC:
+    case RES_KIND_MODEL_NPC:
         return KIND_NPC;
-    case RES_TOKEN_ENE:
+    case RES_KIND_MODEL_ENE:
         return KIND_ENE;
-    case RES_TOKEN_OBJ:
+    case RES_KIND_MODEL_OBJ:
         return KIND_OBJ;
     }
     return result;
@@ -143,16 +143,16 @@ u32 cf::CfObjectModel::getKindFlags() {
         u32 kind = word >> 27;
         if (kind - 2 <= 4) {
             switch (kind) {
-            case RES_TOKEN_PC:
+            case RES_KIND_MODEL_PC:
                 result = KIND_PC;
                 break;
-            case RES_TOKEN_NPC:
+            case RES_KIND_MODEL_NPC:
                 result = KIND_NPC;
                 break;
-            case RES_TOKEN_ENE:
+            case RES_KIND_MODEL_ENE:
                 result = KIND_ENE;
                 break;
-            case RES_TOKEN_OBJ:
+            case RES_KIND_MODEL_OBJ:
                 result = KIND_OBJ;
                 break;
             }
@@ -213,12 +213,10 @@ void cf::CfObject::setPosOnGround(const ml::CVec3* pos, float scale) {
     if (this->isKind(KIND_PC)) {
         probeGroundDown(pos, &probe, filter, scale, 0.0f);
 
-        // Probe down from the hit point...
         int found = ScnColi_QueryVertical(&probe, -0.5f, 0.7071f, 0, 0x40000, 0);
         if (found != 0) {
             ScnColi_CopyHitPos(&hitPos, 0);
             ScnColi_CopyHitNormal(&normal, 0);
-            // ...then re-probe from a lifted copy of the hit point.
             ml::CVec3 lifted = probe + ml::CVec3(0.0f, 0.19f, 0.0f);
             if (ScnColi_QueryVertical(&lifted, -1.3900001f, 0.7071f, 0x44a05, 0, 0)) {
                 found = 0;
@@ -287,7 +285,6 @@ void cf::CfObjectModel::setRotYDeg(float f) {
     this->setRotY(f * ml::deg2rad);
 }
 
-// Scale the getRotY result by the global scale factor.
 float cf::CfObjectModel::getRotYDeg() {
     float value = getRotY();
     return value * ml::rad2deg;
@@ -470,8 +467,7 @@ void cf::CfObjectModel::lookAtNode(cf::CfObject* other, const char* name) {
             return;
         }
 
-        // Resolve the name through the source object; fall back to "move"
-        // when the lookup reports failure.
+        // Looks at the node "move" when the object has none of that name.
         if (other->findNodeMatrix(name) == nullptr) {
             name = "move";
         }
@@ -489,7 +485,7 @@ void cf::CfObjectModel::lookAtNode(cf::CfObject* other, const char* name) {
         this->mLookAtNode = name;
         return;
     }
-    // Release the current binding when inactive.
+    // Nothing to look at any more.
     if (this->mKeepLookAt == 0) {
         this->mModel->setLookParts(0, 1);
     }

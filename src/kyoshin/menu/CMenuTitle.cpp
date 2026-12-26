@@ -127,36 +127,36 @@ void CMenuTitle::stateHandleInput() {
         s32 controllerType = cf::CfGameManager::isClassicController(-1);
         u32 turbo;
         u32 pressed;
-        u32 trigger1;
-        u32 trigger2;
-        u32 cancelButton;
-        u32 dirButton;
+        u32 confirm;
+        u32 cancel;
+        u32 down;
+        u32 up;
         if (controllerType != 0) {
             turbo = pad->mTurboPressButtonFlags;
             pressed = pad->mPad.mPressedButtonFlags;
-            trigger1 = (pressed >> 21) & 1;
-            trigger2 = (pressed >> 22) & 1;
-            dirButton = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
-            cancelButton = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
+            confirm = (pressed >> 21) & 1;
+            cancel = (pressed >> 22) & 1;
+            up = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+            down = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
         } else {
             turbo = pad->mTurboPressButtonFlags;
             pressed = pad->mPad.mPressedButtonFlags;
-            trigger1 = (pressed >> 4) & 1;
-            trigger2 = (pressed >> 5) & 1;
-            dirButton = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
-            cancelButton = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
+            confirm = (pressed >> 4) & 1;
+            cancel = (pressed >> 5) & 1;
+            up = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
+            down = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
         }
 
-        if (trigger1 != 0) {
+        if (confirm != 0) {
             if (mTitle.confirmSelection() != 0) {
                 mState = STATE_DECIDING;
             }
-        } else if (trigger2 != 0) {
+        } else if (cancel != 0) {
             mState = STATE_CLOSING_MENU;
             mTitle.beginClose();
-        } else if (dirButton != 0) {
+        } else if (up != 0) {
             mTitle.moveCursorUp();
-        } else if (cancelButton != 0) {
+        } else if (down != 0) {
             mTitle.moveCursorDown();
         }
     }

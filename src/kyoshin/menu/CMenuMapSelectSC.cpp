@@ -71,7 +71,7 @@ void CMenuMapSelectSC::Move() {
         showMapText();
         break;
     case MAP_SELECT_SC_STATE_FADE_OUT:
-        if (mFade.IsVisible()) {
+        if (mFade.IsIdle()) {
             mState = MAP_SELECT_SC_STATE_HANDLE_INPUT;
         }
         break;
@@ -125,7 +125,7 @@ bool CMenuMapSelectSC::isCreated() { return sInstance != nullptr; }
 // start the fade-in animation and advance to phase 1.
 void CMenuMapSelectSC::beginFadeIn() {
     if (mTitleAHelp.isInitialized() && mFade.IsReady()) {
-        mFade.In();
+        mFade.FadeIn();
         mState = MAP_SELECT_SC_STATE_PREP_FLOOR_MAP;
     }
 }
@@ -134,7 +134,7 @@ void CMenuMapSelectSC::beginFadeIn() {
 // for the current map id, start its file loads, advance to phase 3 and play
 // the confirm sound.
 void CMenuMapSelectSC::prepareFloorMap() {
-    if (mFade.IsVisible()) {
+    if (mFade.IsIdle()) {
         mScene->setDrawEnabled(0);
         mFloorMap.SetMapTable((u8)gCurFldMapRow);
         mFloorMap.LoadMapFiles();
@@ -209,14 +209,14 @@ void CMenuMapSelectSC::handleInput() {
         if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
             mFloorMap.OpenRowWindow();
             if (mFloorMap.GetSelectedLandmark() != 0) {
-                mFade.In();
+                mFade.FadeIn();
                 mState = MAP_SELECT_SC_STATE_COMMIT_IDLE;
             }
         } else if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
             if (mFloorMap.IsAskActive()) {
                 mFloorMap.CancelAsk();
             } else if (!mFloorMap.IsSysWinBusy()) {
-                mFade.In();
+                mFade.FadeIn();
                 mState = MAP_SELECT_SC_STATE_RESET_IDLE;
                 playUISound(6);
             } else {
@@ -224,7 +224,7 @@ void CMenuMapSelectSC::handleInput() {
             }
         } else if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_X) != 0) {
             if (!mFloorMap.IsSysWinBusy()) {
-                mFade.In();
+                mFade.FadeIn();
                 mState = MAP_SELECT_SC_STATE_RESET_IDLE;
                 playUISound(6);
             }
@@ -301,14 +301,14 @@ void CMenuMapSelectSC::handleInput() {
             if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0) {
                 mFloorMap.OpenRowWindow();
                 if (mFloorMap.GetSelectedLandmark() != 0) {
-                    mFade.In();
+                    mFade.FadeIn();
                     mState = MAP_SELECT_SC_STATE_COMMIT_IDLE;
                 }
             } else if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0) {
                 if (mFloorMap.IsAskActive()) {
                     mFloorMap.CancelAsk();
                 } else if (!mFloorMap.IsSysWinBusy()) {
-                    mFade.In();
+                    mFade.FadeIn();
                     mState = MAP_SELECT_SC_STATE_RESET_IDLE;
                     playUISound(6);
                 } else {
@@ -316,7 +316,7 @@ void CMenuMapSelectSC::handleInput() {
                 }
             } else if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0) {
                 if (!mFloorMap.IsSysWinBusy()) {
-                    mFade.In();
+                    mFade.FadeIn();
                     mState = MAP_SELECT_SC_STATE_RESET_IDLE;
                     playUISound(6);
                 }
@@ -361,7 +361,7 @@ void CMenuMapSelectSC::handleInput() {
 // World-map phase 6: wait for the fade to finish hiding, then reset the
 // floor map and move to phase 7 (idle).
 void CMenuMapSelectSC::resetFloorMapIdle() {
-    if (mFade.IsVisible()) {
+    if (mFade.IsIdle()) {
         mFloorMap.Teardown();
         mState = MAP_SELECT_SC_STATE_DONE;
     }
@@ -370,7 +370,7 @@ void CMenuMapSelectSC::resetFloorMapIdle() {
 // World-map phase 6 variant: after the fade completes, hand the selected
 // floor-map cursor index to the game manager and move to phase 7 (idle).
 void CMenuMapSelectSC::commitCursorIdle() {
-    if (mFade.IsVisible()) {
+    if (mFade.IsIdle()) {
         cf::CfGameManager::warpToLandmark(mFloorMap.GetSelectedLandmark(), 0);
         mState = MAP_SELECT_SC_STATE_DONE;
     }

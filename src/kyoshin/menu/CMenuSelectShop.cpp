@@ -42,13 +42,13 @@ void CMenuSelectShop::Init() {
         mSelShop.mAccessor = tempShop.mAccessor;
         mSelShop.mLayout = tempShop.mLayout;
         mSelShop.mAnimTransform = tempShop.mAnimTransform;
-        mSelShop.mIsLayoutBuilt = tempShop.mIsLayoutBuilt;
-        mSelShop.mIsLoaded = tempShop.mIsLoaded;
-        mSelShop.mAnimState = tempShop.mAnimState;
-        mSelShop.mAnimActive = tempShop.mAnimActive;
+        mSelShop.mLoaded = tempShop.mLoaded;
+        mSelShop.mReady = tempShop.mReady;
+        mSelShop.mState = tempShop.mState;
+        mSelShop.mIdle = tempShop.mIdle;
     }
 
-    mSelShop.loadShopWinArc();
+    mSelShop.load();
 
     mCursor = CCur18(CUICfManager::getArcResourceAccessor());
 
@@ -66,7 +66,7 @@ void CMenuSelectShop::Term() {
 
     mScene->removeRenderCB(this);
 
-    mSelShop.teardownShopWin();
+    mSelShop.term();
     mCursor.cleanup();
     mMemRegion.deleteRegion();
     sInstance = nullptr;
@@ -95,21 +95,21 @@ void CMenuSelectShop::Move() {
         break;
     }
 
-    mSelShop.driveShopWinAnim();
+    mSelShop.update();
     mCursor.Update();
 }
 
 // Everything has loaded: open.
 void CMenuSelectShop::State0Show() {
-    if (mSelShop.isShopWinLoaded()) {
-        mSelShop.showShopWin();
+    if (mSelShop.isReady()) {
+        mSelShop.open();
         mState = SHOP_SELECT_STATE_CURSOR;
     }
 }
 
 // The window is open: the cursor goes to the chosen line.
 void CMenuSelectShop::State1Cursor() {
-    if (mSelShop.isShopWinAnimActive()) {
+    if (mSelShop.isIdle()) {
         mCursor.SetVisible(1);
         nw4r::math::VEC3 out = mSelShop.getPanePos((u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
@@ -139,7 +139,6 @@ void CMenuSelectShop::State2Input() {
     }
 
     if (upButton != 0) {
-        // DPAD left: decrease the selection, wrapping 0 -> 2.
         s32 v = (s32)mSelIndex - 1;
         mSelIndex = (u32)v;
         if (v < 0) mSelIndex = 2;
@@ -147,7 +146,6 @@ void CMenuSelectShop::State2Input() {
         nw4r::math::VEC3 out = mSelShop.getPanePos((u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
     } else if (downButton != 0) {
-        // DPAD right: increase the selection, wrapping 2 -> 0.
         s32 v = (s32)mSelIndex + 1;
         mSelIndex = (u32)v;
         if (v > 2) mSelIndex = 0;
@@ -167,20 +165,19 @@ void CMenuSelectShop::State2Input() {
             break;
         case 2:
             mState = SHOP_SELECT_STATE_CLOSING;
-            mSelShop.hideShopWin();
+            mSelShop.close();
             mCursor.SetVisible(0);
             break;
         }
     } else if (closeButton != 0) {
-        // Other dpad direction: close the shop window and leave this state.
         mState = SHOP_SELECT_STATE_CLOSING;
-        mSelShop.hideShopWin();
+        mSelShop.close();
         mCursor.SetVisible(0);
     }
 }
 
 void CMenuSelectShop::State3Done() {
-    if (mSelShop.isShopWinAnimActive()) {
+    if (mSelShop.isIdle()) {
         mState = SHOP_SELECT_STATE_CLOSED;
         mRemoveRequest = true;
     }
@@ -194,7 +191,7 @@ void CMenuSelectShop::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mSelShop.drawShopWin(&drawInfo);
+    mSelShop.draw(&drawInfo);
     if ((s32)mSelIndex >= 0)
         mCursor.DrawLayout(&drawInfo);
 }

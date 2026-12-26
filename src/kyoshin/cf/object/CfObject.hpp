@@ -9,7 +9,7 @@ class CActInput;
 
 namespace ml { struct CMat34; }
 
-// Shared move-rate scale word handed out by the base CfObject slot 0x138.
+// name-guess: the run speed of an object that has none of its own (CfObject::getRunSpeed).
 extern f32 gObjectMoveRateScale;
 
 namespace cf {
@@ -164,14 +164,14 @@ namespace cf {
         // The names of the virtuals are name-guesses: from the bodies, from the script functions that end in them
         // (plugin/ocUnit.cpp) and from the bdat columns stored through them.
         virtual ~CfObject() { release(); } //0x54
-        // Initialises the object with its driver, which the factory (CfObjectManager) creates. All versions return 1.
+        // Initialises the object with its impl, which the factory (CfObjectManager) creates. All versions return 1.
         virtual int initialize(CfObjectImpl* impl) = 0;  //0x58
         virtual void resetState() {} //0x5C (called by the constructors)
         virtual void update() = 0;  //0x60 (once per frame)
         virtual void updateFade() {} //0x64
         virtual void release() {}  //0x68 (frees impl, model and motion)
         virtual void vfunc6C(const ml::CVec3* vec) = 0;  //0x6C (forwards vec to the impl slot 0xA8, which is empty)
-        // Deletes the old driver and starts the new one.
+        // Deletes the old impl and starts the new one.
         virtual void setImpl(CfObjectImpl* impl) = 0;  //0x70
         // State of the object's resources (CfResImpl).
         virtual bool isReady() { return true; } //0x74
@@ -302,12 +302,11 @@ namespace cf {
             strcpy(mObjectName, text);
             mDataIndex = row;
         }
-        // Distance / facing-sector queries against another object (defined in
-        // CREvtLight.cpp; called by CAIAction's target filters).
         // name-guess: one coordinate of the position.
         f32 getPosX() { return getPosVector()->x; }
         f32 getPosY() { return getPosVector()->y; }
         f32 getPosZ() { return getPosVector()->z; }
+        // Distance and direction of another object (defined in CREvtLight.cpp; used by the target filters of CAIAction).
         f32 getDistTo(CfObject* target);
         // name-guess: results of getAngleState.
         enum AngleState {
@@ -324,7 +323,7 @@ namespace cf {
         const ml::CVec3& getPos() { return *getPosVector(); }
         // name-guess
         bool isFlagSet(u32 mask) const { return mObjectFlags & mask; }
-        void xformAimPairInv(ml::CVec3* dst1, ml::CVec3* dst2);
+        void toLocalPoints(ml::CVec3* pos1, ml::CVec3* pos2);
 
 
         CfObjectImpl* mImpl;        // 0x38 what the object does (owned; deleted on replace)

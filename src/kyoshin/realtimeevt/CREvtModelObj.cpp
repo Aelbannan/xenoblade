@@ -28,12 +28,12 @@
 
 #include "monolib/scn/CScnTexWorkMan.hpp"
 
-// Model archive section names tried in stepSetup.
+// The models in an archive, by the start of their names.
 static const char* sModelExts[] = {"en", "np", "oj", nullptr};
-// Weapon model names; the two digits select the player slot.
+// Weapons with an effect; the two digits are its number. name-guess
 static const char* sWeaponNames[] = {"wp42", "wp82", "wp83", "wp84", "np62"};
 
-// Weapon effect file shared by all object models.
+// The effects of the weapons, shared by all object models.
 static SchedResData* sWeaponEffectData;
 static CFileHandle* sWeaponEffectFile;
 static s32 sWeaponEffectUsers;
@@ -43,18 +43,18 @@ namespace cf {
 typedef void (CREvtObj::*EvtStep)();
 
 CREvtModelObj::CREvtModelObj(CREvtModelParam* pData)
-    : CREvtModel(pData, 3), mFileHandle(nullptr), mFileState(FILE_MEM_NONE), mAllocData(nullptr), mRefCount(0),
-      mModelType(0), mRefOwner(nullptr), mFileId(-1), mResId(0), mCoupledResId(0), mIsArchive(0),
-      mExtractData(nullptr), mFileHandle2(nullptr), mAllocData2(nullptr), mLoadStep(-1),
-      mAllocData3(nullptr), mSchedule(nullptr), mWeaponEffectNo(0), mWeaponEffectState(0) {
-    mCallback = static_cast<EvtStep>(&CREvtModelObj::stepProbe);
+    : CREvtModel(pData, MODEL_OBJ), mFile(nullptr), mFileState(FILE_MEM_NONE), mFileData(nullptr), mFileUsers(0),
+      mLightType(0), mFileOwner(nullptr), mFileSize(-1), mResId(0), mCoupledResId(0), mIsArchive(0),
+      mModelData(nullptr), mCoupledFile(nullptr), mCoupledData(nullptr), mLoadStep(-1),
+      mPreloadData(nullptr), mSchedule(nullptr), mWeaponEffectNo(0), mWeaponEffectState(0) {
+    mCallback = static_cast<EvtStep>(&CREvtModelObj::stepWaitForLoad);
     insertIntoModelList();
 
-    u32 mode = mParam->mLoadStep;
-    if (mode == 0xFFFFFFFF) {
+    u32 loadStep = mParam->mLoadStep;
+    if (loadStep == 0xFFFFFFFF) {
         setFlag(FLAG_READY | FLAG_LOAD_STARTED);
         mCallback = static_cast<EvtStep>(&CREvtModelObj::stepUpdate);
-    } else if (mode != 0) {
+    } else if (loadStep != 0) {
         setFlag(FLAG_READY | FLAG_WAITS);
     }
 }
@@ -62,24 +62,24 @@ CREvtModelObj::CREvtModelObj(CREvtModelParam* pData)
 // name-guess: frees the file of the model where it was allocated.
 inline void CREvtModelObj::freeFile() {
     if (mFileState == FILE_MEM_HEAP) {
-        if (mAllocData != nullptr) {
-            DELETE_OBJ(mAllocData);
+        if (mFileData != nullptr) {
+            DELETE_OBJ(mFileData);
         }
     } else if (mFileState == FILE_MEM_PRELOAD) {
-        if (mAllocData3 != nullptr) {
-            KyoshinHeap::freePreload(mAllocData3, 0);
-            mAllocData3 = nullptr;
-            mAllocData = nullptr;
+        if (mPreloadData != nullptr) {
+            KyoshinHeap::freePreload(mPreloadData, 0);
+            mPreloadData = nullptr;
+            mFileData = nullptr;
         }
     } else {
-        mAllocData = nullptr;
+        mFileData = nullptr;
     }
 }
 
 // name-guess: frees the file of the model that is coupled to this one.
 inline void CREvtModelObj::freeCoupledFile() {
-    if (mAllocData2 != nullptr) {
-        DELETE_OBJ(mAllocData2);
+    if (mCoupledData != nullptr) {
+        DELETE_OBJ(mCoupledData);
     }
 }
 
@@ -93,7 +93,7 @@ inline void CREvtModelObj::retireEffect() {
 
 // name-guess: eyes, coupled model and visibility of a model that was just made.
 inline void CREvtModelObj::setupModel() {
-    if (mParam->mKind - 2 <= 1) {
+    if (mParam->mKind >= CREvtModelParam::KIND_PC && mParam->mKind <= CREvtModelParam::KIND_NPC) {
         if (mParam->mFlags & CREvtModelParam::FLAG_EYE_STATE_4) {
             mModel->setEyeState(4);
         } else {
@@ -106,11 +106,11 @@ inline void CREvtModelObj::setupModel() {
             mModel->bindResource(CfGameManager::getMap()->mModel);
         }
     }
-    if (mAllocData2 != nullptr) {
-        mModel->coupleModel(mAllocData2);
+    if (mCoupledData != nullptr) {
+        mModel->coupleModel(mCoupledData);
         mModel->setEyeState(4);
     }
-    if (mWeaponEffectNo == 0 && !(mParam->mFlags & 8)) {
+    if (mWeaponEffectNo == 0 && !(mParam->mFlags & CREvtModelParam::FLAG_NO_CULLING)) {
         mModel->setHidden(1);
     }
     mModel->setVisible(0);
@@ -144,7 +144,7 @@ void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqMode
 
     CREvtModel::setEventData(pData, pBind);
 
-    if (mWeaponEffectState == 1) {
+    if (mWeaponEffectState == EFFECT_ON) {
         if (sWeaponEffectData != nullptr && mModel != nullptr && pData != nullptr && mSchedule == nullptr &&
             mWeaponEffectNo != 0) {
             mSchedule = static_cast<CSchedule*>(
@@ -167,7 +167,7 @@ void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqMode
 int CREvtModelObj::reset() {
     if (isFlag(FLAG_RESET)) {
         return 0;
-    } else if (mRefCount > 0) {
+    } else if (mFileUsers > 0) {
         return 0;
     }
 
@@ -177,23 +177,23 @@ int CREvtModelObj::reset() {
 
     freeFile();
 
-    if (mFileHandle != nullptr) {
-        CDeviceFile::cancel(mFileHandle);
-        mFileHandle = nullptr;
+    if (mFile != nullptr) {
+        CDeviceFile::cancel(mFile);
+        mFile = nullptr;
     }
 
     freeCoupledFile();
 
-    if (mFileHandle2 != nullptr) {
-        CDeviceFile::cancel(mFileHandle2);
-        mFileHandle2 = nullptr;
+    if (mCoupledFile != nullptr) {
+        CDeviceFile::cancel(mCoupledFile);
+        mCoupledFile = nullptr;
     }
 
-    if (mRefOwner != nullptr) {
-        if (mRefOwner->mAllocData != nullptr) {
-            mRefOwner->mRefCount--;
+    if (mFileOwner != nullptr) {
+        if (mFileOwner->mFileData != nullptr) {
+            mFileOwner->mFileUsers--;
         }
-        mRefOwner = nullptr;
+        mFileOwner = nullptr;
     }
 
     return 1;
@@ -202,7 +202,7 @@ int CREvtModelObj::reset() {
 void CREvtModelObj::unload() {
     if (mFileState == FILE_MEM_EVENT) return;
     if (isFlag(FLAG_UNLOADED)) return;
-    if (mRefCount > 0) return;
+    if (mFileUsers > 0) return;
 
     setFlag(FLAG_UNLOADED);
     retireEffect();
@@ -213,20 +213,20 @@ void CREvtModelObj::unload() {
 
     freeCoupledFile();
 
-    if (mRefOwner != nullptr) {
-        if (mRefOwner->mAllocData != nullptr) {
-            mRefOwner->mRefCount--;
+    if (mFileOwner != nullptr) {
+        if (mFileOwner->mFileData != nullptr) {
+            mFileOwner->mFileUsers--;
         }
-        mRefOwner = nullptr;
+        mFileOwner = nullptr;
     }
 
-    mExtractData = nullptr;
-    mCallback = static_cast<EvtStep>(&CREvtModelObj::stepProbe);
+    mModelData = nullptr;
+    mCallback = static_cast<EvtStep>(&CREvtModelObj::stepWaitForLoad);
     mFlags = (mFlags | FLAG_READY | FLAG_WAITS) &
         ~(FLAG_WAITS_FOR_OTHER | FLAG_LOAD_STARTED | FLAG_FILES_ASKED | FLAG_LOADED);
 }
 
-void CREvtModelObj::stepProbe() {
+void CREvtModelObj::stepWaitForLoad() {
     updateWeaponEffect();
     mLoadStep = -1;
     if (isLoadDue(&mLoadStep)) {
@@ -240,7 +240,7 @@ void CREvtModelObj::stepProbe() {
 bool CREvtModelObj::isReady() {
     bool result = false;
     if (isFlag(FLAG_READY)) {
-        if (mCallback == static_cast<EvtStep>(&CREvtModelObj::stepProbe) ||
+        if (mCallback == static_cast<EvtStep>(&CREvtModelObj::stepWaitForLoad) ||
             mCallback == static_cast<EvtStep>(&CREvtModelObj::stepUpdate)) {
             result = true;
         }
@@ -248,14 +248,14 @@ bool CREvtModelObj::isReady() {
     return result;
 }
 
-// Lets the scene allocator take large requests, falling back to MEM2/MEM1.
+// The heaps a file may go to when the first one is full, by the flags of the model.
 static inline void setFileHeaps(CFileHandle*& handle, u32 flags, u32 scnLimit) {
-    if (flags & 2) {
+    if (flags & CREvtModelParam::FLAG_SCENE_HEAP) {
         if (mtl::MemManager::getMaxAllocSize(gmScene->getBaseHandle()) > scnLimit) {
             CDeviceFile::addHandleFallback(handle, gmScene->getBaseHandle());
         }
         CDeviceFile::addHandleFallback(handle, mtl::MemManager::getHandleMEM2());
-    } else if (flags & 0x20) {
+    } else if (flags & CREvtModelParam::FLAG_MEM1) {
         if (mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1()) > 0x40000) {
             CDeviceFile::addHandleFallback(handle, mtl::MemManager::getHandleMEM1());
         }
@@ -283,23 +283,23 @@ void CREvtModelObj::stepLoad() {
     mCallback = static_cast<EvtStep>(&CREvtModelObj::stepSetup);
     mResId = mParam->mResId;
 
-    u32 kind, chara, sub, ext;
-    unpackToken(mResId, &kind, &chara, &sub, &ext);
-    if (kind == 3 && ext == 9) {
-        mResId = (kind << 27) | (chara << 20) | (sub << 10) | 1;
+    u32 kind, number1, number2, number3;
+    unpackToken(mResId, &kind, &number1, &number2, &number3);
+    if (kind == RES_KIND_MODEL_NPC && number3 == 9) {
+        mResId = (kind << 27) | (number1 << 20) | (number2 << 10) | 1;
         mCoupledResId = mParam->mResId;
     }
 
-    if (kind == 5) {
-        u32 resId = EvtSeqResolvePackedResId(mResId);
-        if (resId != mResId) {
-            mResId = resId;
+    if (kind == RES_KIND_MODEL_WEAPON) {
+        u32 weapon = EvtSeqGetWeaponToken(mResId);
+        if (weapon != mResId) {
+            mResId = weapon;
         }
-        char* suffix = mParam->mSuffix;
-        if (suffix[0] != 0) {
-            int word = evtLookupEntryWord(suffix, chara / 10);
-            if (word != 0) {
-                mResId = word;
+        char* eventName = mParam->mOutfitEvent;
+        if (eventName[0] != 0) {
+            int recorded = evtGetWeaponToken(eventName, number1 / 10);
+            if (recorded != 0) {
+                mResId = recorded;
             }
         }
     }
@@ -327,7 +327,7 @@ void CREvtModelObj::stepLoad() {
     }
 
     int delegated = 0;
-    if (mParam->mKind != 2) {
+    if (mParam->mKind != CREvtModelParam::KIND_PC) {
         int resKind;
         delegated = CfRes::tryDelegateLoad1(mResId, 4);
         CfRes::tryResolveToken(mResId, &resKind);
@@ -340,21 +340,21 @@ void CREvtModelObj::stepLoad() {
         base = resName;
         ml::CPathUtil::removeExt(base);
 
-        u32 type = mParam->mKind;
-        if (type - 3 <= 3) {
+        u32 modelKind = mParam->mKind;
+        if (modelKind >= CREvtModelParam::KIND_NPC && modelKind <= CREvtModelParam::KIND_OBJ) {
             ml::FixStr<64> path(true);
-            if (mParam->mKind == 4) {
+            if (mParam->mKind == CREvtModelParam::KIND_ENE) {
                 path = "/chr/jp/en/";
-                mModelType = 2;
-            } else if (mParam->mKind == 3) {
+                mLightType = 2;
+            } else if (mParam->mKind == CREvtModelParam::KIND_NPC) {
                 path = "/chr/jp/np/";
-                mModelType = 1;
-            } else if (mParam->mKind == 5) {
+                mLightType = 1;
+            } else if (mParam->mKind == CREvtModelParam::KIND_WEAPON) {
                 path = "/chr/jp/wp/";
-                mModelType = 1;
+                mLightType = 1;
             } else {
                 path = "/obj/";
-                mModelType = 1;
+                mLightType = 1;
             }
             path += base.c_str();
 
@@ -376,30 +376,30 @@ void CREvtModelObj::stepLoad() {
                 } else {
                     buf = KyoshinHeap::allocPreload(size, 1) != nullptr ? KyoshinHeap::allocPreload(size, 0) : nullptr;
                     if (buf != nullptr) {
-                        mAllocData3 = buf;
+                        mPreloadData = buf;
                         mFileState = FILE_MEM_PRELOAD;
                     }
                 }
 
                 if (buf != nullptr) {
-                    mFileHandle = CDeviceFile::readCommonArchiveFile(buf, path.c_str(), this, 0, 0);
+                    mFile = CDeviceFile::readCommonArchiveFile(buf, path.c_str(), this, 0, 0);
                 } else {
                     mtl::ALLOC_HANDLE heap = CLibLayout::getAllocHandle();
-                    mFileHandle = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
+                    mFile = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
                     if (CTaskREvtSequence::usesSceneHeap()) {
-                        CDeviceFile::addHandleFallback(mFileHandle, getTexWorkMemHandle());
+                        CDeviceFile::addHandleFallback(mFile, getTexWorkMemHandle());
                     }
-                    setFileHeaps(mFileHandle, mParam->mFlags, 0x40000);
-                    if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
-                        CDeviceFile::setHandleTailAlloc(mFileHandle);
+                    setFileHeaps(mFile, mParam->mFlags, 0x40000);
+                    if (mParam->mFlags & CREvtModelParam::FLAG_TAIL_ALLOC) {
+                        CDeviceFile::setHandleTailAlloc(mFile);
                     }
                     if (CTaskREvtSequence::usesOptimalAlloc()) {
-                        CDeviceFile::setHandleOptimalAlloc(mFileHandle);
+                        CDeviceFile::setHandleOptimalAlloc(mFile);
                     }
                     mFileState = FILE_MEM_HEAP;
                 }
 
-                if (mFileHandle == nullptr) {
+                if (mFile == nullptr) {
                     setFlag(FLAG_FILE_MISSING);
                 }
             } else {
@@ -410,18 +410,18 @@ void CREvtModelObj::stepLoad() {
         }
     }
 
-    if (mCoupledResId != 0 && mParam->mKind == 3) {
+    if (mCoupledResId != 0 && mParam->mKind == CREvtModelParam::KIND_NPC) {
         ml::FixStr<64> path("/chr/jp/np/");
         path += mParam->mName;
         path += ".chr";
         mtl::ALLOC_HANDLE heap = CLibLayout::getAllocHandle();
-        mFileHandle2 = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
-        setFileHeaps(mFileHandle2, mParam->mFlags, 0x20000);
-        if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
-            CDeviceFile::setHandleTailAlloc(mFileHandle2);
+        mCoupledFile = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
+        setFileHeaps(mCoupledFile, mParam->mFlags, 0x20000);
+        if (mParam->mFlags & CREvtModelParam::FLAG_TAIL_ALLOC) {
+            CDeviceFile::setHandleTailAlloc(mCoupledFile);
         }
         if (CTaskREvtSequence::usesOptimalAlloc()) {
-            CDeviceFile::setHandleOptimalAlloc(mFileHandle2);
+            CDeviceFile::setHandleOptimalAlloc(mCoupledFile);
         }
     }
 }
@@ -449,7 +449,7 @@ inline void CREvtModelObj::findPackModel(u8* data, u8*& model) {
 
 void CREvtModelObj::stepSetup() {
     updateWeaponEffect();
-    if (mFileHandle2 != nullptr) return;
+    if (mCoupledFile != nullptr) return;
 
     if (isFlag(FLAG_FILES_ASKED)) {
         if (isFlag(FLAG_WAITS_FOR_OTHER) && !isSameNameBusy()) {
@@ -461,36 +461,36 @@ void CREvtModelObj::stepSetup() {
         CREvtModelObj* other = findSameName();
         u8* otherData = nullptr;
         if (other != nullptr) {
-            otherData = other->mAllocData;
+            otherData = other->mFileData;
         }
-        if ((mFileHandle == nullptr && mAllocData != nullptr) || otherData != nullptr) {
-            if (mFileHandle2 != nullptr) return;
+        if ((mFile == nullptr && mFileData != nullptr) || otherData != nullptr) {
+            if (mCoupledFile != nullptr) return;
 
-            u8* data = mAllocData;
+            u8* data = mFileData;
             setFlag(FLAG_LOADED | FLAG_READY);
             if (data == nullptr) {
                 CREvtModelObj* owner = findSameName();
-                mRefOwner = owner;
-                if (owner->mAllocData == nullptr) {
+                mFileOwner = owner;
+                if (owner->mFileData == nullptr) {
                     data = nullptr;
                 } else {
-                    owner->mRefCount++;
-                    data = owner->mAllocData;
+                    owner->mFileUsers++;
+                    data = owner->mFileData;
                 }
             }
 
             nw4r::g3d::ResFile resFile(data);
 
-            findPackModel(data, mExtractData);
+            findPackModel(data, mModelData);
 
-            if (mExtractData == nullptr) {
-                mExtractData = data;
+            if (mModelData == nullptr) {
+                mModelData = data;
             }
 
             CScn* scn = gmScene;
-            u8* modelData = mExtractData;
+            u8* modelData = mModelData;
             int priority = 7;
-            if (mParam->mFlags & 4) {
+            if (mParam->mFlags & CREvtModelParam::FLAG_LATE_DRAW) {
                 priority = 8;
             }
             mModel = scn->loadModel((nw4r::g3d::ResFileData*)modelData, priority, 1);
@@ -499,7 +499,7 @@ void CREvtModelObj::stepSetup() {
                 mModel->setAnimSpeed(0.0f);
                 mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
                 CScnItemModel* model = mModel;
-                if (mParam->mFlags & 8) {
+                if (mParam->mFlags & CREvtModelParam::FLAG_NO_CULLING) {
                     model->mFlags2.set(SCN_MODEL2_NO_CULLING);
                 } else {
                     model->mFlags2.reset(SCN_MODEL2_NO_CULLING);
@@ -507,14 +507,14 @@ void CREvtModelObj::stepSetup() {
                 setupModel();
             }
 
-            u32 kind, chara, sub, ext;
-            unpackToken(mResId, &kind, &chara, &sub, &ext);
-            if (kind - 2 <= 1) {
-                mModelType = 1;
-            } else if (kind == 4) {
-                mModelType = 2;
-            } else if (kind == 6) {
-                mModelType = 3;
+            u32 kind, number1, number2, number3;
+            unpackToken(mResId, &kind, &number1, &number2, &number3);
+            if (kind >= RES_KIND_MODEL_PC && kind <= RES_KIND_MODEL_NPC) {
+                mLightType = 1;
+            } else if (kind == RES_KIND_MODEL_ENE) {
+                mLightType = 2;
+            } else if (kind == RES_KIND_MODEL_OBJ) {
+                mLightType = 3;
             }
         } else {
             if (isFlag(FLAG_FILE_MISSING)) {
@@ -551,11 +551,11 @@ void CREvtModelObj::stepSetup() {
                 mIsArchive = 1;
             }
 
-            if (mExtractData == nullptr) {
-                mExtractData = data;
+            if (mModelData == nullptr) {
+                mModelData = data;
             }
 
-            mModel = gmScene->loadModel((nw4r::g3d::ResFileData*)mExtractData, -1, 1);
+            mModel = gmScene->loadModel((nw4r::g3d::ResFileData*)mModelData, -1, 1);
             if (mModel != nullptr) {
                 mModel->setAnimSpeed(0.0f);
                 mModel->mFlags.set(SCN_MODEL_ALWAYS_SCALED);
@@ -563,24 +563,24 @@ void CREvtModelObj::stepSetup() {
                 setupModel();
             }
 
-            u32 kind, chara, sub, ext;
-            unpackToken(mResId, &kind, &chara, &sub, &ext);
-            if (kind - 2 <= 1) {
-                mModelType = 1;
-            } else if (kind == 4) {
-                mModelType = 2;
-            } else if (kind == 6) {
-                mModelType = 3;
+            u32 kind, number1, number2, number3;
+            unpackToken(mResId, &kind, &number1, &number2, &number3);
+            if (kind >= RES_KIND_MODEL_PC && kind <= RES_KIND_MODEL_NPC) {
+                mLightType = 1;
+            } else if (kind == RES_KIND_MODEL_ENE) {
+                mLightType = 2;
+            } else if (kind == RES_KIND_MODEL_OBJ) {
+                mLightType = 3;
             }
         }
     }
 
     if (mModel != nullptr) {
-        if (mModelType == 0 || mModelType == 1) {
+        if (mLightType == 0 || mLightType == 1) {
             mModel->setFixedLight(0, 0);
-        } else if (mModelType == 2) {
+        } else if (mLightType == 2) {
             mModel->setFixedLight(1, 0);
-        } else if (mModelType == 3) {
+        } else if (mLightType == 3) {
             mModel->setFixedLight(2, 0);
         }
     }
@@ -607,28 +607,27 @@ void CREvtModelObj::updateWeaponEffect() {
         return;
     }
 
-    // State 0 or 2: scan for a player joining. Any other state: scan for a
-    // player leaving. Both scans always run all 4 slots (no early exit).
-    if (mWeaponEffectState == 0 || mWeaponEffectState == 2) {
+    // Off: look for a start that has no end yet. On: look for an end in this frame.
+    if (mWeaponEffectState == EFFECT_NONE || mWeaponEffectState == EFFECT_ENDED) {
         if (mSchedule != nullptr) return;
 
-        int found = 0;
-        int peer = -1;
+        int isOn = 0;
+        int skippedFrames = -1;
         for (int i = 0; i < 4; i++) {
-            s16 start = mParam->mSlots[i].mStart;
-            if (start > 0 && start <= CTaskREvtSequence::getFrame() + 1) {
-                found = 1;
-                peer = mParam->mSlots[i].mPeer;
-            } else if (start < 0) {
-                int count = labs(start);
-                if (count <= CTaskREvtSequence::getFrame() + 1) {
-                    found = 0;
+            s16 frame = mParam->mEffectTimes[i].mFrame;
+            if (frame > 0 && frame <= CTaskREvtSequence::getFrame() + 1) {
+                isOn = 1;
+                skippedFrames = mParam->mEffectTimes[i].mValue;
+            } else if (frame < 0) {
+                int endFrame = labs(frame);
+                if (endFrame <= CTaskREvtSequence::getFrame() + 1) {
+                    isOn = 0;
                 }
             }
         }
-        if (!found) return;
+        if (!isOn) return;
 
-        mWeaponEffectState = 1;
+        mWeaponEffectState = EFFECT_ON;
         if (mModel == nullptr || mAnim == nullptr) {
             return;
         }
@@ -638,25 +637,25 @@ void CREvtModelObj::updateWeaponEffect() {
         if (mSchedule == nullptr) return;
 
         mSchedule->AttachChild(this);
-        if ((float)peer > 1.0f) {
-            mSchedule->setSkip((float)peer, 1.0f);
+        if ((float)skippedFrames > 1.0f) {
+            mSchedule->setSkip((float)skippedFrames, 1.0f);
         }
         mSchedule->mAct = mModel->getEffectAct();
         return;
     }
 
     for (int i = 0; i < 4; i++) {
-        s16 start = mParam->mSlots[i].mStart;
-        if (start >= 0) continue;
-        int count = labs(start);
-        if (count == CTaskREvtSequence::getFrame() + 1) {
-            CSchedule* sched = mSchedule;
-            mWeaponEffectState = 2;
-            if (sched == nullptr) return;
-            if (mParam->mSlots[i].mPeer != 0) {
-                sched->mChannel = 1;
+        s16 frame = mParam->mEffectTimes[i].mFrame;
+        if (frame >= 0) continue;
+        int endFrame = labs(frame);
+        if (endFrame == CTaskREvtSequence::getFrame() + 1) {
+            CSchedule* schedule = mSchedule;
+            mWeaponEffectState = EFFECT_ENDED;
+            if (schedule == nullptr) return;
+            if (mParam->mEffectTimes[i].mValue != 0) {
+                schedule->mChannel = 1;
             } else {
-                sched->Retire();
+                schedule->Retire();
                 mSchedule = nullptr;
             }
             return;
@@ -670,7 +669,6 @@ bool CREvtModelObj::isBusy() {
     }
 
     bool result;
-    // Only active while multiple players are running
     if (mParam->mLoadStep <= 1) {
         result = false;
     } else {
@@ -687,24 +685,24 @@ void CREvtModelObj::load() {
 }
 
 bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
-    if (pEvent->mFileHandle == mFileHandle) {
+    if (pEvent->mFileHandle == mFile) {
         if (pEvent->mResult == CBM_DONE) {
-            mAllocData = mFileHandle->getData();
-            mFileId = pEvent->mLength;
+            mFileData = mFile->getData();
+            mFileSize = pEvent->mLength;
         } else {
             setFlag(FLAG_FILE_MISSING);
         }
-        mFileHandle = nullptr;
+        mFile = nullptr;
         return true;
     }
 
-    if (pEvent->mFileHandle == mFileHandle2) {
+    if (pEvent->mFileHandle == mCoupledFile) {
         if (pEvent->mResult == CBM_DONE) {
-            mAllocData2 = reinterpret_cast<nw4r::g3d::ResFileData*>(mFileHandle2->getData());
+            mCoupledData = reinterpret_cast<nw4r::g3d::ResFileData*>(mCoupledFile->getData());
         } else {
             setFlag(FLAG_FILE_MISSING);
         }
-        mFileHandle2 = nullptr;
+        mCoupledFile = nullptr;
         return true;
     }
 

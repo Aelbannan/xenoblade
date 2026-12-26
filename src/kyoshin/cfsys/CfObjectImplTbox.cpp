@@ -16,50 +16,50 @@
 #include "kyoshin/cf/object/CfObjectModelInline.hpp"
 
 cf::CfObjectImplTbox::StateFn cf::CfObjectImplTbox::sStateFuncs[2] = {
-    &cf::CfObjectImplTbox::tickFalling,
-    &cf::CfObjectImplTbox::tickLanded,
+    &cf::CfObjectImplTbox::updateOnLand,
+    &cf::CfObjectImplTbox::updateInWater,
 };
 
-// Gives the effect of the box a new state.
-void cf::CfObjectImplTbox::syncChildState(s16 state) {
-    if (mChild != nullptr && mChildState != state) {
-        mChild->setSignal(state);
-        mChildState = state;
+// Gives the glow of the box a new signal.
+void cf::CfObjectImplTbox::setGlowSignal(s16 signal) {
+    if (mGlow != nullptr && mGlowSignal != signal) {
+        mGlow->setSignal(signal);
+        mGlowSignal = signal;
     }
 }
 
 // Splash of a box that has dropped into water, like
-// CfObjectImplMove::presentEffect.
-void spawnOpenEffect(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
-    if (impl->mDriver != nullptr) {
-        int type = 46;
-        int mode = 217;
-        if (impl->mDriver->mTarget[0]->mVelocity.y > -4.0f ||
-            impl->mDriver->mTarget[0]->mWaterDepth < 0.9f) {
-            type = 45;
-            mode = 216;
+// CfObjectImplMove::playSplash.
+void playTboxSplash(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
+    if (impl->mMoveObject != nullptr) {
+        int effectId = 0x2e;
+        int sndId = 0xd9;
+        if (impl->mMoveObject->mTarget[0]->mVelocity.y > -4.0f ||
+            impl->mMoveObject->mTarget[0]->mWaterDepth < 0.9f) {
+            effectId = 0x2d;
+            sndId = 0xd8;
         }
 
         cf::CfObjectEff* eff =
-            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(type));
+            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(effectId));
         if (eff != nullptr) {
             ml::CCol4 color;
             eff->setPos(&(*pos + ml::CVec3(0.0f, 0.01f, 0.0f)));
-            impl->mDriver->getAmbientColor(color);
+            impl->mMoveObject->getAmbientColor(color);
             eff->setColor(&color);
         }
 
-        cf::CfSoundMan::playLinkedParam(0, mode, pos,
+        cf::CfSoundMan::playLinkedParam(0, sndId, pos,
                                    1.0f - gmScene->getFadeColor()->a, 30.0f);
     }
 }
 
 // Starts the glow of the box, not during a battle.
-inline void cf::CfObjectImplTbox::attachChildEffect() {
+inline void cf::CfObjectImplTbox::startGlow() {
     if (cf::CfGameManager::isInBattle()) {
         return;
     }
-    if (mChild != nullptr) {
+    if (mGlow != nullptr) {
         return;
     }
 
@@ -70,19 +70,19 @@ inline void cf::CfObjectImplTbox::attachChildEffect() {
     }
 
     eff->mListener = this;
-    mChild = eff;
-    eff->setCaster(mDriver, nullptr);
-    eff->setObjScale(mDriver->getObjScale());
-    syncChildState(2);
+    mGlow = eff;
+    eff->setCaster(mMoveObject, nullptr);
+    eff->setObjScale(mMoveObject->getObjScale());
+    setGlowSignal(2);
 
     ml::CCol4 color;
-    mDriver->getAmbientColor(color);
+    mMoveObject->getAmbientColor(color);
     eff->setColor(&color);
 }
 
-// State 0: the box is falling.
-void cf::CfObjectImplTbox::tickFalling() {
-    cf::CfObjectMove* obj = mDriver;
+// State 0: the box falls or stands on the ground.
+void cf::CfObjectImplTbox::updateOnLand() {
+    cf::CfObjectMove* obj = mMoveObject;
     if (obj->mTarget[0] == nullptr) {
         return;
     }
@@ -93,56 +93,56 @@ void cf::CfObjectImplTbox::tickFalling() {
 
         if (target->mVelocity.y < 0.001f) {
             // CfObjectModel hides the virtual function with one of its own.
-            spawnOpenEffect(this, static_cast<cf::CfObject*>(obj)->getPosVector());
+            playTboxSplash(this, static_cast<cf::CfObject*>(obj)->getPosVector());
         }
 
-        if (mDriver->mModelData != nullptr) {
+        if (mMoveObject->mModelData != nullptr) {
             target->mSwimHeightOverride = 0.1f;
             target->mSwimDepthOverride = 0.4f;
         }
     } else if (target->mFlags.test(CActParamAnim::ANIM_ON_GROUND)) {
-        attachChildEffect();
+        startGlow();
     }
 }
 
-// State 1: the box has landed.
-void cf::CfObjectImplTbox::tickLanded() {
-    if (mDriver->mTarget[0] == nullptr) {
+// State 1: the box is in water.
+void cf::CfObjectImplTbox::updateInWater() {
+    if (mMoveObject->mTarget[0] == nullptr) {
         return;
     }
-    attachChildEffect();
+    startGlow();
 }
 
-void cf::CfObjectImplTbox::initFields() {
+void cf::CfObjectImplTbox::init() {
     mNeckJoint = -1;
     mLinkEff = nullptr;
-    mChild = nullptr;
-    mChildState = 0;
+    mGlow = nullptr;
+    mGlowSignal = 0;
 }
 
 // Ends the effect of the box.
-void cf::CfObjectImplTbox::resetFull() {
-    if (mChild == nullptr) return;
-    mChild->mListener = nullptr;
-    mChild->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-    mChild = nullptr;
+void cf::CfObjectImplTbox::release() {
+    if (mGlow == nullptr) return;
+    mGlow->mListener = nullptr;
+    mGlow->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
+    mGlow = nullptr;
 }
 
-void cf::CfObjectImplTbox::updateState() {
+void cf::CfObjectImplTbox::update() {
     if (mState < 2) {
         (this->*sStateFuncs[mState])();
     }
 
-    if (mDriver == nullptr) {
+    if (mMoveObject == nullptr) {
         return;
     }
 
-    u32 moveFlags = mDriver->mObjectFlags;
+    u32 moveFlags = mMoveObject->mObjectFlags;
     if (moveFlags & cf::CfObject::OBJ_REMOVE) {
         return;
     }
 
-    cf::CfObjectEff* eff = mChild;
+    cf::CfObjectEff* eff = mGlow;
     if (eff == nullptr) {
         return;
     }
@@ -157,17 +157,17 @@ void cf::CfObjectImplTbox::updateState() {
 
     if (visible) {
         if (cf::CfGameManager::isInBattle()) {
-            syncChildState(1);
+            setGlowSignal(1);
         } else {
-            syncChildState(2);
+            setGlowSignal(2);
         }
     }
 }
 
 void cf::CfObjectImplTbox::releaseEffect(cf::CfObjectEff* eff) {
-    if (eff == mChild) {
+    if (eff == mGlow) {
         eff->mListener = nullptr;
-        mChild = nullptr;
+        mGlow = nullptr;
     }
     CfObjectImplMove::releaseEffect(eff);
 }

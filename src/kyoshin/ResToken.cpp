@@ -30,38 +30,38 @@ struct FormatEntry {
 };
 
 // Indexed by the top five bits of a packed token.
-FormatEntry sTokFormatTable[0x1F] = {
-    {0x00, DIGITS_3, 0, "", "", ""},
-    {0x01, DIGITS_2_2, 1, "ma", "map/", ".dap"},
-    {0x02, DIGITS_2_2_2, 1, "pc", "chr/jp/pc/", ".chr"},
-    {0x03, DIGITS_2_2_2, 1, "np", "chr/jp/np/", ".kp"},
-    {0x04, DIGITS_2_2_2, 1, "en", "chr/jp/en/", ".kp"},
-    {0x05, DIGITS_2_2, 1, "wp", "chr/jp/wp/", ".chr"},
-    {0x06, DIGITS_2_2_2, 1, "oj", "chr/jp/oj/", ".kp"},
-    {0x07, DIGITS_2_2_2, 1, "mp", "chr/jp/pc/", ".mca"},
-    {0x08, DIGITS_2_2_2, 1, "mn", "chr/jp/pc/", ".mca"},
-    {0x09, DIGITS_2_2_2, 1, "me", "chr/jp/en/", ".mca"},
-    {0x0A, DIGITS_2_2_2, 1, "mo", "chr/jp/mo/", ".mca"},
-    {0x0B, DIGITS_2_2, 1, "mw", "chr/jp/wp/", ".mca"},
-    {0x0C, DIGITS_2_2_OR_2_2_2, 1, "em", "eff/em/", ".rec"},
-    {0x0D, DIGITS_3_3, 2, "eg", "eff/eg/", ".rec"},
-    {0x0E, DIGITS_2, 2, "er", "eff/rec/er/", ".rec"},
-    {0x0F, DIGITS_2_2, 2, "ep", "eff/rec/ep/", ".rec"},
-    {0x10, DIGITS_2_2_2, 2, "ee", "eff/rec/en/", ".rec"},
-    {0x11, DIGITS_2_2_2, 2, "el", "eff/rec/el/", ".rec"},
-    {0x12, DIGITS_2, 1, "ss", "snd/se/", ".se"},
-    {0x13, DIGITS_2_2, 1, "sm", "snd/se/", ".se"},
-    {0x14, DIGITS_2_2, 1, "sp", "snd/se/pc/", ".se"},
-    {0x15, DIGITS_2_2_2, 1, "se", "snd/se/", ".kp"},
-    {0x16, DIGITS_2_2_2, 1, "sn", "snd/se/", ".kp"},
-    {0x17, DIGITS_3, 4, "fl", "snd/bgm/fl/", ".bgm"},
-    {0x18, DIGITS_3, 4, "ve", "snd/bgm/ve/", ".bgm"},
-    {0x19, DIGITS_3, 4, "bt", "snd/bgm/bt/", ".bgm"},
-    {0x1A, DIGITS_3, 4, "dn", "snd/bgm/dn/", ".bgm"},
-    {0x1B, DIGITS_3, 4, "tw", "snd/bgm/tw/", ".bgm"},
-    {0x1C, DIGITS_2_3_3, 1, "vs", "script/vs/", ".t"},
-    {0x1D, DIGITS_2_2, 1, "md", "map/md/", ".kp"},
-    {0x1E, DIGITS_2_2_2, 1, "cc", "", ".kp"},
+FormatEntry sTokFormatTable[RES_KIND_COUNT] = {
+    {0, DIGITS_3, 0, "", "", ""},
+    {RES_KIND_MAP, DIGITS_2_2, 1, "ma", "map/", ".dap"},
+    {RES_KIND_MODEL_PC, DIGITS_2_2_2, 1, "pc", "chr/jp/pc/", ".chr"},
+    {RES_KIND_MODEL_NPC, DIGITS_2_2_2, 1, "np", "chr/jp/np/", ".kp"},
+    {RES_KIND_MODEL_ENE, DIGITS_2_2_2, 1, "en", "chr/jp/en/", ".kp"},
+    {RES_KIND_MODEL_WEAPON, DIGITS_2_2, 1, "wp", "chr/jp/wp/", ".chr"},
+    {RES_KIND_MODEL_OBJ, DIGITS_2_2_2, 1, "oj", "chr/jp/oj/", ".kp"},
+    {RES_KIND_MOTION_PC, DIGITS_2_2_2, 1, "mp", "chr/jp/pc/", ".mca"},
+    {RES_KIND_MOTION_NPC, DIGITS_2_2_2, 1, "mn", "chr/jp/pc/", ".mca"},
+    {RES_KIND_MOTION_ENE, DIGITS_2_2_2, 1, "me", "chr/jp/en/", ".mca"},
+    {RES_KIND_MOTION_OBJ, DIGITS_2_2_2, 1, "mo", "chr/jp/mo/", ".mca"},
+    {RES_KIND_MOTION_WEAPON, DIGITS_2_2, 1, "mw", "chr/jp/wp/", ".mca"},
+    {RES_KIND_EFFECT_MAP, DIGITS_2_2_OR_2_2_2, 1, "em", "eff/em/", ".rec"},
+    {RES_KIND_EFFECT_EG, DIGITS_3_3, 2, "eg", "eff/eg/", ".rec"},
+    {RES_KIND_EFFECT_COMMON, DIGITS_2, 2, "er", "eff/rec/er/", ".rec"},
+    {RES_KIND_EFFECT_PC, DIGITS_2_2, 2, "ep", "eff/rec/ep/", ".rec"},
+    {RES_KIND_EFFECT_ENE, DIGITS_2_2_2, 2, "ee", "eff/rec/en/", ".rec"},
+    {RES_KIND_EFFECT_NPC, DIGITS_2_2_2, 2, "el", "eff/rec/el/", ".rec"},
+    {RES_KIND_SE_COMMON, DIGITS_2, 1, "ss", "snd/se/", ".se"},
+    {RES_KIND_SE_MAP, DIGITS_2_2, 1, "sm", "snd/se/", ".se"},
+    {RES_KIND_SOUND_PC, DIGITS_2_2, 1, "sp", "snd/se/pc/", ".se"},
+    {RES_KIND_SOUND_ENE, DIGITS_2_2_2, 1, "se", "snd/se/", ".kp"},
+    {RES_KIND_SOUND_NPC, DIGITS_2_2_2, 1, "sn", "snd/se/", ".kp"},
+    {RES_KIND_BGM_FIELD, DIGITS_3, 4, "fl", "snd/bgm/fl/", ".bgm"},
+    {RES_KIND_BGM_EVENT, DIGITS_3, 4, "ve", "snd/bgm/ve/", ".bgm"},
+    {RES_KIND_BGM_BATTLE, DIGITS_3, 4, "bt", "snd/bgm/bt/", ".bgm"},
+    {RES_KIND_BGM_DUNGEON, DIGITS_3, 4, "dn", "snd/bgm/dn/", ".bgm"},
+    {RES_KIND_BGM_TOWN, DIGITS_3, 4, "tw", "snd/bgm/tw/", ".bgm"},
+    {RES_KIND_EVENT_SCRIPT, DIGITS_2_3_3, 1, "vs", "script/vs/", ".t"},
+    {RES_KIND_MAP_OBJECTS, DIGITS_2_2, 1, "md", "map/md/", ".kp"},
+    {RES_KIND_CC, DIGITS_2_2_2, 1, "cc", "", ".kp"},
 };
 
 ml::FixStr<64> sTokFormatResBuf;
@@ -106,6 +106,7 @@ void appendTokenText(ml::FixStr<64>& buf, int type, u32 number1, u32 number2, u3
 
     buf += digits;
 }
+
 int ParseDigitStr(const char* str, int digitCount, int* out) {
     int result = 0;
     *out = 0;
@@ -126,26 +127,26 @@ int ParseDigitStr(const char* str, int digitCount, int* out) {
     return result;
 }
 
-u32 packToken08(u32 mapId, u32 areaId) {
-    return (areaId << 10) | ((mapId << 20) | 0x08000000);
+u32 packMapToken(u32 mapId, u32 areaId) {
+    return (areaId << 10) | ((mapId << 20) | ((u32)RES_KIND_MAP << 27));
 }
 
-u32 packTokenE0(u32 a, u32 b, u32 c) {
-    u32 t = ((a & 0xFFF) << 20) | 0xE0000000;
-    u32 u = c | (b << 10);
-    return u | t;
+u32 packEventToken(u32 mapId, u32 areaId, u32 eventId) {
+    u32 high = ((mapId & 0xFFF) << 20) | ((u32)RES_KIND_EVENT_SCRIPT << 27);
+    u32 low = eventId | (areaId << 10);
+    return low | high;
 }
 
-u32 packToken10(u32 a, u32 b, u32 c) {
-    u32 t = ((a & 0xFFF) << 20) | 0x10000000;
-    u32 u = c | (b << 10);
-    return u | t;
+u32 packPcToken(u32 charaId, u32 variant, u32 part) {
+    u32 high = ((charaId & 0xFFF) << 20) | ((u32)RES_KIND_MODEL_PC << 27);
+    u32 low = part | (variant << 10);
+    return low | high;
 }
 
-u32 packToken20(u32 a, u32 b, u32 c) {
-    u32 t = ((a & 0xFFF) << 20) | 0x20000000;
-    u32 u = c | (b << 10);
-    return u | t;
+u32 packEneToken(u32 number1, u32 number2, u32 number3) {
+    u32 high = ((number1 & 0xFFF) << 20) | ((u32)RES_KIND_MODEL_ENE << 27);
+    u32 low = number3 | (number2 << 10);
+    return low | high;
 }
 
 // Unpack a packed token into entry ID and up to three parameters.
@@ -171,7 +172,7 @@ int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag)
     const FormatEntry* entry = &sTokFormatTable[id];
     u32 idx = id;
 
-    while (idx < 0x1F) {
+    while (idx < RES_KIND_COUNT) {
         if (id == entry->id) {
             if (prefixFlag != 0) {
                 buf = entry->directory;
@@ -182,19 +183,19 @@ int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag)
             appendTokenText(buf, entry->formatType, number1, number2, number3);
 
             if (suffixFlag != 0) {
-                if (id == 1 || id == 0x1D) {
+                if (id == RES_KIND_MAP || id == RES_KIND_MAP_OBJECTS) {
                     buf += entry->suffix;
-                } else if (id - 2 <= 4) {
+                } else if (id - RES_KIND_MODEL_PC <= RES_KIND_MODEL_OBJ - RES_KIND_MODEL_PC) {
                     buf += entry->suffix;
-                } else if (id - 7 <= 4) {
+                } else if (id - RES_KIND_MOTION_PC <= RES_KIND_MOTION_WEAPON - RES_KIND_MOTION_PC) {
                     buf += entry->suffix;
-                } else if (id == 0x1C) {
+                } else if (id == RES_KIND_EVENT_SCRIPT) {
                     buf += entry->suffix;
-                } else if (id - 0xC <= 5) {
+                } else if (id - RES_KIND_EFFECT_MAP <= RES_KIND_EFFECT_NPC - RES_KIND_EFFECT_MAP) {
                     buf += entry->suffix;
-                } else if (id == 0x1E) {
+                } else if (id == RES_KIND_CC) {
                     buf += entry->suffix;
-                } else if (id - 0x12 <= 4) {
+                } else if (id - RES_KIND_SE_COMMON <= RES_KIND_SOUND_NPC - RES_KIND_SE_COMMON) {
                     buf += entry->suffix;
                 }
             }
@@ -215,7 +216,7 @@ ml::FixStr<64>* formatResToken(u32 packed) {
 
 u32 getTokenPrefix(const char* str) {
     if (str != nullptr) {
-        for (u32 i = 1; i < 0x1F; i++) {
+        for (u32 i = 1; i < RES_KIND_COUNT; i++) {
             if (str[0] == sTokFormatTable[i].name[0] && str[1] == sTokFormatTable[i].name[1]) {
                 return sTokFormatTable[i].id;
             }
@@ -235,7 +236,7 @@ u32 parseTokenFile(const char* path) {
     name = file;
     ml::CPathUtil::removeExt(name);
 
-    for (u32 i = 1; i < 0x1F; i++) {
+    for (u32 i = 1; i < RES_KIND_COUNT; i++) {
         if (sTokFormatTable[i].name[0] == name[0] && sTokFormatTable[i].name[1] == name[1]) {
             u32 id = sTokFormatTable[i].id;
             int remaining = name.size() - 2;

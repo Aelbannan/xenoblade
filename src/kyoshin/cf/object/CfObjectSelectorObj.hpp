@@ -42,11 +42,11 @@ namespace cf{
             mList.destroy();
         }
 
-        // Arms a pending request: source object, enum options, result seed.
-        void setRequest(CfObjectMove* src, u32 type, u32 filter, u32 seed) {
+        // Starts a request: `src` is the origin of the range, `startId` the object to start from (0 = the nearest one).
+        void setRequest(CfObjectMove* src, u32 type, u32 filter, u32 startId) {
             mFlags = (mFlags | SEL_PENDING) & ~(SEL_NEXT | SEL_PREV);
             mSource = src;
-            mResult = seed;
+            mResult = startId;
             mEnumType = type;
             mEnumFilter = filter;
         }
@@ -84,8 +84,8 @@ namespace cf{
         u32 mFlags;              // 0x3068 Flag
     }; //size = 0x306C
 
-    // Selector singleton (0xC188): candidate lists plus the primary and
-    // secondary selector units. Owned by CfObjectSelectorObj::create/destroy.
+    // The target selection of the player: what is near, and the two requests. Size 0xC188. The one instance is
+    // made and deleted by CfObjectSelectorObj::create/destroy.
     class CfObjectSelectorData{
     public:
         // name-guess: bits of mFlags.
@@ -99,15 +99,16 @@ namespace cf{
 
         CfObjectSelectorData() : mFlags(0) {}
 
-        void setFloatPair(float val);
-        unsigned long testFlagBit10();
+        // name-guess: setRange, isAutoTargetOff, requestTarget and setup.
+        void setRange(float range);
+        unsigned long isAutoTargetOff();
         void requestNextTarget();
         void requestPrevTarget();
-        void setRequestParams(unsigned int type, unsigned int filter, unsigned int seed);
-        bool issueRequest(unsigned int type, unsigned int filter, unsigned int seed);
+        void setRequestParams(unsigned int type, unsigned int filter, unsigned int startId);
+        bool issueRequest(unsigned int type, unsigned int filter, unsigned int startId);
         u32 fetchResult();
-        bool updateFilter(unsigned int seed);
-        void reinitState(CfObjectActor* owner, CScn* scene);
+        bool requestTarget(unsigned int startId);
+        void setup(CfObjectActor* owner, CScn* scene);
         void setActive(u32 active);
         bool reissueRequest();
         void resetState();
@@ -122,7 +123,7 @@ namespace cf{
         u32 mReqType;                // 0x608C
         u32 pad_6090;                // 0x6090
         u32 mReqFilter;              // 0x6094
-        u32 mReqSeed;                // 0x6098
+        u32 mReqStartId;                // 0x6098
         u32 pad_609C;                // 0x609C
         CfObjectSelectorObj mPrimary;   // 0x60A0
         CfObjectSelectorObj mSecondary; // 0x910C

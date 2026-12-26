@@ -112,7 +112,7 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
 
     // Do not end up behind a wall.
     if (sScnColiEdgeBlocking) {
-        if (isSegmentBlocked(start + ml::CVec3(0.0f, 0.5f * height, 0.0f),
+        if (probeSegment(start + ml::CVec3(0.0f, 0.5f * height, 0.0f),
                              *pos + ml::CVec3(0.0f, 0.5f * height, 0.0f), exclude, include)) {
             ml::CVec3 moved = *pos - start;
             if (ml::CVec3::dot(moved, sColiHitList[0].normal) <= 0.0f) {

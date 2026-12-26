@@ -47,7 +47,7 @@ bool CRsrc::isExistFile(const char* name, u8** outData, unsigned int* outLength)
     for (reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
         CRsrcData* rsrcData = convertToRsrcData(*it);
 
-        if ((rsrcData->mFlags & CWorkThread::THREAD_FLAG_NO_EVENT) == 0) {
+        if ((rsrcData->mFlags & CWorkThread::THREAD_FLAG_EXIT) == 0) {
             if (rsrcData->isSameName(name)) {
                 if (outData != nullptr) {
                     *outData = rsrcData->mCacheData;

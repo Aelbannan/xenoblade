@@ -120,88 +120,113 @@ namespace cf{
         void resetBattleState();
         void setObserving(u32 value);
         void countDefeat(s32 key);
-        s32 findActorByKind(s32 kind);
+        s32 hasNamedEnemy(s32 named); // CActorParam::mNamed
         // The two sides of the script command voiceEvent. name-guess
         void startVoiceEvent();
         void endVoiceEvent();
-        void sendActorEvent(cf::CfObjectActor* target);
+        void clearHateOf(cf::CfObjectActor* target);
         void refreshChainEnum();
         void onActorsEmpty();
         bool isBattleMember(cf::CfObjectActor* actor);
         void clearEventNotify(cf::CfObjectActor* actor, u16 subId);
         int getDefeatCount(int key);
         void applyTimeScale(f32 value, int flags);
-        void processBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move);
-        // Applies an event of a move or status of pc to acc, 0 when it has no effect. name-guess
-        s32 applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActor* acc, cf::CBattleStateEntry* evt, cf::CActorMove* tgt);
+        void carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move);
+        // name-guess: applies an event of a move or status to the target, 0 when it has no effect. giver and move may be null.
+        s32 applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectActor* target, cf::CBattleStateEntry* evt,
+                             cf::CActorMove* move);
         inline void emitHitStatus(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move,
                                   cf::CBattleStateEntry& ev, s32 bonus, u32 status, u16 id, s32 value, bool periodic);
-        s32 markImmune(cf::CfObjectActor* accessor, cf::CBattleStateEntry* evt, cf::CActorMove* target);
-        s32 markResisted(cf::CfObjectActor* accessor, cf::CBattleStateEntry* evt, cf::CActorMove* target);
-        void runBattleEvent(cf::CfObjectActor* accessor, cf::CBattleStateEntry* event, cf::CActorMove* target);
+        s32 markImmune(cf::CfObjectActor* actor, cf::CBattleStateEntry* evt, cf::CActorMove* move);
+        s32 markResisted(cf::CfObjectActor* actor, cf::CBattleStateEntry* evt, cf::CActorMove* move);
+        void runBattleEvent(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, cf::CActorMove* move);
         void preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDamage, u32* outCount);
         void previewBattleDamage(CVisionSub* actor, cf::CfObjectActor* obj, f32* outDamage, s32* outFlag);
-        void spreadChainArtsHits(cf::CfObjectActor* target, cf::CfObjectActor* attacker, cf::CActorMove* move);
+        void onActorDefeated(cf::CfObjectActor* target, cf::CfObjectActor* attacker, cf::CActorMove* move);
         CfObjectActor* getFirstActor();
         CfObjectActor* getNextActor(CfObject* obj);
         void removeEnemies(); // name-guess
-        s32 emitBattleMoveEvents(cf::CfObjectActor* actorA, cf::CfObjectActor* actorB, cf::CBattleStateEntry* evt, cf::CActorMove* stat);
+        s32 workOutEvent(cf::CfObjectActor* giver, cf::CfObjectActor* target, cf::CBattleStateEntry* evt, cf::CActorMove* move);
         void update();
         void registerBattleActor(cf::CfObjectActor* actor);
         void unregisterBattleActor(cf::CfObjectActor* target);
-        void initBattleActorState(cf::CfObjectActor* actor, u32 param);
+        void startMove(cf::CfObjectActor* actor, u32 param);
         void broadcastHate(cf::CfObjectActor* target, s32 fixed, s32 timed1, s32 timed2, s32 checkId, u32 id);
         // Applies an event an actor causes itself and shows it. name-guess
         void applySelfEvent(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id, u32 arg = 0);
         void clearActorStatus(cf::CfObjectActor* actor, u32 id);
-        void applyTensionEvent(cf::CfObjectActor* obj1, cf::CfObjectActor* obj2, s32 idx, s32 addVal);
-        void dispatchBattleAI(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorMove* move);
-        void setupBattleMove(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorMove* move);
-        void handleBattleMoveEvent(cf::CfObjectActor* attacker, cf::CfObjectActor* enemy, cf::CActorMove* move);
-        void handleMoveType45(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorMove* move);
-        void prepareBattleMove(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);
+        // name-guess, after the callers: what raises or lowers the tension, rows of sTensionEvents.
+        enum TensionEvent {
+            TENSION_EVENT_BATTLE_START_BEST = 0, // start of a chain, or of a battle with the best result in the zeal menu
+            TENSION_EVENT_BATTLE_START = 1,
+            TENSION_EVENT_FIRST_HIT_BACK = 2, // the first attack of the battle comes from behind
+            TENSION_EVENT_CRITICAL = 3,
+            TENSION_EVENT_ARTS_ON_DOWN = 4,
+            TENSION_EVENT_ARTS_ON_FAINT = 5, // or on a sleeping target
+            TENSION_EVENT_ENCOURAGED = 6, // ENCO
+            TENSION_EVENT_HELPED = 7, // AWAKE and HELP
+            TENSION_EVENT_ARTS_USED = 0xB,
+            TENSION_EVENT_MISSED = 0xC,
+            TENSION_EVENT_BLOCKED = 0xD, // or the status was resisted
+            TENSION_EVENT_GUARDED = 0xE,
+            TENSION_EVENT_DOWN = 0x11, // also by sleep, sway and faint
+            TENSION_EVENT_BLOWN_AWAY = 0x13,
+            TENSION_EVENT_KNOCKED_BACK = 0x14,
+            TENSION_EVENT_DEBUFF = 0x15,
+            TENSION_EVENT_CRITICAL_TAKEN = 0x16,
+            TENSION_EVENT_VISION_DEAD = 0x17, // these five follow VisionChange
+            TENSION_EVENT_VISION_STOPPED = 0x18,
+            TENSION_EVENT_VISION_TARGET = 0x19,
+            TENSION_EVENT_VISION_DAMAGE = 0x1A,
+            TENSION_EVENT_VISION_DOWN = 0x1B
+        };
+        // Changes the tension of the actor, of the other one or of the party by the row of the event and `bonus`.
+        void applyTensionEvent(cf::CfObjectActor* actor, cf::CfObjectActor* other, TensionEvent event, s32 bonus);
+        // name-guess: a move is worked out first, which only changes the move, so that a vision can do it as well, and
+        // carried out when it hits. Both go by the type of the art: a blow, an effect (heals, statuses) or an aura.
+        void workOutMove(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorMove* move);
+        void workOutBlow(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorMove* move);
+        void workOutEffect(cf::CfObjectActor* attacker, cf::CfObjectActor* enemy, cf::CActorMove* move);
+        void workOutAura(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorMove* move);
+        void rollHit(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);
         void calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move); // name-guess
-        void emitBattleEvents(cf::CfObjectActor* attacker_, cf::CfObjectActor* target_, cf::CActorMove* move_);
-        void dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move);
-        void updateBattleAction(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);
-        void followUpBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move);
-        void evalBattleTarget(cf::CfObjectActor* actor);
+        void workOutEvents(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);
+        void carryOutMove(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move);
+        void carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);
+        void carryOutAura(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move);
+        void hitTargets(cf::CfObjectActor* actor);
 
-        // mActorList2 holds the party-side actors (CfObject::mKindFlags & cf::CfObject::KIND_PC).
         u32 getPartyActorCount() const {
-            return mActorList2.size();
+            return mPartyActors.size();
         }
 
-        // Whether the actor is in mActorList1.
         bool isBattleActor(CfObjectActor* actor) {
-            return mActorList1.find(actor) != mActorList1.end();
+            return mActors.find(actor) != mActors.end();
         }
 
         // True while a chain attack is running (chain phase 1..0x18).
         bool isChainActive() const {
-            u8 phase = mChain.mHead.mState;
-            bool active = (cf::CHAIN_STATE_START <= phase && phase <= cf::CHAIN_STATE_END_VOICES);
-            return active;
+            return mChain.isRunning();
         }
 
-        // Factor on the damage from statuses, chain and arts (obj attacks target with the move `source`). Static, as
-        // callers outside the class pass no object.
-        static float calcBattleDamage(CfObjectActor* obj, CfObjectActor* target, CActorMove* source);
+        // name-guess: factor on what a target gets back when it is healed. Static, as callers outside the class pass no
+        // object.
+        static float getHealRate(CfObjectActor* giver, CfObjectActor* target, CActorMove* move);
 
         // name-guess: whether the actor can't take part in the running chain.
         static bool isOutOfChain(CfObjectActor* actor) {
-            return !getInstance()->mChain.ValidateTarget(actor);
+            return !getInstance()->mChain.canAct(actor);
         }
 
-        // name-guess: whether a chain is running, tested as not idle.
-        static bool isChainRunning() {
-            bool idle = getInstance()->mChainState.mState == cf::CChainState::STATE_IDLE;
+        // name-guess: whether a member has the turn that a vision gives, tested as not idle.
+        static bool isVisionTellRunning() {
+            bool idle = getInstance()->mVisionTell.mState == cf::CVisionTell::STATE_IDLE;
             return !idle;
         }
 
-        reslist<CfObjectActor*> mActorList1; //0x4
-        reslist<CfObjectActor*> mActorList2; //0x24
-        reslist<CfObjectActor*> mActorList3; //0x44
+        reslist<CfObjectActor*> mActors; //0x4 all actors of the battle
+        reslist<CfObjectActor*> mPartyActors; //0x24
+        reslist<CfObjectActor*> mEnemyActors; //0x44
         reslist<IBattleEvent*> mBattleEventList; //0x64
         u32 mFlags; // 0x84 BattleFlag
         float mTimeScaleLeft; // 0x88 seconds until resetTimeScale
@@ -211,7 +236,7 @@ namespace cf{
         CPartyGauge mPartyGauge; //0x194 party gauge (script clearPartyGauge)
         CArtsComboTimer mArtsCombo; //0x19C
         CChain mChain; //0x1A8
-        CChainState mChainState; //0x20C8 display of the chain attack; name-guess
+        CVisionTell mVisionTell; //0x20C8 turn given to a member during a vision
         CSuddenCommu mSuddenCommu; //0x216C
         CVision mVision; //0x219C
 

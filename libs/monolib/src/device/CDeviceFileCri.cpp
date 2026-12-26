@@ -18,7 +18,7 @@ CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent)
     mExceptionPending = 0;
     mTimeoutCounter = 0;
 
-    sInstance = this;
+    spInstance = this;
 
     mtl::ALLOC_HANDLE handle = CDevice::getDevSys2Handle();
     mBuffer = static_cast<u8*>(mtl::MemManager::allocate_head(handle, 0x800, 0x20));
@@ -28,7 +28,7 @@ CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent)
 
 CDeviceFileCri::~CDeviceFileCri() {
     CException::RemoveFromGlobalArray(this);
-    sInstance = nullptr;
+    spInstance = nullptr;
     if (mBuffer != nullptr) {
         mtl::MemManager::deallocate(mBuffer);
         mBuffer = nullptr;
@@ -67,15 +67,15 @@ bool CDeviceFileCri::checkDriveStatus() {
     return true;
 }
 
-CDeviceFileCri* CDeviceFileCri::getInstance() { return sInstance; }
+CDeviceFileCri* CDeviceFileCri::getInstance() { return spInstance; }
 
 void CDeviceFileCri::closeAdxfHandle() {
-    if (sInstance == nullptr) return;
-    if (sInstance->mADXFHandle == nullptr) return;
+    if (spInstance == nullptr) return;
+    if (spInstance->mADXFHandle == nullptr) return;
     
-    ADXF_Stop(sInstance->mADXFHandle);
-    ADXF_Close(sInstance->mADXFHandle);
-    sInstance->mADXFHandle = nullptr;
+    ADXF_Stop(spInstance->mADXFHandle);
+    ADXF_Close(spInstance->mADXFHandle);
+    spInstance->mADXFHandle = nullptr;
 }
 
 // Streams are read in whole sectors.
@@ -136,8 +136,8 @@ inline CDeviceFileJobReadDvd* CDeviceFileCri::getFirstJob() {
 }
 
 void CDeviceFileCri::cancelJobsForPath(const char* pPath) {
-    for (reslist<CWorkThread*>::iterator it = sInstance->mChildren.begin();
-         it != sInstance->mChildren.end(); it++) {
+    for (reslist<CWorkThread*>::iterator it = spInstance->mChildren.begin();
+         it != spInstance->mChildren.end(); it++) {
         CDeviceFileJobReadDvd* job = toReadDvdJob(*it);
         if (job != nullptr) {
             job->cancel(pPath);
@@ -146,8 +146,8 @@ void CDeviceFileCri::cancelJobsForPath(const char* pPath) {
 }
 
 void CDeviceFileCri::cancel(CFileHandle* pHandle) {
-    for (reslist<CWorkThread*>::iterator it = sInstance->mChildren.begin();
-         it != sInstance->mChildren.end(); it++) {
+    for (reslist<CWorkThread*>::iterator it = spInstance->mChildren.begin();
+         it != spInstance->mChildren.end(); it++) {
         CDeviceFileJobReadDvd* job = toReadDvdJob(*it);
         if (job != nullptr && job->cancel(pHandle)) {
             break;
@@ -157,18 +157,18 @@ void CDeviceFileCri::cancel(CFileHandle* pHandle) {
 
 // Drops the job being read and closes its stream.
 void CDeviceFileCri::abortRead() {
-    if (sInstance->mChildren.size() == 0) {
+    if (spInstance->mChildren.size() == 0) {
         return;
     }
-    CDeviceFileJobReadDvd* job = sInstance->getFirstJob();
-    if (sInstance->mADXFHandle != nullptr) {
-        ADXF_Stop(sInstance->mADXFHandle);
-        ADXF_GetNumReqSct(sInstance->mADXFHandle);
-        ADXF_Close(sInstance->mADXFHandle);
-        sInstance->mADXFHandle = nullptr;
+    CDeviceFileJobReadDvd* job = spInstance->getFirstJob();
+    if (spInstance->mADXFHandle != nullptr) {
+        ADXF_Stop(spInstance->mADXFHandle);
+        ADXF_GetNumReqSct(spInstance->mADXFHandle);
+        ADXF_Close(spInstance->mADXFHandle);
+        spInstance->mADXFHandle = nullptr;
     }
     CDeviceFile::removeFileJob(job);
-    sInstance->mState = FILE_STATE_OPEN;
+    spInstance->mState = FILE_STATE_OPEN;
 }
 
 // FILE_STATE_OPEN: opens the stream of the first job once that job is running.
@@ -176,7 +176,7 @@ inline bool CDeviceFileCri::openFile() {
     if (mChildren.empty()) {
         return false;
     }
-    if (!mChildren.front()->isRunning() || mChildren.front()->isNoEvent()) {
+    if (!mChildren.front()->isRunning() || mChildren.front()->isExiting()) {
         return false;
     }
 
@@ -258,7 +258,7 @@ inline bool CDeviceFileCri::seekToOffset() {
 }
 
 // FILE_STATE_COPY_HEAD: copies the first, partly wanted sector out of the scratch buffer.
-bool CDeviceFileCri::readChunk() {
+bool CDeviceFileCri::copyHead() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     int status = ADXF_GetNumReqSct(mADXFHandle);
     if (status == ADXF_STAT_STOP || status == ADXF_STAT_READING) return false;
@@ -310,7 +310,7 @@ inline void CDeviceFileCri::readSectors() {
 }
 
 // FILE_STATE_WAIT_SECTORS: waits for the whole sectors.
-bool CDeviceFileCri::advanceSector() {
+bool CDeviceFileCri::waitSectors() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     int status = ADXF_GetNumReqSct(mADXFHandle);
     if (status == ADXF_STAT_STOP || status == ADXF_STAT_READING) return false;
@@ -383,7 +383,7 @@ bool CDeviceFileCri::copyTail() {
 // that stays for 30 frames.
 inline void CDeviceFileCri::waitForJobEnd() {
     if (!mChildren.empty() && mActiveWorkID == mChildren.front()->mWorkID &&
-        !mChildren.front()->isNoEvent()) {
+        !mChildren.front()->isExiting()) {
         if (++mIdleCounter < 30) {
             return;
         }
@@ -410,14 +410,14 @@ void CDeviceFileCri::wkUpdate() {
             break;
         }
     case FILE_STATE_COPY_HEAD:
-        if (!readChunk()) {
+        if (!copyHead()) {
             break;
         }
     case FILE_STATE_READ_SECTORS:
         readSectors();
         break;
     case FILE_STATE_WAIT_SECTORS:
-        advanceSector();
+        waitSectors();
         break;
     case FILE_STATE_READ_TAIL:
         readTail();
@@ -466,7 +466,7 @@ bool CDeviceFileCri::wkStandbyExceptionRetry(u32 wid) {
 
     mRetryCounter++;
     if (mRetryCounter < maxRetries) {
-        CException::setGlobalMessage(sRetryMessage[0]);
+        CException::setGlobalMessage(sRetryMessage);
         return false;
     }
     
@@ -476,22 +476,22 @@ bool CDeviceFileCri::wkStandbyExceptionRetry(u32 wid) {
 
 // Stops and closes the ADXF stream.
 void CDeviceFileCri::onException() {
-    if (sInstance != nullptr && sInstance->mADXFHandle != nullptr) {
-        ADXF_Stop(sInstance->mADXFHandle);
-        ADXF_GetNumReqSct(sInstance->mADXFHandle);
-        ADXF_Close(sInstance->mADXFHandle);
-        sInstance->mADXFHandle = nullptr;
+    if (spInstance != nullptr && spInstance->mADXFHandle != nullptr) {
+        ADXF_Stop(spInstance->mADXFHandle);
+        ADXF_GetNumReqSct(spInstance->mADXFHandle);
+        ADXF_Close(spInstance->mADXFHandle);
+        spInstance->mADXFHandle = nullptr;
     }
 }
 
 void CDeviceFileCri::setNoDiscMessage(const char* pData) { sNoDiscMessage = pData; }
 void CDeviceFileCri::setReadErrorMessage(const char* pData) { sReadErrorMessage = pData; }
-void CDeviceFileCri::setRetryMessage(const char* pData) { sRetryMessage[0] = pData; }
+void CDeviceFileCri::setRetryMessage(const char* pData) { sRetryMessage = pData; }
 
 // Shown for a missing or wrong disc, for a read error, and while
 // wkStandbyExceptionRetry() waits; the game sets them (name-guesses).
 const char* CDeviceFileCri::sNoDiscMessage = "";
 const char* CDeviceFileCri::sReadErrorMessage = "";
-const char* CDeviceFileCri::sRetryMessage[2] = { "", nullptr };
+const char* CDeviceFileCri::sRetryMessage = "";
 
-CDeviceFileCri* CDeviceFileCri::sInstance;
+CDeviceFileCri* CDeviceFileCri::spInstance;

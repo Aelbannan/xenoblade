@@ -15,7 +15,6 @@
 class CProcess;
 namespace nw4r {
 namespace lyt {
-    class Layout;
     class AnimTransform;
     class ArcResourceAccessor;
 }

@@ -29,7 +29,7 @@ public:
     CScn* mScn;                                 // 0x60
     CLayoutRegion mLayoutMem;               // 0x64
     nw4r::lyt::Layout* mLayout;
-    nw4r::lyt::AnimTransform* mAnimDefault;     // 0x78
+    nw4r::lyt::AnimTransform* mAnimFadeOut;     // 0x78
     float mCurrFrame;                           // 0x7c - current animation frame (passed to SetFrame; Init sets it from mState, Move advances it)
     float mFadeIn;                              // 0x80 length of the fade in; Init turns it into the step per frame
     float mWait;                                // 0x84 frames between the fades; Init turns a negative number into 25

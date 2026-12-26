@@ -64,7 +64,7 @@ void CMenuLandTelop::Move() {
 
     switch (mTelopMode) {
     case TELOP_MODE_SYSWIN: {
-        // Any blocking screen active: park the banner timer and leave.
+        // The window waits while another window is open.
         int blocked;
         if (cf::CfGameManager::isSceneStopped()) {
             blocked = 1;
@@ -85,7 +85,7 @@ void CMenuLandTelop::Move() {
             return;
         }
         if (mBannerBlocked != 0) {
-            // Banner visible: run its hold timer, then hide it again.
+            // Nothing blocks any more: waits three frames, then goes on.
             mBannerBlockTimer += 1.0f;
             if (mBannerBlockTimer > 3.0f) {
                 mBannerBlocked = 0;
@@ -102,16 +102,16 @@ void CMenuLandTelop::Move() {
                 if (mQstCntActive) return;
             }
 
-            int msgId = BdatGetU16ByTableKey("landmarklist",
+            int exp = BdatGetU16ByTableKey("landmarklist",
                                       "getEXP", mLandmarkId);
             u8 kind = BdatGetU8ByTableKey("landmarklist",
                                     "category", mLandmarkId);
-            if (msgId != 0) {
-                u16 col0 = BdatGetU16ByTableKey("landmarklist",
+            if (exp != 0) {
+                u16 ap = BdatGetU16ByTableKey("landmarklist",
                                          "getAP", mLandmarkId);
-                u16 col1 = BdatGetU16ByTableKey("landmarklist",
+                u16 sp = BdatGetU16ByTableKey("landmarklist",
                                          "getPP", mLandmarkId);
-                if (kind == LAND_CATEGORY_SECRET) msgId = msgId * 10;
+                if (kind == LAND_CATEGORY_SECRET) exp = exp * 10;
 
                 // Everyone in the party gets the points for the discovery, with their bonus from passive skill effect 0x8a.
                 for (int i = 1; i <= 8; i++) {
@@ -124,23 +124,23 @@ void CMenuLandTelop::Move() {
                     cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry((u16)i);
                     int weight = 100;
                     data->mStatusTable.ApplyBonusPercent(0x8a, weight);
-                    s32 frames = (s32)(0.01f * (u32)(msgId * weight) +
-                                       ((0.01f * (u32)(msgId * weight) > 0.0f) ? 0.5 : -0.5));
+                    s32 gain = (s32)(0.01f * (u32)(exp * weight) +
+                                       ((0.01f * (u32)(exp * weight) > 0.0f) ? 0.5 : -0.5));
                     switch (kind) {
                     case LAND_CATEGORY_LANDMARK:
-                        data->gainExpApSp(frames, col0, col1);
+                        data->gainExpApSp(gain, ap, sp);
                         break;
                     case LAND_CATEGORY_SECRET:
-                        data->gainExpApSp(frames, col0, col1);
+                        data->gainExpApSp(gain, ap, sp);
                         break;
                     case LAND_CATEGORY_AREA:
-                        data->gainExpApSp(frames, col0, col1);
+                        data->gainExpApSp(gain, ap, sp);
                         break;
                     }
                 }
             }
 
-            // Area-entry cue; volume comes from the scene BGM level.
+            // The jingle of the kind, at the volume of the music.
             switch (kind) {
             case LAND_CATEGORY_LANDMARK:
                 CTaskGame::openStream(0, "snd/adx/j04.adx", MenuSndManager::getBgmOptionVolume(),
@@ -159,7 +159,7 @@ void CMenuLandTelop::Move() {
             break;
         }
         case TELOP_STATE_OUT:
-            // Banner finished animating in: consume the next queued entry.
+            // The name has come and gone: the next one follows.
             if (advanceAnimTransform(mAnimTransform, 1.0f)) {
                 if (consumeEntry() != 0) return;
                 mRemoveRequest = true;
@@ -213,11 +213,11 @@ void CMenuLandTelop::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-// Opens the banner, or queues the name when it is open. A landmark (param 1) is not shown in battle.
+// Opens the banner, or queues the name when it is open. A side info is not shown in battle.
 CMenuLandTelop* CMenuLandTelop::create(CProcess* parent, CScn* scene, u16 landmark,
                               u8 mode) {
-    if (mode == 1) {
-        if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return nullptr;
+    if (mode == TELOP_MODE_SIDEINFO) {
+        if (cf::CBattleManager::getInstance()->mActors.size() != 0) return nullptr;
     }
     if (CMenuLandTelop::sInstance != nullptr) {
         CMenuLandTelop::sInstance->retarget(landmark, mode);
@@ -237,8 +237,8 @@ bool CMenuLandTelop::isSideInfo() {
     return false;
 }
 
-// A landmark or area name is shown.
-bool CMenuLandTelop::isIdle() {
+// The system window with a name is shown.
+bool CMenuLandTelop::isSysWin() {
     CMenuLandTelop* p = CMenuLandTelop::sInstance;
     if (p != nullptr && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SYSWIN) {
         return true;
@@ -260,9 +260,9 @@ bool CMenuLandTelop::isQstCntActive() {
     return false;
 }
 
-// Queues a name. A landmark (param 1) that is shown or queued already is left out.
+// Queues a name. A side info that is shown or queued already is left out.
 void CMenuLandTelop::retarget(u16 landmark, u8 mode) {
-    if (mode == 1) {
+    if (mode == TELOP_MODE_SIDEINFO) {
         if (landmark == mLandmarkId) return;
         for (u8 i = 0; i < 16; i++) {
             if (landmark == mEntries[i].telopId) return;

@@ -24,7 +24,7 @@ public:
     bool isMapModel();
     virtual bool isBusy();
     virtual int reset();
-    void stepProbe();
+    void stepWaitForLoad();
     void stepLoad();
     void stepSetup();
     void stepUpdate();
@@ -36,13 +36,13 @@ public:
     // IWorkEvent subobject at 0x38
     /* 0x3C */ u8 mVisible;
     /* 0x3D */ u8 mIsFieldMap;             // name-guess: the model is the map the player is on
-    /* 0x40 */ CFileHandle* mFileHandle1;   // .map
-    /* 0x44 */ nw4r::g3d::ResFileData* mFileData1;
-    /* 0x48 */ CFileHandle* mFileHandle2;   // .lod
-    /* 0x4C */ u8* mFileData2;
+    /* 0x40 */ CFileHandle* mMapFile;   // .map
+    /* 0x44 */ nw4r::g3d::ResFileData* mMapData;
+    /* 0x48 */ CFileHandle* mLodFile;   // .lod
+    /* 0x4C */ u8* mLodData;
     /* 0x50 */ ml::FixStr<64> mBasePath;    
-    /* 0x94 */ CFileHandle* mFileHandle3;   // .lgt
-    /* 0x98 */ u8* mFileData3;
+    /* 0x94 */ CFileHandle* mLightFile;   // .lgt
+    /* 0x98 */ u8* mLightData;
     /* 0x9C */ ml::FixStr<64> mPath2;       // only constructed
     /* 0xE0 */ IScnEnvCtl* mLightCtrl;  // env-light controller
     /* 0xE4 */ CScnItemModel* mMapModel;

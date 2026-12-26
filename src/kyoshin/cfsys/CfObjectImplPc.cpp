@@ -33,19 +33,19 @@
 #include "kyoshin/cf/CfRes.hpp"
 
 // Sets up the effects and the voice of the character; character 7 gets a manager for its effects (CPcEffect07).
-void cf::CfObjectImplPc::initFields()
+void cf::CfObjectImplPc::init()
 {
-    CfObjectImplMove::initFields();
-    getCharEffect()->init(mDriver, mActor);
+    CfObjectImplMove::init();
+    getCharEffect()->init(mMoveObject, mActor);
     mVoice.attachOwner(mActor);
     u32 out14;
     u32 out10;
     u32 outC;
     u32 out8;
-    unpackToken(mDriver->mResToken, &out14, &out10, &outC, &out8);
+    unpackToken(mMoveObject->mResToken, &out14, &out10, &outC, &out8);
     if (out10 == 7) {
         mPcEffect = new (CfRes::getHeapHandle())
-            cf::CPcEffect07(static_cast<cf::CfObjectActor*>(mDriver));
+            cf::CPcEffect07(static_cast<cf::CfObjectActor*>(mMoveObject));
     }
     if (mActor->mDataIndex == cf::CHARA_SHULK) {
         cf::CArtsSet* p = mActor->getArtsSet();
@@ -54,50 +54,49 @@ void cf::CfObjectImplPc::initFields()
     }
 }
 
-void cf::CfObjectImplPc::resetFull()
+void cf::CfObjectImplPc::release()
 {
     if (mPcEffect != nullptr) {
         delete mPcEffect;
         mPcEffect = nullptr;
     }
-    CfObjectImplMove::resetFull();
+    CfObjectImplMove::release();
 }
 
-// Reacts to a change of the battle state: starts the effects of the character that are still missing, handles falling,
-// getting up and death, and counts the enemies again.
-void cf::CfObjectImplPc::onBattleChange()
+// Every frame: what the statuses of the character depend on, its defeat and getting up again, and the count of the
+// enemies that attack it.
+void cf::CfObjectImplPc::updateBattle()
 {
-    CfObjectImplMove::onBattleChange();
-    // Characters whose arts depend on the battle state.
+    CfObjectImplMove::updateBattle();
+    // Statuses that depend on the talent gauge or on the enemies.
     u16 id = mActor->mDataIndex;
-    if (id == 1) {
-        if (mActor->isStatusActive(0xea)) {
+    if (id == cf::CHARA_SHULK) {
+        if (mActor->isStatusActive(cf::BATTLE_STATUS_MONADO_ARTS)) {
             if (mActor->getTpRatio() < 1.0f) {
-                mActor->clearStatusId(0xea);
+                mActor->clearStatusId(cf::BATTLE_STATUS_MONADO_ARTS);
             }
         }
-    } else if (id == 2) {
-        // Alone on the party side with nobody in list 3.
-        if ((int)cf::CBattleManager::getInstance()->mActorList2.size() == 1 &&
-            (int)cf::CBattleManager::getInstance()->mActorList3.size() == 0) {
+    } else if (id == cf::CHARA_REYN) {
+        if ((int)cf::CBattleManager::getInstance()->mPartyActors.size() == 1 &&
+            (int)cf::CBattleManager::getInstance()->mEnemyActors.size() == 0) {
             if (mActor->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE)) {
                 mActor->clearStatusId(cf::BATTLE_STATUS_GUARD_STANCE);
             }
         }
-    } else if (id == 5) {
+    } else if (id == cf::CHARA_SHARLA) {
         if (mActor->getTpRatio() >= 1.0f &&
-            !mActor->isStatusActive(0xf1) && mActor->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
+            !mActor->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS) && mActor->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
             cf::CAIActionSlot slot;
             slot.setAction(cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_1, 0, 0);
-            mActor->ringPrepend(&slot);
+            mActor->pushActionFront(&slot);
         }
-        if ((int)cf::CBattleManager::getInstance()->mActorList2.size() == 1 &&
-            (int)cf::CBattleManager::getInstance()->mActorList3.size() == 0) {
+        if ((int)cf::CBattleManager::getInstance()->mPartyActors.size() == 1 &&
+            (int)cf::CBattleManager::getInstance()->mEnemyActors.size() == 0) {
             if (mActor->isStatusActive(cf::BATTLE_STATUS_RECAST_STANCE)) {
                 mActor->clearStatusId(cf::BATTLE_STATUS_RECAST_STANCE);
             }
         }
-    } else if (id == 7) {
+    } else if (id == cf::CHARA_MELIA) {
         if (mActor->getTpRatio() >= 1.0f && mActor->hasActorStatus(cf::ACTOR_STATE_BATTLE) &&
             !mActor->isStatusActive(cf::BATTLE_STATUS_FULL_TP)) {
             mActor->clearHeldStatus();
@@ -107,8 +106,7 @@ void cf::CfObjectImplPc::onBattleChange()
                 cf::CBattleManager::getInstance()->clearActorStatus(mActor, cf::BATTLE_STATUS_FULL_TP);
             }
         }
-        // Count how many of the three player slots requested each slot effect,
-        // and clear the statuses of those nobody requested.
+        // Clears the statuses of the elements that none of the three effects shows any more.
         int counts[6] = {0, 0, 0, 0, 0, 0};
         u32 statusIds[6] = {cf::BATTLE_STATUS_ELEMENT_AURA_ELECTRIC, cf::BATTLE_STATUS_ELEMENT_AURA_FIRE,
             cf::BATTLE_STATUS_ELEMENT_AURA_ICE, cf::BATTLE_STATUS_ELEMENT_AURA_WIND, cf::BATTLE_STATUS_ELEMENT_AURA_EARTH,
@@ -149,8 +147,7 @@ void cf::CfObjectImplPc::onBattleChange()
                 CfEnumListHolder members;
                 members.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
                 if (members.get()->mObjList.mCount == 0) {
-                    // No other actors queued: drop every player into the
-                    // battle-start state.
+                    // Nobody is alive any more: game over, and all characters fall.
                     cf::CfGameManager::beginGameOver(0);
                     for (int i = 0; i < 3; i++) {
                         cf::CfObjectActor* pl = getObjectActor(cf::CfGameManager::getPlayer(i));
@@ -162,10 +159,8 @@ void cf::CfObjectImplPc::onBattleChange()
                     goto L_recount;
                 }
             }
-            // Revive gates: no queued actors, the actor is not player 0,
-            // its paired object reports a live target, and player 0 is in
-            // out of battle or being revived with neither scene flag set.
-            if (cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
+            // Gets up again after the battle, together with the first player.
+            if (cf::CBattleManager::getInstance()->mEnemyActors.size() == 0 &&
                 mActor != cf::CfGameManager::getPlayer(0) &&
                 mActor->mTarget[0] != nullptr && mActor->mTarget[0]->hasReachedEnd(0)) {
                 if ((getObjectActor(cf::CfGameManager::getPlayer(0))->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE) ||
@@ -185,7 +180,7 @@ void cf::CfObjectImplPc::onBattleChange()
         } else if (mActor->getHp() <= 0.0f && !mActor->hasActorStatus(cf::ACTOR_STATE_DEFEATED) &&
                    !mActor->hasActorStatus(cf::ACTOR_STATE_REVIVE) && !mActor->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY) &&
                    !mActor->hasActorStatus(cf::ACTOR_STATE_KNOCK_BACK)) {
-            // Out of HP and not down yet.
+            // Out of HP and not defeated yet.
             if (mActor->hasActorStatus(cf::ACTOR_STATE_HP_GONE)) {
                 mActor->startAct(cf::ACTION_DEFEATED, 0, -1, 1);
                 if (mActor->mTarget[0] == nullptr) {
@@ -199,7 +194,7 @@ void cf::CfObjectImplPc::onBattleChange()
                     mActor->setTensionLevel(TENSION_LOWEST);
                 }
             }
-            // Everybody else in tension state 4 loses it, down to half a stage.
+            // Everybody else with the highest tension drops to a low one.
             CfEnumListHolder all;
             all.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
             for (u32 i = 0; i < all.get()->mObjList.mCount; i++) {
@@ -220,7 +215,7 @@ void cf::CfObjectImplPc::onBattleChange()
                 mActor->clearAttackTimer();
                 mActor->clearDownGauge();
                 mActor->clearFaintGauge();
-                cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, nullptr, nullptr);
+                cf::CBattleManager::getInstance()->onActorDefeated(mActor, nullptr, nullptr);
                 cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
                 CfEnumListHolder party;
                 party.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
@@ -230,7 +225,7 @@ void cf::CfObjectImplPc::onBattleChange()
                     if (mActor->getStatusTable()->GetSum(0x48, &value)) {
                         for (u32 i = 0; i < party.get()->mObjList.mCount; i++) {
                             cf::CfObjectActor* other = getObjectActor(party.get()->getObjectAt(i));
-                            s32 percent = value * cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, other, nullptr);
+                            s32 percent = value * cf::CBattleManager::getInstance()->getHealRate(nullptr, other, nullptr);
                             other->addHpRatio(0.01f * percent);
                         }
                     }
@@ -281,7 +276,7 @@ void cf::CfObjectImplPc::onBattleChange()
         }
     }
 L_recount:
-    battleActorRecount();
+    countAttackers();
     if (mPcEffect != nullptr) {
         mPcEffect->tick();
     }
@@ -289,7 +284,7 @@ L_recount:
 
 // Looks after the battle target: takes the one of the player or the next in the list, and drops it when the character
 // can not fight.
-void cf::CfObjectImplPc::sweepMoveEffects()
+void cf::CfObjectImplPc::updateTarget()
 {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
         return;
@@ -299,7 +294,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     }
     // mActor is read again at every use, a local changes the code.
     if (mActor->getTargetId() != 0) {
-        // The target is gone: only an object that is still there and not dead is kept.
+        // Drops a target that is gone or dead. A character of the party may be dead.
         cf::CfObjectActor* obj = getObjectActor(findObjectById(mActor->getTargetId()));
         if (obj == nullptr || !obj->isVisible() ||
             (obj->isDead() && (obj->mKindFlags & cf::CfObject::KIND_PC) == 0)) {
@@ -323,28 +318,26 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     ml::CVec3* startPos = getPosVector();
     holder.get()->sortEntriesByDistance(startPos);
     if (holder.get()->mObjList.mCount != 0) {
-        changeTarget(holder.get()->findFirstCleanObjectId());
-        // Back up from the embedded CfObjectMove entry to the owning actor.
+        changeTarget(holder.get()->findFirstUnmarkedId());
         cf::CfObjectActor* target =
             static_cast<cf::CfObjectActor*>(holder.get()->getObjectAt(0));
         mActor->addHate(target, 0.0f, 0.0f,
                               0.0f);
     } else {
-        // Empty list: chase the player's current target instead.
+        // No enemy in reach: takes the target of the first player.
         cf::CfObjectPc* player = getCfObjectPc(cf::CfGameManager::getPlayer(0));
         cf::CfObjectActor* tgt = getObjectActor(findObjectById(player->getTargetId()));
         if (tgt != nullptr && !tgt->isDead() &&
             tgt->hasActorStatus(cf::ACTOR_STATE_FIGHTS)) {
             changeTarget(player->getTargetId());
             if (!mActor->hasActorStatus(cf::ACTOR_STATE_ANY_CAST)) {
-                mActor->clearTrailer();
+                mActor->clearCurrentAction();
             }
         } else {
-            // Shared tail: a cast picks a full state reset + target bounce,
-            // otherwise being in battle replays the landing dispatch.
+            // Nobody left to attack: breaks off a cast, or leaves the battle.
             if (mActor->hasActorStatus(cf::ACTOR_STATE_ANY_CAST)) {
                 mActor->ring.queue.clear();
-                mActor->clearTrailer();
+                mActor->clearCurrentAction();
                 mActor->startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
             } else if (mActor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
                 mActor->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
@@ -416,12 +409,12 @@ void cf::CfObjectImplPc::onItemMount(CActParamAnim* parent, int kind, int index)
 // (mode 2) or one loaded from the actor's resources (mode 1), and ties it to
 // the hand model the motion or the effect type names. Mode 1 also aims the
 // effect at the target of the running move.
-void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* moveParam)
+void cf::CfObjectImplPc::onEffect(CActParamAnim* src, const ActParamEffectRec* rec)
 {
     IEffectAct* partner = nullptr;
     cf::CfObjectActor* actor = mActor;
-    u8 type = moveParam->mTypeFlags & 0x7F;    // effect type
-    u8 lock = (moveParam->mTypeFlags >> 7) & 1; // passed to setScaleLocked
+    u8 type = rec->mTypeFlags & 0x7F;    // effect type
+    u8 lock = (rec->mTypeFlags >> 7) & 1; // passed to setScaleLocked
 
     bool left = type == 2 || type == 5 || type == 0x85;
     bool right = type == 3 || type == 6 || type == 0x86;
@@ -435,46 +428,46 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
         partner = model->getEffectAct();
     }
 
-    if (moveParam->mMode == 0) {
-        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(moveParam->mEffectId));
+    if (rec->mMode == 0) {
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(rec->mEffectId));
         if (eff != nullptr) {
             eff->setCaster(actor, partner);
             eff->setScaleLocked(lock);
-            if (mDriver->mModel != nullptr) {
-                eff->setScale(&mDriver->mModel->mScale);
+            if (mMoveObject->mModel != nullptr) {
+                eff->setScale(&mMoveObject->mModel->mScale);
             }
         }
-    } else if (moveParam->mMode == 2) {
-        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(moveParam->mEffectId, 0));
+    } else if (rec->mMode == 2) {
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(rec->mEffectId, 0));
         if (eff != nullptr) {
             eff->setCaster(actor, partner);
             eff->setScaleLocked(lock);
-            if (mDriver->mModel != nullptr) {
-                eff->setScale(&mDriver->mModel->mScale);
+            if (mMoveObject->mModel != nullptr) {
+                eff->setScale(&mMoveObject->mModel->mScale);
             }
         }
-    } else if (moveParam->mMode == 1) {
+    } else if (rec->mMode == 1) {
         cf::CfObjectEff* eff = nullptr;
         if (type == 1) {
             cf::CActorMove* stats = mActor->getMoveAt(mActor->getMoveIndex());
             if ((stats != nullptr && ((stats->mFlags[0].flags & cf::CActorMove::RESULT_HIT) || (stats->mFlags[1].flags & cf::CActorMove::MOVE_EVENT))) ||
-                (stats == nullptr && actor->mDataIndex == cf::CHARA_RIKI && moveParam->mEffectId == 0x6B)) {
-                eff = actor->createEffect(moveParam->mEffectId);
+                (stats == nullptr && actor->mDataIndex == cf::CHARA_RIKI && rec->mEffectId == 0x6B)) {
+                eff = actor->createEffect(rec->mEffectId);
                 if (eff != nullptr) {
                     eff->setCaster(actor, partner);
                     eff->setScaleLocked(lock);
-                    if (mDriver->mModel != nullptr) {
-                        eff->setScale(&mDriver->mModel->mScale);
+                    if (mMoveObject->mModel != nullptr) {
+                        eff->setScale(&mMoveObject->mModel->mScale);
                     }
                 }
             }
         } else {
-            eff = actor->createEffect(moveParam->mEffectId);
+            eff = actor->createEffect(rec->mEffectId);
             if (eff != nullptr) {
                 eff->setCaster(actor, partner);
                 eff->setScaleLocked(lock);
-                if (mDriver->mModel != nullptr) {
-                    eff->setScale(&mDriver->mModel->mScale);
+                if (mMoveObject->mModel != nullptr) {
+                    eff->setScale(&mMoveObject->mModel->mScale);
                 }
             }
         }
@@ -507,26 +500,26 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
 }
 
 // The battle commands of the action data. The name of the command is a text in the record; each one has its own
-// function. All ways out share the sound of the landing.
-void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* reqParam)
+// function.
+void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec* rec)
 {
     cf::CActorMove* res;
     cf::CAttackParam* sub;
-    CfObjectImplMove::dispatchRequest(src, reqParam);
-    if (src != mDriver->mTarget[0]) {
+    CfObjectImplMove::onRequest(src, rec);
+    if (src != mMoveObject->mTarget[0]) {
         return;
     }
-    if (reqParam->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_PC_DISPATCH_COMMAND) {
+    if (rec->mMode == ActParamRequestRec::REQUEST_PC_COMMAND) {
         do {
-            // Fired for every mode-0x12 event regardless of which command matches.
+            // Every command drops what the character was asked for before.
             cf::CfObjectActor* actor = mActor;
             actor->clearObjFlags(~cf::ACTOR_WANTS_BATTLE_END);
 
-            if (strcmp(reqParam->mName, "INPUT") == 0) {
+            if (strcmp(rec->mName, "INPUT") == 0) {
                 if (mActor == cf::CfGameManager::getPlayer(0)) {
                     break;
                 }
-                // State machine must sit in states 7..9 and no cancel flags set.
+                // Only talent arts.
                 res = mActor->getMove();
                 if (mActor->getActionNo() < 7) {
                     break;
@@ -537,12 +530,12 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if ((res->mFlags[0].flags & 0x62) != 0) {
                     break;
                 }
-                static_cast<cf::CtrlPc*>(mActor->getController())->dispatchPadAction(5);
+                static_cast<cf::CtrlPc*>(mActor->getController())->queuePaletteEntry(5);
                 break;
             }
 
-            if (strcmp(reqParam->mName, "ENCO") == 0) {
-                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
+            if (strcmp(rec->mName, "ENCO") == 0) {
+                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->mCurrentAction.mTargetId));
                 if (res == nullptr) {
                     return;
                 }
@@ -559,7 +552,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     s32 length = res->getTensionGauge()->getStageLength();
                     res->setTensionValue(length / 2);
                 }
-                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, res, 6, 0);
+                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, res, cf::CBattleManager::TENSION_EVENT_ENCOURAGED, 0);
                 cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
                 if (res->hasActorStatus(cf::ACTOR_STATE_BATTLE) || res->hasActorStatus(cf::ACTOR_STATE_ATTACK)) {
@@ -569,7 +562,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     break;
                 }
                 s32 value;
-                // Character 1 also hands the target statuses 0x5f and 0x58-0x5a.
+                // Skill 0x2F: encouragement by Shulk also raises the attributes.
                 if (mActor->mDataIndex == cf::CHARA_SHULK && res->getStatusTable() != nullptr) {
                     f32 effF;
                     if (res->getStatusTable()->QuerySumFloat(0x2f, &value, &effF)) {
@@ -593,9 +586,9 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 }
                 if (mActor->getStatusTable()->GetSum(0x43, &value)) {
                     if (!res->isDead()) {
-                        // Heal by a percentage of the maximum, scaled by the battle rate.
+                        // Heals a percentage of the maximum.
                         s32 amount = value * (res->getMaxHp() / 100.0f);
-                        amount *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, res, nullptr);
+                        amount *= cf::CBattleManager::getInstance()->getHealRate(nullptr, res, nullptr);
                         res->addHp(amount);
                     }
                 }
@@ -605,10 +598,8 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 break;
             }
 
-            if (strcmp(reqParam->mName, "AWAKE") == 0) {
-                // Like +7 but drives the arts container with ids 9 / 0xb and
-                // notifies with kind 7 (no duplicated call, no query ladder).
-                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
+            if (strcmp(rec->mName, "AWAKE") == 0) {
+                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->mCurrentAction.mTargetId));
                 if (res == nullptr) {
                     return;
                 }
@@ -621,15 +612,15 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (res->getTensionLevel() == TENSION_LOWEST) {
                     res->initTension();
                 } else {
-                    cf::CBattleManager::getInstance()->applyTensionEvent(mActor, res, 7, 0);
+                    cf::CBattleManager::getInstance()->applyTensionEvent(mActor, res, cf::CBattleManager::TENSION_EVENT_HELPED, 0);
                 }
                 cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
                 break;
             }
 
-            if (strcmp(reqParam->mName, "HELP") == 0) {
-                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
+            if (strcmp(rec->mName, "HELP") == 0) {
+                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->mCurrentAction.mTargetId));
                 if (res == nullptr) {
                     return;
                 }
@@ -640,19 +631,19 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (res->getTensionLevel() == TENSION_LOWEST) {
                     res->initTension();
                 } else {
-                    cf::CBattleManager::getInstance()->applyTensionEvent(mActor, res, 7, 0);
+                    cf::CBattleManager::getInstance()->applyTensionEvent(mActor, res, cf::CBattleManager::TENSION_EVENT_HELPED, 0);
                 }
                 cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
                 break;
             }
 
-            if (strcmp(reqParam->mName, "REVIVE") == 0) {
+            if (strcmp(rec->mName, "REVIVE") == 0) {
                 // Damage of 100 HP, less with skill 0x7A; it goes into the party gauge.
                 if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
                     return;
                 }
-                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
+                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->mCurrentAction.mTargetId));
                 if (res == nullptr) {
                     return;
                 }
@@ -678,12 +669,12 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 break;
             }
 
-            if (strcmp(reqParam->mName, "REVIVE_ME") == 0) {
+            if (strcmp(rec->mName, "REVIVE_ME") == 0) {
                 break;
             }
 
-            if (strcmp(reqParam->mName, "REVIVE_END") == 0) {
-                // Chain-gauge accumulation over all three players.
+            if (strcmp(rec->mName, "REVIVE_END") == 0) {
+                // Gets up with 15 % of the HP, more by status 0xC4 and by skill 0x49 of the party.
                 if ((mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_KILLED_BY_GROUND) != 0) {
                     return;
                 }
@@ -710,10 +701,8 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 break;
             }
 
-            if (strcmp(reqParam->mName, "FISHING") == 0) {
-                // Summon command: resolve the summonable via RTTI, refresh its
-                // gauge display, then pick a handler from the copied entry table
-                // indexed by the current battle id.
+            if (strcmp(rec->mName, "FISHING") == 0) {
+                // Pulls in the enemy the character has picked: it loses 1 HP and joins the battle.
                 cf::CfObjectImplPc* dc = dynamic_cast<cf::CfObjectImplPc*>(
                     mActor->mImpl);
                 if (dc == nullptr) {
@@ -723,7 +712,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (obj == nullptr) {
                     break;
                 }
-                if (!obj->isStatusActive(0x116)) {
+                if (!obj->isStatusActive(cf::BATTLE_STATUS_EVADES_ALL)) {
                     obj->addHp(-1.0f);
                 }
                 if (mActor->mObjectId == 0) {
@@ -743,16 +732,14 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
             }
         } while (0);
     }
-    // Shared tail: when the event targets the player's own battle object in
-    // mode 0x12 with command +1 while battle state is 4, replay the landing
-    // sound through the resolved actor info record.
+    // The timing press for the talent arts of Dunban, when the first player holds him.
     if (mActor != cf::CfGameManager::getPlayer(0)) {
         return;
     }
-    if (reqParam->mMode != CfMoveReqParam::CF_MOVE_REQUEST_MODE_PC_DISPATCH_COMMAND) {
+    if (rec->mMode != ActParamRequestRec::REQUEST_PC_COMMAND) {
         return;
     }
-    if (strcmp(reqParam->mName, "INPUT") != 0) {
+    if (strcmp(rec->mName, "INPUT") != 0) {
         return;
     }
     if (mActor->mDataIndex != cf::CHARA_DUNBAN) {
@@ -776,17 +763,15 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
     CUICfManager::queueZealMenu(4, 1.0f);
 }
 
-// Player side of the move-state transition: queues state 0x1B instead when a
-// chain-0x2F transition finds the 0x200000 bit set, keeps the two attached
-// parts in step with the body, runs the shared driver, then does the
-// player-only work of the new state.
-void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extraParam)
+// The action of the character has changed to `kind`. The weapons follow the body. After
+// ACTION_REVIVE a request that nothing makes any more (0x200000) starts ACTION_COMMAND instead.
+void cf::CfObjectImplPc::onTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 prevKind, u32 actionNo)
 {
     cf::CfObjectMove& move = *mActor;
     if (src != move.mTarget[0]) {
         return;
     }
-    if (chainId == 0x2f) {
+    if (prevKind == cf::ACTION_REVIVE) {
         if (move.checkObjFlags(0x200000) != 0) {
             mActor->clearObjFlags(0x200000);
             mActor->startAct(cf::ACTION_COMMAND, 0, 6, 1);
@@ -794,11 +779,10 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         }
     }
 
-    // Read before the shared driver can change it; gates state 0x1E below.
-    bool flagged = mActor->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY);
+    // Read before CfObjectImplMove changes it, for ACTION_BLOWN_AWAY below.
+    bool wasBlownAway = mActor->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY);
 
-    // Attached parts: same anim chain and slot as the body; a part in another
-    // move state is moved over first.
+    // The weapons play the same action as the body, in the same move state.
     if (mActor->mTarget[1] != nullptr) {
         mActor->mTarget[1]->mActionNo = mActor->mTarget[0]->getActionNo();
         mActor->mTarget[1]->startAnimSlot(kind, 0, mActor->mTarget[0]->mStartBranch, 0);
@@ -818,10 +802,10 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         }
     }
 
-    CfObjectImplMove::driveTransition(src, kind, rec, chainId, extraParam);
+    CfObjectImplMove::onTransition(src, kind, rec, prevKind, actionNo);
     switch (kind) {
     case cf::ACTION_IDLE:
-        // States 0xC-0xE of characters 2 and 5 last as long as their status.
+        // Move states 0xC to 0xE of Reyn and Sharla last as long as their status.
         if (mActor->getMoveState() == 0xc) {
             switch (mActor->mDataIndex) {
             case cf::CHARA_REYN:
@@ -838,7 +822,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         } else if (mActor->getMoveState() == 0xd) {
             switch (mActor->mDataIndex) {
             case cf::CHARA_SHARLA:
-                if (!mActor->isStatusActive(0xf0)) {
+                if (!mActor->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE)) {
                     mActor->startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
                 }
                 break;
@@ -846,7 +830,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         } else if (mActor->getMoveState() == 0xe) {
             switch (mActor->mDataIndex) {
             case cf::CHARA_SHARLA:
-                if (!mActor->isStatusActive(0xf1)) {
+                if (!mActor->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS)) {
                     mActor->startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
                 }
                 break;
@@ -854,7 +838,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         }
         break;
     case cf::ACTION_COMMAND:
-        mChainPick.reset();
+        mPartyCommand.reset();
         break;
     case cf::ACTION_ATTACK:
     case cf::ACTION_DEFEATED:
@@ -869,16 +853,16 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
     case cf::ACTION_JUMP:
         if (mActor->mTarget[0] != nullptr && (mActor->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
             mActor->setActorStatus(cf::ACTOR_STATE_JUMP);
-            CCharVoiceMan::enqueuePcActionVoice(getObjectActor(mDriver));
+            CCharVoiceMan::enqueuePcActionVoice(getObjectActor(mMoveObject));
         }
         break;
     case cf::ACTION_KNOCK_BACK:
-        cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, 0x14, 0);
+        cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, cf::CBattleManager::TENSION_EVENT_KNOCKED_BACK, 0);
         break;
     case cf::ACTION_BLOWN_AWAY:
-        // Unless status 0x1A was set: tension stage 4 falls to the middle of
-        // stage 3, stage 1 to 0; any other stage notifies 0x13.
-        if (flagged == 0) {
+        // The highest tension falls to the middle of the next stage, a low one to the
+        // lowest. Not when the character was in the air already.
+        if (wasBlownAway == 0) {
             if (mActor->getTensionLevel() == TENSION_HIGHEST) {
                 mActor->setTensionLevel(TENSION_HIGH);
                 s32 length = mActor->getTensionGauge()->getStageLength();
@@ -886,7 +870,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
             } else if (mActor->getTensionLevel() == TENSION_LOW) {
                 mActor->setTensionLevel(TENSION_LOWEST);
             } else {
-                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, 0x13, 0);
+                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, cf::CBattleManager::TENSION_EVENT_BLOWN_AWAY, 0);
             }
         }
         break;
@@ -895,7 +879,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
 
 // Enters all enemies in reach into the hate table and, when the character has no target, gives it the first free one or
 // that of the leader.
-void cf::CfObjectImplPc::sweepReposition()
+void cf::CfObjectImplPc::onJoinBattle()
 {
     mActor->mObjectState->clearObjState(cf::ACTOR_STATE_TARGET_DEFEATED);
     mActor->mObjectState->clearObjState(cf::ACTOR_STATE_NO_TARGET);
@@ -912,7 +896,7 @@ void cf::CfObjectImplPc::sweepReposition()
             mActor->addHate(obj, 0.0f, 0.0f, 0.0f);
             i++;
         }
-        listId = holder.get()->findFirstCleanObjectId();
+        listId = holder.get()->findFirstUnmarkedId();
     }
     if (mActor->getTargetId() == 0) {
         mActor->setTargetId(listId);
@@ -926,7 +910,7 @@ void cf::CfObjectImplPc::sweepReposition()
             mActor->addHate(pobj, 0.0f, 0.0f, 0.0f);
         }
     }
-    battleStartEffects();
+    applyBattleStartSkills();
     findTarget();
 }
 
@@ -934,7 +918,7 @@ void cf::CfObjectImplPc::sweepReposition()
 // marks it done). Arts 0xae-0xb0 come first, then the equipment effects of the
 // status table: one group rolls its chance against mtRand(100), the other is
 // certain but needs a target three or more levels above the player.
-void cf::CfObjectImplPc::battleStartEffects()
+void cf::CfObjectImplPc::applyBattleStartSkills()
 {
     if (mActor->hasActorStatus(cf::ACTOR_STATE_START_EFFECTS_DONE)) {
         return;
@@ -1187,11 +1171,11 @@ void cf::CfObjectImplPc::battleStartEffects()
     }
 }
 
-// Ends the statuses 0xEA, 0xF and that of the current art, and clears what belongs to the battle.
-void cf::CfObjectImplPc::resetStateDriver()
+// Ends the statuses 0xEA, faint and that of the current arts, and clears what belongs to the battle.
+void cf::CfObjectImplPc::onLeaveBattle()
 {
-    if (mActor->isStatusActive(0xea)) {
-        mActor->clearStatusId(0xea);
+    if (mActor->isStatusActive(cf::BATTLE_STATUS_MONADO_ARTS)) {
+        mActor->clearStatusId(cf::BATTLE_STATUS_MONADO_ARTS);
     }
     if ((mActor->getMoveAt(0))->mArts != nullptr) {
         if ((mActor->getMoveAt(0))->mArts->mStType != 0) {
@@ -1201,7 +1185,6 @@ void cf::CfObjectImplPc::resetStateDriver()
         }
     }
     if (((mActor->getMoveAt(0))->mFlags[1].flags & cf::CActorMove::MOVE_ARTS) != 0) {
-        // Target vanished while the retry flag is set: re-dispatch its id.
         if (mActor->getMoveIndex() == 0) {
             cf::CActorMove* res = mActor->getMoveAt(0);
             CfObjectImplMove::stopStatusEffect(res->mArts->mStType);
@@ -1219,7 +1202,7 @@ void cf::CfObjectImplPc::resetStateDriver()
     cf::CAIAction* blk = &static_cast<cf::CAIAction&>(*mActor);
     blk->mRequestedSet = enable;
     blk->ring.mSet = enable;
-    blk->clearTrailer();
+    blk->clearCurrentAction();
     // One reference for both calls, two reads of mActor change the code.
     cf::CAIAction& blk2 = *mActor;
     blk2.ring.queue.mSize = 0;
@@ -1239,12 +1222,12 @@ void cf::CfObjectImplPc::resetStateDriver()
     }
 }
 
-// Starts what belongs to a new status. mActor and the entry are read again at every use, locals change the code.
-void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* entry)
+// A status of the character begins. mActor and the entry are read again at every use, locals change the code.
+void cf::CfObjectImplPc::onStatusStart(const cf::CBattleStateEntry* entry)
 {
     if (isBattleEventKind1(entry->mId) && (entry->mGroup == 0 ||
         (entry->mFlags & cf::CBattleStateEntry::FLAG_GROUP_MAIN) != 0)) {
-            cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, 0x15, 0);
+            cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, cf::CBattleManager::TENSION_EVENT_DEBUFF, 0);
     }
     switch (entry->mId) {
     case cf::BATTLE_STATUS_FULL_TP:
@@ -1262,7 +1245,7 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* entry)
         mActor->playSound(0x66, 0, 0, 1.0f, 30.0f);
         break;
     }
-    if (!cf::CBattleManager::getInstance()->mChain.HasMemberEntry(mActor)) {
+    if (!cf::CBattleManager::getInstance()->mChain.isMember(mActor)) {
         switch (entry->mId) {
         case cf::BATTLE_STATUS_SLEEP:
         case cf::BATTLE_STATUS_SWAY:
@@ -1275,7 +1258,7 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* entry)
             } else if (mActor->getTensionLevel() == TENSION_LOW) {
                 mActor->setTensionLevel(TENSION_LOWEST);
             } else {
-                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, 0x11, 0);
+                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, cf::CBattleManager::TENSION_EVENT_DOWN, 0);
             }
             break;
         }
@@ -1286,11 +1269,11 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* entry)
         isBattleStatusKind3(entry->mId)) {
         cf::CBattleManager::getInstance()->mPartyGauge.addClamped(gauge);
     }
-    CfObjectImplMove::dispatchStart(entry);
+    CfObjectImplMove::onStatusStart(entry);
 }
 
-// A status takes hold of the character.
-void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* entry)
+// A status of the character has ended: stops its effect and sound and leaves the stance that belongs to it.
+void cf::CfObjectImplPc::onStatusEnd(const cf::CBattleStateEntry* entry)
 {
     if (mActor->mTarget[0] == nullptr) {
         return;
@@ -1342,14 +1325,13 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* entry)
     case cf::BATTLE_STATUS_PLAY_DEAD:
         if (!mActor->isDead()) {
             mActor->startAct(cf::ACTION_REVIVE, 0, -1, 1);
-            // Re-dispatch a synthetic 0x93 event (float payload swapped)
-            // into the battle manager.
+            // Physical arts are stronger for 15 seconds.
             cf::CBattleStateEntry copy = *entry;
             copy.mId = cf::BATTLE_STATUS_PHYS_ARTS_UP;
             copy.mTimeLeft = 15.0f;
             cf::CBattleManager::getInstance()->runBattleEvent(mActor, &copy, nullptr);
-            // Skip when any actor holds a chain entry.
-            if (cf::CBattleManager::getInstance()->mActorList3.size() == 0) {
+            // Nobody is left to fight.
+            if (cf::CBattleManager::getInstance()->mEnemyActors.size() == 0) {
                 if (cf::CfGameManager::getPlayer(0) == mActor) {
                     mActor->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
                 }
@@ -1371,7 +1353,7 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* entry)
         mActor->stopSound(0x66, 0);
         break;
     }
-    CfObjectImplMove::dispatchEvent(entry);
+    CfObjectImplMove::onStatusEnd(entry);
 }
 
 // Stops the effect of the status `statusId` unless the character still has it. 0xCF counts as 0xD0 while flag 0x8000 is
@@ -1443,22 +1425,22 @@ void cf::CfObjectImplPc::stopStatusEffect(u32 statusId)
     CfObjectImplMove::stopStatusEffect(statusId);
 }
 
-void cf::CfObjectImplPc::syncBattleRoster(u32 id)
+void cf::CfObjectImplPc::onTargetChanged(u32 id)
 {
     if (mActor->mOrderTargetId != 0 && id != 0) {
         mActor->mOrderTargetId = id;
     }
-    CfObjectImplMove::syncBattleRoster(id);
+    CfObjectImplMove::onTargetChanged(id);
 }
 
 // Counts the enemies that aim at the character. Returns 1 when there are more than before, and plays a sound for the
 // first one.
-int cf::CfObjectImplPc::battleActorRecount()
+int cf::CfObjectImplPc::countAttackers()
 {
     u32 targetId;
     u32 v = 0;
-    u32 prev = mBattleActorCount;
-    mBattleActorCount = 0;
+    u32 prev = mAttackerCount;
+    mAttackerCount = 0;
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_BATTLE_ENE, cf::CfObjEnumList::ENUM_OPT_ALIVE);
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
@@ -1467,10 +1449,10 @@ int cf::CfObjectImplPc::battleActorRecount()
         targetId = mActor->mObjectId;
         u32 res = obj->getTargetId();
         if (res == targetId) {
-            mBattleActorCount++;
+            mAttackerCount++;
         }
     }
-    if (mBattleActorCount > prev) {
+    if (mAttackerCount > prev) {
         v = mActor->hasEffect(0x11);
         mActor->killEffect(0x11);
         mActor->startEffect(0x11, nullptr, -1, 0, 0);
@@ -1479,27 +1461,27 @@ int cf::CfObjectImplPc::battleActorRecount()
         }
         return 1;
     }
-    if (mBattleActorCount == 0) {
+    if (mAttackerCount == 0) {
         mActor->killEffect(0x11);
     }
     return 0;
 }
 
-void cf::CfObjectImplPc::createPcEffect(int a, CfObjectModel* b, int c, u16 d, u8 e)
+void cf::CfObjectImplPc::createPcEffect(int slot, CfObjectModel* target, int effectId, u16 interval, u8 flags)
 {
     if (mPcEffect != nullptr) {
-        mPcEffect->createEffect(a, c, d, e);
+        mPcEffect->createEffect(slot, effectId, interval, flags);
     }
 }
 
-// From scenario 0x167 on, character 8 has no node "core".
-void cf::CfObjectImplPc::startDispatch()
+// From scenario 0x167 on, character 8 shows no node "core".
+void cf::CfObjectImplPc::onModelReady()
 {
-    CfObjectImplMove::startDispatch();
+    CfObjectImplMove::onModelReady();
     mActor->mTarget[0]->mFlags.set(CActParamAnim::ANIM_JUMP_ALONG_SLOPE);
-    if (mDriver->mDataIndex == cf::CHARA_FIORA_MECHON) {
+    if (mMoveObject->mDataIndex == cf::CHARA_FIORA_MECHON) {
         if (cf::CfGameManager::getStoryProgress() >= 0x167) {
-            mDriver->mModel->setNodeVisible("core", 0);
+            mMoveObject->mModel->setNodeVisible("core", 0);
         }
     }
 }

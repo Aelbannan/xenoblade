@@ -11,9 +11,9 @@
  * Plane of the view volume (0x10 bytes).
  * The camera has an array of them, so the empty ctor and dtor are needed.
  */
-struct CScnItemCameraSubObj : public ml::CPlane {
-    CScnItemCameraSubObj() {}
-    ~CScnItemCameraSubObj() {}
+struct CScnViewPlane : public ml::CPlane {
+    CScnViewPlane() {}
+    ~CScnViewPlane() {}
 };
 
 /**
@@ -98,8 +98,8 @@ public:
     f32 mFarZ;                                   // 0x1F0
     f32 mDist; // 0x1F4 distance to the target
 
-    CScnItemCameraSubObj mLocalPlanes[6];        // 0x1F8 - view volume, camera space
-    CScnItemCameraSubObj mPlanes[6];             // 0x258 - view volume, world space
+    CScnViewPlane mLocalPlanes[6];        // 0x1F8 - view volume, camera space
+    CScnViewPlane mPlanes[6];             // 0x258 - view volume, world space
     // end: 0x2B8
 };
 

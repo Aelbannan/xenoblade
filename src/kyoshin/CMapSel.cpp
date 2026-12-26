@@ -16,8 +16,8 @@
 // Collects the maps that can be shown.
 CMapSel::CMapSel()
     : mFileHandle(nullptr), mFileHandle2(nullptr), mArcAccessor(nullptr),
-      mAllocatedMem(nullptr), mLayout(nullptr), mAnimTransform1(nullptr),
-      mAnimTransform2(nullptr), mActive(0), mState(MAP_SEL_STATE_UNINITIALIZED), mVisible(0),
+      mAllocatedMem(nullptr), mLayout(nullptr), mAnimIn(nullptr),
+      mAnimInfoIn(nullptr), mActive(0), mState(MAP_SEL_STATE_UNINITIALIZED), mVisible(0),
       mInitFlag(1), mScrollBar(0), mCursor(nullptr) {
     float timer = 0.0f;
     mSelY = 0;
@@ -149,7 +149,7 @@ void CMapSel::term() {
 }
 
 int CMapSel::getVisibleFlag() {
-    if (mScrollBar.isVisible()) {
+    if (mScrollBar.isReady()) {
         return mVisible;
     }
     return 0;
@@ -276,12 +276,12 @@ u8 CMapSel::getMapGridCell() {
 
 // The window has come in: now the list.
 void CMapSel::tickOpen() {
-    if (advanceAnimTransform(mAnimTransform1, 1.0f) != 0) {
-        mLayout->SetAnimationEnable(mAnimTransform1, false);
-        mLayout->SetAnimationEnable(mAnimTransform2, true);
+    if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
+        mLayout->SetAnimationEnable(mAnimIn, false);
+        mLayout->SetAnimationEnable(mAnimInfoIn, true);
         mState = MAP_SEL_STATE_VISIBLE;
         nw4r::math::VEC3 pos(-56.0f, 123.0f, 0.0f);
-        mScrollBar.InitRootPane(&pos);
+        mScrollBar.setRootPaneTranslate(&pos);
         mScrollBar.UpdateThumb(10, mCount);
         mScrollBar.PlaceThumb(mSelX);
         mScrollBar.requestScrollIn();
@@ -290,7 +290,7 @@ void CMapSel::tickOpen() {
 
 // The list is there: input starts.
 void CMapSel::tickOpenIn() {
-    if (advanceAnimTransform(mAnimTransform2, 1.0f) != 0) {
+    if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = MAP_SEL_STATE_TRANSITION_OUT;
         mInitFlag = 1;
         mCursor.SetVisible(1);
@@ -299,16 +299,16 @@ void CMapSel::tickOpenIn() {
 }
 
 void CMapSel::tickClose() {
-    if (AnimRewindFrame(mAnimTransform2, 1.0f) != 0) {
-        mLayout->SetAnimationEnable(mAnimTransform2, false);
-        mLayout->SetAnimationEnable(mAnimTransform1, true);
+    if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
+        mLayout->SetAnimationEnable(mAnimInfoIn, false);
+        mLayout->SetAnimationEnable(mAnimIn, true);
         mState = MAP_SEL_STATE_POST_CLOSE;
         mScrollBar.requestScrollOut();
     }
 }
 
 void CMapSel::tickCloseEnd() {
-    if (AnimRewindFrame(mAnimTransform1, 1.0f) != 0) {
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mInitFlag = 1;
         mState = MAP_SEL_STATE_UNINITIALIZED;
     }
@@ -410,15 +410,15 @@ bool CMapSel::OnFileEvent(CEventFile* event) {
         mArcAccessor = CLibLayout::createArcResourceAccessor();
         mArcAccessor->Attach(fileData, "arc");
         buildLayout(&mLayout, mArcAccessor, "mf03_map00_mpslct.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimTransform1, mArcAccessor, "mf03_map00_mpslct_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTransform2, mArcAccessor, "mf03_map00_mpslct_in_info.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimIn, mArcAccessor, "mf03_map00_mpslct_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimInfoIn, mArcAccessor, "mf03_map00_mpslct_in_info.brlan");
 
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane,
                             CDeviceFont::getFontInfo(1)->getFont());
 
-        mLayout->SetAnimationEnable(mAnimTransform2, false);
-        mLayout->SetAnimationEnable(mAnimTransform1, true);
+        mLayout->SetAnimationEnable(mAnimInfoIn, false);
+        mLayout->SetAnimationEnable(mAnimIn, true);
         mLayout->Animate(0);
 
         mCursor = CCur18(CUICfManager::getArcResourceAccessor());

@@ -383,12 +383,12 @@ int shake(VMThread* pThread) {
     params.endScalePrimary = (f32)fixed10 / 4096.0f;
     params.endScaleSecondary = (f32)fixed11 / 4096.0f;
 
-    CfCamEventManager::forwardShake(&params, boolParam != 0);
+    CfCamEventManager::startShake(&params, boolParam != 0);
     return 0;
 }
 
 int stopShake(VMThread* pThread) {
-    CfCamEventManager::clearShakeClamp(0);
+    CfCamEventManager::endShake(0);
     return 0;
 }
 

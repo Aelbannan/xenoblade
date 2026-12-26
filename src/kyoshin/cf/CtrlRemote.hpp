@@ -12,7 +12,7 @@
 namespace cf {
 class CtrlRemote;
 class CtrlPc;
-class CChainState;
+class CVisionTell;
 class CfObjectActor;
 }
 

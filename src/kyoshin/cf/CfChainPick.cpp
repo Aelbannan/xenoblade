@@ -12,29 +12,26 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 
-// The chain-target gates and this getter share the 2.5f threshold.
-float getChainThreshold() { return 2.5f; }
+float getPartyCommandRange() { return 2.5f; }
 
 // Whether a vision can be picked now: one is up and none is in use.
 static inline bool isVisionFree(cf::CVisionSub* sub, cf::CVision* vision) {
-    return sub != nullptr && vision->mChainStarted == 0 ? true : false;
+    return sub != nullptr && vision->mIsTellUsed == 0 ? true : false;
 }
 
-// Battle-target search used by the party menu: validates the queried actor
-// against a long chain of state gates, then sweeps the enum-list of nearby
-// actors (tracking distance to each candidate), and finally runs a
-// mode-specific selection pass over the closest candidates.
-int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mode,
+// Picks the nearest member that needs something and what the actor can do for it: only the command `mode`, or with 0 the
+// first one that fits. `filter` allows only this member.
+int pickPartyCommand(CfPartyCommandPick* result, cf::CfObjectActor* actor, int mode,
                                cf::CfObjectActor* filter) {
-    result->mResult = 0;
+    result->mCommand = cf::PARTY_COMMAND_NONE;
     result->mVisionPick = 0;
     result->mTarget = nullptr;
 
     if (actor->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) return 0;
     if (actor->hasActorStatus(cf::ACTOR_STATE_TALK)) return 0;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT)) return 0;
-    bool remoteIdle = getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0;
-    if (remoteIdle) return 0;
+    bool noTutorial = getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0;
+    if (noTutorial) return 0;
     if (CMenuZeal::getInstance() != nullptr) return 0;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return 0;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT)) return 0;
@@ -44,9 +41,8 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
     bool chainIdle = cf::CBattleManager::getInstance()->mChain.mHead.mState == 0;
     bool chainActive = !chainIdle;
     if (chainActive) return 0;
-    if (cf::CBattleManager::isChainRunning()) return 0;
+    if (cf::CBattleManager::isVisionTellRunning()) return 0;
 
-    // If an anim target is attached its counter must be running.
     if (actor->mTarget[0] != nullptr && actor->mTarget[0]->mMoveState == 0) {
         return 0;
     }
@@ -54,7 +50,6 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         return 0;
     }
 
-    // None of the busy/exclusion statuses may be active.
     if (actor->isStatusActive(cf::BATTLE_STATUS_SLEEP) ||
         actor->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
         actor->isStatusActive(cf::BATTLE_STATUS_DOWN) ||
@@ -64,8 +59,8 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
     }
     // None of the event-lockout statuses may be active either.
     if (actor->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) ||
-        actor->isStatusActive(0xf0) ||
-        actor->isStatusActive(0xf1) ||
+        actor->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE) ||
+        actor->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS) ||
         actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) ||
         actor->hasActorStatus(cf::ACTOR_STATE_ARTS) ||
         actor->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) ||
@@ -109,9 +104,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         cands[1] = tp;
     }
 
-    if (mode == 0 || mode == 1) {
-        // Mode 0/1: nearest battle-locked candidate on the chain anim with
-        // a full party gauge.
+    if (mode == cf::PARTY_COMMAND_NONE || mode == cf::PARTY_COMMAND_REVIVE) {
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
@@ -120,16 +113,15 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                 cand->mTarget[0]->getCurrentActionId() == 5 &&
                 !cand->hasActorStatus(cf::ACTOR_STATE_REVIVE) &&
                 cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 100 &&
-                !(dists[k] > getChainThreshold()) &&
+                !(dists[k] > getPartyCommandRange()) &&
                 (filter == nullptr || filter == cand)) {
                 result->mTarget = cand;
-                result->mResult = 1;
-                return 1;
+                result->mCommand = cf::PARTY_COMMAND_REVIVE;
+                return cf::PARTY_COMMAND_REVIVE;
             }
         }
     }
-    if (mode == 0 || mode == 2) {
-        // Mode 0/2: nearest candidate carrying one of the support statuses.
+    if (mode == cf::PARTY_COMMAND_NONE || mode == cf::PARTY_COMMAND_WAKE) {
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
@@ -137,73 +129,69 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                 (cand->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
                  cand->isStatusActive(cf::BATTLE_STATUS_SLEEP) ||
                  cand->isStatusActive(cf::BATTLE_STATUS_SWAY)) &&
-                !(dists[k] > getChainThreshold()) &&
+                !(dists[k] > getPartyCommandRange()) &&
                 (filter == nullptr || filter == cand)) {
                 result->mTarget = cand;
-                result->mResult = 2;
-                return 2;
+                result->mCommand = cf::PARTY_COMMAND_WAKE;
+                return cf::PARTY_COMMAND_WAKE;
             }
         }
     }
-    if (mode == 0 || mode == 3) {
-        // Mode 0/3: nearest candidate with the chain-attack status ready.
+    if (mode == cf::PARTY_COMMAND_NONE || mode == cf::PARTY_COMMAND_HELP_UP) {
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
             if (!cand->isDead() &&
                 cand->isStatusActive(cf::BATTLE_STATUS_DOWN) &&
                 !cand->hasActorStatus(cf::ACTOR_STATE_FALL_DOWN) &&
-                !(dists[k] > getChainThreshold()) &&
+                !(dists[k] > getPartyCommandRange()) &&
                 (filter == nullptr || filter == cand)) {
                 result->mTarget = cand;
-                result->mResult = 3;
-                return 3;
+                result->mCommand = cf::PARTY_COMMAND_HELP_UP;
+                return cf::PARTY_COMMAND_HELP_UP;
             }
         }
     }
-    if (mode == 0 || mode == 4) {
-        // Mode 0/4: vision pick, gated on a free vision object, a full
-        // party gauge and the vision state machine polling its slots.
+    if (mode == cf::PARTY_COMMAND_NONE || mode == cf::PARTY_COMMAND_VISION_TELL) {
         cf::CVision* vision = cf::CBattleManager::getInstance()->getVision();
         cf::CVisionSub* sub = cf::CBattleManager::getInstance()->getActiveVision();
         bool ready = isVisionFree(sub, vision) &&
                      cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 100 &&
-                     cf::CBattleManager::isVisionState(&cf::CVision::pollSlots);
+                     cf::CBattleManager::isVisionState(&cf::CVision::watchChanges);
         if (ready) {
             if (count == 0) {
-                result->mResult = 0;
+                result->mCommand = cf::PARTY_COMMAND_NONE;
                 return 0;
             }
             cf::CfObjectActor* cand;
             for (int k = 0; k < count; k++) {
                 cand = cands[k];
                 if (!cand->isDead() &&
-                    !(dists[k] > getChainThreshold()) &&
+                    !(dists[k] > getPartyCommandRange()) &&
                     !cand->ring.testFlag(cf::CAIActionRing::RING_MARKED) &&
-                    cf::CBattleManager::getInstance()->mChainState.canStart(cand)) {
+                    cf::CBattleManager::getInstance()->mVisionTell.canStart(cand)) {
                     result->mTarget = cand;
                     result->mVisionPick = 1;
-                    result->mResult = 4;
-                    return 4;
+                    result->mCommand = cf::PARTY_COMMAND_VISION_TELL;
+                    return cf::PARTY_COMMAND_VISION_TELL;
                 }
             }
         }
     }
-    if (mode == 0 || mode == 7) {
-        // Mode 0/7: nearest candidate available for a top-up action.
+    if (mode == cf::PARTY_COMMAND_NONE || mode == cf::PARTY_COMMAND_ENCOURAGE) {
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
             if (!cand->isDead() &&
                 !cand->hasActorStatus(cf::ACTOR_STATE_REVIVE) &&
                 cand->getTensionLevel() < TENSION_NORMAL &&
-                !(dists[k] > getChainThreshold())) {
+                !(dists[k] > getPartyCommandRange())) {
                 result->mTarget = cand;
-                result->mResult = 7;
-                return 7;
+                result->mCommand = cf::PARTY_COMMAND_ENCOURAGE;
+                return cf::PARTY_COMMAND_ENCOURAGE;
             }
         }
     }
 
-    return result->mResult;
+    return result->mCommand;
 }

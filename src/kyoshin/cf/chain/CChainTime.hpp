@@ -20,14 +20,15 @@ namespace cf {
         
         void reset();
         // name-guess: time scale for the coming ticks; CChainTime::tick applies it.
-        void setTime(f32 timer, u8 enabled) {
-            mTimeScale = timer;
-            mShowEffect = enabled;
+        void setTime(f32 timeScale, u8 showEffect) {
+            mTimeScale = timeScale;
+            mShowEffect = showEffect;
             mIsChanged = 1;
         }
 
-        void start(u8 val);
+        void start(u8 isPcChain);
         void tick();
+        inline void linkScreenEffect(int on);
     };
 }
 

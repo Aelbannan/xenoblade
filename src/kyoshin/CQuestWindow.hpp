@@ -45,8 +45,8 @@ public:
     CFileHandle* mpCommonArcFile;               // 0x8C file handle (readCommonArchiveFile)
     CTagProcessor* mpTagProcessor;             // 0x90 CTagProcessor (OnFileEvent), deleted by Term
     nw4r::lyt::ArcResourceAccessor* mpArcAccessor; // 0x94 arc accessor (Term release)
-    nw4r::lyt::AnimTransform* mAnimA;      // 0x98
-    nw4r::lyt::AnimTransform* mAnimB;      // 0x9C
+    nw4r::lyt::AnimTransform* mAnimIn;      // 0x98
+    nw4r::lyt::AnimTransform* mAnimLoop;      // 0x9C
     CCur18 mCursor;                        // 0xA0
     u32 mQuestId;                          // 0xB8 quest id (Init table index)
     u8  mWindowState;                        // 0xBC window state byte
@@ -70,10 +70,10 @@ public:
         QUEST_WINDOW_STATE_CLOSING = 3
     };
 
-    void enableAnimB();
+    void enableAnimLoop();
     void updateWindow();
     void completeWindowOpen();
-    void enableAnimA();
+    void enableAnimIn();
     void handleQuestInput();
     void close();
     void placeQuestCursor();

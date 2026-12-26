@@ -76,7 +76,7 @@ namespace {
             CWorkThread* thread = CWorkThread::getWorkThread(mHandle);
             if(thread == nullptr){
                 CGame::GameMain();
-                wkSetEvent(EVT_NONE);
+                wkSetEvent(EVT_EXIT);
                 spInstance = nullptr;
             }
         }

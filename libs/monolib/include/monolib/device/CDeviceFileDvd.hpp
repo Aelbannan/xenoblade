@@ -5,9 +5,6 @@
 #include "monolib/util/reslist.hpp"
 #include "monolib/work/CWorkThread.hpp"
 
-// Missing from the SDK headers; defined in revolution/dvd/dvdfs.c.
-extern "C" u32 DVDGetTransferredSize(DVDCommandBlock* block);
-
 #include "monolib/lib/CLib.hpp"
 #include "monolib/work/CWorkSystem.hpp"
 
@@ -32,7 +29,7 @@ public:
         FILE_STATE_WAIT_JOB_END
     };
 
-    static void isRequestFile(const char* pPath);
+    static void cancelJobsForPath(const char* pPath);
     static void cancel(CFileHandle* pHandle);
     static void cancelCurrent();
     CDeviceFileJobReadDvd* getFirstJob();
@@ -55,5 +52,5 @@ public:
     u8 mFileOpen;            //0x1D0
     s32 mRetryCounter;       //0x1D4 (frames to wait for the drive)
 
-    static CDeviceFileDvd* spInstance; // retail .sbss symbol spInstance__14CDeviceFileDvd
+    static CDeviceFileDvd* spInstance;
 };

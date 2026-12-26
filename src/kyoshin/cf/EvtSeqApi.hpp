@@ -13,5 +13,5 @@ int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, const char** out);
 int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out);
 int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out);
 int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, const s32** out, s32* count);
-u32 EvtSeqResolvePackedResId(u32 resId);
+u32 EvtSeqGetWeaponToken(u32 token);
 void EvtSeqDecode(const char* path, EvtSeqData* buf, s32 limit);

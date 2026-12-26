@@ -1399,7 +1399,7 @@ void CArtsList::teardown() {
 }
 
 bool CArtsList::isReady() {
-    if (!mScrollBar.isVisible()) return false;
+    if (!mScrollBar.isReady()) return false;
     if (!mArtsInfo.IsReady()) return false;
     if (mSysWin.isReady()) {
         return mReady;
@@ -2020,7 +2020,7 @@ void CArtsList::stepIn() {
     vec.x = 276.0f;
     vec.y = 25.0f;
     vec.z = 0.0f;
-    mScrollBar.InitRootPane(&vec);
+    mScrollBar.setRootPaneTranslate(&vec);
     mScrollBar.requestScrollIn();
 }
 

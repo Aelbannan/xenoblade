@@ -3,7 +3,6 @@
 #include <types.h>
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-class CTaskGame;
 
 #include "kyoshin/IUICf.hpp"
 #include <monolib/scn/IScnRender.hpp>

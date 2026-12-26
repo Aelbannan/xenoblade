@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "monolib/monolib_types.hpp"
+#include "monolib/util/MemManager.hpp"
 
 class CRsrc;
 
@@ -12,7 +13,7 @@ public:
 
     BOOL mResult;              //0x0 CBM
     CFileHandle* mFileHandle;  //0x4
-    u32 mAllocHandle;          //0x8
+    mtl::ALLOC_HANDLE mAllocHandle; //0x8
     const char* mName;         //0xC file path
     void* mData;               //0x10 contents
     u32 mLength;               //0x14

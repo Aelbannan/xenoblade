@@ -175,23 +175,23 @@ void CMenuTutorial::handlePhase1() {
 void CMenuTutorial::handlePhase2() {
     if (mTutorial.isReady()) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
-        u32 first;
-        u32 second;
+        u32 confirm;
+        u32 cancel;
         if (cf::CfGameManager::isClassicController(-1)) {
-            first = (pad->mPressedButtonFlags >> 21) & 1;
-            second = (pad->mPressedButtonFlags >> 22) & 1;
+            confirm = (pad->mPressedButtonFlags >> 21) & 1;
+            cancel = (pad->mPressedButtonFlags >> 22) & 1;
         } else {
-            first = (pad->mPressedButtonFlags >> 4) & 1;
-            second = (pad->mPressedButtonFlags >> 5) & 1;
+            confirm = (pad->mPressedButtonFlags >> 4) & 1;
+            cancel = (pad->mPressedButtonFlags >> 5) & 1;
         }
-        if (first) {
+        if (confirm) {
             mTutorial.nextPage();
             if (mTutorial.isFinished()) {
                 mTitleAHelp.beginClose();
                 mTutorial.beginClose();
                 mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE3;
             }
-        } else if (second) {
+        } else if (cancel) {
             mTutorial.prevPage();
         }
 

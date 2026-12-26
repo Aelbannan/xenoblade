@@ -148,7 +148,7 @@ void CCol6Hint::Term() {
 }
 
 void CCol6Hint::Move() {
-    if (!isMenuEnabled() || mIsLoaded == 0 || !mScrollBar.isVisible()) {
+    if (!isMenuEnabled() || mIsLoaded == 0 || !mScrollBar.isReady()) {
         return;
     }
 
@@ -165,7 +165,7 @@ void CCol6Hint::Move() {
         mState = STATE_LIST_OPENING;
         {
             nw4r::math::VEC3 pos(-118.0f, 108.0f, 0.0f);
-            mScrollBar.InitRootPane(&pos);
+            mScrollBar.setRootPaneTranslate(&pos);
         }
         mScrollBar.UpdateThumb(ROWS_PER_PAGE, (u16)mHintCount);
         mScrollBar.requestScrollIn();
@@ -174,7 +174,7 @@ void CCol6Hint::Move() {
 
     case STATE_LIST_OPENING:
         if (advanceAnimTransform(mAnimInfoIn, 1.0f) == 0) break;
-        if (!mScrollBar.isActive()) break;
+        if (!mScrollBar.isIdle()) break;
         mState = STATE_LIST;
         mCursor.SetVisible(1);
         updateCursor();
@@ -186,7 +186,7 @@ void CCol6Hint::Move() {
 
     case STATE_LIST_CLOSING:
         if (AnimRewindFrame(mAnimInfoIn, 1.0f) == 0) break;
-        if (!mScrollBar.isActive()) break;
+        if (!mScrollBar.isIdle()) break;
         mLayout->SetAnimationEnable(mAnimInfoIn, 0);
         mLayout->SetAnimationEnable(mAnimIn, 1);
         mState = STATE_CLOSING;
@@ -240,7 +240,7 @@ void CCol6Hint::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
-    if (!isMenuEnabled() || mIsLoaded == 0 || !mScrollBar.isVisible()) {
+    if (!isMenuEnabled() || mIsLoaded == 0 || !mScrollBar.isReady()) {
         return;
     }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

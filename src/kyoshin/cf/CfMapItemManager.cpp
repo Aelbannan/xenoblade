@@ -443,7 +443,7 @@ void CfMapItemManager::tryPickupMapItem() {
     bool inBattle = false;
     cf::CBattleManager* battle = cf::CBattleManager::getInstance();
     if (battle != nullptr) {
-        inBattle = battle->mActorList1.size() != 0;
+        inBattle = battle->mActors.size() != 0;
     }
     bool canPickup = !inBattle && (actor->hasActorStatus(cf::ACTOR_STATE_IDLE) ||
         actor->hasActorStatus(cf::ACTOR_STATE_JUMP));

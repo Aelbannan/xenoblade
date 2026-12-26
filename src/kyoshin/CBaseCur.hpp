@@ -26,8 +26,8 @@ public:
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // +0x04
     nw4r::lyt::Layout* mpLayout;                  // +0x08
-    nw4r::lyt::AnimTransform* mpAnimTrans0;       // +0x0C
-    nw4r::lyt::AnimTransform* mpAnimTrans1;       // +0x10
+    nw4r::lyt::AnimTransform* mpAnimLoop;       // +0x0C
+    nw4r::lyt::AnimTransform* mpAnimOn;       // +0x10
     u8 mActive;                                   // +0x14
     u8 mVisible;                                  // +0x15
 };

@@ -136,7 +136,7 @@ int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
     u16 affinity = cf::CfGameManager::getAffinity(objA->mDataIndex, objB->mDataIndex);
     u16 capped = affinity;
     u16 bonus = objA->getStatusTable() != nullptr
-                    ? objA->getStatusTable()->SumValues(0x6b)
+                    ? objA->getStatusTable()->SumValues(cf::SKILL_CHAIN_CHANCE_UP)
                     : 0;
     int step = mIsPerfect ? 20 : 0;
     mIsPerfect = 0;

@@ -54,18 +54,18 @@ u8* gpCfNandCaptureBufTail;
 // 0xD5 records each (0xA3 in the current CItemBlock) and there were no
 // socketed-gem tables; the tail counters are packed right after the tables.
 struct CItemBlockV1 {
-    /* 0x00000 */ CItemData mKind4[0xD5];
-    /* 0x02B44 */ CItemData mKind5[0xD5];
-    /* 0x05688 */ CItemData mKind6[0xD5];
-    /* 0x081CC */ CItemData mKind7[0xD5];
-    /* 0x0AD10 */ CItemData mKind8[0xD5];
-    /* 0x0D854 */ CItemData mKind2[0xD5];
-    /* 0x10398 */ u8 mKind9[300 * 0x1C];
-    /* 0x12468 */ u8 mKind3[300 * 0x10];
-    /* 0x13728 */ u8 mKind13[240 * 8];
-    /* 0x13EA8 */ u8 mKind10[300 * 8];
-    /* 0x14808 */ u8 mKind11[300 * 8];
-    /* 0x15168 */ u8 mKind12[200 * 8];
+    /* 0x00000 */ CItemData mHeads[0xD5];
+    /* 0x02B44 */ CItemData mBodies[0xD5];
+    /* 0x05688 */ CItemData mArms[0xD5];
+    /* 0x081CC */ CItemData mWaists[0xD5];
+    /* 0x0AD10 */ CItemData mLegs[0xD5];
+    /* 0x0D854 */ CItemData mWeapons[0xD5];
+    /* 0x10398 */ u8 mCrystals[300 * 0x1C];
+    /* 0x12468 */ u8 mGems[300 * 0x10];
+    /* 0x13728 */ u8 mArts[240 * 8];
+    /* 0x13EA8 */ u8 mCollects[300 * 8];
+    /* 0x14808 */ u8 mMaterials[300 * 8];
+    /* 0x15168 */ u8 mValuables[200 * 8];
     /* 0x157A8 */ u32 mMoney;
     /* 0x157AC */ u16 mSortTypes[0x0E];
     /* 0x157C8 */ u32 mFamilyFlags;
@@ -429,7 +429,7 @@ int NandImageMake(CfNandSaveImage* image, bool flag) {
     NandSetTag(&image->partyTag, 'PCPM', 0x40, crc);
 
     CfNandCamBlock* cam = &image->camBlock;
-    cf::CfCam::pullFollowDistance(&cam->mRelativePos, &cam->followDistance);
+    cf::CfCam::getFollowDistance(&cam->mRelativePos, &cam->followDistance);
     crc = OSCalcCRC16((const u8*)&image->camBlock, sizeof(CfNandCamBlock));
     NandSetTag(&image->camTag, 'CAMD', 0x20, crc);
 
@@ -804,28 +804,28 @@ int CfNandSaveImage::apply() {
         CItemBlock* item = spItemBlock;
         CItemBlockV1* blob = &oldImage->itemBlob;
         memset(item, 0, sizeof(CItemBlock));
-        memcpy(item->mKind4, blob->mKind4, sizeof(item->mKind4));
-        memcpy(item->mKind5, blob->mKind5, sizeof(item->mKind5));
-        memcpy(item->mKind6, blob->mKind6, sizeof(item->mKind6));
-        memcpy(item->mKind7, blob->mKind7, sizeof(item->mKind7));
-        memcpy(item->mKind8, blob->mKind8, sizeof(item->mKind8));
-        memcpy(item->mKind2, blob->mKind2, sizeof(item->mKind2));
-        memcpy(item->mKind9, blob->mKind9, sizeof(item->mKind9));
-        memcpy(item->mKind3, blob->mKind3, sizeof(item->mKind3));
-        memcpy(item->mKind13, blob->mKind13, sizeof(item->mKind13));
-        memcpy(item->mKind10, blob->mKind10, sizeof(item->mKind10));
-        memcpy(item->mKind11, blob->mKind11, sizeof(item->mKind11));
-        memcpy(item->mKind12, blob->mKind12, sizeof(item->mKind12));
+        memcpy(item->mHeads, blob->mHeads, sizeof(item->mHeads));
+        memcpy(item->mBodies, blob->mBodies, sizeof(item->mBodies));
+        memcpy(item->mArms, blob->mArms, sizeof(item->mArms));
+        memcpy(item->mWaists, blob->mWaists, sizeof(item->mWaists));
+        memcpy(item->mLegs, blob->mLegs, sizeof(item->mLegs));
+        memcpy(item->mWeapons, blob->mWeapons, sizeof(item->mWeapons));
+        memcpy(item->mCrystals, blob->mCrystals, sizeof(item->mCrystals));
+        memcpy(item->mGems, blob->mGems, sizeof(item->mGems));
+        memcpy(item->mArts, blob->mArts, sizeof(item->mArts));
+        memcpy(item->mCollects, blob->mCollects, sizeof(item->mCollects));
+        memcpy(item->mMaterials, blob->mMaterials, sizeof(item->mMaterials));
+        memcpy(item->mValuables, blob->mValuables, sizeof(item->mValuables));
         memcpy(item->mSortTypes, blob->mSortTypes, sizeof(item->mSortTypes));
         item->mMoney = blob->mMoney;
         item->mFamilyFlags = blob->mFamilyFlags;
-        item->mKind2Members = blob->mFamilyMembers;
+        item->mWeaponSlots = blob->mFamilyMembers;
         item->mSlotCount = 0;
-        item->mKind4Members = blob->mFamilyMembers;
-        item->mKind5Members = blob->mFamilyMembers;
-        item->mKind6Members = blob->mFamilyMembers;
-        item->mKind7Members = blob->mFamilyMembers;
-        item->mKind8Members = blob->mFamilyMembers;
+        item->mHeadSlots = blob->mFamilyMembers;
+        item->mBodySlots = blob->mFamilyMembers;
+        item->mArmSlots = blob->mFamilyMembers;
+        item->mWaistSlots = blob->mFamilyMembers;
+        item->mLegSlots = blob->mFamilyMembers;
 
         CfNandCamBlock* cam = &oldImage->camBlock;
         cf::CfCam::storeFollowDistance(&cam->mRelativePos, cam->followDistance);

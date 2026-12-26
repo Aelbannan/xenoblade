@@ -4,7 +4,6 @@
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 
 namespace cf {
-    // The roll that decides whether a chain goes on.
     class CfObjectActor;
 
     // Total damage of a chain, shown at its end.
@@ -15,6 +14,7 @@ namespace cf {
         void showTotal(); // name-guess
     };
 
+    // The roll that decides whether a chain goes on.
     class CChainChance {
     public:
         // name-guess: named by use.

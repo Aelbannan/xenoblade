@@ -519,8 +519,8 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
 }
 
 CMMClock::CMMClock()
-    : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimTrans0(nullptr),
-      mAnimTrans1(nullptr), mState(CLOCK_STATE_HIDDEN), mTransDone(1), mReady(0) {}
+    : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimIn(nullptr),
+      mAnimTime(nullptr), mState(CLOCK_STATE_HIDDEN), mTransDone(1), mReady(0) {}
 
 CMMClock::~CMMClock() {}
 
@@ -541,10 +541,10 @@ bool CMMClock::OnFileEvent(CEventFile* pEventFile) {
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(data, "arc");
         buildLayout(&mLayout, mAccessor, "mf70_cf30_clock00.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans0, mAccessor, "mf70_cf30_clock00_clock_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans1, mAccessor, "mf70_cf30_clock00_time_all.brlan");
-        mLayout->SetAnimationEnable(mAnimTrans1, false);
-        mLayout->SetAnimationEnable(mAnimTrans0, true);
+        bindLayoutAnimTransform(mLayout, &mAnimIn, mAccessor, "mf70_cf30_clock00_clock_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimTime, mAccessor, "mf70_cf30_clock00_time_all.brlan");
+        mLayout->SetAnimationEnable(mAnimTime, false);
+        mLayout->SetAnimationEnable(mAnimIn, true);
         mLayout->Animate(0);
         mReady = 1;
         mFileHandle = nullptr;
@@ -556,7 +556,7 @@ bool CMMClock::OnFileEvent(CEventFile* pEventFile) {
 
 // Opening animation played backwards.
 void CMMClock::FadeOut() {
-    if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = CLOCK_STATE_HIDDEN;
         mTransDone = 1;
     }
@@ -567,11 +567,11 @@ inline void CMMClock::Move() {
     if (mLayout == nullptr) return;
     switch (mState) {
     case CLOCK_STATE_FADE_IN:
-        if (advanceAnimTransform(mAnimTrans0, 1.0f) != 0) {
+        if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
             mState = CLOCK_STATE_VISIBLE;
             mTransDone = 1;
-            mLayout->SetAnimationEnable(mAnimTrans0, false);
-            mLayout->SetAnimationEnable(mAnimTrans1, true);
+            mLayout->SetAnimationEnable(mAnimIn, false);
+            mLayout->SetAnimationEnable(mAnimTime, true);
             mLayout->Animate(0);
             SyncHand();
         }
@@ -592,9 +592,9 @@ void CMMClock::SyncHand() {
     u16 minute = 0;
     getPlayClock(&hour, &minute);
     f32 frame = sClockFrameStep * (f32)(hour * 60 + minute) + sClockFrameBase;
-    f32 maxFrame = mAnimTrans1->GetFrameSize();
+    f32 maxFrame = mAnimTime->GetFrameSize();
     if (frame > maxFrame) frame -= maxFrame;
-    mAnimTrans1->SetFrame(frame);
+    mAnimTime->SetFrame(frame);
 }
 
 CMMTex::CMMTex() : mFileHandle(nullptr), mData(nullptr), mReady(0), mRow(0), mMode(0) {
@@ -701,8 +701,8 @@ bool CMMTex::OnFileEvent(CEventFile* pEventFile) {
 }
 
 CMiniMap::CMiniMap()
-  : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimTrans0(nullptr),
-    mAnimTrans1(nullptr), mState(MINIMAP_STATE_IDLE), mTransDone(1), mReady(0), mIsMapVisible(0),
+  : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimIn(nullptr),
+    mAnimFade(nullptr), mState(MINIMAP_STATE_IDLE), mTransDone(1), mReady(0), mIsMapVisible(0),
     mMinimapX(0), mMinimapY(0), mMarkerScale(0.0f), mMarkerListTable(nullptr), mGimmickTable(nullptr) {
     BdatHeader* bdat = cf::CfBdat::spFldMapListFileData;
     u8 row = gCurFldMapRow;
@@ -748,25 +748,25 @@ void CMiniMap::UpdateSubobject() {
 
     switch (mState) {
     case MINIMAP_STATE_FADE_IN:
-        // Fade-in done -> switch to the loop animation.
-        if (advanceAnimTransform(mAnimTrans0, 1.0f) != 0) {
+        // The map is there: from now on only its picture fades.
+        if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
             mState = MINIMAP_STATE_VISIBLE;
             mTransDone = 1;
-            mLayout->SetAnimationEnable(mAnimTrans0, false);
-            mLayout->SetAnimationEnable(mAnimTrans1, true);
+            mLayout->SetAnimationEnable(mAnimIn, false);
+            mLayout->SetAnimationEnable(mAnimFade, true);
             mLayout->Animate(0);
         }
         break;
     case MINIMAP_STATE_FADE_OUT:
         // Fade-out done -> idle.
-        if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
+        if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
             mState = MINIMAP_STATE_IDLE;
             mTransDone = 1;
         }
         break;
     case MINIMAP_STATE_REFRESH_IN:
-        // Fade-in finished: bind the shared 'timg' picture onto 'pic_map'.
-        if (advanceAnimTransform(mAnimTrans1, 1.0f) != 0) {
+        // The old picture has gone; an empty one stands in until the new one is loaded.
+        if (advanceAnimTransform(mAnimFade, 1.0f) != 0) {
             mState = MINIMAP_STATE_LOAD_IMAGE;
             TPLPalette* res = static_cast<TPLPalette*>(
                 mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
@@ -776,7 +776,7 @@ void CMiniMap::UpdateSubobject() {
         }
         break;
     case MINIMAP_STATE_REFRESH_OUT:
-        if (AnimRewindFrame(mAnimTrans1, 1.0f) != 0) {
+        if (AnimRewindFrame(mAnimFade, 1.0f) != 0) {
             mState = MINIMAP_STATE_VISIBLE;
         }
         break;
@@ -865,12 +865,12 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         sprintf(buf, "mf75_minimap00_ma%04d_f01.brlyt", row);
         buildLayout(&mLayout, mAccessor, buf);
         sprintf(buf, "mf75_minimap00_ma%04d_f01_in.brlan", row);
-        bindLayoutAnimTransform(mLayout, &mAnimTrans0, mAccessor, buf);
+        bindLayoutAnimTransform(mLayout, &mAnimIn, mAccessor, buf);
         sprintf(buf, "mf75_minimap00_ma%04d_f01_fade.brlan", row);
-        bindLayoutAnimTransform(mLayout, &mAnimTrans1, mAccessor, buf);
+        bindLayoutAnimTransform(mLayout, &mAnimFade, mAccessor, buf);
 
-        mLayout->SetAnimationEnable(mAnimTrans1, false);
-        mLayout->SetAnimationEnable(mAnimTrans0, true);
+        mLayout->SetAnimationEnable(mAnimFade, false);
+        mLayout->SetAnimationEnable(mAnimIn, true);
         mLayout->Animate(0);
 
         createClockPanes();
@@ -1390,15 +1390,15 @@ void CMenuMiniMap2::Move() {
             mClock.mState = CMMClock::CLOCK_STATE_FADE_OUT;
             mClock.mTransDone = 0;
             if (mClock.mLayout != nullptr) {
-                mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans1, 0);
-                mClock.mLayout->SetAnimationEnable(mClock.mAnimTrans0, 1);
+                mClock.mLayout->SetAnimationEnable(mClock.mAnimTime, 0);
+                mClock.mLayout->SetAnimationEnable(mClock.mAnimIn, 1);
                 mClock.mLayout->Animate(0);
             }
             mMiniMap.mState = CMiniMap::MINIMAP_STATE_FADE_OUT;
             mMiniMap.mTransDone = 0;
             if (mMiniMap.mLayout != nullptr) {
-                mMiniMap.mLayout->SetAnimationEnable(mMiniMap.mAnimTrans1, 0);
-                mMiniMap.mLayout->SetAnimationEnable(mMiniMap.mAnimTrans0, 1);
+                mMiniMap.mLayout->SetAnimationEnable(mMiniMap.mAnimFade, 0);
+                mMiniMap.mLayout->SetAnimationEnable(mMiniMap.mAnimIn, 1);
                 mMiniMap.mLayout->Animate(0);
             }
         }
@@ -1417,7 +1417,7 @@ void CMenuMiniMap2::Move() {
     mMiniMap.UpdateSubobject();
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
     if (CMenuVision::isAnimating()) return;
-    // Active state: Classic/Wiimote A dismisses the minimap.
+    // Minus, or 1 on the Wii Remote, opens the map of the area.
     if (mDisplayState == DISPLAY_STATE_VISIBLE) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int btn;
@@ -1476,20 +1476,20 @@ void CMenuMiniMap2::resetLayoutAnims(void) {
         g->mClock.mTransDone = 0;
         if (g->mClock.mLayout != nullptr) {
             g->mClock.mLayout->SetAnimationEnable(
-                g->mClock.mAnimTrans1, false);
+                g->mClock.mAnimTime, false);
             g->mClock.mLayout
                 ->SetAnimationEnable(
-                    g->mClock.mAnimTrans0, true);
+                    g->mClock.mAnimIn, true);
             g->mClock.mLayout->Animate(0);
         }
         g->mMiniMap.mState = CMiniMap::MINIMAP_STATE_FADE_OUT;
         g->mMiniMap.mTransDone = 0;
         if (g->mMiniMap.mLayout != nullptr) {
             g->mMiniMap.mLayout->SetAnimationEnable(
-                g->mMiniMap.mAnimTrans1, false);
+                g->mMiniMap.mAnimFade, false);
             g->mMiniMap.mLayout
                 ->SetAnimationEnable(
-                    g->mMiniMap.mAnimTrans0, true);
+                    g->mMiniMap.mAnimIn, true);
             g->mMiniMap.mLayout->Animate(0);
         }
     }

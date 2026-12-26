@@ -196,7 +196,7 @@ void CPlayAwardList::ReleaseList() {
 }
 
 bool CPlayAwardList::IsListReady() {
-    if (mScrollBar.isVisible()) {
+    if (mScrollBar.isReady()) {
         return mReady;
     }
     return false;
@@ -214,7 +214,7 @@ void CPlayAwardList::RequestOpen() {
     vec.x = 252.0f;
     vec.y = 88.0f;
     vec.z = 0.0f;
-    mScrollBar.InitRootPane(&vec);
+    mScrollBar.setRootPaneTranslate(&vec);
 
     mScrollBar.UpdateThumb(9, mEntryArray.mEntryCounts[mEntryArray.mPageIndex]);
 

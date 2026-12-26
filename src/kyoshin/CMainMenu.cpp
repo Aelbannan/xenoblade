@@ -64,8 +64,8 @@ CMainCur::~CMainCur() {}
 
 void CMainCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf01_main21_cursor.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf01_main21_cursor_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf01_main21_cursor_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf01_main21_cursor_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf01_main21_cursor_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -806,7 +806,7 @@ bool CMainMenu::isInputBlocked() {
         }
     }
     // Active battle objects (non-empty manager list).
-    if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return true;
+    if (cf::CBattleManager::getInstance()->mActors.size() != 0) return true;
     if (hasQuestWindow()) return true;
     if (CSystemWindow::getInstance()) return true;
     if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_MENU) return true;

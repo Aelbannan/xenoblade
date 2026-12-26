@@ -212,7 +212,7 @@ public:
         FLAG_MUTE = 0x100,             // silence at the end, no pending sound events
         FLAG_HOLD = 0x200,             // loaded, but does not start before this is cleared
         FLAG_STARTED = 0x400,
-        FLAG_PC_GATE_OPEN = 0x800,     // checkRunGate lets every pc model through
+        FLAG_PC_OWN_FILES = 0x800,     // needsOwnFiles says yes for every pc model
         FLAG_FIXED_OUTFITS = 0x1000,   // party members do not wear their equipment
         FLAG_RESTORE_MENUS = 0x2000,   // opens the vision menu and the enemy window again
         FLAG_OPTIMAL_ALLOC = 0x4000,   // nothing sets it

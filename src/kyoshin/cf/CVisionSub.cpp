@@ -13,8 +13,6 @@
 #include "kyoshin/CFlagBuffer.hpp"
 
 
-// CFlagBuffer::build is owned by kyoshin/CUIWindowManager.hpp.
-
 // Rounds to a whole number.
 static inline f32 roundf_to_f32(f32 v) {
     double round;
@@ -59,9 +57,7 @@ f32 cf::CVisionSub::getRatio() {
     return mArts->mCastLeft / mTimeMax;
 }
 
-/// (Re)initialises the record: clears all slots, resets the first five
-/// mMoves and zeroes the status flags. When VISION_FATAL is set,
-/// first tears down the window with id 0x375.
+// Forgets the vision. The hits 5 to 9 are not cleared.
 void cf::CVisionSub::reset() {
     if (mFlags & VISION_FATAL) {
         if (CFlagBuffer::queryPageFlag(0x375) == 0) {
@@ -82,16 +78,15 @@ void cf::CVisionSub::reset() {
     mFlags = 0;
 }
 
-/// Applies status-flag priority to a combined size value, rounding to int.
-/// VISION_FATAL -> 99999; otherwise the move block's rounded damage.
+// Damage the vision shows.
 int cf::CVisionSub::getVisionDamage() {
     if (mFlags & VISION_FATAL)
         return 99999;
     return mMove.getRoundedDamage();
 }
 
-/// Returns whether mTargetId is neither the target of the actor nor the actor itself.
-bool cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
+// Whether the actor now aims at somebody else. Attacks on itself do not count.
+bool cf::CVisionSub::hasOtherTarget(cf::CfObjectActor* actor) {
     void* target = (void*)mTargetId;
     bool result = false;
     // Compared as pointers, a comparison as u32 changes the code.
@@ -100,19 +95,18 @@ bool cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
     return result;
 }
 
-/// Decodes low 5 bits of mFlags: returns 5/4/3/2 for the top-priority bit
-/// that is set, else the value of bit 4.
-int cf::CVisionSub::decodeFlagPriority() {
+// The greatest change (CVision::VisionChange) that is being shown.
+int cf::CVisionSub::getChange() {
     u32 flags = mFlags;
     if (flags & VISION_ATTACKER_DEAD)
-        return 5;
+        return cf::CVision::CHANGE_DEAD;
     if (flags & VISION_ATTACKER_STOPPED)
-        return 4;
+        return cf::CVision::CHANGE_STOPPED;
     if (flags & VISION_NEW_TARGET)
-        return 3;
+        return cf::CVision::CHANGE_TARGET;
     if (flags & VISION_NEW_DAMAGE)
-        return 2;
-    return (flags & VISION_WENT_DOWN) != 0 ? 1 : 0;
+        return cf::CVision::CHANGE_DAMAGE;
+    return (flags & VISION_WENT_DOWN) != 0 ? cf::CVision::CHANGE_WENT_DOWN : cf::CVision::CHANGE_NONE;
 }
 
 cf::CAttackParam* cf::CVisionSub::getArts() {

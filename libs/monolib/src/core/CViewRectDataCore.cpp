@@ -1,4 +1,3 @@
-#include "monolib/core/CViewRectData.hpp"
 #include "monolib/core/CViewRectDataCore.hpp"
 #include "monolib/device.hpp"
 

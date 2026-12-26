@@ -284,7 +284,7 @@ void CKizunaTalkList::teardownTalkList() {
 }
 
 bool CKizunaTalkList::hasVisibleTalks() {
-    if (mScrollBar.isVisible()) {
+    if (mScrollBar.isReady()) {
         return mHasTalks;
     }
     return false;
@@ -305,7 +305,7 @@ void CKizunaTalkList::showTalkList() {
         vec.x = 238.0f;
         vec.y = 118.0f;
         vec.z = 0.0f;
-        mScrollBar.InitRootPane(&vec);
+        mScrollBar.setRootPaneTranslate(&vec);
         mScrollBar.UpdateThumb(7, mEntryArray.mCount);
         mScrollBar.requestScrollIn();
     }

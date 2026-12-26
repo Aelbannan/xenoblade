@@ -15,9 +15,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-class IWorkEvent;
-class IScnRender;
-
 CMenuBattleChain::CMenuBattleChain(CScn* parent, u8 chainType)
     : mScn(parent), mRegion(), mAnimIn(nullptr), mAnimGlow(nullptr), mAnimChangeOut(nullptr), mAnimChangeIn(nullptr),
       mAnimBreak(nullptr), mState(CMenuBattleChain::CHAIN_MENU_STATE_START), mChainType(chainType), mCount(0) {}
@@ -60,7 +57,7 @@ void CMenuBattleChain::Term() {
         mLayout = nullptr;
     }
     mRegion.deleteRegion();
-CMenuBattleChain::sInstance = nullptr;
+    CMenuBattleChain::sInstance = nullptr;
 }
 
 void CMenuBattleChain::Move() {
@@ -148,21 +145,21 @@ void CMenuBattleChain::cbRenderBefore(CScn*) {
 
 // Opens the menu, or shows chainType in the open one.
 CMenuBattleChain* CMenuBattleChain::create(CProcess* parent, CScn* scene, u8 chainType) {
-if (sInstance != nullptr) {
+    if (sInstance != nullptr) {
         sInstance->switchChainType(chainType);
         return nullptr;
     }
     u32 heap = CWorkThreadSystem::getWorkMem();
     CMenuBattleChain* obj = new (heap)
         CMenuBattleChain(scene, chainType);
-CMenuBattleChain::sInstance = obj;
+    CMenuBattleChain::sInstance = obj;
     obj->Regist(parent, false);
-return CMenuBattleChain::sInstance;
+    return CMenuBattleChain::sInstance;
 }
 
 // The menu goes away.
 void CMenuBattleChain::requestCancel() {
-CMenuBattleChain* menu = CMenuBattleChain::sInstance;
+    CMenuBattleChain* menu = CMenuBattleChain::sInstance;
     if (menu != nullptr) {
         menu->mState = CMenuBattleChain::CHAIN_MENU_STATE_CANCEL_REWIND;
         menu->mLayout->UnbindAllAnimation();

@@ -18,8 +18,7 @@ namespace cf {
         // Slot 0x48, empty.
         virtual void loadRow();
         int initialize(CfObjectImpl* impl);
-        // name-guess (slot 0x60): update. Runs the move update, then flushes a
-        // pending helper id.
+        // Per-frame update; also starts a motion that has waited for the model.
         virtual void update();
 
         CfObjectObj();

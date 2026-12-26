@@ -9,32 +9,9 @@
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// BDAT row base/count helpers (used by CItemFour::createBoxContents's item-box scan).
-
 #include <stdio.h>  // sprintf
 
-// Global BDAT handles used by CItemRec_packFromBdat's lookups.
-
-// BDAT handle used by CItemFour::rollBoxEntry's item-box creation lookups.
-
-// BDAT handle used by CItemFour::createBoxContents's item-box creation lookups.
-
-// BDAT handle used by CItemFour::rollWeighted4B's random-roll lookups.
-
-// BDAT handles used by buildCrystalName's per-family item-name lookups (a==2
-// path picks one of the three by the c argument).
-
-// BDAT handle used by CItem_rollForced's item-roll loop.
-
-// BDAT handles selected by CItem_reCount's category dispatch (cat==2 picks
-// ::cf::CfBdat::spItmWpnListFileData, cat in [4,8] picks ::cf::CfBdat::spItmEquipListFileData).
-// BDAT handles selected by getItemFamilyBdat's category dispatch (cases 2..7).
-
-// BDAT handle used by CItem_refRow2's slot refresh lookups.
-
-// BDAT handle used by CItemFour::rollWeighted4's weighted random-roll lookups.
-
-// Rebuild the item-box tables / clear the per-slot counts (CItem.cpp).
+// Kind (ItemKind) and name of an item, by its id in ITM_itemlist.
 u16 getItemKindFromFamily(u16 family);
 u16 getItemNameIdFromFamily(u16 value);
 // Rolls the contents of a treasure box, 0 for nothing.
@@ -184,10 +161,17 @@ struct CItemWord {
     /* bits 30-31 */ u32 mLow : 2;
 };
 
+// name-guess: where an item comes from (CItemAttr::mState).
+enum ItemState {
+    ITEM_STATE_LIST = 1, // ITM_itemlist
+    ITEM_STATE_DROP = 2, // a crystal of the drop list
+    ITEM_STATE_MADE = 3 // put together from a skill and a rank, as in gem crafting
+};
+
 // Byte +0x07 of an item record: 6-bit attribute type over 2 state bits.
 struct CItemAttr {
     u8 mAtr : 6;
-    u8 mState : 2;
+    u8 mState : 2; // ItemState
 };
 
 // 16-bit slot entry (gem/skill slots, CItemRec +4): 12-bit id, 3-bit rank, flag.
@@ -205,7 +189,7 @@ struct CItemRecWord {
     u32 mRate : 7;
 };
 
-// 8-byte item record written by CItemRec_packFromBdat (u32 packed word + u16 flags).
+// A gem in a record: packed word and slot (packFromBdat).
 struct CItemRec {
     /* 0x00 */ union {
         u32 mBits;
@@ -220,19 +204,13 @@ struct CItemRec {
     void packFromBdat(u32 itemId, u16 skillId, u32 enabled, u32 rank);
 };
 
-// ---------------------------------------------------------------------------
-// Item data types (unit kyoshin/cf/CItem)
-// ---------------------------------------------------------------------------
-
-// Item record: 32-bit packed word at 0x00, record buffer at 0x08.
-// CItemData_setCatAndPack / CItemData_setRowAndPack pack bitfields into field_00; CItemRec_packFromBdat
-// fills the 8-byte record at field_08.
+// A cylinder instead of a crystal, and the enemy the crystal comes from.
 struct CItemCylinder {
     u16 mIsCylinder : 1;
     u16 mEnemyId : 15;
 };
 
-// Crystal record body (+0x08..0x17, kind 9): four skill slots (id + rank),
+// Crystal record body (+0x08..0x17): four skill slots (id + rank),
 // the drop-list row, the four per-slot skill values and the "crs_type" byte.
 struct CItemCrystalBody {
     /* 0x08 */ CItemSlotFlags mSkills[4];
@@ -293,27 +271,28 @@ struct CItemData {
     const CItemRec* getGemSlot(u32 idx) const;
     u32 getGemSlotId(int idx) const;
 
-    // name-guess. Const read: CItemBoxGrid::ShowCellBadge tests the kind that IsKind9State1 has loaded.
-    bool isKind9() const { return mWord.mKind == ITEM_KIND_CRYSTAL; }
+    // name-guess, as the names of the three below. Const read: CItemBoxGrid::ShowCellBadge tests the kind that
+    // isListCrystal has loaded.
+    bool isCrystal() const { return mWord.mKind == ITEM_KIND_CRYSTAL; }
 
-    // Kind-9 items in state 2 (CMCCrystalInfo::ShowItem tests it next to state 3).
-    bool IsKind9State1() const {
+    // A crystal of the item list.
+    bool isListCrystal() const {
         bool r = false;
-        if (mWord.mKind == ITEM_KIND_CRYSTAL && mAttr.mState == 1) r = true;
+        if (mWord.mKind == ITEM_KIND_CRYSTAL && mAttr.mState == ITEM_STATE_LIST) r = true;
         return r;
     }
 
-    bool IsKind9State2() const {
+    // A crystal dropped by an enemy, or a cylinder.
+    bool isDropCrystal() const {
         bool r = false;
-        if (mWord.mKind == ITEM_KIND_CRYSTAL && mAttr.mState == 2) r = true;
+        if (mWord.mKind == ITEM_KIND_CRYSTAL && mAttr.mState == ITEM_STATE_DROP) r = true;
         return r;
     }
 
-    // Kind-9 items whose low state bits are both set (names show MNU_item
-    // row 0x9C instead of their own).
-    bool IsKind9State3() const {
+    // A crystal the player made; all of them show the same name (MNU_item row 0x9C).
+    bool isMadeCrystal() const {
         bool r = false;
-        if (mWord.mKind == ITEM_KIND_CRYSTAL && mAttr.mState == 3) r = true;
+        if (mWord.mKind == ITEM_KIND_CRYSTAL && mAttr.mState == ITEM_STATE_MADE) r = true;
         return r;
     }
 
@@ -325,10 +304,10 @@ struct CItemData {
     void setRank(u32 rank);
     // (Re)initialize from a family id with a stack count.
     void initFromFamily(u32 family, u32 count);
-    void initKind9Rec(u16 id);
+    void initMadeCrystal(u16 id);
     void enableFamFlag(u32 family);
     CItemData* addToItemBlock(s16* pOut);
-    void initSlot(u32 family, u32 row, u16 kind);
+    void initGem(u32 family, u32 skillId, u16 rank);
 
     // Lazy item-impl accessor: returns the per-category impl instance for rec.
     cf::ItemImpl* getImpl() const;
@@ -338,7 +317,7 @@ struct CItemData {
         CItemWord mWord;
     };
     /* 0x04 */ union {
-        u16 mAge;  // kept across CItemData_initFromFamily's record clear
+        u16 mAge;  // kept when initFromFamily clears the record
         struct {
             u8 pad_04;
             u8 pad_05;
@@ -353,8 +332,8 @@ struct CItemData {
     // so only the body of the record's kind is valid.
     /* 0x08 */ union {
         u8 mBody[0x20];
-        CItemRec mGem;              // kessyou (kind 3): the gem's skill record
-        CItemCrystalBody mCrystal;  // crystal (kind 9)
+        CItemRec mGem;              // gem: its skill record
+        CItemCrystalBody mCrystal;  // crystal
         CItemRec mGems[4];          // equip: the gem record socketed in each slot
         struct {
             u8 pad_08[0x10];
@@ -372,8 +351,7 @@ struct CItemData {
     /* 0x33 */ u8 pad_33;
 };
 
-// Four 52-byte item records followed by a u32 count (stride 0x34; count at
-// 0xD0). CItem_refreshFourRec refreshes each record in place.
+// Up to four items: the contents of a treasure box.
 struct CItemFour {
     /* 0x00 */ CItemData mItems[4];
     /* 0xD0 */ u32 mCount;
@@ -470,32 +448,32 @@ struct CItemBlock {
     static s32 rebuildTables();
     static s32 clearCharSubSlot(u32 charId, u32 sub, s16* pOut);
     static s32 consumeFamily(u32 family, s32 count);
-    /* 0x00000 */ CItemData mKind4[0xA3];
-    /* 0x0211C */ CItemData mKind5[0xA3];
-    /* 0x04238 */ CItemData mKind6[0xA3];
-    /* 0x06354 */ CItemData mKind7[0xA3];
-    /* 0x08470 */ CItemData mKind8[0xA3];
-    /* 0x0A58C */ CItemData mKind2[0xA3];
-    /* 0x0C6A8 */ u8 mKind9[300 * 0x1C];
-    /* 0x0E778 */ u8 mKind3[300 * 0x10];
-    /* 0x0FA38 */ u8 mKind13[240 * 8];
-    /* 0x101B8 */ u8 mKind10[300 * 8];
-    /* 0x10B18 */ u8 mKind11[300 * 8];
-    /* 0x11478 */ u8 mKind12[200 * 8];
-    // Kind-3 records socketed per party member (8 sub-slots of 0x10 bytes).
-    /* 0x11AB8 */ u8 mCharKind3[11 * 8][0x10];
-    // Owner of each socketed kind-3 record above.
+    /* 0x00000 */ CItemData mHeads[0xA3];
+    /* 0x0211C */ CItemData mBodies[0xA3];
+    /* 0x04238 */ CItemData mArms[0xA3];
+    /* 0x06354 */ CItemData mWaists[0xA3];
+    /* 0x08470 */ CItemData mLegs[0xA3];
+    /* 0x0A58C */ CItemData mWeapons[0xA3];
+    /* 0x0C6A8 */ u8 mCrystals[300 * 0x1C];
+    /* 0x0E778 */ u8 mGems[300 * 0x10];
+    /* 0x0FA38 */ u8 mArts[240 * 8];
+    /* 0x101B8 */ u8 mCollects[300 * 8];
+    /* 0x10B18 */ u8 mMaterials[300 * 8];
+    /* 0x11478 */ u8 mValuables[200 * 8];
+    // Gems set in the equipment, eight for each party member.
+    /* 0x11AB8 */ u8 mSetGems[11 * 8][0x10];
+    // Owner of each of them.
     /* 0x12038 */ CItemGemOwner mGemOwners[11 * 8];
     /* 0x120E8 */ u32 mMoney;
     /* 0x120EC */ u16 mSortTypes[0x0E];
     /* 0x12108 */ u32 mFamilyFlags;
-    /* 0x1210C */ u32 mKind2Members;
+    /* 0x1210C */ u32 mWeaponSlots; // bit n: getKindSlot(kind, n) is in use; the same for the five below
     /* 0x12110 */ u32 mSlotCount;
-    /* 0x12114 */ u16 mKind4Members;
-    /* 0x12116 */ u16 mKind5Members;
-    /* 0x12118 */ u16 mKind6Members;
-    /* 0x1211A */ u16 mKind7Members;
-    /* 0x1211C */ u16 mKind8Members;
+    /* 0x12114 */ u16 mHeadSlots;
+    /* 0x12116 */ u16 mBodySlots;
+    /* 0x12118 */ u16 mArmSlots;
+    /* 0x1211A */ u16 mWaistSlots;
+    /* 0x1211C */ u16 mLegSlots;
 };
 
 // Global item block (allocated once; freed by CItemBlock::destroy).
@@ -535,32 +513,19 @@ inline int CItemData::getSkillValue() {
     return getImpl()->getSkillValue(this);
 }
 
-// Console language id (0..6): CDeviceSC::getLanguage from
-// monolib/device/CDeviceSC.hpp.
-
-// ---------------------------------------------------------------------------
-// Party item-slot bookkeeping table (CItemParty_refreshSlots)
-// ---------------------------------------------------------------------------
-
-// Per-party inventory/equip-slot tables refreshed by CItemParty_refreshSlots: the 13
-// characters (ids 1..13) each own six equip slots and up to eight parallel
-// (item id, slot, sub-index) tuples. Every array is indexed by the id itself,
+// Equipment of the 13 characters (ids 1..13), read by refreshSlots: six equipment slots each and up to eight gems
+// (item id, equipment slot, gem slot). Every array is indexed by the id itself,
 // so row 0 is unused and row 13 runs one row past the end, as in retail (its
 // CItemBlock::rebuildTables has room for 0x30C bytes and no more). -1 is an
 // empty entry.
 struct CItemPartySlots {
     /* 0x000 */ s16 mSlots[13][6];
-    /* 0x09C */ s16 mArr1[13][8];
-    /* 0x16C */ s16 mArr2[13][8];
-    /* 0x23C */ s16 mArr3[13][8];
+    /* 0x09C */ s16 mGemIds[13][8];
+    /* 0x16C */ s16 mGemParts[13][8];
+    /* 0x23C */ s16 mGemSlots[13][8];
 
     void refreshSlots();
 };
-
-// Character-data / equip-table helpers (defined in CtrlObjectParam.cpp):
-// resolve the item instance for an equip slot, set an equip-slot entry, and
-// the u16 row-table readers/writers used by the party item-slot refresh.
-namespace cf { struct CtrlObjectParamEquipStats; }
 
 // Item record / slot helpers (CItem.cpp).
 void CItem_lookupItemIdColumns(BdatHeader* h, u32 row);

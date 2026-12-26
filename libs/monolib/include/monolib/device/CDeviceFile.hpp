@@ -7,12 +7,9 @@
 #include "monolib/util.hpp"
 #include "monolib/util/reslist.hpp"
 
-class CFileHandle;
-class CDeviceFileJob;
-
-//size: 0x1f0
 class CDeviceFileJobReadDvd;
 
+//size: 0x1f0
 class CDeviceFile : public CDeviceBase {
 public:
     CDeviceFile(const char* pName, CWorkThread* pParent);

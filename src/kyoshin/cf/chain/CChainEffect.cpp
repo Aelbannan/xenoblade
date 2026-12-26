@@ -19,13 +19,13 @@ cf::CfObjectEff* chainStartActorEffect(u32 cls, cf::CChainActor* src) {
 
 // Removes one effect with data index `id` that belongs to `actor` (any actor when 0).
 // False when there is none. name-guess
-static inline bool unbindMatchingObject(s32 id, u32 actor) {
+static inline bool removeChainEffect(s32 id, cf::CfObjectActor* actor) {
     reslist<cf::CfObject*>* list = getEffectObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectEff* item =
             getObjectEff(*it);
         if (item != nullptr && id == item->mDataIndex &&
-            (actor == 0 || actor == (u32)static_cast<cf::CfObjectActor*>(item->mCaster))) {
+            (actor == nullptr || actor == static_cast<cf::CfObjectActor*>(item->mCaster))) {
             getInstance()->removeObject(item);
             return true;
         }
@@ -35,9 +35,9 @@ static inline bool unbindMatchingObject(s32 id, u32 actor) {
 
 // Removes all effects with data index `id` that belong to `actor` (any actor when
 // 0). Returns whether there was one.
-int chainUnbindMatchingObjects(s32 id, u32 actor) {
+int removeChainEffects(s32 id, cf::CfObjectActor* actor) {
     int found = 0;
-    while (unbindMatchingObject(id, actor)) {
+    while (removeChainEffect(id, actor)) {
         found = 1;
     }
     return found;
@@ -95,7 +95,7 @@ void cf::CChainEffect::bindLink(int on, int effectId, CChainActor* from, CChainA
     }
 }
 
-void cf::CChainEffect::unlinkOnOwnerMatch(cf::CfObjectActor* obj) {
+void cf::CChainEffect::endLinkTo(cf::CfObjectActor* obj) {
     if (mEffect == nullptr) {
         return;
     }

@@ -18,12 +18,6 @@ namespace nw4r {
 namespace lyt {
 class Layout;
 class AnimTransform;
-class ArcResourceAccessor;
-class DrawInfo;
-class Pane;
-}
-namespace math {
-struct VEC3;
 }
 } // namespace nw4r
 

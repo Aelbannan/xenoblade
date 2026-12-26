@@ -315,7 +315,7 @@ void CItemBoxInfo::SetItem(u16 itemOrTarget, CItemData* data, u32 canEquip) {
     u16 id = item != nullptr ? item->mWord.mId : 0;
     u16 slot = mKind == 4 ? id : itemOrTarget;
     int kind = (u8)BdatGetItemType(slot);
-    if (item != nullptr && (item->IsKind9State2() || item->IsKind9State3())) {
+    if (item != nullptr && (item->isDropCrystal() || item->isMadeCrystal())) {
         kind = ITEM_KIND_CRYSTAL;
     }
     switch (kind) {
@@ -3426,7 +3426,7 @@ void CItemBoxInfo2::SetItem(u16 itemId, CItemData* data, u8 partyIndex, u32 canE
     u16 id = item != nullptr ? item->mWord.mId : 0;
     if (mKind == 4) itemId = id;
     int kind = (u8)BdatGetItemType(itemId);
-    if (item != nullptr && (item->IsKind9State2() || item->IsKind9State3())) kind = ITEM_KIND_CRYSTAL;
+    if (item != nullptr && (item->isDropCrystal() || item->isMadeCrystal())) kind = ITEM_KIND_CRYSTAL;
     switch (kind) {
     case ITEM_KIND_WEAPON:
         RenderKind2(itemId, data, partyIndex);

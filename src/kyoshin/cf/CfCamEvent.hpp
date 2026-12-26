@@ -14,7 +14,7 @@ namespace cf {
 
 class CfCamEvent;
 
-// Interfaces of the cameras.
+// What the three types of event cameras do with a new position, direction or look-at point.
 class CfCamIntf {
 public:
     virtual void update(CfCamEvent* cam) = 0;                                 // 0x08
@@ -23,7 +23,7 @@ public:
     virtual void setLookat(CfCamEvent* cam, const ml::CVec3* lookat) = 0;     // 0x14
 };
 
-// Direction camera: the lookat follows the position and the direction.
+// Direction camera: the look-at point is worked out from the position and the direction.
 class CfCamDirectionIntf : public CfCamIntf {
 public:
     virtual void update(CfCamEvent* cam);
@@ -32,7 +32,7 @@ public:
     virtual void setLookat(CfCamEvent* cam, const ml::CVec3* lookat);
 };
 
-// Lookat camera: the position follows the lookat and the direction.
+// Look-at camera: the position is worked out from the look-at point and the direction.
 class CfCamLookatIntf : public CfCamIntf {
 public:
     virtual void update(CfCamEvent* cam);
@@ -41,6 +41,7 @@ public:
     virtual void setLookat(CfCamEvent* cam, const ml::CVec3* lookat);
 };
 
+// Target camera: its points are given in the axes of an object, see CfCamEventManager::pushPose.
 class CfCamTargetIntf : public CfCamLookatIntf {
 public:
     virtual void update(CfCamEvent* cam);
@@ -52,8 +53,8 @@ public:
 // Pose of an event camera. A struct of its own: the functions address all of it from its start.
 struct CfCamEventState {
     ml::CVec3 dir;      // 0x00 - direction (pitch, yaw, roll)
-    ml::CVec3 lookat;   // 0x0C - current lookat target
-    ml::CVec3 pos;      // 0x18 - base position / orbit pivot
+    ml::CVec3 lookat;   // 0x0C - look-at point
+    ml::CVec3 pos;      // 0x18 - position
     f32 fov;            // 0x24
     f32 distance;       // 0x28 - position-to-lookat distance
     f32 unk2C;          // 0x2C
@@ -61,7 +62,7 @@ struct CfCamEventState {
 };
 
 // Scripted event camera. Changes of position, direction and look-at point go through the CfCamIntf selected by
-// mType (8 look-at, 9 direction, 10 target).
+// mType.
 class CfCamEvent : public CfCamFollow {
 public:
     inline CfCamEvent(CfObject* target, CScnItemCamera* camera);
@@ -69,11 +70,11 @@ public:
     CfCamIntf* getCamIntf();
 
     virtual ~CfCamEvent() {}                                     // 0x08
-    virtual void resetCamEntry(int flag);                         // 0x0C
+    virtual void resetView(int flag);                         // 0x0C
     virtual void setPos(const ml::CVec3* pos);                   // 0x14
     virtual ml::CVec3* getDir();                                 // 0x1C
-    virtual void frameDriver();                                  // 0x20
-    virtual void resetCamConsts();                               // 0x28
+    virtual void update();                                  // 0x20
+    virtual void resetConsts();                               // 0x28
     virtual void setFov(float fov);                              // 0x3C
     virtual void setType(int type);                              // 0x40
     virtual bool isEventCam() { return true; }                   // 0x44
@@ -86,7 +87,7 @@ public:
     virtual void setLookatOfs(CfObject* src, ml::CVec3* pos, int sel); // 0x6C
 
     CfCamEventState mState;   // 0x25C
-    s32 mAngleTriggerCountdown; // 0x290 - angle trigger countdown (name-guess)
+    s32 mDynamicsResetDelay; // 0x290 name-guess: frames until the swinging parts of the NPCs are reset, see update
     u8 mCollision;           // 0x294 column collision of the camera table: keep out of walls
 };
 
@@ -95,4 +96,4 @@ public:
 
 #include "kyoshin/cf/CfObjectManagerApi.hpp"
 class CScn;
-extern f32 sCamGroundProbeOffsetY;
+extern f32 cfCamWaterMargin;

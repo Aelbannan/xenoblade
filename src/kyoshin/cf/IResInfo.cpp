@@ -159,7 +159,8 @@ void IResInfoObj::onLoaded(ResInfoEntry* entry) {
     if (entry->mEffectData == nullptr) {
         u16 a, b;
         cf::CfGameManager::getMapAndArea(&a, &b);
-        SchedResData* result = static_cast<SchedResData*>(entry->findEntryById((b << 10) | ((a << 20) | 0x60000000)));
+        SchedResData* result = static_cast<SchedResData*>(
+            entry->findEntryById((b << 10) | ((a << 20) | ((u32)RES_KIND_EFFECT_MAP << 27))));
         if (result != nullptr) {
             EffectRoot* effectSystem = &gEffectSystem;
             if (effectSystem != nullptr) {
@@ -413,7 +414,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
 
     // Bit set while a system-wide clear is active (raises the unload floor).
     bool hasClear = false;
-    if (gflagGateMask8()) {
+    if (isOnlyNamedShown()) {
         if (gmPauseFlags & PAUSE_FLAG_WAIT_POP) {
             hasClear = true;
         }
@@ -640,8 +641,8 @@ void* ResInfoEntry::findEntryById(u32 id) {
     u32 count;
     u8* result = nullptr;
     base = mInfo->getResourceBase(this, 0);
-    u32 cat = id >> 27;
-    if (cat >= 0x0E && cat <= 0x0F) {
+    u32 kind = id >> 27;
+    if (kind >= RES_KIND_EFFECT_COMMON && kind <= RES_KIND_EFFECT_PC) {
         if (mInfo->isLoaded(this)) return base;
         return nullptr;
     }
@@ -801,13 +802,13 @@ void ResInfoTable::updateHighGrid(bool canCancel) {
     }
 }
 
-// The same without those of the kinds 8 and 11.
+// The same without the motions of NPCs and weapons.
 void ResInfoTable::updateHighGridFiltered(bool canCancel) {
     if (KyoshinHeap::hasPreloadWhole()) return;
     for (int i = 0x61; i < 0x81; i++) {
         if (entries[i].getResource() != nullptr) {
-            u32 cat = entries[i].mResId >> 27;
-            bool skip = (cat == 8) || (cat == 11);
+            u32 kind = entries[i].mResId >> 27;
+            bool skip = (kind == RES_KIND_MOTION_NPC) || (kind == RES_KIND_MOTION_WEAPON);
             if (skip) continue;
             entries[i].update(0, 0, canCancel);
         }
@@ -852,8 +853,8 @@ void ResInfoTable::updateLowGrid(bool withPreloaded) {
                     if (withPreloaded && isPreloaded) {
                         entries[i].update(0, 0, 1);
                     } else if (!isPreloaded) {
-                        u32 cat = entries[i].mResId >> 27;
-                        if (!(flagResult && (cat == 8 || cat == 11))) {
+                        u32 kind = entries[i].mResId >> 27;
+                        if (!(flagResult && (kind == RES_KIND_MOTION_NPC || kind == RES_KIND_MOTION_WEAPON))) {
                             entries[i].update(0, 0, 1);
                         }
                     }
@@ -895,7 +896,7 @@ void ResInfoTable::tickIfFlagged() {
     waitPop = isPauseFlagSet(PAUSE_FLAG_WAIT_POP) != 0;
     lowMemory = isPauseFlagSet(PAUSE_FLAG_LOW_MEMORY) != 0;
 
-    if (gflagGateMask8() || (waitPop && lowMemory)) {
+    if (isOnlyNamedShown() || (waitPop && lowMemory)) {
         unloadSoon = true;
         orFlags(1);
     }

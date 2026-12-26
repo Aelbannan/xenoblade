@@ -17,13 +17,9 @@ class CEventFile;
 
 namespace nw4r {
 namespace lyt {
-    class Pane;
     class Layout;
     class AnimTransform;
     class ArcResourceAccessor;
-}
-namespace math {
-    struct VEC3;
 }
 }
 

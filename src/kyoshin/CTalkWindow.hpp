@@ -4,7 +4,6 @@
 #include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/CTagProcessorApi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-class CActParamAnim;
 
 #include "monolib/work/CProcess.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"

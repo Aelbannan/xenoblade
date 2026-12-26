@@ -105,7 +105,6 @@ void cf::CfObjectEne::loadRow() {
     static char* sScaleCol = "ene1Scale";
     BdatHeader* bdatArts = ::cf::CfBdat::getBtlEneList();
     BdatHeader* bdat = CBdat::getFP(this->mObjectName);
-    // +0x3E9C CfObjectMove: slot +0x3C = setObjectName.
     setObjectName(
         getBdatStringColumnValue(bdatArts, "name", this->mDataIndex).str);
     this->setSize(getBdatStringColumnValue(bdat, "size", this->mDataIndex).b);
@@ -366,7 +365,7 @@ void cf::CfObjectEne::loadArtsSet() {
         arts->mDmgTime = getBdatStringColumnValue(bdat2, "dmg_time", slot).b;
         arts->mHate = 0;
         // Plain attacks are not used by the AI.
-        if ((arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_1 || arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_2) && arts->mDmgTime == 0) {
+        if ((arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_PHYSICAL || arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_ETHER) && arts->mDmgTime == 0) {
             arts->clearArtsRecord();
             continue;
         }
@@ -454,9 +453,7 @@ BdatValue cf::CfObjectEne::getEneBdatColumn(const char* column) {
 }
 
 
-
-// Bdat lookup helper (`this` is unused; the table is the
-// getCurRouteList result).
+// One value of a row of the route list of the map.
 BdatValue cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
     return getBdatStringColumnValue(cf::CfGameManager::getCurRouteList(), col, index);
 }
@@ -473,10 +470,10 @@ void cf::CfObjectEne::applyDamageFloor() {
     if (mTarget[0] == nullptr) return;
     if ((mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) == 0) return;
     if (isDead()) return;
-    if (cf::CBattleManager::getInstance()->mChain.isActive()) return;
-    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) return;
+    if (cf::CBattleManager::getInstance()->mChain.isRunning()) return;
+    if (cf::CBattleManager::getInstance()->mSuddenCommu.isActive()) return;
     cf::CBattleManager* battle = cf::CBattleManager::getInstance();
-    if (battle->mChainState.mState != cf::CChainState::STATE_IDLE) return;
+    if (battle->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) return;
     s32 key = mTarget[0]->mDamageFloorAttr;
     int channel = gmMapId * 100 + gmAreaId;
     CBdat::getInstance();

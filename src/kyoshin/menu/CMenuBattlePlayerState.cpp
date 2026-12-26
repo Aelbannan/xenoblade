@@ -546,7 +546,7 @@ void CMenuBattlePlayerState::Move() {
 
             {
                 cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-                u32 nonempty = bm->mActorList1.size() != 0;
+                u32 nonempty = bm->mActors.size() != 0;
                 slot->mKeepShown = static_cast<u8>(nonempty);
                 if (nonempty == 0) {
                     cf::CfObjectMove* player =
@@ -1090,7 +1090,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                 cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                 if (player != nullptr) {
                     getObjectActor(player);
-                    if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
+                    if (cf::CBattleManager::getInstance()->mActors.size() != 0) {
                         s32 delta;
                         if (slot->mPrevTensionLevel != slot->mTensionLevel) {
                             delta = slot->mPrevTensionLevel - slot->mTensionLevel;

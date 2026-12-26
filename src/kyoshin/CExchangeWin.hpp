@@ -17,7 +17,6 @@ public:
     virtual ~CExchangeWin();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    // int, since the callers test the whole word.
     bool isOpen();
     bool isLoaded();
     bool isIdle();

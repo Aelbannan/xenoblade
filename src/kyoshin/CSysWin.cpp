@@ -34,8 +34,8 @@ CSysWin::CSysWin(u8 kind)
       mClosePane(nullptr),
       mSelectPane(nullptr),
       mOpened(false),
-      mPhase(0),
-      mActive(true),
+      mPhase(SYS_WIN_PHASE_CLOSED),
+      mIdle(true),
       mKind(kind),
       mAppliedKind(5),
       mClassicController(0) {}
@@ -69,7 +69,7 @@ void CSysWin::dispatchPhase() {
 
 void CSysWin::drawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     if (!mOpened) return;
-    if (mPhase == 0) return;
+    if (mPhase == SYS_WIN_PHASE_CLOSED) return;
     return ::drawLayout(mLayout, drawInfo, 0, 1);
 }
 
@@ -95,23 +95,21 @@ bool CSysWin::isReady() { return mReady; }
 
 bool CSysWin::isOpened() { return mOpened; }
 
-bool CSysWin::isIdle() { return mActive; }
+bool CSysWin::isIdle() { return mIdle; }
 
-// Open the window (only when idle): mark phase 1 and
-// play the opening UI sound.
 void CSysWin::open() {
-    if (mPhase != 0) return;
-    mPhase = 1;
-    mActive = false;
+    if (mPhase != SYS_WIN_PHASE_CLOSED) return;
+    mPhase = SYS_WIN_PHASE_OPENING;
+    mIdle = false;
     mOpened = true;
     return playUISound(0xd);
 }
 
 // Starts the closing animation.
 void CSysWin::close() {
-    if (mPhase == 2) {
-        mPhase = 3;
-        mActive = false;
+    if (mPhase == SYS_WIN_PHASE_OPEN) {
+        mPhase = SYS_WIN_PHASE_CLOSING;
+        mIdle = false;
         playUISound(0xE);
     }
 }
@@ -307,8 +305,8 @@ nw4r::math::VEC3 CSysWin::getPaneScreenPos(CSysWin* window, u8 idx) {
 
 void CSysWin::stepOpenAnim() {
     if (advanceAnimTransform(mAnimTrans, 1.0f) != 0) {
-        mPhase = 2;
-        mActive = true;
+        mPhase = SYS_WIN_PHASE_OPEN;
+        mIdle = true;
     }
 }
 
@@ -319,12 +317,10 @@ void CSysWin::syncButtonHelp() {
     applyKind(mAppliedKind);
 }
 
-// Rewind the window animation; clear the open flag
-// (phase 0) once the reverse anim finishes.
 void CSysWin::stepCloseAnim() {
     if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
-        mPhase = 0;
-        mActive = true;
+        mPhase = SYS_WIN_PHASE_CLOSED;
+        mIdle = true;
         mOpened = false;
     }
 }

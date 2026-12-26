@@ -32,21 +32,21 @@ public:
     // Releases everything.
     void clear();
 
-    static MPFDrawSlot* spInstance; // draw buffer shared by all maps
-    int initMpfSystem(MpfFileHeader* desc, CScn* scn, CView* view);
-    void checkMpfFlags(ml::CMat34* viewMtx);
-    void resetMpfInstance();
+    static MPFDrawSlot* spSharedBuffer; // draw buffer shared by all maps
+    int attach(MpfFileHeader* desc, CScn* scn, CView* view);
+    void update(ml::CMat34* viewMtx);
+    void detach();
     // name-guess: (re)allocates the draw buffer.
-    void allocMpfBuffer(u32 sizeA, u32 sizeB);
-    static void initMpfDrawBuffer(nw4r::g3d::ScnProc* proc, bool opa);
+    void allocBuffer(u32 slotSize, u32 listSize);
+    static void drawCallback(nw4r::g3d::ScnProc* proc, bool opa);
 
     void setTimeScale(float value);
     void setColorMode(int mode);
     void showPart(int index);
     void hidePart(int index);
     void markDirty();
-    static void createMpfInstance();  // name-guess
-    static void destroyMpfInstance(); // name-guess
+    static void createSharedBuffer();  // name-guess
+    static void destroySharedBuffer(); // name-guess
 
     enum Flag {
         FLAG_LOADED = 0x1,  // mResFile is in use
@@ -63,6 +63,6 @@ public:
     u8* mDrawCfg;                    // 0x18 display lists (MPFDrawCfg)
     u32* mMarks;                     // 0x1C mark lists of MpfLayerDrawer
     nw4r::g3d::ResFile mResFile;     // 0x20
-    mpfsys::MpfDrawState mSub;  // 0x24
+    mpfsys::MpfDrawState mDrawState;  // 0x24
     nw4r::g3d::ScnProc* mScnProc;    // 0x2E38
 };

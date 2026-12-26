@@ -18,9 +18,9 @@ namespace cf {
 
     class CActorParamStatusTable;
 
-    //might be fake?
+    // The elements of one tolerance column, see resistsElement.
     struct CElemTolerance {
-        // name-guess: see resistBitPlain.
+        // name-guess: see toleratesElement.
         enum ToleranceFlag {
             TOLERATES_FIRE = 0x1,
             TOLERATES_WATER = 0x2,
@@ -220,17 +220,6 @@ namespace cf {
             return false;
         }
 
-        // The block's own id appears among its participant ids.
-        bool hasTargetInList() {
-            for (int i = 0; i < 16; i++) {
-                u32 id = mTargetIds[i];
-                if (id == mTargetId) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         bool isArtsActive() {
             CAttackParam* arts = mArts;
             if (arts != nullptr) {
@@ -238,41 +227,6 @@ namespace cf {
             }
             return false;
         }
-
-        enum Flags_74 {
-            FLAG_BIT_0 = (1 << 0),
-            FLAG_BIT_1 = (1 << 1),
-            FLAG_BIT_2 = (1 << 2),
-            FLAG_BIT_3 = (1 << 3),
-            FLAG_BIT_4 = (1 << 4),
-            FLAG_BIT_5 = (1 << 5),
-            FLAG_BIT_6 = (1 << 6),
-            FLAG_BIT_7 = (1 << 7),
-            FLAG_BIT_8 = (1 << 8),
-            FLAG_BIT_9 = (1 << 9),
-            FLAG_BIT_10 = (1 << 10),
-            FLAG_BIT_11 = (1 << 11),
-            FLAG_BIT_12 = (1 << 12),
-            FLAG_BIT_13 = (1 << 13),
-            FLAG_BIT_14 = (1 << 14),
-            FLAG_BIT_15 = (1 << 15),
-            FLAG_BIT_16 = (1 << 16),
-            FLAG_BIT_17 = (1 << 17),
-            FLAG_BIT_18 = (1 << 18),
-            FLAG_BIT_19 = (1 << 19),
-            FLAG_BIT_20 = (1 << 20),
-            FLAG_BIT_21 = (1 << 21),
-            FLAG_BIT_22 = (1 << 22),
-            FLAG_BIT_23 = (1 << 23),
-            FLAG_BIT_24 = (1 << 24),
-            FLAG_BIT_25 = (1 << 25),
-            FLAG_BIT_26 = (1 << 26),
-            FLAG_BIT_27 = (1 << 27),
-            FLAG_BIT_28 = (1 << 28),
-            FLAG_BIT_29 = (1 << 29),
-            FLAG_BIT_30 = (1 << 30),
-            FLAG_BIT_31 = (1 << 31),
-        };
     };
 
     //size: 0x52
@@ -433,6 +387,8 @@ namespace cf {
             ACTOR_FLAG_DOWN_LONGER = 0x40,
             ACTOR_FLAG_ONLY_CHAIN_DOWN = 0x80, // DOWN and FAINT only while a chain runs
             ACTOR_FLAG_FLIES = 0x100,
+            ACTOR_FLAG_LEANS = 0x200, // sets ANIM_LEAN
+            ACTOR_FLAG_LEANS_ALONG_HEADING = 0x400, // sets ANIM_LEAN_ALONG_HEADING
             ACTOR_FLAG_FIXED = 0x800, // keeps its place, does not turn to its target
             ACTOR_FLAG_IMMOBILE = 0x1000, // its speeds in the table are 0, no knock back
             ACTOR_FLAG_NOT_LISTED = 0x2000, // left out of the enemy lists
@@ -731,11 +687,10 @@ namespace cf {
         s16 mEquipEvasion;    // column eva_rate of the equipment
         float mMoveSpeedAdd;  // name-guess: added to the walking speed bonus at the next update
         CActorParam();
-    // Name accessor spelled for callers that want the string type.
     };
 
-// Resistance value of the status categories 4..9 (getBuffElement).
-inline s16 value16(const cf::CActorStats* bs, int cat) {
+// Resistance to an element.
+inline s16 getElementResist(const cf::CActorStats* bs, int cat) {
     switch (cat) {
         case cf::ELEMENT_FIRE: return bs->elemRes4;
         case cf::ELEMENT_WATER: return bs->elemRes5;
@@ -746,9 +701,9 @@ inline s16 value16(const cf::CActorStats* bs, int cat) {
         default: return 0;
     }
 }
-// Plain-bit form of resistBit/resistCheck (updateBattleAction's copy of the
-// counter-status loop tests the bits without the u8 narrowing).
-inline bool resistBitPlain(const cf::CActorStats* bs, int idx, int cat) {
+// Whether the tolerance bit of the element is set in column `idx`. CBattleManager.cpp has the same with a u8 mask
+// (resistBit).
+inline bool toleratesElement(const cf::CActorStats* bs, int idx, int cat) {
     switch (cat) {
     case 1: case 2: case 3: return (bs->elemTol.mEntries[idx].mBits & cf::CElemTolerance::TOLERATES_PHYSICAL) != 0;
     case cf::ELEMENT_FIRE: return (bs->elemTol.mEntries[idx].mBits & cf::CElemTolerance::TOLERATES_FIRE) != 0;
@@ -760,17 +715,18 @@ inline bool resistBitPlain(const cf::CActorStats* bs, int idx, int cat) {
     default: return false;
     }
 }
-inline int resistTest(const cf::CActorStats* bs, int idx, int cat, int threshold) {
+// The same, or the resistance has reached `threshold`.
+inline int resistsElement(const cf::CActorStats* bs, int idx, int cat, int threshold) {
     switch (cat) {
-    case 1: case 2: case 3: return resistBitPlain(bs, idx, cat);
+    case 1: case 2: case 3: return toleratesElement(bs, idx, cat);
     case cf::ELEMENT_NONE: return 0;
     default:
-        if (value16(bs, cat) >= threshold) return 1;
-        return resistBitPlain(bs, idx, cat);
+        if (getElementResist(bs, cat) >= threshold) return 1;
+        return toleratesElement(bs, idx, cat);
     }
 }
-// Effect bound to an actor hit by a status of categories 4..9.
-inline u32 effectClass(int cat) {
+// Effect of a hit by an element.
+inline u32 getElementHitEffect(int cat) {
     switch (cat) {
         case cf::ELEMENT_FIRE: return 0x42;
         case cf::ELEMENT_WATER: return 0x4C;
@@ -790,9 +746,6 @@ inline float* cf::CActorParam::getSearchRange() { return &mSearchRange; }
 inline float* cf::CActorParam::getSearchAngle() { return &mSearchAngle; }
 inline cf::CArtsSet* cf::CActorParam::getArtsSet() { return &mArtsSet; }
 }
-
-// Copies the persistent battle parameters of src into dst (member by
-// member, base CBattleState by its implicit operator=); returns dst.
 
 inline void cf::CActorParam::setLastTargetId(u32 val) { this->mLastTargetId = val; }
 inline int cf::CActorParam::levelUp() { return 0; }

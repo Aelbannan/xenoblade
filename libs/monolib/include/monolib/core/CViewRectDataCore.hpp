@@ -1,6 +1,25 @@
 #pragma once
 
 #include <types.h>
-#include <revolution/GX.h>
+#include "monolib/math.hpp"
 
+// Size, bounds and scroll position of a view.
+class CViewRectDataCore {
+public:
+    CViewRectDataCore();
+    ~CViewRectDataCore() {}
+    void updateScrollForSize(const ml::CPnt16& size);
+    void setBoundsSize(const ml::CPnt16& maxSize);
 
+    bool isBoundsEmpty() const {
+        return mBoundsSize.x <= 0 && mBoundsSize.y <= 0;
+    }
+
+    ml::CPnt16 mViewSize;      // offset 0x00 - current viewport size (x=width, y=height)
+    ml::CPnt16 mBoundsSize;    // offset 0x04 - maximum bounding size
+    ml::CPnt16 mScroll;        // offset 0x08 - scroll offset
+    s16 mInsetLeft;            // offset 0x0C - left inset
+    s16 mInsetTop;             // offset 0x0E - top inset
+    s16 mInsetRight;           // offset 0x10 - right inset
+    s16 mInsetBottom;          // offset 0x12 - bottom inset
+};

@@ -5,9 +5,6 @@
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/util/FixStr.hpp"
 
-// cancel(CFileHandle*) overload: retail cancel__14CDeviceFileJobFP11CFileHandle
-// (overridden by CDeviceFileJobReadDvd::cancel(CFileHandle*)).
-
 //Base class for jobs carried out by CDeviceFile.
 class CDeviceFileJob : public CWorkThread {
 public:

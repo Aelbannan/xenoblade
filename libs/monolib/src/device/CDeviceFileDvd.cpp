@@ -51,7 +51,7 @@ inline CDeviceFileJobReadDvd* CDeviceFileDvd::getFirstJob() {
     return toReadDvdJob(mChildren.front());
 }
 
-void CDeviceFileDvd::isRequestFile(const char* pPath) {
+void CDeviceFileDvd::cancelJobsForPath(const char* pPath) {
     for (reslist<CWorkThread*>::iterator it = spInstance->mChildren.begin();
          it != spInstance->mChildren.end(); it++) {
         CDeviceFileJobReadDvd* job = toReadDvdJob(*it);
@@ -86,7 +86,7 @@ bool CDeviceFileDvd::openFirstFile() {
     if (mChildren.empty()) {
         return false;
     }
-    if (!mChildren.front()->isRunning() || mChildren.front()->isNoEvent()) {
+    if (!mChildren.front()->isRunning() || mChildren.front()->isExiting()) {
         return false;
     }
 
@@ -136,7 +136,7 @@ bool CDeviceFileDvd::finishRead() {
         handle->advanceReadProgress(remaining < progress ? remaining : progress);
         mTransferredSize = transferred;
 
-        if (!handle->isReadDone() && !job->isNoEvent()) {
+        if (!handle->isReadDone() && !job->isExiting()) {
             return false;
         }
 
@@ -156,22 +156,22 @@ bool CDeviceFileDvd::finishRead() {
         switch (status) {
         case DVD_STATE_FATAL:
             // An error occurred.
-            job->mErrorText = "\x83\x47\x83\x89\x81\x5b\x82\xaa\x94\xad\x90\xb6\x82\xb5\x82\xdc\x82\xb5\x82\xbd\x81\x42";
+            job->mErrorText = "エラーが発生しました。";
             break;
         case DVD_STATE_NO_DISK:
             // Please insert the correct disc.
-            job->mErrorText = "\x8b\x90\x90\x5f\x82\xcc\x83\x66\x83\x42\x83\x58\x83\x4e\x82\xf0\x83\x5a\x83\x62\x83\x67\x82\xb5\x82\xc4\x82\xad\x82\xbe\x82\xb3\x82\xa2\x81\x42";
+            job->mErrorText = "巨神のディスクをセットしてください。";
             break;
         case DVD_STATE_WRONG_DISK_ID:
-            job->mErrorText = "\x8b\x90\x90\x5f\x82\xcc\x83\x66\x83\x42\x83\x58\x83\x4e\x82\xf0\x83\x5a\x83\x62\x83\x67\x82\xb5\x82\xc4\x82\xad\x82\xbe\x82\xb3\x82\xa2\x81\x42";
+            job->mErrorText = "巨神のディスクをセットしてください。";
             break;
         case DVD_STATE_7:
             // The motor has stopped.
-            job->mErrorText = "\x83\x82\x81\x5b\x83\x5e\x81\x5b\x82\xaa\x8e\x7e\x82\xdc\x82\xc1\x82\xc4\x82\xa2\x82\xdc\x82\xb7\x81\x42";
+            job->mErrorText = "モーターが止まっています。";
             break;
         case DVD_STATE_DISK_ERROR:
             // The disc could not be read.
-            job->mErrorText = "\x83\x66\x83\x42\x83\x58\x83\x4e\x82\xf0\x93\xc7\x82\xdf\x82\xdc\x82\xb9\x82\xf1\x82\xc5\x82\xb5\x82\xbd\x81\x42\x8f\xda\x82\xb5\x82\xad\x82\xcd\x81\x45\x81\x45\x81\x45";
+            job->mErrorText = "ディスクを読めませんでした。詳しくは・・・";
             break;
         }
 
@@ -247,7 +247,7 @@ void CDeviceFileDvd::wkUpdate() {
     case FILE_STATE_WAIT_JOB_END:
         // Wait until the finished job is gone.
         if (mChildren.empty() || mActiveWorkID != mChildren.front()->mWorkID ||
-            mChildren.front()->isNoEvent()) {
+            mChildren.front()->isExiting()) {
             mState = FILE_STATE_OPEN;
         }
         break;

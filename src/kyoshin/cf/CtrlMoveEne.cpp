@@ -92,8 +92,8 @@ cf::CtrlMoveEne::CtrlMoveEne(cf::CtrlEnemy* owner) : CtrlMoveBase(owner) {
     mDetourTimer = (u16)ml::math::mtRand(0x3c);
     startMoveHeading();
     mClearance = 0.0f;
-    mSpeedScaleTarget = 0.699999988079071f;
-    mSpeedScaleSmoothed = 0.699999988079071f;
+    mSpeedScaleTarget = 0.7f;
+    mSpeedScaleSmoothed = 0.7f;
 }
 
 // name-guess: movement states. Dead-stripped from retail, only inlined. Evidence: the constants of their member
@@ -255,7 +255,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                                 diff.sub(*obj->getPosVector(), *target->getPosVector());
                                 if (--mApproachHeightTimer <= 0) {
                                     if (probeVertical(*obj->getPosVector() + ml::CVec3(0.0f, 3.0f, 0.0f),
-                                                      0x4A11, 0, 1, -12.0f, 0.7071f) != 0) {
+                                                      SCN_COLI_SKIP_ENE, 0, 1, -12.0f, 0.7071f) != 0) {
                                         f32 floorY = obj->getPosVector()->y - 20.0f;
                                         f32 ceilingY = 3.0f + obj->getPosVector()->y;
                                         int found = 0;
@@ -381,7 +381,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
             if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
                 return;
             }
-            if (cf::CBattleManager::getInstance()->mChain.isActive()) {
+            if (cf::CBattleManager::getInstance()->mChain.isRunning()) {
                 return;
             }
 
@@ -455,6 +455,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                     }
                 }
             } else {
+                // STATE_NO_ROUTE; a test with the mask changes the code.
                 if (inAttack != 0 || ((ctrl->mStateFlags >> 5) & 1) == 0) {
                     mGiveUpTimer = 0.0f;
                 } else {
@@ -648,7 +649,7 @@ void cf::CtrlMoveEne::updateBattleMove() {
         }
     }
     obj->mColi.mFlags &= ~COLI_NODE_IGNORE_NO_MOVE;
-    mTurnRate = 0.10000000149011612f;
+    mTurnRate = 0.1f;
 }
 
 void cf::CtrlMoveEne::releaseMoveNode() { this->releaseWalkNode(); }
@@ -721,8 +722,8 @@ int cf::CtrlMoveEne::pickPointAround(ml::CVec3* out,
             return 1;
         }
         pos.y += 10.0f;
-        if (probeVertical(pos, 0x4A11, 0, 1, -20.0f, 0.7071f) != 0) {
-            // Nearest ground below the centre and lowest marked ceiling above it.
+        if (probeVertical(pos, SCN_COLI_SKIP_ENE, 0, 1, -20.0f, 0.7071f) != 0) {
+            // Ground nearest to the centre, and the lowest surface of water above it.
             f32 best = 10000.0f;
             f32 lo = center->y - 100.0f;
             f32 hi = 100.0f + center->y;
@@ -732,7 +733,7 @@ int cf::CtrlMoveEne::pickPointAround(ml::CVec3* out,
             for (u32 i = 0; i < (u32)ScnColi_GetHitCount(); i++) {
                 if (ScnColi_GetHitNormal(i)->y >= 0.0f) {
                     any = 1;
-                    if (ScnColi_HitHasFlag(0x40000, i)) {
+                    if (ScnColi_HitHasFlag(SCN_COLI_WATER, i)) {
                         if (hi >= ScnColi_GetHitPos(i)->y) {
                             sel = i;
                             found = 1;
@@ -882,7 +883,7 @@ void cf::CtrlMoveEne::updateAnimFlags(
                 f32 s = nw4r::math::SinRad(mCtrl->mMoveAngle);
                 int fall = 1;
                 ml::CVec3 dir(s, 1.0f, c);
-                if (probeFloor(*obj->getPosVector() + dir, -8.0f, 0x4A11, 0) != 0 &&
+                if (probeFloor(*obj->getPosVector() + dir, -8.0f, SCN_COLI_SKIP_ENE, 0) != 0 &&
                     ScnColi_GetHitNormal(0)->y > 0.0f) {
                     fall = 0;
                 }
@@ -941,7 +942,7 @@ void cf::CtrlMoveEne::updateAnimFlags(
 // state and passes the flight and swim flags to the animation.
 void cf::CtrlMoveEne::TickMoveControl() {
     cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(mCtrl->mMoveObj);
-    mTurnRate = 0.10000000149011612f;
+    mTurnRate = 0.1f;
     if ((mStateFlags & STATE_IN_BATTLE) != 0 &&
         (mStateFlags & STATE_RETURNING) == 0 &&
         mBattleFrames >= 90 && (mMoveFlags & MOVE_NEVER_RETURNS) == 0) {
@@ -953,7 +954,7 @@ void cf::CtrlMoveEne::TickMoveControl() {
     mPlayersAwayFrames = 0;
     if (obj->mTarget[0] != nullptr) {
         cf::CActParamAnimGame* target = obj->mTarget[0];
-        updateAnimFlags(obj, 0, (newFlags >> 12) & 1u);
+        updateAnimFlags(obj, 0, (newFlags & STATE_RETURNING) != 0);
         if ((mMoveFlags & (MOVE_FLIES | MOVE_LEANS | MOVE_LEANS_ALONG_HEADING)) != 0) {
             if ((mMoveFlags & MOVE_FLIES) != 0) {
                 if ((mStateFlags & STATE_ON_PART) == 0) {
@@ -1187,7 +1188,7 @@ int cf::CtrlMoveEne::updateReturn() {
     cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(mCtrl->mMoveObj);
     cf::CActParamAnimGame* anim = obj->mTarget[0];
     if ((mStateFlags & STATE_PLAYS_ACTION) != 0 && anim != nullptr) {
-        if (anim->getCurrentActionId() != 0x66) {
+        if (anim->getCurrentActionId() != cf::ACTION_ON_ROUTE) {
             mStateFlags &= ~STATE_PLAYS_ACTION;
         } else {
             keepMoving = 0;
@@ -1195,7 +1196,7 @@ int cf::CtrlMoveEne::updateReturn() {
     }
     if ((mStateFlags & STATE_RETURNING) != 0) {
         if ((mStateFlags & STATE_AT_HOME) != 0) {
-            // Back at the goal: hold there for 150 frames, then drop the return state.
+            // At home: stand for 150 frames, then the return is over.
             mCtrl->setMoveRate(0.0f);
             if (anim != nullptr && (mMoveFlags & MOVE_FLIES) != 0) {
                 if (mPartsMode != 0) {
@@ -1234,7 +1235,7 @@ int cf::CtrlMoveEne::updateReturn() {
                 obj->mActorFlags |= cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
                 ml::CVec3 dir(0.0f, 0.0f, 0.0f);
                 if (mStuckFrames++ >= 300 || (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING) != 0) {
-                    // Took too long, or lost the ground (flag 0x40000): jump to the goal.
+                    // Took too long, or lost the ground: put it there.
                     obj->setPos(&mReturnPos);
                     finishReturn(obj);
                 } else {
@@ -1311,14 +1312,14 @@ void cf::CtrlMoveEne::InitMoveHook() {
         }
         mRateSel = state;
         startCircleWander();
-        mMoveMode = 2;
+        mMoveMode = MODE_WANDER;
     } else {
         startWander();
         mRateSel = state;
         if (state == 0) {
             startMoveHeading();
         } else {
-            mMoveMode = 2;
+            mMoveMode = MODE_WANDER;
             f32 deg = ml::math::mtRand(360);
             f32 angle = deg * ml::deg2rad;
             ene->setRotY(angle);
@@ -1418,7 +1419,7 @@ void cf::CtrlMoveEne::InitMoveList() {
             &mStepTimer, &mListRate);
         mMoveEntryCount = idx;
         mStepTimer = mMoveEntries[0].mWaitTime * 30;
-        mMoveMode = 1;
+        mMoveMode = MODE_ROUTE;
     }
 }
 
@@ -1439,7 +1440,7 @@ void cf::CtrlMoveEne::initMove() {
         active = hasNoParty(obj);
     }
     this->mStateFlags = 0;
-    this->mMoveMode = 0;
+    this->mMoveMode = MODE_STAND;
     if ((obj->mActorFlags & cf::CActorParam::ACTOR_FLAG_FIXED) != 0) {
         this->mStateFlags |= STATE_FIXED;
     }
@@ -1508,14 +1509,14 @@ void cf::CtrlMoveEne::initMove() {
         this->mTurnTimer = 0;
         this->mGoalTries = 0;
         this->mStateFlags |= STATE_IN_GROUP | STATE_FIRST_PLACE;
-        this->mMoveMode = 3;
+        this->mMoveMode = MODE_FORMATION;
     }
     this->mPartsMode = 0;
     u32 mode = obj->getEneBdatColumn("posATR").b;
     if ((obj->mActorFlags & cf::CActorParam::ACTOR_FLAG_FLIES) != 0) {
         this->mMoveFlags |= MOVE_FLIES;
         s16 m = (s16)this->mMoveMode;
-        if (m != 1 && m != 2) {
+        if (m != MODE_ROUTE && m != MODE_WANDER) {
             CfPopPoint* p = CfPopManager::getInstance()->findPointOf(obj);
             if (p != nullptr && (p->mPopType & (CfPopPoint::POP_APPEAR | CfPopPoint::POP_ACT_1 |
                 CfPopPoint::POP_ACT_1_LOOP)) != 0) {
@@ -1549,8 +1550,8 @@ void cf::CtrlMoveEne::initMove() {
     f32 avoidDist = this->mAvoidDistSq;
     if (avoidDist >= 5.0f) this->mAvoidDistSq = avoidDist * avoidDist;
     else this->mAvoidDistSq = 2500.0f;
-    if ((obj->mActorFlags & 0x200u) != 0) this->mMoveFlags |= MOVE_LEANS;
-    if ((obj->mActorFlags & 0x400u) != 0) this->mMoveFlags |= MOVE_LEANS_ALONG_HEADING;
+    if ((obj->mActorFlags & cf::CActorParam::ACTOR_FLAG_LEANS) != 0) this->mMoveFlags |= MOVE_LEANS;
+    if ((obj->mActorFlags & cf::CActorParam::ACTOR_FLAG_LEANS_ALONG_HEADING) != 0) this->mMoveFlags |= MOVE_LEANS_ALONG_HEADING;
     this->mHomePos = *obj->getPosVector();
     if ((this->mMoveFlags & MOVE_SWIMS) != 0) {
         this->mHomePos.y = obj->getEneBdatColumn("posY").s;
@@ -1598,7 +1599,7 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
         f32 cosB = nw4r::math::CosRad(this->mHeading);
         f32 sinA = nw4r::math::SinRad(this->mCtrl->mMoveObj->getRotY());
         f32 sinB = nw4r::math::SinRad(this->mHeading);
-        if (sinB * sinA + cosB * cosA <= 0.707099974155426f) {
+        if (sinB * sinA + cosB * cosA <= 0.7071f) {
             // More than 45 degrees off: turn back.
             faceAngle(mHeading);
         } else {
@@ -1735,7 +1736,7 @@ void cf::CtrlMoveEne::UpdateWander() {
     this->mCtrl->setMoveRate(0.0f);
 }
 
-// name-guess: bit 8 of the action flags, or nonzero without an animation.
+// name-guess: whether the action lets the object walk; true without an animation.
 bool cf::CfObjectMove::isMoveAllowed() {
     if (mTarget[0] != nullptr) {
         return mTarget[0]->mData.mMain.mFlags.bit(8);
@@ -1979,7 +1980,7 @@ void cf::CtrlMoveEne::StepMoveList() {
     mStateFlags &= ~(STATE_HAS_GOAL | STATE_TURNS_FIRST);
     if ((entry[mCurrMoveEntryIndex].mFlags & cf::CfMoveSubEntry::POINT_ACTION) != 0) {
         if (mCtrl->getMove()->mTarget[0] != nullptr) {
-            mCtrl->getMove()->startAct(0x66, 0, -1, 1);
+            mCtrl->getMove()->startAct(cf::ACTION_ON_ROUTE, 0, -1, 1);
             mStateFlags |= STATE_PLAYS_ACTION;
         }
     } else if ((entry[mCurrMoveEntryIndex].mFlags & cf::CfMoveSubEntry::POINT_IDLE) != 0) {
@@ -2134,9 +2135,9 @@ void cf::CtrlMoveEne::RunToCallPoint() {
         f32 dz = this->mPosition.z -
                  this->mCtrl->mMoveObj->getPosVector()->z;
         if (dx * dx + dz * dz > 1.0f) {
-            ml::CVec3 zero(0.0f, 0.0f, 0.0f);
-            this->updateMove(&zero, &this->mPosition, 1, 0);
-            this->setFacing(&zero, 1.0f);
+            ml::CVec3 dir(0.0f, 0.0f, 0.0f);
+            this->updateMove(&dir, &this->mPosition, 1, 0);
+            this->setFacing(&dir, 1.0f);
             return;
         }
         // At the call point: play the calling action.
@@ -2144,7 +2145,7 @@ void cf::CtrlMoveEne::RunToCallPoint() {
             if ((this->mListFlags & LIST_CALL_ACTION) != 0) {
                 if ((this->mCtrl->mMoveObj)
                         ->mTarget[0] != nullptr) {
-                    this->mCtrl->mMoveObj->startAct(0x66, 0, -1, 1);
+                    this->mCtrl->mMoveObj->startAct(cf::ACTION_ON_ROUTE, 0, -1, 1);
                     this->mStateFlags |= STATE_PLAYS_ACTION;
                 }
             } else if ((this->mListFlags & LIST_CALL_IDLE) != 0) {
@@ -2155,18 +2156,18 @@ void cf::CtrlMoveEne::RunToCallPoint() {
         this->mListTimer++;
         if (this->mListTimer >= 2) {
             // Call every enemy within 15 units.
-            cf::CfObject* sub = this->mCtrl->mMoveObj;
+            cf::CfObject* obj = this->mCtrl->mMoveObj;
             reslist<cf::CfObject*>* list = getEneObjList();
             f32 th = 225.0f;
             for (reslist<cf::CfObject*>::iterator it = list->begin();
                  it != list->end(); ++it) {
-                cf::CfObject* gimmick = *it;
+                cf::CfObject* enemy = *it;
                 ml::CVec3 diff;
-                diff.sub(*sub->getPosVector(), *gimmick->getPosVector());
+                diff.sub(*obj->getPosVector(), *enemy->getPosVector());
                 if (diff.lenSq() <= th) {
-                    cf::CtrlEnemy* t = static_cast<cf::CtrlEnemy*>(gimmick->getController());
+                    cf::CtrlEnemy* t = static_cast<cf::CtrlEnemy*>(enemy->getController());
                     if (t != nullptr) {
-                        t->mMove.callToTarget((this->mMoveFlags >> 7) & 1, this->mCallTargetId);
+                        t->mMove.callToTarget((this->mMoveFlags & MOVE_LEAVES_EARLY) != 0, this->mCallTargetId);
                     }
                 }
             }
@@ -2312,8 +2313,8 @@ void cf::CtrlMoveEne::UpdateFormation() {
                 if (pose.place(&goal) != 0) {
                     int reachable = 1;
                     if ((mStateFlags & STATE_FIRST_PLACE) != 0 && formation == 1 && mGoalTries++ <= 6) {
-                        if (isSegmentBlocked(*leader->getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f),
-                                             goal + ml::CVec3(0.0f, 1.0f, 0.0f), 0x44A11)) {
+                        if (probeSegment(*leader->getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f),
+                                             goal + ml::CVec3(0.0f, 1.0f, 0.0f), SCN_COLI_SKIP_ENE | SCN_COLI_WATER)) {
                             reachable = 0;
                         }
                     }
@@ -2564,128 +2565,116 @@ f32* cf::CfObjectMove::getWalkSpeed() {
     return &this->mWalkSpeed;
 }
 
-void cf::CtrlMoveEne::rateStop(s32* out1, f32* out2) {
-    *out1 = 0;
-    *out2 = 0.0f;
+void cf::CtrlMoveEne::rateStop(s32* waitFrames, f32* rate) {
+    *waitFrames = 0;
+    *rate = 0.0f;
 }
 
 // The rates: walk speed or run speed, always or by chance (Run20 = run in 20 percent), and the
 // frames to wait.
-void cf::CtrlMoveEne::rateWalk(s32* out1, f32* out2) {
-    *out1 = 0;
-    f32 result = getMoveRate();
-    *out2 = result;
+void cf::CtrlMoveEne::rateWalk(s32* waitFrames, f32* rate) {
+    *waitFrames = 0;
+    *rate = getMoveRate();
 }
 
-void cf::CtrlMoveEne::rateWalkWait300(s32* out1, f32* out2) {
-    *out1 = 0x12C;
-    f32 result = getMoveRate();
-    *out2 = result;
+void cf::CtrlMoveEne::rateWalkWait300(s32* waitFrames, f32* rate) {
+    *waitFrames = 300;
+    *rate = getMoveRate();
 }
 
-void cf::CtrlMoveEne::rateWalkWait600(s32* out1, f32* out2) {
-    *out1 = 0x258;
-    f32 result = getMoveRate();
-    *out2 = result;
+void cf::CtrlMoveEne::rateWalkWait600(s32* waitFrames, f32* rate) {
+    *waitFrames = 600;
+    *rate = getMoveRate();
 }
 
-void cf::CtrlMoveEne::rateWalkWait900(s32* out1, f32* out2) {
-    *out1 = 0x384;
-    f32 result = getMoveRate();
-    *out2 = result;
+void cf::CtrlMoveEne::rateWalkWait900(s32* waitFrames, f32* rate) {
+    *waitFrames = 900;
+    *rate = getMoveRate();
 }
 
-void cf::CtrlMoveEne::rateRun(s32* out1, f32* out2) {
-    *out1 = 0;
-    *out2 = 1.0f;
+void cf::CtrlMoveEne::rateRun(s32* waitFrames, f32* rate) {
+    *waitFrames = 0;
+    *rate = 1.0f;
 }
 
-void cf::CtrlMoveEne::rateRunWait300(s32* out1, f32* out2) {
-    *out1 = 0x12C;
-    *out2 = 1.0f;
+void cf::CtrlMoveEne::rateRunWait300(s32* waitFrames, f32* rate) {
+    *waitFrames = 300;
+    *rate = 1.0f;
 }
 
-void cf::CtrlMoveEne::rateRunWait600(s32* out1, f32* out2) {
-    *out1 = 0x258;
-    *out2 = 1.0f;
+void cf::CtrlMoveEne::rateRunWait600(s32* waitFrames, f32* rate) {
+    *waitFrames = 600;
+    *rate = 1.0f;
 }
 
-void cf::CtrlMoveEne::rateRunWait900(s32* out1, f32* out2) {
-    *out1 = 0x384;
-    *out2 = 1.0f;
+void cf::CtrlMoveEne::rateRunWait900(s32* waitFrames, f32* rate) {
+    *waitFrames = 900;
+    *rate = 1.0f;
 }
 
-void cf::CtrlMoveEne::rateRun20(s32* out1, f32* out2) {
-    if (ml::math::mtRand(100) >= 0x50) {
-        *out2 = 1.0f;
+void cf::CtrlMoveEne::rateRun20(s32* waitFrames, f32* rate) {
+    if (ml::math::mtRand(100) >= 80) {
+        *rate = 1.0f;
     } else {
-        f32 result = getMoveRate();
-        *out2 = result;
+        *rate = getMoveRate();
     }
-    *out1 = 0;
+    *waitFrames = 0;
 }
 
-void cf::CtrlMoveEne::rateRun30Wait300(s32* out1, f32* out2) {
-    if (ml::math::mtRand(100) >= 0x46) {
-        *out2 = 1.0f;
+void cf::CtrlMoveEne::rateRun30Wait300(s32* waitFrames, f32* rate) {
+    if (ml::math::mtRand(100) >= 70) {
+        *rate = 1.0f;
     } else {
-        f32 result = getMoveRate();
-        *out2 = result;
+        *rate = getMoveRate();
     }
-    *out1 = 0x12C;
+    *waitFrames = 300;
 }
 
-void cf::CtrlMoveEne::rateRun40Wait600(s32* out1, f32* out2) {
-    if (ml::math::mtRand(100) >= 0x3C) {
-        *out2 = 1.0f;
+void cf::CtrlMoveEne::rateRun40Wait600(s32* waitFrames, f32* rate) {
+    if (ml::math::mtRand(100) >= 60) {
+        *rate = 1.0f;
     } else {
-        f32 result = getMoveRate();
-        *out2 = result;
+        *rate = getMoveRate();
     }
-    *out1 = 0x258;
+    *waitFrames = 600;
 }
 
-void cf::CtrlMoveEne::rateRun50Wait900(s32* out1, f32* out2) {
-    if (ml::math::mtRand(100) >= 0x32) {
-        *out2 = 1.0f;
+void cf::CtrlMoveEne::rateRun50Wait900(s32* waitFrames, f32* rate) {
+    if (ml::math::mtRand(100) >= 50) {
+        *rate = 1.0f;
     } else {
-        f32 result = getMoveRate();
-        *out2 = result;
+        *rate = getMoveRate();
     }
-    *out1 = 0x384;
+    *waitFrames = 900;
 }
 
 // Walks; in 20 percent of the cases waits shorter and plays an idle animation.
-void cf::CtrlMoveEne::rateWalkPlayAnim20(s32* out1, f32* out2) {
-    if (ml::math::mtRand(100) >= 0x50) {
-        f32 result = getMoveRate();
-        *out2 = result;
-        *out1 = 0x3C;
+void cf::CtrlMoveEne::rateWalkPlayAnim20(s32* waitFrames, f32* rate) {
+    if (ml::math::mtRand(100) >= 80) {
+        *rate = getMoveRate();
+        *waitFrames = 60;
         this->mStateFlags |= STATE_IDLE_WANTED;
     } else {
-        f32 result = getMoveRate();
-        *out2 = result;
-        *out1 = 0x12C;
+        *rate = getMoveRate();
+        *waitFrames = 300;
     }
 }
 
 // 10 percent idle animation, 30 percent run, else walk.
-void cf::CtrlMoveEne::rateRun30PlayAnim10(s32* out1, f32* out2) {
+void cf::CtrlMoveEne::rateRun30PlayAnim10(s32* waitFrames, f32* rate) {
     int r = ml::math::mtRand(100);
-    if (r >= 0x5A) {
-        f32 result = getMoveRate();
-        *out2 = result;
-        *out1 = 0x3C;
+    if (r >= 90) {
+        *rate = getMoveRate();
+        *waitFrames = 60;
         this->mStateFlags |= STATE_IDLE_WANTED;
     } else {
-        if (r >= 0x3C) {
-            *out2 = 1.0f;
+        if (r >= 60) {
+            *rate = 1.0f;
         } else {
-            f32 result = getMoveRate();
-            *out2 = result;
+            *rate = getMoveRate();
         }
-        *out1 = 0x12C;
+        *waitFrames = 300;
     }
 }
 
-const f32 sMoveAlignCosThreshold = 0.923799991607666f;
+const f32 sMoveAlignCosThreshold = 0.9238f;

@@ -91,24 +91,24 @@ int cf::CChainMember::removeObject(cf::CfObjectActor* obj) {
 
 // Links the actor at @p index to its successor (the last one wraps to the
 // first), or every actor in turn when @p index is -1.
-void cf::CChainMember::bindEffects(int target, int index) {
+void cf::CChainMember::linkEffects(int on, int index) {
     if (index == -1) {
         for (int i = 0; i < (int)mCount; i++) {
-            bindEffects(target, i);
+            linkEffects(on, i);
         }
     } else {
         cf::CChainActor* actor = getActor(index);
         cf::CChainActor* next = getActor(getNext(index));
-        actor->bindEffect(target, next, 0);
+        actor->bindEffect(on, next, 0);
     }
 }
 
 
 // Puts every member in or out of the chain mode. Members that go in like their successor a bit more.
-void cf::CChainMember::setChainModes(int target) {
+void cf::CChainMember::setChainModes(int enable) {
     for (int i = 0; i < (int)mCount; i++) {
-        mActors[i]->setChainMode(target);
-        if (target != 0 && mActors[i]->isEnabled()) {
+        mActors[i]->setChainMode(enable);
+        if (enable != 0 && mActors[i]->isEnabled()) {
             int next = (i + 1 < (int)mCount) ? (i + 1) : 0;
             if (i != next) {
                 cf::CChainActor* other = mActors[next];
@@ -142,17 +142,16 @@ cf::CChainActor* cf::CChainMember::findActor(cf::CfObjectActor* key) {
 }
 
 
-// Checks (via testActorStatus) whether the resident actors satisfy @p condition;
-// the polarity of the result depends on @p check.
-int cf::CChainMember::checkStatus(int target, int check) {
+// Whether every member has the actor state (all != 0), or at least one of them.
+int cf::CChainMember::hasActorStatus(int state, int all) {
     cf::CChainActor** p;
     cf::CfObjectActor* obj;
-    if (check == 0) {
+    if (all == 0) {
         obj = nullptr;
         p = mActors;
         for (int i = 0; i < (int)mCount; i++) {
             obj = (*p)->mObj;
-            if (obj->hasActorStatus(target)) return 1;
+            if (obj->hasActorStatus(state)) return 1;
             p++;
         }
         return 0;
@@ -161,7 +160,7 @@ int cf::CChainMember::checkStatus(int target, int check) {
     p = mActors;
     for (int i = 0; i < (int)mCount; i++) {
         obj = (*p)->mObj;
-        if (!obj->hasActorStatus(target)) return 0;
+        if (!obj->hasActorStatus(state)) return 0;
         p++;
     }
     return 1;
@@ -191,12 +190,12 @@ void cf::CChainTemp::saveRecasts(cf::CfObjectActor* owner){
             }
         }
     }
-    mEnabled = true;
+    mIsSaved = true;
 }
 
 
 void cf::CChainTemp::restoreRecasts(cf::CfObjectActor* owner){
-    if (!mEnabled) return;
+    if (!mIsSaved) return;
     cf::CArtsSet* arts = owner->getArtsSet();
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
@@ -205,5 +204,5 @@ void cf::CChainTemp::restoreRecasts(cf::CfObjectActor* owner){
             }
         }
     }
-    mEnabled = false;
+    mIsSaved = false;
 }

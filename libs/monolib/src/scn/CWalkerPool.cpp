@@ -37,7 +37,7 @@ CWalkerNode* CWalkerPool::allocateNodeStorage(mtl::ALLOC_HANDLE handle,
 }
 
 // Splits the block between the nodes: room for the walk table of `desc`, then the routes.
-void CWalkerPool::configurePoolLayout(const WalkSpawnDesc* desc) {
+void CWalkerPool::configurePoolLayout(const WalkGraphHeader* desc) {
     if (!(mFlags & 1)) return;
 
     u32 cap = desc->nodeCount;
@@ -55,9 +55,7 @@ void CWalkerPool::configurePoolLayout(const WalkSpawnDesc* desc) {
     mFlags = mFlags | 2;
 }
 
-// ------------------------------------------------------------------
-// getNodeBlock -- resolve node subset pointer for an index.
-// ------------------------------------------------------------------
+// Resolve node subset pointer for an index.
 
 u16* CWalkerPool::getNodeBlock(u32 index) {
     if ((mFlags & 2) && mNodeCount > index) {
@@ -66,7 +64,7 @@ u16* CWalkerPool::getNodeBlock(u32 index) {
     return nullptr;
 }
 
-// freePoolAllocation -- release owned allocation and reset pool fields
+// Release owned allocation and reset pool fields
 void CWalkerPool::freePoolAllocation() {
     if (!sWalkNodeStorage) {
         if (mData) {

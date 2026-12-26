@@ -182,7 +182,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
         holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_SKIP_E5 |
                 cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* pos = this->mEnemy->getPosVector();
-        holder.rebuildByDistanceCone(pos, 0, *this->mEnemy->getSearchRange(),
+        holder.filterInCone(pos, 0, *this->mEnemy->getSearchRange(),
                                      *this->mEnemy->getSearchAngle(),
                                      this->mEnemy->getRotY());
         holder.get()->filterLineOfSight(&eye, 0);
@@ -208,7 +208,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
         holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
         ml::CVec3* pos = this->mEnemy->getPosVector();
         holder.filterInRange(pos, 0, *this->mEnemy->getSearchRange());
-        holder.get()->filterValueBelow(0, 0.15f);
+        holder.get()->filterHpRatioBelow(0, 0.15f);
         break;
     }
     }

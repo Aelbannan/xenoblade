@@ -8,6 +8,7 @@
 
 #include <nw4r/lyt.h>
 
+// The bar with the title of a menu and the help for its buttons.
 class CTitleAHelp : public IWorkEvent {
 public:
     CTitleAHelp(char*, u8);
@@ -17,7 +18,7 @@ public:
     void drawHelp(nw4r::lyt::DrawInfo*);
     void teardown();
     bool isInitialized();
-    bool isActive();
+    bool isVisible();
     bool isIdle();
     void beginOpen();
     void beginClose();
@@ -28,13 +29,13 @@ public:
     void setTitleVisible(bool visible);
     void setInfoText(char*);
     void setCautionVisible(bool visible);
-    void setActive(bool active);
+    void setVisible(bool visible);
     void applyPaneTevColors();
     void applyPaneTevColorsAlt();
-    void stepOpenAnim();
-    void stepShownAnim();
-    void stepCloseAnim();
-    void stepHiddenAnim();
+    void stepIn();
+    void stepChange();
+    void stepChangeBack();
+    void stepOut();
     virtual bool OnFileEvent(CEventFile* pEventFile) override;
 
     CLayoutRegion mMemRegion;
@@ -43,7 +44,7 @@ public:
     nw4r::lyt::Layout* mLayout;
     nw4r::lyt::AnimTransform* mAnimIn; // "_in"
     nw4r::lyt::AnimTransform* mAnimChange; // "_change"
-    bool mLoaded;
+    bool mVisible; // false until the layout is built, and while the help is switched off
     s32 mState; // a State
     char* mName; // the title
     u8 mHelpId; // row of the key help shown
@@ -59,7 +60,6 @@ public:
         TITLE_HELP_CHANGE_BACK = 4,
         TITLE_HELP_OUT = 5
     };
-    CTitleAHelp();
 };
 
 #include "kyoshin/CItemBoxGrid_Color.hpp"

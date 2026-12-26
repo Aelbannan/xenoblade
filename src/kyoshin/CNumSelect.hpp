@@ -19,7 +19,7 @@ class CEventFile;
 // The window that asks for a number of items.
 class CNumSelect : public IWorkEvent {
 public:
-    CNumSelect(u8 region);
+    CNumSelect(u8 caption);
     virtual ~CNumSelect();
 
     void LoadFiles();
@@ -51,11 +51,11 @@ public:
     /* 0x20 */ nw4r::lyt::AnimTransform* mAnimIn;
     /* 0x24 */ nw4r::lyt::AnimTransform* mAnimLoop;
     /* 0x28 */ nw4r::lyt::AnimTransform* mAnimOn;
-    /* 0x2C */ bool mOpen;
+    /* 0x2C */ bool mOpen;   // opening, open or closing
     /* 0x2D */ bool mLoaded;
-    /* 0x2E */ bool mIdle;
-    /* 0x2F */ u8 mState;
-    /* 0x30 */ u8 mRegion;
+    /* 0x2E */ bool mIdle;   // neither opening nor closing
+    /* 0x2F */ u8 mState;    // a NumSelectState
+    /* 0x30 */ u8 mCaption; // row 11 (0) or 12 (1) of MNU_shop above the number
 
     enum NumSelectState {
         NUM_SELECT_STATE_CLOSED = 0,

@@ -11,6 +11,26 @@
 //
 // Every triangle has a word of category flags. The queries skip triangles with a flag of
 // `exclude`, and when `include` is not 0 those without a flag of it.
+// name-guess: the flags named after their use in the game.
+enum ScnColiFlag {
+    SCN_COLI_NO_CAMERA = 0x2, // does not stop the camera
+    SCN_COLI_NO_PC = 0x4, // does not stop the party
+    SCN_COLI_NO_NPC = 0x8,
+    SCN_COLI_NO_ENE = 0x10,
+    SCN_COLI_SLIPPERY = 0x400,
+    SCN_COLI_CLIMB = 0x2000, // a wall to climb
+    SCN_COLI_DEADLY = 0x4000,
+    SCN_COLI_OUTDOORS = 0x8000,
+    SCN_COLI_DAMAGE = 0x20000, // hurts who stands on it
+    SCN_COLI_WATER = 0x40000, // surface of the water
+
+    // What the probes of the game skip; most of them skip the water as well.
+    SCN_COLI_SKIP_ALL = 0x4A01,
+    SCN_COLI_SKIP_CAMERA = SCN_COLI_SKIP_ALL | SCN_COLI_NO_CAMERA,
+    SCN_COLI_SKIP_PC = SCN_COLI_SKIP_ALL | SCN_COLI_NO_PC,
+    SCN_COLI_SKIP_NPC = SCN_COLI_SKIP_ALL | SCN_COLI_NO_NPC,
+    SCN_COLI_SKIP_ENE = SCN_COLI_SKIP_ALL | SCN_COLI_NO_ENE
+};
 
 // Slope limit of the ground probes: normal y of a 45 degree slope.
 extern const f32 ScnColi_slopeCos45;
@@ -34,8 +54,8 @@ s32 ScnColi_QuerySphere(const ml::CVec3* center, u32 exclude, int include, int f
 s32 ScnColi_QuerySegment(const ml::CVec3* start, const ml::CVec3* end, u32 exclude, u32 include,
                                 u32 allHits);
 
-// Whether anything blocks the segment. (name-guess)
-inline int isSegmentBlocked(const ml::CVec3& from, const ml::CVec3& to, u32 exclude, u32 include = 0) {
+// The same for the nearest hit only, with the points by reference: 1 when something is in the way. (name-guess)
+inline int probeSegment(const ml::CVec3& from, const ml::CVec3& to, u32 exclude, u32 include = 0) {
     return ScnColi_QuerySegment(&from, &to, exclude, include, 0);
 }
 
@@ -97,7 +117,7 @@ bool ScnColi_HitHasFlag(u32 flags, u32 index);
 // one of the flags in `mask`.
 s32 ScnColi_GetHitAttribute(u32* dst, u32 mask, u32 index, u32 offset);
 
-// Whether any hit has category flag 0x8000: outdoors, by its use in the lighting. (name-guess)
+// Whether any hit has category flag 0x8000: the ground of a place indoors, by its use in the lighting. (name-guess)
 bool ScnColi_IsIndoor();
 
 // Whether any hit, or hit `index`, is on a volume and not on the map itself.

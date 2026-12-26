@@ -17,10 +17,10 @@ public:
     virtual int checkReady(int target);
     virtual void bindEffect(int link, CChainActor* next, int withSound);
     virtual void makeEffect();
-    virtual void reloadVoice(int mode, CChainActor* other) {
-        reloadChainVoice(mode, mObj, other ? other->mObj : nullptr);
+    virtual void speak(int mode, CChainActor* other) {
+        playChainVoice(mode, mObj, other ? other->mObj : nullptr);
     }
-    virtual int queryVoice() { return queryChainVoice(); }
+    virtual int isSpeaking() { return isChainVoiceActive(); }
     virtual bool isPrimary() const;
     virtual bool isChainableWith(CChainActor* other) { return isChainableWith(other->mObj); }
     inline virtual bool isChainableWith(CfObjectActor* obj); // body in CChainActorInline.hpp
@@ -29,13 +29,12 @@ public:
     virtual int getSlotType();
     virtual int getCharaId();
     virtual bool isEnabled() { return true; }
-    virtual void releaseEffect(cf::CfObjectActor* obj) { mEffect.unlinkOnOwnerMatch(obj); }
+    virtual void releaseEffect(cf::CfObjectActor* obj) { mEffect.endLinkTo(obj); }
     virtual void setTargetId(int key);
     virtual bool isLocked();
     virtual ~CChainActorPc() {}
 
-    // Shared external declarations
-    int findBattleActor();
+    int findNearestEnemyId();
 
     CChainEffect mEffect; // 0x74
 };

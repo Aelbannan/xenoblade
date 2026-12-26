@@ -152,19 +152,19 @@ void CMenuShopSell::HandlePhase2() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 select;
     u32 cancel;
+    u32 up;
+    u32 down;
     u32 left;
     u32 right;
-    u32 down;
-    u32 up;
     u32 sort;
     u32 detail;
     u32 category;
     if (cf::CfGameManager::isClassicController(-1)) {
 
-        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         sort = (pad->mPad.mPressedButtonFlags >> 24) & 1;
@@ -172,10 +172,10 @@ void CMenuShopSell::HandlePhase2() {
         category = (pad->mPad.mPressedButtonFlags >> 10) & 1;
     } else {
 
-        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
         sort = (pad->mPad.mPressedButtonFlags >> 11) & 1;
@@ -190,23 +190,23 @@ void CMenuShopSell::HandlePhase2() {
             mItemBoxGrid.HandleCancelBtn(0);
         } else {
             mTitleAHelp.beginClose();
-            mItemBoxGrid.AdvanceBoxState();
+            mItemBoxGrid.Close();
             mState = SHOP_SELL_STATE_HANDLE_PHASE3;
         }
+    } else if (up) {
+        mItemBoxGrid.GridMoveCursorUp();
+    } else if (down) {
+        mItemBoxGrid.GridMoveCursorDown();
     } else if (left) {
         mItemBoxGrid.GridMoveCursorLeft();
     } else if (right) {
         mItemBoxGrid.GridMoveCursorRight();
-    } else if (down) {
-        mItemBoxGrid.GridMoveCursorDown();
-    } else if (up) {
-        mItemBoxGrid.GridMoveCursorUp();
     } else if (sort) {
         mItemBoxGrid.OpenSortMenu();
     } else if (detail) {
-        mItemBoxGrid.tick();
+        mItemBoxGrid.ShowSlotHelp();
     } else if (category) {
-        mItemBoxGrid.SelectCatRow();
+        mItemBoxGrid.CursorToTabs();
     }
 
     u8 prompt = mItemBoxGrid.GetPromptState();

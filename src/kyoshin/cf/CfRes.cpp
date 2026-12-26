@@ -15,16 +15,15 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-// Header of a ring record: a word with key, argument count and command, then a
-// data word. The arguments follow.
+// The two words in front of the arguments of a command.
 struct CfResRingHeader {
     union {
         struct {
-            u32 key : 8;
+            u32 command : 8;
             u32 count : 4;
-            u32 marked : 1;
+            u32 cancelled : 1;
             u32 pad : 3;
-            u32 halfword : 16;
+            u32 option : 16;
         };
         u32 raw;
     };
@@ -36,32 +35,32 @@ struct CfResRingHeader {
 };
 
 // Append a record behind the last one. 0 when the ring has no room for it.
-int CfResBuffer::pushRec(u8 byte1, u32 halfword, u32 dataVal, const u32* src, int count) {
+int CfResBuffer::pushRec(u8 command, u32 option, u32 data, const u32* args, int count) {
     if (mCount + count + sizeof(CfResRingHeader) / sizeof(u32) >= sizeof(buffer) / sizeof(u32)) {
         return 0;
     }
 
-    CfResRingHeader rec;
-    rec.data = dataVal;
-    rec.key = byte1;
-    rec.halfword = halfword;
-    rec.marked = 0;
-    rec.count = count;
+    CfResRingHeader header;
+    header.data = data;
+    header.command = command;
+    header.option = option;
+    header.cancelled = 0;
+    header.count = count;
 
-    buffer[(mReadIndex + mCount) & 0xFF] = rec.raw;
+    buffer[(mReadIndex + mCount) & 0xFF] = header.raw;
     mCount = mCount + 1;
-    buffer[(mReadIndex + mCount) & 0xFF] = rec.data;
+    buffer[(mReadIndex + mCount) & 0xFF] = header.data;
     mCount = mCount + 1;
 
     for (unsigned int j = 0; j < (unsigned int)count; j++) {
-        buffer[(mReadIndex + mCount) & 0xFF] = src[j];
+        buffer[(mReadIndex + mCount) & 0xFF] = args[j];
         mCount = mCount + 1;
     }
     return 1;
 }
 
 // Put a record in front of the first one, so that it is read next.
-int CfResBuffer::pushBackwards(u8 byte1, u32 halfword, u32 dataVal, const u32* src, int count) {
+int CfResBuffer::pushBackwards(u8 command, u32 option, u32 data, const u32* args, int count) {
     if (mCount + count + sizeof(CfResRingHeader) / sizeof(u32) >= sizeof(buffer) / sizeof(u32)) {
         return 0;
     }
@@ -69,21 +68,21 @@ int CfResBuffer::pushBackwards(u8 byte1, u32 halfword, u32 dataVal, const u32* s
 
     mReadIndex = (mReadIndex - total) & 0xFF;
 
-    CfResRingHeader rec;
-    rec.data = dataVal;
-    rec.key = byte1;
-    rec.halfword = halfword;
-    rec.marked = 0;
-    rec.count = count;
+    CfResRingHeader header;
+    header.data = data;
+    header.command = command;
+    header.option = option;
+    header.cancelled = 0;
+    header.count = count;
 
     unsigned int off = 0;
-    buffer[(mReadIndex + off) & 0xFF] = rec.raw;
+    buffer[(mReadIndex + off) & 0xFF] = header.raw;
     off++;
-    buffer[(mReadIndex + off) & 0xFF] = rec.data;
+    buffer[(mReadIndex + off) & 0xFF] = header.data;
     off++;
 
     for (unsigned int i = 0; i < (unsigned int)count; i++) {
-        buffer[(mReadIndex + off) & 0xFF] = src[i];
+        buffer[(mReadIndex + off) & 0xFF] = args[i];
         off++;
     }
 
@@ -124,20 +123,21 @@ inline void CfResBuffer::popHeader(CfResRingHeader* header) {
     mCount = mCount - 1;
 }
 
-bool CfResBuffer::markKey(u32 mode) {
+// Marks the waiting commands of one kind so that pumpCommands skips them. Whether there were any.
+bool CfResBuffer::cancelCommand(u32 command) {
     bool found = false;
     u32 count;
     u32 savedReadIndex = mReadIndex;
     u32 savedCount = mCount;
     while (mCount != 0) {
-        u32 oldIdx = mReadIndex;
-        CfResRingHeader pr;
-        popHeader(&pr);
-        if (pr.key == mode) {
-            buffer[oldIdx] |= 0x00080000;
+        u32 headerIndex = mReadIndex;
+        CfResRingHeader header;
+        popHeader(&header);
+        if (header.command == command) {
+            buffer[headerIndex] |= 0x00080000; // cancelled
             found = true;
         }
-        count = pr.count;
+        count = header.count;
         for (u32 i = 0; i < count; i++) {
             mReadIndex = (mReadIndex + 1) & 0xFF;
             mCount = mCount - 1;
@@ -148,19 +148,19 @@ bool CfResBuffer::markKey(u32 mode) {
     return found;
 }
 
-bool CfResBuffer::findKey(u32 mode) {
+bool CfResBuffer::hasCommand(u32 command) {
     bool found = false;
     u32 count;
     u32 savedReadIndex = mReadIndex;
     u32 savedCount = mCount;
     while (mCount != 0) {
-        CfResRingHeader pr;
-        popHeader(&pr);
-        if (pr.key == mode) {
+        CfResRingHeader header;
+        popHeader(&header);
+        if (header.command == command) {
             found = true;
             break;
         }
-        count = pr.count;
+        count = header.count;
         for (u32 i = 0; i < count; i++) {
             mReadIndex = (mReadIndex + 1) & 0xFF;
             mCount = mCount - 1;
@@ -928,7 +928,7 @@ int cf::CfRes::getResFileSize(u32 packed) {
 // Copies a file out of the work cache when it is there by the same name. Returns 1 when
 // the entry has been filled that way.
 int cf::CfRes::tryLoadFromCache(void* buffer, u32 packed, const char* path, int size, ResInfoEntry* entry) {
-    int count = SysCacheCountListNodes();
+    int count = CWorkSystemCache::getItemCount();
     if (count > 0) {
         const char* filePtr = ml::CPathUtil::getFilePtrFromPath(path);
         ml::FixStr<64> str;
@@ -937,7 +937,7 @@ int cf::CfRes::tryLoadFromCache(void* buffer, u32 packed, const char* path, int 
             u32 fileSize;
             u8* data;
             const char* name;
-            if (SysCacheFetchIndexedEntry(i, &data, &name, &fileSize) &&
+            if (CWorkSystemCache::getItem(i, &data, &name, &fileSize) &&
                 isStringEqual(str.mString, name)) {
                 entry->startRead(packed, nullptr, buffer, size);
                 entry->setReading();
@@ -1473,9 +1473,9 @@ void cf::CfRes::reregisterTableEntry(int index, u32 packed) {
         entry->releaseCachedBase(true);
     }
     entry->cancelPendingRead();
-    u32 out0, out1, out2, out3;
-    unpackToken(packed, &out0, &out1, &out2, &out3);
-    entry->mResId = packFourFields(out0, out1, out2, 0x63);
+    u32 kind, number1, number2, number3;
+    unpackToken(packed, &kind, &number1, &number2, &number3);
+    entry->mResId = packFourFields(kind, number1, number2, 99);
 }
 
 // Like resolveGridToken, for the enemies and NPCs.
@@ -1520,7 +1520,7 @@ int cf::CfRes::loadMap(int mapId, int areaId, int priority) {
 // Read the preload archive of a map, into KyoshinHeap's preload buffer when
 // that is free. Returns the packed id, 0 when nothing could be read.
 int cf::CfRes::loadPreloadMap(int mapId, int areaId, int priority) {
-    int result = (int)packToken08(mapId, areaId);
+    int result = (int)packMapToken(mapId, areaId);
     ResInfoEntry* slot = mTable.getPreloadMapEntry();
     if (result == 0) {
         return result;
@@ -1542,7 +1542,7 @@ int cf::CfRes::loadPreloadMap(int mapId, int areaId, int priority) {
 
 // Read the id file of a map. Returns the packed id, 0 on failure.
 int cf::CfRes::loadMapId(int mapId, int areaId, int priority) {
-    u32 packed = packToken08(mapId, areaId);
+    u32 packed = packMapToken(mapId, areaId);
     ResInfoEntry* slot = mTable.getMapIdEntry();
     if (slot->isResource(packed)) {
         return packed;
@@ -1565,7 +1565,7 @@ int cf::CfRes::loadMapId(int mapId, int areaId, int priority) {
 
 // Read the distant view of a map. Returns the packed id, 0 on failure.
 int cf::CfRes::loadMapLod(void* buffer, int mapId, int areaId, int priority) {
-    u32 packed = packToken08(mapId, areaId);
+    u32 packed = packMapToken(mapId, areaId);
     ResInfoEntry* slot = mTable.getMapLodEntry();
     if (slot->isResource(packed)) {
         return packed;
@@ -1596,7 +1596,7 @@ void cf::CfRes::setMapObjLoaded(u32 size) {
         u16 first;
         u16 second;
         cf::CfGameManager::getMapAndArea(&first, &second);
-        u32 packed = packThreeFields(0x1d, first, second);
+        u32 packed = packThreeFields(RES_KIND_MAP_OBJECTS, first, second);
         p->startRead(packed, nullptr, vc, size);
         p->setLoaded();
     }
@@ -1625,7 +1625,7 @@ int cf::CfRes::loadMapObj(int packed, int priority) {
 
 // Read the bdat file of a map. Returns the packed id, 0 on failure.
 int cf::CfRes::loadMapBdat(int mapId, int areaId, int priority) {
-    int result = (int)packToken08(mapId, areaId);
+    int result = (int)packMapToken(mapId, areaId);
     ResInfoEntry* slot = mTable.getMapBdatEntry();
     if (slot->isResource(result)) {
         CfRes_setPauseFlags(PAUSE_FLAG_MAP_BDAT_LOADED);

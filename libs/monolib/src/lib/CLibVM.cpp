@@ -22,13 +22,13 @@ bool CLibVM::isInitialized() {
 }
 
 void CLibVM::setCallbacks(void (*pLogin)(), void (*pLogout)()) {
-    sLibVmLoginCallback = pLogin;
-    sCLibVMLogoutCallback = pLogout;
+    sLoginCallback = pLogin;
+    sLogoutCallback = pLogout;
 }
 
 bool CLibVM::wkStandbyLogin() {
     if (CDeviceGX::isInitialized()) {
-        if (sLibVmLoginCallback) sLibVmLoginCallback();
+        if (sLoginCallback) sLoginCallback();
         return CWorkThread::wkStandbyLogin();
     }
     return false;
@@ -36,10 +36,10 @@ bool CLibVM::wkStandbyLogin() {
 
 bool CLibVM::wkStandbyLogout() {
     if (mChildren.empty() && CProcRoot::getInstance() == nullptr) {
-        if (sCLibVMLogoutCallback) sCLibVMLogoutCallback();
+        if (sLogoutCallback) sLogoutCallback();
         return CWorkThread::wkStandbyLogout();
     }
     return false;
 }
-void (*sLibVmLoginCallback)();   // +4
-void (*sCLibVMLogoutCallback)();   // +8
+void (*CLibVM::sLoginCallback)();
+void (*CLibVM::sLogoutCallback)();

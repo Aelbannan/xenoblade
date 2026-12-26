@@ -28,7 +28,7 @@ public:
     CModelDisp(CScn* scene);
     virtual ~CModelDisp();
     virtual void onItemMount(CActParamAnim* parent, int kind, int index);
-    virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra);
+    virtual void onTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 prevKind, u32 actionNo);
 
     void teardownSlot(CModelDispSub* sub);
     void teardownAll();

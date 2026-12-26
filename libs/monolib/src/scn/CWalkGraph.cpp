@@ -12,44 +12,44 @@
 
 using ml::CVec3;
 
-static inline void setWalkRect(CVec3& min, CVec3& max, const ScnWalkNode& node) {
+static inline void setWalkRect(CVec3& min, CVec3& max, const WalkNode& node) {
     min.x = 0.5f * (f32)(node.x);
     max.x = min.x + 0.5f * (f32)(node.width + 1);
     min.z = 0.5f * (f32)(node.z);
     max.z = min.z + 0.5f * (f32)(node.depth + 1);
 }
 
-CWalkGraph sWalkGraph; // the global walk-graph manager
+CWalkGraph sWalkGraph;
 
-// init -- bind a spawn descriptor: its offsets become pointers.
-void CWalkGraph::init(WalkSpawnDesc* desc) {
-    spawnDesc = desc;
-    nodes = (ScnWalkNode*)((u32)desc + desc->offNodes);
-    nodeRefs = (ScnNodeRef*)((u32)desc + desc->offNodeRefs);
-    links = (ScnWalkLink*)((u32)desc + desc->offLinks);
+// Takes over the graph data of a map: its offsets become pointers.
+void CWalkGraph::init(WalkGraphHeader* desc) {
+    header = desc;
+    nodes = (WalkNode*)((u32)desc + desc->offNodes);
+    regions = (WalkRegion*)((u32)desc + desc->offRegions);
+    links = (WalkLink*)((u32)desc + desc->offLinks);
     field_0x10 = (u32)desc + desc->offField24;
     edges = (u16*)((u32)desc + desc->offEdges);
-    waypointCellSize = desc->waypointCellSize;
+    regionSize = desc->regionSize;
     vertClearance = baseVertClearance = 1.0f + desc->vertClearanceMargin;
-    const WalkDescRef* ref = (const WalkDescRef*)((u32)desc + desc->offRef);
-    boundsBlock = ref;
-    kdNodePool = (const ScnKdNode*)((u32)desc + ref->offNodes);
-    projSlotPool = (const ScnKdSlot*)((u32)desc + ref->offSlots);
+    const WalkRegionTree* ref = (const WalkRegionTree*)((u32)desc + desc->offRegionTree);
+    regionTree = ref;
+    kdNodes = (const WalkKdNode*)((u32)desc + ref->offNodes);
+    kdSlots = (const WalkKdSlot*)((u32)desc + ref->offSlots);
     callback = nullptr;
 }
 
-// findNodeContaining -- index of the walk region under `pos`, or -1: check
+// Index of the walk region under `pos`, or -1: check
 // the area bounds, then walk the kd-tree of cell grids down to a leaf and
 // search the region list of the cell for one whose square holds `pos`.
-s32 CWalkGraph::findNodeContaining(const ml::CVec3* pos)
+s32 CWalkGraph::findRegion(const ml::CVec3* pos)
 {
-    const WalkDescRef& tree = *boundsBlock;
+    const WalkRegionTree& tree = *regionTree;
     if (tree.maxX >= pos->x && pos->x >= tree.minX && tree.maxZ >= pos->z && pos->z >= tree.minZ) {
-        const ScnKdNode* node = kdNodePool;
+        const WalkKdNode* node = kdNodes;
         const u16* lists = &edges[tree.listBase];
         for (;;) {
-            const ScnKdSlot& scale = projSlotPool[node->slotB];
-            const ScnKdSlot& origin = projSlotPool[node->slotA];
+            const WalkKdSlot& scale = kdSlots[node->scaleSlot];
+            const WalkKdSlot& origin = kdSlots[node->originSlot];
             s32 ix = (pos->x - origin.getX()) * scale.getX();
             s32 iz = (pos->z - origin.getZ()) * scale.getZ();
             if (ix < 0 || ix >= node->cellsX)
@@ -63,39 +63,39 @@ s32 CWalkGraph::findNodeContaining(const ml::CVec3* pos)
                 const u16* p = &lists[child + 1];
                 s32 count = lists[child];
                 for (s32 k = 0; k < count; k++, p++) {
-                    const ScnNodeRef& region = nodeRefs[*p];
-                    f32 x = __OSs16tof32((s16*)&region.q0); // GQR5 dequantized
-                    f32 z = __OSs16tof32((s16*)&region.q1);
-                    if (x + waypointCellSize > pos->x && x <= pos->x
-                        && z + waypointCellSize > pos->z && z <= pos->z)
+                    const WalkRegion& region = regions[*p];
+                    f32 x = __OSs16tof32((s16*)&region.x); // GQR5 dequantized
+                    f32 z = __OSs16tof32((s16*)&region.z);
+                    if (x + regionSize > pos->x && x <= pos->x
+                        && z + regionSize > pos->z && z <= pos->z)
                         return *p;
                 }
                 return -1;
             }
             if (child == 0)
                 break;
-            node = &kdNodePool[child];
+            node = &kdNodes[child];
         }
         return -1;
     }
     return -1;
 }
 
-// findClosestNeighbor -- neighbour search around a walk cell: scan the second
-// candidate list of record `index` (stride-10 pool at 0x8), apply the box/
+// Neighbour search around a walk cell: scan the second
+// candidate list of region `index`, apply the box/
 // flag visibility gate, expand each node's s16 rect by `clearance` and track
 // the closest node to `pos`, with a priority scheme for flagged nodes.
-s32 CWalkGraph::findClosestNeighbor(const ml::CVec3* pos,
+s32 CWalkGraph::findClosestNode(const ml::CVec3* pos,
     s32 index, f32 clearance) {
     f32 bestDist = 100000.0f;
     f32 loX = pos->x - clearance;
     f32 loZ = pos->z - clearance;
     f32 hiX = pos->x + clearance;
     f32 hiZ = pos->z + clearance;
-    const ScnNodeRef& region = nodeRefs[index];
+    const WalkRegion& region = regions[index];
     s32 base = region.nodeBase;
     s32 count = region.nodeCount;
-    const ScnWalkNode* node = &nodes[base];
+    const WalkNode* node = &nodes[base];
     s32 best = -1;
     s32 noInside = 1;
     s32 noOutside = 1;
@@ -112,7 +112,7 @@ s32 CWalkGraph::findClosestNeighbor(const ml::CVec3* pos,
         f32 maxZ = 0.5f * (node->z + node->depth + 1);
         if (!(loX < maxX && loZ < maxZ))
             continue;
-        f32 dy = ml::math::abs(pos->y - node->xPos);
+        f32 dy = ml::math::abs(pos->y - node->y);
         if (!(dy < vertClearance))
             continue;
         if (pos->x >= minX && pos->z >= minZ && pos->x < maxX && pos->z < maxZ) {
@@ -122,12 +122,12 @@ s32 CWalkGraph::findClosestNeighbor(const ml::CVec3* pos,
                 best = i + base;
                 noInside = 0;
                 noOutside = 0;
-                if ((flags & 4) && (node->reserved8 & 4))
+                if ((flags & FLAG_PREFER_BIT2) && (node->flags & WalkNode::FLAG_BIT2))
                     noPreferred = 0;
                 continue;
             }
-            if (flags & 4) {
-                if (node->reserved8 & 4) {
+            if (flags & FLAG_PREFER_BIT2) {
+                if (node->flags & WalkNode::FLAG_BIT2) {
                     if (noPreferred) {
                         bestDist = dy;
                         best = i + base;
@@ -157,12 +157,12 @@ s32 CWalkGraph::findClosestNeighbor(const ml::CVec3* pos,
     return best;
 }
 
-// findNode -- the region and the closest node at `pos`; true when both exist.
+// The region and the closest node at `pos`; true when both exist.
 bool CWalkGraph::findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 clearance) {
-    s32 seg = findNodeContaining(pos);
+    s32 seg = findRegion(pos);
     *outSeg = seg;
     if (seg != -1) {
-        s32 node = findClosestNeighbor(pos, seg, clearance);
+        s32 node = findClosestNode(pos, seg, clearance);
         *outNode = node;
         if (node != -1)
             return true;
@@ -170,7 +170,7 @@ bool CWalkGraph::findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 c
     return false;
 }
 
-// resolveNodeAtPos -- re-resolve the node under `pos`, starting from node
+// Re-resolve the node under `pos`, starting from node
 // `idx` of region `value`. Takes `idx` when `pos` lies in its cell (a closed
 // node only while the walk box is active), otherwise looks for a usable
 // linked node whose cell holds `pos`: a closed one only within the height
@@ -178,7 +178,7 @@ bool CWalkGraph::findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 c
 // tests allow `clearance` of slack and a vertical gap up to vertClearance.
 bool CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx, const ml::CVec3* pos,
     f32 clearance) {
-    const ScnWalkNode& node = nodes[idx];
+    const WalkNode& node = nodes[idx];
     f32 x1 = pos->x + clearance;
     f32 z1 = pos->z + clearance;
     f32 x0 = pos->x - clearance;
@@ -189,8 +189,8 @@ bool CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 id
     f32 maxZ = 0.5f * (f32)(node.z + node.depth + 1);
     bool nearby = false;
     if (x1 >= minX && z1 >= minZ && x0 <= maxX && z0 <= maxZ
-        && (f32)ml::math::fabs(pos->y - node.xPos) <= vertClearance) {
-        if ((node.reserved8 & 2) && (flags & 1)) {
+        && (f32)ml::math::fabs(pos->y - node.y) <= vertClearance) {
+        if ((node.flags & WalkNode::FLAG_CLOSED) && (flags & FLAG_WALK_BOX)) {
             *outValue = value;
             *outNode = idx;
             return true;
@@ -198,7 +198,7 @@ bool CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 id
         nearby = true;
     }
     if (pos->x >= minX && pos->z >= minZ && pos->x <= maxX && pos->z <= maxZ
-        && (f32)ml::math::fabs(pos->y - node.xPos) <= vertClearance) {
+        && (f32)ml::math::fabs(pos->y - node.y) <= vertClearance) {
         *outValue = value;
         *outNode = idx;
         return true;
@@ -208,7 +208,7 @@ bool CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 id
     u16 count = getEdge(node.edgeOffset);
     const u16* p = &getEdge(node.edgeOffset + 1);
     for (s32 k = 0; k < count; k++, p++) {
-        const ScnWalkNode& next = nodes[*p];
+        const WalkNode& next = nodes[*p];
         if (!isNodeUsable(&next))
             continue;
         f32 nextMinX = 0.5f * (f32)next.x;
@@ -217,18 +217,18 @@ bool CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 id
             f32 nextMaxX = 0.5f * (f32)(next.x + next.width + 1);
             f32 nextMaxZ = 0.5f * (f32)(next.z + next.depth + 1);
             if (x0 <= nextMaxX && z0 <= nextMaxZ) {
-                f32 dy = ml::math::abs(pos->y - next.xPos);
+                f32 dy = ml::math::abs(pos->y - next.y);
                 if (!(dy <= vertClearance))
                     continue;
-                if (next.reserved8 & 2) {
+                if (next.flags & WalkNode::FLAG_CLOSED) {
                     // closed node: only while the walk box is active, and
                     // within the height step limits
-                    if (flags & 1) {
-                        if (next.xPos < node.xPos) {
-                            if (heightLimit[0] < node.xPos - next.xPos)
+                    if (flags & FLAG_WALK_BOX) {
+                        if (next.y < node.y) {
+                            if (heightLimit[0] < node.y - next.y)
                                 continue;
-                        } else if (next.xPos > node.xPos) {
-                            if (heightLimit[1] < next.xPos - node.xPos)
+                        } else if (next.y > node.y) {
+                            if (heightLimit[1] < next.y - node.y)
                                 continue;
                         }
                         found = *p;
@@ -243,7 +243,7 @@ bool CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 id
         }
     }
     if (found != -1) {
-        s32 hit = findNodeContaining(pos);
+        s32 hit = findRegion(pos);
         *outValue = hit;
         if (hit != -1) {
             *outNode = found;
@@ -257,11 +257,11 @@ bool CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 id
     return false;
 }
 
-// buildCandidateList -- build a candidate node list for record pair (a,b). When
+// Build a candidate node list for record pair (a,b). When
 // node b's low flag is set, filter the edge list selected by walk-table record
 // a: keep entries whose group byte (found by locating b in the candidate
 // slots) matches a's slot for the requested side. Otherwise breadth-first
-// expand from b through EEB0-vetted neighbours until a flagged node yields a
+// expand from b through the neighbours that scanNeighbors allows until a flagged node yields a
 // filtered sublist.
 s32 CWalkGraph::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
 {
@@ -271,29 +271,29 @@ s32 CWalkGraph::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
     u16* frontier;
     u16* other;
     u32 bit;
-    const ScnNodeRef& region = nodeRefs[a];
+    const WalkRegion& region = regions[a];
     const u16 count = getEdge(region.getLinkList());
     const u16* list = &getEdge(region.getLinkList()) + 1;
-    if (nodes[b].reserved8 & 1) {
+    if (nodes[b].flags & WalkNode::FLAG_LINK) {
         // the side group of the link that reaches `b`
         s32 group;
         s32 found = 0;
         for (s32 i = 0; i < count; i++) {
             if (b == links[list[i]].node[0]) {
-                group = links[list[i]].grp[0];
+                group = links[list[i]].side[0];
                 break;
             }
             if (b == links[list[i]].node[1]) {
-                group = links[list[i]].grp[1];
+                group = links[list[i]].side[1];
                 break;
             }
         }
         // keep the links that leave region a on that side
         for (s32 i = 0; i < count; i++) {
-            if (a == links[list[i]].coord[0]) {
-                if (group == links[list[i]].grp[0])
+            if (a == links[list[i]].region[0]) {
+                if (group == links[list[i]].side[0])
                     out[found++] = list[i];
-            } else if (group == links[list[i]].grp[1]) {
+            } else if (group == links[list[i]].side[1]) {
                 out[found++] = list[i];
             }
         }
@@ -313,7 +313,7 @@ s32 CWalkGraph::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
         s32 n = frontierCount;
         frontierCount = 0;
         for (s32 i = 0; i < n; i++) {
-            const ScnWalkNode& from = nodes[*fr];
+            const WalkNode& from = nodes[*fr];
             u16 ecnt = getEdge(from.edgeOffset);
             const u16* ep = &getEdge(from.edgeOffset + 1);
             for (s32 k = 0; k < ecnt; k++, ep++) {
@@ -325,30 +325,30 @@ s32 CWalkGraph::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
                 bit = 1 << (c & 31);
                 if (bit & *word)
                     continue;
-                const ScnWalkNode& next = nodes[id];
+                const WalkNode& next = nodes[id];
                 if (!scanNeighbors(&next, *fr, mode))
                     continue;
-                if (next.reserved8 & 1) {
+                if (next.flags & WalkNode::FLAG_LINK) {
                     s32 node = id;
                     // the side group of the link that reaches `node`
                     s32 group;
                     s32 found = 0;
                     for (s32 i = 0; i < count; i++) {
                         if (node == links[list[i]].node[0]) {
-                            group = links[list[i]].grp[0];
+                            group = links[list[i]].side[0];
                             break;
                         }
                         if (node == links[list[i]].node[1]) {
-                            group = links[list[i]].grp[1];
+                            group = links[list[i]].side[1];
                             break;
                         }
                     }
                     // keep the links that leave region a on that side
                     for (s32 i = 0; i < count; i++) {
-                        if (a == links[list[i]].coord[0]) {
-                            if (group == links[list[i]].grp[0])
+                        if (a == links[list[i]].region[0]) {
+                            if (group == links[list[i]].side[0])
                                 out[found++] = list[i];
-                        } else if (group == links[list[i]].grp[1]) {
+                        } else if (group == links[list[i]].side[1]) {
                             out[found++] = list[i];
                         }
                     }
@@ -367,17 +367,17 @@ s32 CWalkGraph::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
     return 0;
 }
 
-// scanNeighbors -- neighbour scan with per-slot distance thresholds. When the
+// Neighbour scan with per-slot distance thresholds. When the
 // walk box is inactive only the flag bits decide; otherwise every neighbour of
 // info's edge list (except `value`) must pass a distance test whose threshold
 // slot is selected by `slotSel`.
-bool CWalkGraph::scanNeighbors(const ScnWalkNode* info,
+bool CWalkGraph::scanNeighbors(const WalkNode* info,
     s32 value, s32 slotSel) {
     u32 flags = this->flags;
-    u16 f8;
-    if (flags & 1) {
-        f8 = info->reserved8;
-        if (f8 & 2) {
+    u16 nodeFlags;
+    if (flags & FLAG_WALK_BOX) {
+        nodeFlags = info->flags;
+        if (nodeFlags & WalkNode::FLAG_CLOSED) {
             // a closed node: the first neighbour other than `value` decides,
             // by the height step between the two against the slot's limit
             u16 count = getEdge(info->edgeOffset);
@@ -386,11 +386,11 @@ bool CWalkGraph::scanNeighbors(const ScnWalkNode* info,
                 u16 n = *p;
                 if (n == value)
                     continue;
-                if (nodes[value].xPos < nodes[n].xPos) {
-                    if (heightLimit[slotSel == 0] >= nodes[n].xPos - nodes[value].xPos)
+                if (nodes[value].y < nodes[n].y) {
+                    if (heightLimit[slotSel == 0] >= nodes[n].y - nodes[value].y)
                         return true;
-                } else if (nodes[value].xPos > nodes[n].xPos) {
-                    if (heightLimit[slotSel] >= nodes[value].xPos - nodes[n].xPos)
+                } else if (nodes[value].y > nodes[n].y) {
+                    if (heightLimit[slotSel] >= nodes[value].y - nodes[n].y)
                         return true;
                 } else {
                     return true;
@@ -400,16 +400,16 @@ bool CWalkGraph::scanNeighbors(const ScnWalkNode* info,
             return false;
         }
     } else {
-        f8 = info->reserved8;
-        if (f8 & 2)
+        nodeFlags = info->flags;
+        if (nodeFlags & WalkNode::FLAG_CLOSED)
             return false;
     }
-    if (!(flags & 2) && (f8 & 4))
+    if (!(flags & FLAG_USE_BIT2) && (nodeFlags & WalkNode::FLAG_BIT2))
         return false;
     return true;
 }
 
-// expandWalkPath -- write the path through link `seed`, where the two
+// Write the path through link `seed`, where the two
 // floodFillWalkTable fronts met, into out[]. Each half is walked from `seed`
 // one link at a time towards its own seed front (FRONT_START backwards,
 // FRONT_GOAL forwards), taking a visited neighbour of the same phase with a smaller
@@ -451,10 +451,10 @@ s32 CWalkGraph::expandWalkPath(u16* out, s32 seed, s32 depth)
         s32 count = len[half];
         s32 pos = mid + step;
         for (s32 i = 0; i < count; i++, pos += step) {
-            const ScnWalkLink& rec = links[link];
+            const WalkLink& rec = links[link];
             for (s32 axis = 0; axis < 2; axis++) {
-                const ScnNodeRef& region = nodeRefs[rec.coord[axis]];
-                s32 grp = rec.grp[axis];
+                const WalkRegion& region = regions[rec.region[axis]];
+                s32 grp = rec.side[axis];
                 u16 linkCount = getEdge(region.getLinkList());
                 const u16* p = &getEdge(region.getLinkList() + 1);
                 for (s32 k = 0; k < linkCount; k++, p++) {
@@ -462,7 +462,7 @@ s32 CWalkGraph::expandWalkPath(u16* out, s32 seed, s32 depth)
                     if (id == link)
                         continue;
                     // the side of the neighbour facing this region
-                    if (grp != links[id].grp[links[id].coord[0] != rec.coord[axis]])
+                    if (grp != links[id].side[links[id].region[0] != rec.region[axis]])
                         continue;
                     if (!(bits[id >> 5] & (1 << (id & 31))))
                         continue;
@@ -484,15 +484,15 @@ s32 CWalkGraph::expandWalkPath(u16* out, s32 seed, s32 depth)
     return len[0] + len[1] + 1;
 }
 
-// getNodeCenter -- the centre of a node's cell, at the node's height. Retail's linker dropped
+// The centre of a node's cell, at the node's height. Retail's linker dropped
 // the out-of-line copy: it is why 0.25 comes before computeWalkDirection's 0.0 in .sdata2.
-void CWalkGraph::getNodeCenter(ml::CVec3* out, const ScnWalkNode* node) {
+void CWalkGraph::getNodeCenter(ml::CVec3* out, const WalkNode* node) {
     out->x = 0.5f * (f32)node->x + 0.25f * (f32)(node->width + 1);
     out->z = 0.5f * (f32)node->z + 0.25f * (f32)(node->depth + 1);
-    out->y = node->xPos;
+    out->y = node->y;
 }
 
-// computeWalkDirection -- unit direction (in the xz plane) from `pos` toward
+// Unit direction (in the xz plane) from `pos` toward
 // node `to`, coming from node `from`. When the two nodes are linked the
 // target is the middle of the edge their cells share, moved to the far cell's
 // side once `pos` already lies within that edge's span; otherwise it is the
@@ -506,13 +506,13 @@ void CWalkGraph::computeWalkDirection(ml::CVec3* out,
     CVec3 toMin;
     f32 hiX, loX; // the span both cells share, per axis
     f32 hiZ, loZ;
-    const ScnWalkNode& a = nodes[from];
-    const ScnWalkNode& b = nodes[to];
+    const WalkNode& a = nodes[from];
+    const WalkNode& b = nodes[to];
     setWalkRect(toMin, toMax, b);
 
     if (isLinked(a, to)) {
         setWalkRect(fromMin, fromMax, a);
-        target.y = 0.5f * (a.xPos + b.xPos);
+        target.y = 0.5f * (a.y + b.y);
         if (fromMax.x == toMin.x) {
             if (fromMax.z < toMax.z)
                 hiZ = fromMax.z;
@@ -585,15 +585,15 @@ void CWalkGraph::computeWalkDirection(ml::CVec3* out,
         out->set(0.0f, 0.0f, 0.0f);
 }
 
-// fetchWalkTarget -- the way off a closed node `idx` that lies at least 2.0
+// The way off a closed node `idx` that lies at least 2.0
 // above node `idx2`: the unit direction selected by the node's high flag
 // nibble goes to `out`.
-s32 CWalkGraph::fetchWalkTarget(ml::CVec3* out, s32 idx, s32 idx2)
+s32 CWalkGraph::getClosedNodeDir(ml::CVec3* out, s32 idx, s32 idx2)
 {
-    const ScnWalkNode& node = nodes[idx];
+    const WalkNode& node = nodes[idx];
 
-    if ((flags & 1) && (node.reserved8 & 2) && node.xPos - nodes[idx2].xPos >= 2.0f) {
-        s32 sel = (node.reserved8 >> 12) & 0xF;
+    if ((flags & FLAG_WALK_BOX) && (node.flags & WalkNode::FLAG_CLOSED) && node.y - nodes[idx2].y >= 2.0f) {
+        s32 sel = (node.flags >> 12) & 0xF;
         // name-guess: the four horizontal directions a closed node can face
         static const CVec3 sWalkDirs[4] = {
             CVec3(0.0f, 0.0f, -1.0f),
@@ -609,7 +609,7 @@ s32 CWalkGraph::fetchWalkTarget(ml::CVec3* out, s32 idx, s32 idx2)
     return 0;
 }
 
-// floodFillWalkTable -- meet-in-the-middle flood fill over the region links:
+// Meet-in-the-middle flood fill over the region links:
 // the first `count1` ids of the cursor buffer are seeded with phase FRONT_START
 // and the next `count2` with FRONT_GOAL (all marked in the scratch bitmap). Each
 // pass expands every frontier link through its two regions' link lists into
@@ -621,7 +621,7 @@ s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
 {
     u16* dist = waypointTable;
     u32* bits = Coli_GetWorkArea();
-    u32 entries = spawnDesc->linkCount;
+    u32 entries = header->linkCount;
     u16* cur = tableCursor;
     u16* next = cur + ((entries >> 1) + 10);
     s32 i;
@@ -645,17 +645,17 @@ s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
         s32 phases = 0;
         n = 0;
         for (s32 j = 0; j < count; j++) {
-            const ScnWalkLink& rec = links[cur[j]];
+            const WalkLink& rec = links[cur[j]];
             for (s32 axis = 0; axis < 2; axis++) {
-                s32 grp = rec.grp[axis];
-                const ScnNodeRef& region = nodeRefs[rec.coord[axis]];
+                s32 grp = rec.side[axis];
+                const WalkRegion& region = regions[rec.region[axis]];
                 u16 linkCount = getEdge(region.getLinkList());
                 const u16* p = &getEdge(region.getLinkList() + 1);
                 for (s32 k = 0; k < linkCount; k++, p++) {
                     const u16& id = *p;
-                    const ScnWalkLink& link = links[id];
+                    const WalkLink& link = links[id];
                     // the side of the neighbour facing this region
-                    if (grp != link.grp[rec.coord[axis] != link.coord[0]])
+                    if (grp != link.side[rec.region[axis] != link.region[0]])
                         continue;
                     if (!(bits[id >> 5] & (1 << (id & 31)))) {
                         bits[id >> 5] |= 1 << (id & 31);
@@ -685,13 +685,13 @@ s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
     return 0;
 }
 
-// queryWalkTable -- query the walk table: fetch two candidate lists via
+// Query the walk table: fetch two candidate lists via
 // buildCandidateList (modes 0/1), report the first common entry, falling back to
 // floodFillWalkTable when the lists share nothing.
 s32 CWalkGraph::queryWalkTable(u16* outResult, u16* outValue, s32 startRegion, s32 startNode,
     s32 goalRegion, s32 goalNode) {
     waypointTable = sWalkerPool.mWorkTable;
-    tableCursor = waypointTable + spawnDesc->linkCount;
+    tableCursor = waypointTable + header->linkCount;
     u32 count1 = buildCandidateList(tableCursor, startRegion, startNode, 0);
     if (count1 == 0)
         return 0;
@@ -709,7 +709,7 @@ s32 CWalkGraph::queryWalkTable(u16* outResult, u16* outValue, s32 startRegion, s
     return 1;
 }
 
-// seedPathTable -- write the path found by findPathBidirectional: `from`
+// Write the path found by findPathBidirectional: `from`
 // and `to` are the adjacent nodes where the two fronts met. The forward-front
 // one goes at out[end - 1] and the path is walked back to the forward seed by
 // repeatedly taking a visited neighbour with a smaller distance; the
@@ -732,7 +732,7 @@ s32 CWalkGraph::seedPathTable(u16* out, u16* dist,
     s32 last = end - 1;
     out[last] = back;
     for (s32 i = end - 2; i >= 0; i--) {
-        const ScnWalkNode& node = nodes[back];
+        const WalkNode& node = nodes[back];
         u32 d = dist[back];
         u16 count = getEdge(node.edgeOffset);
         const u16* p = &getEdge(node.edgeOffset + 1);
@@ -748,7 +748,7 @@ s32 CWalkGraph::seedPathTable(u16* out, u16* dist,
     }
     out[end] = fwd;
     for (s32 i = 1; i < depth; i++) {
-        const ScnWalkNode& node = nodes[fwd];
+        const WalkNode& node = nodes[fwd];
         u32 d = dist[fwd];
         u16 count = getEdge(node.edgeOffset);
         const u16* p = &getEdge(node.edgeOffset + 1);
@@ -765,12 +765,12 @@ s32 CWalkGraph::seedPathTable(u16* out, u16* dist,
     return end + depth;
 }
 
-// stepToBestNeighbor -- for each of `count` outputs, walk the edge list of node
+// For each of `count` outputs, walk the edge list of node
 // `start` and pick the first neighbour that lies in the node range of `info`, has
 // its bit set in `bits`, and whose weight is lower than that of the current
 // node; that neighbour becomes the next start.
 void CWalkGraph::stepToBestNeighbor(u16* out, const u16* weights,
-    const u32* bits, s32 start, s32 count, const ScnNodeRef& info) {
+    const u32* bits, s32 start, s32 count, const WalkRegion& info) {
     // per-output greedy step: take the first lighter flagged neighbour of
     // `start` inside [base, base+limit) as the next node.
     for (s32 i = 0; i < count; out++, i++) {
@@ -788,10 +788,10 @@ void CWalkGraph::stepToBestNeighbor(u16* out, const u16* weights,
         }
     }
 }
-// findPathBfs -- BFS path search between two walk records: resolve the start
+// BFS path search between two walk records: resolve the start
 // node from record `recIdx` (candidate slot matching `key`), then breadth-first
 // expand the graph (distance map + visited bitmap in the scratch area, frontier
-// queues in the FE48 work buffer) until `goal` is reached; stepToBestNeighbor
+// queues in the work table of CWalkerPool) until `goal` is reached; stepToBestNeighbor
 // backfills the path into outBuf.
 s32 CWalkGraph::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 goal, s32 recIdx) {
     const u16* fr;
@@ -799,7 +799,7 @@ s32 CWalkGraph::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 
     u16 start;
     s32 sel;
     u32 bit;
-    if (key == links[recIdx].coord[0]) {
+    if (key == links[recIdx].region[0]) {
         start = links[recIdx].node[0];
         sel = 1;
     } else {
@@ -811,7 +811,7 @@ s32 CWalkGraph::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 
         *outBuf = links[recIdx].node[sel];
         return 1;
     }
-    const ScnNodeRef& region = nodeRefs[key];
+    const WalkRegion& region = regions[key];
     u16* dist = sWalkerPool.mWorkTable;
     s32 span = region.nodeCount;
     u16* frontierA = dist + span;
@@ -831,7 +831,7 @@ s32 CWalkGraph::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 
         s32 n = frontierCount;
         frontierCount = 0;
         for (s32 i = 0; i < n; i++) {
-            const ScnWalkNode& from = nodes[*fr];
+            const WalkNode& from = nodes[*fr];
             u16 ecnt = getEdge(from.edgeOffset);
             const u16* ep = &getEdge(from.edgeOffset + 1);
             for (s32 k = 0; k < ecnt; k++, ep++) {
@@ -867,7 +867,7 @@ s32 CWalkGraph::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 
     return 0;
 }
 
-// findPathBidirectional -- bidirectional breadth-first search between two
+// Bidirectional breadth-first search between two
 // nodes: seedA grows the forward front (distances from 0) and seedB the
 // backward one (distances from 10000), both sharing one visit bitmap. When a
 // node reaches an already-visited node of the other front the two meet, and
@@ -880,7 +880,7 @@ s32 CWalkGraph::findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 
     u16* cur;
     u16* next;
     u32 cap;
-    u32 total = spawnDesc->nodeCount;
+    u32 total = header->nodeCount;
     cap = total >> 1;
     if (total < 500)
         cap = total;
@@ -888,7 +888,7 @@ s32 CWalkGraph::findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 
     next = cur + cap;
     dist = next + cap;
     bits = Coli_GetWorkArea();
-    memset(bits, 0, ((spawnDesc->nodeCount >> 5) + 1) * 4);
+    memset(bits, 0, ((header->nodeCount >> 5) + 1) * 4);
     bits[seedB >> 5] |= 1 << (seedB & 31);
     bits[seedA >> 5] |= 1 << (seedA & 31);
     cur[0] = seedA;
@@ -904,7 +904,7 @@ s32 CWalkGraph::findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 
         s32 addedA = 0;
         s32 addedB = 0;
         for (s32 j = 0; j < count; j++) {
-            const ScnWalkNode& node = nodes[cur[j]];
+            const WalkNode& node = nodes[cur[j]];
             s32 d = dist[cur[j]] + 1;
             u16 edgeCount = getEdge(node.edgeOffset);
             const u16* p = &getEdge(node.edgeOffset + 1);
@@ -961,7 +961,7 @@ s32 CWalkGraph::findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 
     return 0;
 }
 
-// testPortalCrossing -- can a walker at `position` in node `start` go straight
+// Can a walker at `position` in node `start` go straight
 // to the centre of node `goal`? Breadth-first over the linked nodes, taking
 // only the shared edges that the straight line crosses (with `clearance` of
 // slack) and that lie farther from `position` than the last crossing.
@@ -970,7 +970,7 @@ bool CWalkGraph::testPortalCrossing(const CVec3* position, s32 start,
     if (start == goal)
         return true;
 
-    const ScnWalkNode& goalNode = nodes[goal];
+    const WalkNode& goalNode = nodes[goal];
     CVec3 goalPos(0.5f * (f32)goalNode.x + 0.25f * (f32)(goalNode.width + 1), position->y,
         0.5f * (f32)goalNode.z + 0.25f * (f32)(goalNode.depth + 1));
     CVec3 direction;
@@ -1015,14 +1015,14 @@ bool CWalkGraph::testPortalCrossing(const CVec3* position, s32 start,
     while (frontierCount != 0 && ++pass < 90) {
         s32 n = 0;
         for (s32 i = 0; i < frontierCount; i++) {
-            const ScnWalkNode& cur = nodes[frontier[i]];
+            const WalkNode& cur = nodes[frontier[i]];
             CVec3 curMax;
             CVec3 curMin;
             setWalkRect(curMin, curMax, cur);
             u16 count = getEdge(cur.edgeOffset);
             const u16* p = &getEdge(cur.edgeOffset + 1);
             for (s32 k = 0; k < count; k++, p++) {
-                const ScnWalkNode& next = nodes[*p];
+                const WalkNode& next = nodes[*p];
                 CVec3 portalMax;
                 CVec3 portalMin;
                 CVec3 nextMax;
@@ -1135,7 +1135,7 @@ bool CWalkGraph::testPortalCrossing(const CVec3* position, s32 start,
     return false;
 }
 
-// hasNeighbor -- node `value` is in the link list of node `nodeIndex`.
+// Node `value` is in the link list of node `nodeIndex`.
 bool CWalkGraph::hasNeighbor(u32 nodeIndex, s32 value) {
     s32 count = getEdge(nodes[nodeIndex].edgeOffset);
     const u16* p = &getEdge(nodes[nodeIndex].edgeOffset + 1);
@@ -1146,25 +1146,25 @@ bool CWalkGraph::hasNeighbor(u32 nodeIndex, s32 value) {
     return false;
 }
 
-// compareRecords -- links idxA and idxB both reach region `value`, through the
+// Links idxA and idxB both reach region `value`, through the
 // same node.
-bool CWalkGraph::compareRecords(s32 value, s32 idxA, s32 idxB)
+bool CWalkGraph::areLinksAtSameNode(s32 value, s32 idxA, s32 idxB)
 {
     s32 slotA;
     s32 slotB;
-    if (links[idxA].coord[0] == value) {
+    if (links[idxA].region[0] == value) {
         slotA = 0;
-        if (links[idxB].coord[0] == value)
+        if (links[idxB].region[0] == value)
             slotB = 0;
-        else if (links[idxB].coord[1] == value)
+        else if (links[idxB].region[1] == value)
             slotB = 1;
         else
             return false;
-    } else if (links[idxA].coord[1] == value) {
+    } else if (links[idxA].region[1] == value) {
         slotA = 1;
-        if (links[idxB].coord[0] == value)
+        if (links[idxB].region[0] == value)
             slotB = 0;
-        else if (links[idxB].coord[1] == value)
+        else if (links[idxB].region[1] == value)
             slotB = 1;
         else
             return false;
@@ -1174,7 +1174,7 @@ bool CWalkGraph::compareRecords(s32 value, s32 idxA, s32 idxB)
     return links[idxA].node[slotA] == links[idxB].node[slotB];
 }
 
-// setWalkBox -- turn the walk box on with the height a step may rise (`rise`)
+// Turn the walk box on with the height a step may rise (`rise`)
 // and drop (`drop`), or off when both are zero. `margin` widens the vertical
 // clearance either way.
 void CWalkGraph::setWalkBox(f32 rise, f32 drop, const ml::CVec3& pos, f32 margin) {
@@ -1182,18 +1182,18 @@ void CWalkGraph::setWalkBox(f32 rise, f32 drop, const ml::CVec3& pos, f32 margin
         heightLimit[0] = drop;
         heightLimit[1] = rise;
         walkBoxPos = pos;
-        flags |= 1;
+        flags |= FLAG_WALK_BOX;
     } else {
-        flags &= ~1;
+        flags &= ~FLAG_WALK_BOX;
     }
     vertClearance = baseVertClearance + margin;
 }
 
-// probeWalkerContact -- walker contact probe: build the world position of the
-// queried grid cell, reject it when it leaves the box (radius 0x7C, direction
+// Walker contact probe: build the world position of the
+// queried grid cell, reject it when it leaves the box (boxRadius, direction
 // dot test); otherwise normalize the offset and record either the farthest
 // miss (flags bit 0) or the best forward projection (bit 1).
-bool CWalkGraph::probeWalkerContact(const ScnWalkNode* node) {
+bool CWalkGraph::probeWalkerContact(const WalkNode* node) {
     CVec3 pos;
     getNodeCenter(&pos, node);
     f32 dx = pos.x - boxMax.x;
@@ -1229,32 +1229,32 @@ bool CWalkGraph::probeWalkerContact(const ScnWalkNode* node) {
     return false;
 }
 
-// isNodeInWalkBox -- the cell of an open node overlaps the walk box, at the
+// The cell of an open node overlaps the walk box, at the
 // height of the box floor.
-bool CWalkGraph::isNodeInWalkBox(const ScnWalkNode* node) {
-    if (node->reserved8 & 2)
+bool CWalkGraph::isNodeInWalkBox(const WalkNode* node) {
+    if (node->flags & WalkNode::FLAG_CLOSED)
         return false;
     if (0.5f * node->x <= boxMax.x && 0.5f * (node->x + node->width + 1) >= boxMin.x
         && 0.5f * node->z <= boxMax.z && 0.5f * (node->z + node->depth + 1) >= boxMin.z) {
-        f32 dy = ml::math::abs(boxMin.y - node->xPos);
+        f32 dy = ml::math::abs(boxMin.y - node->y);
         if (dy < vertClearance)
             return true;
     }
     return false;
 }
 
-// isNodeAtPosition -- the point boxMax lies in the cell of `node`, at its height.
-bool CWalkGraph::isNodeAtPosition(const ScnWalkNode* node) {
+// The point boxMax lies in the cell of `node`, at its height.
+bool CWalkGraph::isNodeAtPosition(const WalkNode* node) {
     if (0.5f * node->x <= boxMax.x && 0.5f * (node->x + node->width + 1) >= boxMax.x
         && 0.5f * node->z <= boxMax.z && 0.5f * (node->z + node->depth + 1) >= boxMax.z) {
-        f32 dy = ml::math::abs(boxMax.y - node->xPos);
+        f32 dy = ml::math::abs(boxMax.y - node->y);
         if (dy < vertClearance)
             return true;
     }
     return false;
 }
 
-// rebuildWalkBox -- rebuild the walk box corners from two points, derive the
+// Rebuild the walk box corners from two points, derive the
 // travel direction (normalized, with degenerate handling), reset the contact
 // flags and make probeWalkerContact the step callback.
 void CWalkGraph::rebuildWalkBox(const ml::CVec3* cornerA, const ml::CVec3* cornerB, f32 paramF) {
@@ -1272,7 +1272,7 @@ void CWalkGraph::rebuildWalkBox(const ml::CVec3* cornerA, const ml::CVec3* corne
     callback = &CWalkGraph::probeWalkerContact;
 }
 
-// setWalkBoxCenter -- the walk box reaching 1.0 around `v` in x and z.
+// The walk box reaching 1.0 around `v` in x and z.
 void CWalkGraph::setWalkBoxCenter(const ml::CVec3* v) {
     contactFlags = 0;
     boxMin.y = v->y;
@@ -1284,7 +1284,7 @@ void CWalkGraph::setWalkBoxCenter(const ml::CVec3* v) {
     callback = &CWalkGraph::isNodeInWalkBox;
 }
 
-// setWalkBoxBounds -- the walk line from cornerMin to cornerMax for stepWalker:
+// The walk line from cornerMin to cornerMax for stepWalker:
 // its direction and its slopes in x and z (0 for a line along the other axis).
 void CWalkGraph::setWalkBoxBounds(const ml::CVec3* cornerMin, const ml::CVec3* cornerMax) {
     contactFlags = 0;
@@ -1300,16 +1300,16 @@ void CWalkGraph::setWalkBoxBounds(const ml::CVec3* cornerMin, const ml::CVec3* c
     callback = &CWalkGraph::isNodeAtPosition;
 }
 
-// searchWalkGraph -- BFS over the walk graph from `startNode`: each pass scans
-// the frontier's edge lists, filters unvisited entries through the EEB0
-// neighbour test and the step callback (ptmf at 0x9C), marks visited entries
-// in a scratch bitmap and swaps double-buffered frontiers (work area comes
-// from the FE48 locator block). True when the callback accepts a node or
+// BFS over the walk graph from `startNode`: each pass scans
+// the frontier's edge lists, filters unvisited entries through
+// scanNeighbors and the step callback, marks visited entries
+// in a scratch bitmap and swaps double-buffered frontiers (in the
+// work table of CWalkerPool). True when the callback accepts a node or
 // the finish flags are set.
 bool CWalkGraph::searchWalkGraph(s32 startNode) {
     if ((this->*callback)(&nodes[startNode]))
         return true;
-    u32 total = spawnDesc->nodeCount;
+    u32 total = header->nodeCount;
     u32 cap = total >> 1;
     if (total < 500)
         cap = total;
@@ -1321,7 +1321,7 @@ bool CWalkGraph::searchWalkGraph(s32 startNode) {
     u16* frontier;
     frontier = sWalkerPool.mWorkTable;
     bits = Coli_GetWorkArea();
-    memset(bits, 0, ((spawnDesc->nodeCount >> 5) + 1) * 4);
+    memset(bits, 0, ((header->nodeCount >> 5) + 1) * 4);
     frontier[0] = startNode;
     bits[startNode >> 5] |= 1 << (startNode & 31);
     frontierCount = 1;
@@ -1333,7 +1333,7 @@ bool CWalkGraph::searchWalkGraph(s32 startNode) {
         s32 n = frontierCount;
         frontierCount = 0;
         for (s32 i = 0; i < n; i++) {
-            const ScnWalkNode& from = nodes[*fr];
+            const WalkNode& from = nodes[*fr];
             u16 count = getEdge(from.edgeOffset);
             const u16* p = &getEdge(from.edgeOffset + 1);
             for (s32 k = 0; k < count; k++, p++) {
@@ -1360,16 +1360,16 @@ bool CWalkGraph::searchWalkGraph(s32 startNode) {
     return false;
 }
 
-// isNodeBlocked -- the node is closed.
-bool CWalkGraph::isNodeBlocked(u32 nodeIndex) {
-    return (nodes[nodeIndex].reserved8 & 2) != 0;
+// The node is closed.
+bool CWalkGraph::isNodeClosed(u32 nodeIndex) {
+    return (nodes[nodeIndex].flags & WalkNode::FLAG_CLOSED) != 0;
 }
 
-// stepWalker -- step the walker from `idx`: run the 0x9C callback on the
+// Step the walker from `idx`: run the callback on the
 // start node, then hop up to 90 times: each pass scans the current node's
 // edge list for a neighbour sharing a portal edge (x+, z+ or z- side) that
-// passes the per-axis distance threshold (0x88/0x8C scaled, gated by the
-// travel direction at 0x60/0x68); the callback runs on each accepted hop and
+// passes the per-axis distance threshold (portalScaleX/Z, gated by
+// the travel direction); the callback runs on each accepted hop and
 // ends the walk with true when it accepts.
 bool CWalkGraph::stepWalker(s32 idx) {
     if ((this->*callback)(&nodes[idx]))
@@ -1397,7 +1397,7 @@ bool CWalkGraph::stepWalker(s32 idx) {
 
     s32 pass = 0;
     while (++pass < 90) {
-        const ScnWalkNode& cur = nodes[idx];
+        const WalkNode& cur = nodes[idx];
         idx = -1;
         CVec3 curMax;
         CVec3 curMin;
@@ -1405,8 +1405,8 @@ bool CWalkGraph::stepWalker(s32 idx) {
         u16 count = getEdge(cur.edgeOffset);
         const u16* p = &getEdge(cur.edgeOffset + 1);
         for (s32 k = 0; k < count; k++, p++) {
-            const ScnWalkNode& next = nodes[*p];
-            if (next.reserved8 & 2)
+            const WalkNode& next = nodes[*p];
+            if (next.flags & WalkNode::FLAG_CLOSED)
                 continue;
             CVec3 portalMax;
             CVec3 portalMin;

@@ -5,7 +5,7 @@
 #include "monolib/math.hpp"
 #include "monolib/util.hpp"
 #include "monolib/core/CViewFrame.hpp"
-#include "monolib/core/CViewRectData.hpp"
+#include "monolib/core/CViewRectDataCore.hpp"
 #include "monolib/core/CFontLayer.hpp"
 
 class CSplitFrame;
@@ -62,8 +62,6 @@ public:
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
 
-    // Virtuals appended after the CWorkThread/IWorkEvent slots land in the
-    // CFontLayer secondary sub-vtable (0xAC..0xCC).
     virtual int onPointerDrag(const CViewPointer* pointer);
     virtual int updatePointerShape(const CViewPointer* pointer);
     virtual bool detachRenderWork(CWorkThread* pThread);
@@ -82,14 +80,14 @@ public:
     s16 getSplitLine() const;
     void setSplitLine(s16 line);
     void setCurrent();
-    bool hasCurrent() const;
+    bool isInactive() const;
     void updateMsg();
     void renderView();
     void updateViewRect(const ml::CRect16& rect);
-    bool enqueueContextMsg(u32 event);
+    bool attachEvent(IWorkEvent* event);
     void sortChildViews();
-    s32 getSplitFrameFlag();
-    CView* checkSplitActive();
+    s32 isSplitVertical();
+    CView* getSecondSplitView();
     bool hasSplitViews() const;
     // Inline split-frame helpers (defined in CView.cpp): whether both panes
     // exist, and pane 1 / pane 2 when they do (else nullptr).

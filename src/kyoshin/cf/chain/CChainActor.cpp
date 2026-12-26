@@ -21,7 +21,7 @@ void cf::CChainActor::attach(cf::CfObjectActor* obj) {
 
 // In a chain: clears the statuses that would keep the actor from acting. With the move lock: keeps it in place.
 void cf::CChainActor::update() {
-    if (mFlags & 1) {
+    if (mFlags & CHAIN_ACTOR_IN_CHAIN) {
         if (mObj->isStatusActive(cf::BATTLE_STATUS_BIND))
             mObj->clearStatusId(cf::BATTLE_STATUS_BIND);
         if (mObj->isStatusActive(cf::BATTLE_STATUS_SLEEP))
@@ -41,7 +41,7 @@ void cf::CChainActor::update() {
         if (mObj->mOrderTargetId != 0)
             mObj->mOrderTargetId = 0;
     }
-    if (mFlags & 2) {
+    if (mFlags & CHAIN_ACTOR_HELD) {
         if (!mObj->ring.testFlag(cf::CAIActionRing::RING_STOPPED)) {
             mObj->ring.mFlags |= cf::CAIActionRing::RING_STOPPED;
         }
@@ -49,13 +49,13 @@ void cf::CChainActor::update() {
             mObj->setActorStatus(cf::ACTOR_STATE_HELD);
         }
     }
-    if (mFlags & 1) {
+    if (mFlags & CHAIN_ACTOR_IN_CHAIN) {
         cf::CAIAction& ai = *mObj;
         if (!ai.ring.testFlag(cf::CAIActionRing::RING_NO_NEW_ACTIONS)) {
             ai.rebootAction();
         }
     }
-    if (mFlags & 2) {
+    if (mFlags & CHAIN_ACTOR_HELD) {
         if (!mObj->ring.testFlag(cf::CAIActionRing::RING_STOPPED))
             mObj->ring.mFlags |= cf::CAIActionRing::RING_STOPPED;
     }
@@ -73,7 +73,7 @@ void cf::CChainActor::detach() {
 }
 // In a chain every art is ready; the recast times are put back when the chain ends.
 void cf::CChainActor::setChainMode(u32 enable) {
-    if (enable != (mFlags & 1)) {
+    if (enable != (mFlags & CHAIN_ACTOR_IN_CHAIN)) {
         if (enable != 0) {
             mChainTemp.saveRecasts(mObj);
             mObj->enterStatusId(0x2e);
@@ -84,14 +84,14 @@ void cf::CChainActor::setChainMode(u32 enable) {
             mObj->clearRecasts();
         } else {
             mChainTemp.restoreRecasts(mObj);
-            mObj->ringCompact();
+            mObj->removeFrontActions();
             mObj->clearHoldFlags();
             mObj->clearStatusId(0x2e);
         }
         if (enable != 0) {
-            mFlags |= 1;
+            mFlags |= CHAIN_ACTOR_IN_CHAIN;
         } else {
-            mFlags &= ~1;
+            mFlags &= ~CHAIN_ACTOR_IN_CHAIN;
         }
     }
 }
@@ -106,9 +106,9 @@ void cf::CChainActor::setMoveLock(u32 enable) {
             mObj->mObjectState->clearObjState(cf::ACTOR_STATE_HELD);
         }
         if (enable != 0) {
-            mFlags |= 2;
+            mFlags |= CHAIN_ACTOR_HELD;
         } else {
-            mFlags &= ~2;
+            mFlags &= ~CHAIN_ACTOR_HELD;
         }
     }
 }
@@ -119,7 +119,7 @@ inline bool cf::CChainActor::isInRange(int target) {
     cf::CfObjectActor* obj = getObjectActor(findObjectById(target));
     if (obj == nullptr) return false;
     ml::CVec3 diff = *mObj->getPosVector() - *obj->getPosVector();
-    if ((mFlags & 1) == 0) {
+    if ((mFlags & CHAIN_ACTOR_IN_CHAIN) == 0) {
         if (1225.0f <= nw4r::math::VEC3Dot(diff, diff)) return false;
     } else {
         if (1600.0f <= nw4r::math::VEC3Dot(diff, diff)) return false;
@@ -158,7 +158,7 @@ inline bool cf::CChainActor::isTalentReady(int slot) {
 int cf::CChainActor::checkReady(int target) {
     bool gated = !getGameFlag(FLAG_TUTORIAL_CHAIN);
     if (gated) return 0;
-    if (isBusy()) return 0;
+    if (isDead()) return 0;
     if (mObj->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY)) return 0;
     if (mObj->isStatusActive(cf::BATTLE_STATUS_SLEEP)) return 0;
     if (mObj->isStatusActive(0xA)) return 0;
@@ -169,18 +169,18 @@ int cf::CChainActor::checkReady(int target) {
     if (mObj->isStatusActive(cf::BATTLE_STATUS_NO_ARTS)) return 0;
     if (!isInRange(target)) return 0;
 
-    if (mObj->isAnimFlag8000Clear()) return 0;
+    if (mObj->isOffGround()) return 0;
     return mObj->checkObjFlags(cf::ACTOR_WANTS_BATTLE_END) == 0;
 }
 
-bool cf::CChainActor::isBusy() {
+bool cf::CChainActor::isDead() {
     return mObj->isDead();
 }
 
 // Whether any art can be chosen: options 0 behind the arts menu, 0x20 without it,
 // and all but 0x20 outside chain mode.
 int cf::CChainActor::checkArtsUsable(int menuGated) {
-    if ((mFlags & 1) != 0) {
+    if ((mFlags & CHAIN_ACTOR_IN_CHAIN) != 0) {
         if (menuGated != 0) {
             CMenuArtsSelect* menu = CMenuArtsSelect::getInstance();
             if (menu == nullptr) return 1;
@@ -189,19 +189,19 @@ int cf::CChainActor::checkArtsUsable(int menuGated) {
             }
         } else {
             for (int i = 0; i < 9; i++) {
-                if (checkArts(i, 0x20) == 0) return 1;
+                if (checkArts(i, cf::CAttackParam::USE_NO_TARGET) == 0) return 1;
             }
         }
     } else {
         for (int i = 0; i < 9; i++) {
-            if (checkArts(i, ~0x20) == 0) return 1;
+            if (checkArts(i, ~cf::CAttackParam::USE_NO_TARGET) == 0) return 1;
         }
     }
     return 0;
 }
 
 // Whether the actor faces its target and no art is blocked by its own state alone.
-bool cf::CChainActor::checkFacing() {
+bool cf::CChainActor::isReadyToAct() {
     cf::CfObjectActor* target = getObjectActor(findObjectById(getTargetId()));
     if (target != nullptr) {
         f32 heading = mObj->getRotY();
@@ -214,13 +214,13 @@ bool cf::CChainActor::checkFacing() {
     for (int i = 0; i <= 8; i++) {
         if (isReverseArts(i)) continue;
         if (isTalentReady(i)) continue;
-        if (checkArts(i, ~1) == 0 && checkArts(i, ~0x20) != 0) return false;
+        if (checkArts(i, ~cf::CAttackParam::USE_NO_ARTS) == 0 && checkArts(i, ~cf::CAttackParam::USE_NO_TARGET) != 0) return false;
     }
     return true;
 }
 
 // Whether the actor stands still and is free to act.
-int cf::CChainActor::checkVoice() const {
+int cf::CChainActor::isIdle() const {
     if (0.0f < mObj->getController()->mMoveRate) return 0;
     if (mObj->hasActorStatus(cf::ACTOR_STATE_TURNS)) return 0;
     CfObjectActor* actor = mObj;

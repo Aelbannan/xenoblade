@@ -39,7 +39,6 @@ private:
         EXIT_SHUTDOWN
     };
 
-    static bool dummy1(CWorkThread* pThread);
     static inline bool isShutdownAll();
     static inline void initializeComponents();
     static inline void destroyComponents();

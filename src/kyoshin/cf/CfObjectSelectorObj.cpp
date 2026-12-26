@@ -20,11 +20,8 @@ cf::CfObjectSelectorData* spCfObjectSelectorDataInstance;
 
 cf::CfObjectSelectorObj::~CfObjectSelectorObj() {}
 
-// CfObjectSelectorObj::runRequest (selector request worker).
-// Rebuilds the inner enum list for the pending request, then optionally
-// applies the distance/cone filter pass (ENUM_OPT_IN_CONE), and finally
-// resolves the requested object id via the projected rebuild + search
-// helpers.  Result lands in mResult; status bits land in mFlags.
+// Works on the pending request, every frame: lists the candidates again and takes the nearest one, or steps from the
+// current result to its neighbour on the screen. SEL_LOST is set when there is none, or when the result is gone.
 void cf::CfObjectSelectorObj::runRequest() {
     if (!(mFlags & SEL_PENDING)) {
         return;
@@ -65,7 +62,7 @@ void cf::CfObjectSelectorObj::runRequest() {
     if (mResult == 0) {
         ml::CVec3* spot = mSource->getPosVector();
         mList.sortEntriesByDistance(spot);
-        u32 got = mList.findFirstCleanObjectId();
+        u32 got = mList.findFirstUnmarkedId();
         mResult = got;
         mFlags &= ~(SEL_NEXT | SEL_PREV);
         if (got == 0) {
@@ -73,7 +70,6 @@ void cf::CfObjectSelectorObj::runRequest() {
         }
     } else {
         mList.sortEntriesByScreenX();
-        // Find the current result entry's index in the rebuilt list.
         u32 idx;
         for (idx = 0; idx < mList.mObjList.mCount; idx++) {
             if (mList.getObjectIdAt(idx) == mResult) {
@@ -85,13 +81,12 @@ void cf::CfObjectSelectorObj::runRequest() {
             mResult = 0;
             return;
         }
-        // Navigation flags pick the neighbour-scan direction.
         u32 flags = mFlags;
         if (!(flags & 0x20) && !(flags & SEL_STEP_LOCK)) {
             if (flags & SEL_NEXT) {
-                mResult = mList.findNextCleanObjectId(idx);
+                mResult = mList.findNextUnmarkedId(idx);
             } else if (flags & SEL_PREV) {
-                mResult = mList.findPrevCleanObjectId(idx);
+                mResult = mList.findPrevUnmarkedId(idx);
             }
         }
         mFlags &= ~(SEL_NEXT | SEL_PREV);
@@ -108,16 +103,13 @@ void cf::CfObjectSelectorObj::create() {
 // Deletes the only instance.
 void cf::CfObjectSelectorObj::destroy() {
     if (spCfObjectSelectorDataInstance != nullptr) {
-        // Fully implicit destructor chain: delete expands to the two leading
-        // obj guards (skip-to-clear), the four generated member teardowns,
-        // then __dl__FPv.
         delete spCfObjectSelectorDataInstance;
         spCfObjectSelectorDataInstance = nullptr;
     }
 }
 
 // Starts over with another owner and scene.
-void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene) {
+void cf::CfObjectSelectorData::setup(cf::CfObjectActor* owner, CScn* scene) {
     if (spCfObjectSelectorDataInstance == nullptr) return;
 
     u32 primaryType = cf::CfObjEnumList::ENUM_TARGET_ANY;
@@ -144,10 +136,10 @@ void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene
     mActive = nullptr;
     mOwner = owner;
     mPrevCount = 0;
-    mFlags = mPrevCount | 1;
+    mFlags = mPrevCount | FLAG_NO_UNIT;
     mReqType = primaryType;
     mReqFilter = primaryFilter;
-    mReqSeed = 0;
+    mReqStartId = 0;
     mPrimary.mEnumType = primaryType;
     mPrimary.mEnumFilter = primaryFilter;
 }
@@ -162,16 +154,12 @@ void cf::CfObjectSelectorData::resetState() {
         mActive = nullptr;
         mOwner = nullptr;
         // Written with mOwner, the constant alone changes the code.
-        mFlags = (u32)mOwner | 1;
+        mFlags = (u32)mOwner | FLAG_NO_UNIT;
     }
 }
 
-// CfObjectSelectorData::frameUpdate: per-frame selector update. Refreshes both inner request
-// lists, gives up a unit that has lost its target,
-// then rebuilds the candidate list (mList2) and either confirms the
-// current selection, scans for it, or resets the singleton's primary
-// request when no valid candidate survives.
-
+// Per-frame update: works on both requests and gives up the one that has lost its target. While the player stands or
+// walks, what is close in front of it becomes the target by itself (FLAG_CAN_INTERACT, FLAG_AUTO_TARGET).
 void cf::CfObjectSelectorData::frameUpdate() {
     if (mOwner == nullptr || mOwner->mImpl == nullptr) return;
 
@@ -201,7 +189,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
                             cf::CfObjEnumList::ENUM_OPT_ALIVE | cf::CfObjEnumList::ENUM_OPT_BIT_15);
             mList2.startEnumObjects(cf::CfObjEnumList::ENUM_TBOX, cf::CfObjEnumList::ENUM_OPT_VISIBLE);
             ml::CVec3* pos = mOwner->getPosVector();
-            mList1.rebuildByDistanceCone(pos, 0, sObjSelectorConeRange, sObjSelectorConeAngle,
+            mList1.filterInCone(pos, 0, sObjSelectorConeRange, sObjSelectorConeAngle,
                                          mOwner->getRotY());
             mList2.filterInRange(mOwner->getPosVector(), 0, sObjSelectorConeRange);
             mList1.appendEnumEntries(&mList2);
@@ -217,9 +205,9 @@ void cf::CfObjectSelectorData::frameUpdate() {
                         spCfObjectSelectorDataInstance->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ANY,
                                 cf::CfObjEnumList::ENUM_OPT_VISIBLE |
                                         cf::CfObjEnumList::ENUM_OPT_IN_CONE, mList1.getObjectIdAt(0));
-                        mOwner->mImpl->setObjectFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT, true);
+                        mOwner->mImpl->setFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT, true);
                     }
-                    mOwner->mImpl->setObjectFlags(cf::CfObjectImpl::FLAG_AUTO_TARGET, true);
+                    mOwner->mImpl->setFlags(cf::CfObjectImpl::FLAG_AUTO_TARGET, true);
                 } else {
                     bool found = false;
                     cf::CfObject* current = findObjectById(spCfObjectSelectorDataInstance->mPrimary.mResult);
@@ -234,18 +222,18 @@ void cf::CfObjectSelectorData::frameUpdate() {
                             }
                         }
                     }
-                    mOwner->mImpl->setObjectFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT, found);
+                    mOwner->mImpl->setFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT, found);
                 }
             } else {
-                mOwner->mImpl->clearObjectFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT);
-                mOwner->mImpl->clearObjectFlags(cf::CfObjectImpl::FLAG_AUTO_TARGET);
+                mOwner->mImpl->clearFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT);
+                mOwner->mImpl->clearFlags(cf::CfObjectImpl::FLAG_AUTO_TARGET);
             }
             mPrevCount = mList2.mObjList.mCount;
         } else {
-            mOwner->mImpl->clearObjectFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT);
+            mOwner->mImpl->clearFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT);
         }
     } else {
-        mOwner->mImpl->clearObjectFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT);
+        mOwner->mImpl->clearFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT);
     }
 
     setActive(0);
@@ -255,27 +243,26 @@ cf::CfObjectSelectorData* cf::CfObjectSelectorData::getInstance() {
     return spCfObjectSelectorDataInstance;
 }
 
-void cf::CfObjectSelectorData::setFloatPair(float val) {
-    mPrimary.mRange = val;
-    mSecondary.mRange = val;
+void cf::CfObjectSelectorData::setRange(float range) {
+    mPrimary.mRange = range;
+    mSecondary.mRange = range;
 }
 
-// Common selector-request sequence: make the primary unit active (mFlags low
-// byte = 2), arm it with the owner as range origin, run it, report a result.
-bool cf::CfObjectSelectorData::issueRequest(unsigned int type, unsigned int filter, unsigned int seed) {
+// Runs a request on the primary unit. Returns whether it has found a target.
+bool cf::CfObjectSelectorData::issueRequest(unsigned int type, unsigned int filter, unsigned int startId) {
     mFlags = (mFlags & 0xFFFFFF00) | FLAG_PRIMARY;
     mActive = &mPrimary;
-    mPrimary.setRequest(mOwner, type, filter, seed);
+    mPrimary.setRequest(mOwner, type, filter, startId);
     mPrimary.runRequest();
     return mPrimary.mResult != 0;
 }
 
-// Re-issues the current filter values (mReqType/mReqFilter/mReqSeed).
+// Runs the request of setRequestParams.
 bool cf::CfObjectSelectorData::reissueRequest() {
     u32 sel = mFlags & 0xFFFFFF00;
     mActive = &mPrimary;
     mFlags = sel | FLAG_PRIMARY;
-    mPrimary.setRequest(mOwner, mReqType, mReqFilter, mReqSeed);
+    mPrimary.setRequest(mOwner, mReqType, mReqFilter, mReqStartId);
     mPrimary.runRequest();
     return mPrimary.mResult != 0;
 }
@@ -306,32 +293,32 @@ void cf::CfObjectSelectorData::setActive(u32 active) {
     }
 }
 
-unsigned long cf::CfObjectSelectorData::testFlagBit10() {
+unsigned long cf::CfObjectSelectorData::isAutoTargetOff() {
     return (mFlags >> 10) & 1;
 }
 
 void cf::CfObjectSelectorData::requestNextTarget() {
-    mActive->mFlags |= 4;
+    mActive->mFlags |= cf::CfObjectSelectorObj::SEL_NEXT;
 }
 
 void cf::CfObjectSelectorData::requestPrevTarget() {
-    mActive->mFlags |= 8;
+    mActive->mFlags |= cf::CfObjectSelectorObj::SEL_PREV;
 }
 
-void cf::CfObjectSelectorData::setRequestParams(unsigned int type, unsigned int filter, unsigned int seed) {
+void cf::CfObjectSelectorData::setRequestParams(unsigned int type, unsigned int filter, unsigned int startId) {
     mReqType = type;
     mReqFilter = filter;
-    mReqSeed = seed;
+    mReqStartId = startId;
     mPrimary.mEnumType = type;
     mPrimary.mEnumFilter = filter;
 }
 
-// Stores the new third filter into mReqSeed before re-issuing the request.
-bool cf::CfObjectSelectorData::updateFilter(unsigned int seed) {
-    setRequestParams(mReqType, mReqFilter, seed);
-    mFlags = (mFlags & 0xFFFFFF00) | 2;
+// Asks for a certain object as target.
+bool cf::CfObjectSelectorData::requestTarget(unsigned int startId) {
+    setRequestParams(mReqType, mReqFilter, startId);
+    mFlags = (mFlags & 0xFFFFFF00) | FLAG_PRIMARY;
     mActive = &mPrimary;
-    mPrimary.setRequest(mOwner, mReqType, mReqFilter, mReqSeed);
+    mPrimary.setRequest(mOwner, mReqType, mReqFilter, mReqStartId);
     mPrimary.runRequest();
     return mPrimary.mResult != 0;
 }

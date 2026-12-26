@@ -162,27 +162,27 @@ void CMenuShopBuy::handleInput() {
                    getPartyCount() > 1) {
             mItemBoxLine.Info2SelectNext();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) {
-            mItemBoxLine.ResolveEntry();
+            mItemBoxLine.Confirm();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) {
             if (mItemBoxLine.IsBusy()) {
-                mItemBoxLine.ConfirmOverlayOrHint();
+                mItemBoxLine.Cancel();
             } else {
                 mTitleAHelp.beginClose();
-                mItemBoxLine.LeaveState3();
+                mItemBoxLine.Close();
                 mState = SHOP_BUY_STATE_MARK_CLOSING;
             }
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) {
-            mItemBoxLine.CursorPageBack();
+            mItemBoxLine.CursorUp();
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) {
-            mItemBoxLine.CursorPageDown();
+            mItemBoxLine.CursorDown();
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) {
-            mItemBoxLine.CursorPageUp();
+            mItemBoxLine.CursorLeft();
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) {
-            mItemBoxLine.CursorPageDownRow();
+            mItemBoxLine.CursorRight();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) {
             mItemBoxLine.ShowDetailWin();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) {
-            mItemBoxLine.RefreshTabSelect();
+            mItemBoxLine.CursorToTabs();
         }
     } else {
         // Pointer input disabled: pad-held/pressed bits drive the flow, and
@@ -200,30 +200,30 @@ void CMenuShopBuy::handleInput() {
                 mItemBoxLine.Info2SelectNext();
             }
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) {
-            mItemBoxLine.ResolveEntry();
+            mItemBoxLine.Confirm();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) {
             if (mItemBoxLine.IsBusy()) {
-                mItemBoxLine.ConfirmOverlayOrHint();
+                mItemBoxLine.Cancel();
             } else {
                 mTitleAHelp.beginClose();
-                mItemBoxLine.LeaveState3();
+                mItemBoxLine.Close();
                 mState = SHOP_BUY_STATE_MARK_CLOSING;
             }
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) {
-            mItemBoxLine.CursorPageBack();
+            mItemBoxLine.CursorUp();
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) {
-            mItemBoxLine.CursorPageDown();
+            mItemBoxLine.CursorDown();
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) {
-            mItemBoxLine.CursorPageUp();
+            mItemBoxLine.CursorLeft();
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) {
-            mItemBoxLine.CursorPageDownRow();
+            mItemBoxLine.CursorRight();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) {
             mItemBoxLine.ShowDetailWin();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_1) {
-            mItemBoxLine.RefreshTabSelect();
+            mItemBoxLine.CursorToTabs();
         }
     }
-    mTitleAHelp.layoutHelpRow(mItemBoxLine.ResolveFocusId());
+    mTitleAHelp.layoutHelpRow(mItemBoxLine.GetHelpRow());
 }
 
 void CMenuShopBuy::markClosing() {

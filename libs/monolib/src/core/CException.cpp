@@ -74,7 +74,7 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
             return nullptr;
         }
         exception->mIsReplaced = 1;
-        exception->wkSetEvent(CWorkThread::EVT_NONE);
+        exception->wkSetEvent(CWorkThread::EVT_EXIT);
     }
 
     if (CDesktop::getException() != nullptr) {

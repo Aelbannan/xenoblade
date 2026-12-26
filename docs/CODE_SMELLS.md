@@ -11,8 +11,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 445 |
-| extern "C" declarations (non-lbl_*, imports) | 74 |
+| extern "C" (total lines) | 444 |
+| extern "C" declarations (non-lbl_*, imports) | 73 |
 | extern "C" definitions (forced names) | 0 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 3 |
 | `self`/register-style params | 6 |
@@ -21,15 +21,15 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | deref-through-cast arithmetic | 1 |
 | inline asm / `register` | 117 |
 | rN-named params | 6 |
-| rN/fN-named locals | 4 |
+| rN/fN-named locals | 3 |
 | goto | 88 |
 | member functions written as free `Owner_name(Owner*)` functions | 5 |
-| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 106 |
+| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 105 |
 | C-style class-pointer casts `(CFoo*)x` (project C++) | 204 |
 | C-style primitive-pointer casts `(u32*)x` (project C++) | 130 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 11 |
 | manual vtable / indirect fn-ptr call casts | 0 |
-| pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 59 |
+| pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 57 |
 | `const_cast` | 35 |
 | pre-`#include` `#define` toggles in `.cpp` (ODR hazard) | 1 |
 | `(char*)"..."` casts stripping const from string literals | 0 |
@@ -38,12 +38,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | `memset(this, ...)` raw object zeroing | 12 |
 | self-assignment no-ops (`x = x;`) | 3 |
 | manual destructor calls (`->~T()`) | 8 |
-| raw non-ASCII `\x80`–`\xFF` hex-escaped string literals | 13 |
+| raw non-ASCII `\x80`–`\xFF` hex-escaped string literals | 2 |
 | `delete (void*)p` (C++ UB) | 0 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
-| #pragma | 782 |
+| #pragma | 780 |
 
 ## Top offenders (by cleanable severity)
 
@@ -67,12 +67,12 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | all: functions | bytes | project: functions | bytes | nw4r: functions | bytes |
 |---|---|---|---|---|---|---|
 | accepted | 14751 | 3770572 | 12872 | 3395948 | 1879 | 374624 |
-| **clean** | 13417 | 3426652 | 11844 | 3127744 | 1573 | 298908 |
-| accepted but dirty | 719 | 298916 | 473 | 226464 | 246 | 72452 |
+| **clean** | 13422 | 3428560 | 11849 | 3129652 | 1573 | 298908 |
+| accepted but dirty | 714 | 297008 | 468 | 224556 | 246 | 72452 |
 | accepted, written by the compiler | 615 | 45004 | 555 | 41740 | 60 | 3264 |
 | accepted, body unlocated | 0 | 0 | 0 | 0 | 0 | 0 |
 
-- Clean TUs (every target clean): **324** / 718; 454 when the functions the compiler wrote are left aside
+- Clean TUs (every target clean): **327** / 718; 457 when the functions the compiler wrote are left aside
 - Accepted functions of other libraries, not judged: `libs/CriWare` 1551 (369892 bytes), `libs/NdevExi2A` 15 (2752 bytes), `libs/PowerPC_EABI_Support` 320 (94824 bytes), `libs/RVL_SDK` 2647 (691352 bytes)
 
 | where the accepted functions were found | project | nw4r |
@@ -95,21 +95,21 @@ Dirty accepted functions by smell family (a function can hit several):
 | c-ptr-cast | 108 |
 | c-prim-ptr | 65 |
 | reint-cast | 46 |
-| ptr-to-int | 24 |
+| ptr-to-int | 23 |
 | const-cast | 22 |
 | asm | 21 |
 | goto | 10 |
 | ptr-pun | 8 |
 | ptr-arith | 5 |
-| hex-esc-str | 5 |
-| reg-local | 5 |
 | memset-this | 4 |
+| reg-local | 4 |
 | rN | 4 |
 | self | 4 |
 | manual-dtor | 3 |
 | cpp-undef | 2 |
 | extC-decl | 2 |
 | pseudo-member | 2 |
+| hex-esc-str | 2 |
 | extCpp-decl | 1 |
 | self-assign | 1 |
 
@@ -196,7 +196,6 @@ No view debt detected in the scanned roots.
 | libs/monolib/include/monolib/core/CSchedAnimItem.hpp | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/core/CSchedule.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/device/CDeviceFile.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/include/monolib/device/CDeviceFileDvd.hpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/device/CDeviceFont.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/device/CDeviceFontInfoExt.hpp | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/device/CDeviceFontInfoRom.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -267,12 +266,11 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/core/CSchedule.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CScriptCode.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/core/CToken.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/CView.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CView.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/GradBands.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/ScheduleList.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDevice.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFile.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/device/CDeviceFileDvd.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFont.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFontInfoExt.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFontLayer.cpp | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -283,7 +281,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/effect/EffectRoot.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/effect/EffectScene.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibCri.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/CLibCriMoviePlay.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/CLibCriMoviePlay.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibHbm.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibLayout.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/adler32.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -315,7 +313,6 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CMdlDynamics.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScn.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
 | libs/monolib/src/scn/CScnBlend.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnCameraMan.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnColiHandle.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/scn/CScnEffectActNw4r.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -333,13 +330,12 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CScnRootNw4r.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnTexWorkMan.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnVirtualLight.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CWalkGraph.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 |
+| libs/monolib/src/scn/CWalkGraph.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 |
 | libs/monolib/src/scn/CWalkerPool.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/scn/CWalkerSet.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/ScnColiHits.cpp | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/util/CErrorWii.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/util/MemManager.cpp | 0 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/src/work/CWorkSystem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/work/CWorkSystemPack.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/db/db_assert.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/g3d/g3d_anmchr.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -558,20 +554,20 @@ Counted by `tools/coop/style_scan.py` in `src/kyoshin`, `include/kyoshin` and `l
 
 | counter | meaning | total | files |
 |---|---|---|---|
-| dup-block | lines in blocks of 12+ equal lines that the same file repeats | 6665 | 65 |
-| dup-tree | the same over all files together (one ceiling for the tree) | 7345 | - |
-| bare-case | bare numbers as `case` labels, in switches with three or more | 1048 | 67 |
-| raw-mask | hex literals of one or two bits used with `&` or `\|` | 56 | 29 |
-| temp-name | locals and parameters named `v0`, `t1`, `tmp`, `arg`, `param` | 66 | 22 |
-| offset-name | members and variables named by an offset or address | 144 | 86 |
-| bool-as-int | `is/has/can/should` functions that do not return `bool` (not gated) | 54 | 28 |
+| dup-block | lines in blocks of 12+ equal lines that the same file repeats | 6663 | 65 |
+| dup-tree | the same over all files together (one ceiling for the tree) | 7339 | - |
+| bare-case | bare numbers as `case` labels, in switches with three or more | 985 | 67 |
+| raw-mask | hex literals of one or two bits used with `&` or `\|` | 49 | 25 |
+| temp-name | locals and parameters named `v0`, `t1`, `tmp`, `arg`, `param` | 60 | 21 |
+| offset-name | members and variables named by an offset or address | 142 | 84 |
+| bool-as-int | `is/has/can/should` functions that do not return `bool` (not gated) | 79 | 49 |
 
 - **dup-block**: `src/kyoshin/CItemBoxInfo.cpp` 2060, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 224, `libs/monolib/src/coli/CColiMoverState.cpp` 222, `libs/monolib/src/lod/LODObjectDraw.cpp` 208, `src/kyoshin/cf/CBattleManager.cpp` 198, `src/kyoshin/CEquipItemBox.cpp` 184, `src/kyoshin/CPassiveSkill.cpp` 182, `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp` 170, `src/kyoshin/CFloorMap.cpp` 156, `src/kyoshin/menu/CMenuGetItemMulti.cpp` 146
-- **bare-case**: `src/kyoshin/CPassiveSkill.cpp` 97, `src/kyoshin/cf/CBattleManager.cpp` 83, `src/kyoshin/code_80135FDC.cpp` 66, `src/kyoshin/menu/CMenuVision.cpp` 57, `src/kyoshin/CArtsInfo.cpp` 50, `libs/monolib/src/device/CDeviceFontInfoExt.cpp` 47, `src/kyoshin/cf/CfGameManager.cpp` 39, `src/kyoshin/CKizunagram.cpp` 38, `src/kyoshin/CFloorMap.cpp` 36, `src/kyoshin/cf/CfCamEvent_1.cpp` 34
-- **raw-mask**: `libs/monolib/src/scn/CScnColiHandle.cpp` 7, `src/kyoshin/cf/CArtsParam.cpp` 4, `src/kyoshin/cf/object/CActorParam.cpp` 4, `src/kyoshin/cf/CActParamAnimGame.cpp` 3, `src/kyoshin/cf/CBattleManager.cpp` 3, `src/kyoshin/cf/IResInfo.cpp` 3, `libs/monolib/include/monolib/math/MTRand.hpp` 2, `libs/monolib/src/util/MemManager.cpp` 2, `libs/monolib/src/vm/yvm2.c` 2, `src/kyoshin/cf/CfResBuffer.cpp` 2
-- **temp-name**: `src/kyoshin/code_800A3B24.cpp` 10, `libs/monolib/src/vm/yvm2.c` 8, `src/kyoshin/cf/CTaskREvent.cpp` 6, `libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl` 4, `libs/monolib/include/monolib/math/CPlane.hpp` 4, `src/kyoshin/code_800A3B24.hpp` 4, `libs/monolib/src/coli/CColiMoverState.cpp` 3, `libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp` 3, `libs/monolib/src/scn/CScnItemModelNw4r.cpp` 3, `libs/monolib/src/scn/CScnItemModelNw4r.hpp` 3
+- **bare-case**: `src/kyoshin/CPassiveSkill.cpp` 97, `src/kyoshin/code_80135FDC.cpp` 66, `src/kyoshin/cf/CBattleManager.cpp` 57, `src/kyoshin/menu/CMenuVision.cpp` 57, `src/kyoshin/CArtsInfo.cpp` 50, `libs/monolib/src/device/CDeviceFontInfoExt.cpp` 47, `src/kyoshin/CKizunagram.cpp` 38, `src/kyoshin/CFloorMap.cpp` 36, `src/kyoshin/cf/CfGameManager.cpp` 33, `src/kyoshin/CEquipItemBox.cpp` 30
+- **raw-mask**: `libs/monolib/src/scn/CScnColiHandle.cpp` 7, `src/kyoshin/cf/CArtsParam.cpp` 4, `src/kyoshin/cf/object/CActorParam.cpp` 4, `src/kyoshin/cf/CActParamAnimGame.cpp` 3, `src/kyoshin/cf/CBattleManager.cpp` 3, `src/kyoshin/cf/IResInfo.cpp` 3, `libs/monolib/include/monolib/math/MTRand.hpp` 2, `libs/monolib/src/util/MemManager.cpp` 2, `libs/monolib/src/vm/yvm2.c` 2, `src/kyoshin/cf/CtrlObjectParam.cpp` 2
+- **temp-name**: `src/kyoshin/code_800A3B24.cpp` 10, `libs/monolib/src/vm/yvm2.c` 8, `libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl` 4, `libs/monolib/include/monolib/math/CPlane.hpp` 4, `src/kyoshin/code_800A3B24.hpp` 4, `libs/monolib/src/coli/CColiMoverState.cpp` 3, `libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp` 3, `libs/monolib/src/scn/CScnItemModelNw4r.cpp` 3, `libs/monolib/src/scn/CScnItemModelNw4r.hpp` 3, `libs/monolib/include/monolib/math/MTRand.hpp` 2
 - **offset-name**: `src/kyoshin/cf/object/CActorParam.hpp` 11, `src/kyoshin/CKizunagram.hpp` 6, `src/kyoshin/cf/CtrlObjectParam.hpp` 6, `libs/monolib/include/monolib/core/CView.hpp` 4, `src/kyoshin/COccCulling.hpp` 4, `libs/monolib/include/monolib/coli/CColiMoverState.hpp` 3, `libs/monolib/include/monolib/core/CResEntry.hpp` 3, `libs/monolib/include/monolib/device/CFileHandle.hpp` 3, `libs/monolib/include/monolib/util/MemManager.hpp` 3, `src/kyoshin/CEquipItemBox.hpp` 3
-- **bool-as-int**: `src/kyoshin/plugin/ocUnit.cpp` 7, `src/kyoshin/plugin/pluginCfs.cpp` 5, `libs/monolib/include/monolib/coli/CColiObject.hpp` 4, `libs/monolib/src/coli/CColiObject.cpp` 4, `src/kyoshin/plugin/pluginEve.cpp` 3, `src/kyoshin/cf/CItem.cpp` 2, `src/kyoshin/plugin/ocBuiltin.cpp` 2, `src/kyoshin/plugin/ocBuiltin.hpp` 2, `src/kyoshin/plugin/ocMsg.cpp` 2, `src/kyoshin/plugin/ocMsg.hpp` 2
+- **bool-as-int**: `src/kyoshin/plugin/ocUnit.cpp` 7, `src/kyoshin/plugin/pluginCfs.cpp` 5, `libs/monolib/include/monolib/coli/CColiObject.hpp` 4, `libs/monolib/src/coli/CColiObject.cpp` 4, `src/kyoshin/plugin/pluginEve.cpp` 3, `src/kyoshin/cf/CBattleManager.cpp` 2, `src/kyoshin/cf/CItem.cpp` 2, `src/kyoshin/cf/chain/CChain.cpp` 2, `src/kyoshin/cf/chain/CChain.hpp` 2, `src/kyoshin/cf/chain/CChainActor.hpp` 2
 
 ### Largest repeated blocks
 
@@ -587,8 +583,8 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | 12 | 6 | `src/kyoshin/CItemBoxInfo.cpp` 1331-1342, `src/kyoshin/CItemBoxInfo.cpp` 1428-1439, `src/kyoshin/CItemBoxInfo.cpp` 1512-1523, `src/kyoshin/CItemBoxInfo.cpp` 4090-4101, `src/kyoshin/CItemBoxInfo.cpp` 4184-4195, `src/kyoshin/CItemBoxInfo.cpp` 4269-4280 |
 | 20 | 4 | `src/kyoshin/CItemBoxInfo.cpp` 1710-1729, `src/kyoshin/CItemBoxInfo.cpp` 2304-2323, `src/kyoshin/CItemBoxInfo.cpp` 4419-4438, `src/kyoshin/CItemBoxInfo.cpp` 4886-4905 |
 | 58 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 2667-2739, `src/kyoshin/CItemBoxInfo.cpp` 5140-5211 |
-| 54 | 2 | `src/kyoshin/cf/CfCam.cpp` 1001-1056, `src/kyoshin/cf/CfCam.cpp` 1074-1129 |
-| 53 | 2 | `src/kyoshin/CEquipItemBox.cpp` 1810-1867, `src/kyoshin/CEquipItemBox.cpp` 1871-1928 |
+| 54 | 2 | `src/kyoshin/cf/CfCam.cpp` 997-1052, `src/kyoshin/cf/CfCam.cpp` 1070-1125 |
+| 53 | 2 | `src/kyoshin/CEquipItemBox.cpp` 1804-1861, `src/kyoshin/CEquipItemBox.cpp` 1865-1922 |
 | 50 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 3102-3152, `src/kyoshin/CItemBoxInfo.cpp` 5470-5520 |
 | 16 | 4 | `src/kyoshin/CArtsInfo.cpp` 1026-1041, `src/kyoshin/CArtsInfo.cpp` 1164-1179, `src/kyoshin/CArtsInfo.cpp` 1186-1201, `src/kyoshin/CArtsInfo.cpp` 1538-1553 |
 | 47 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 476-529, `src/kyoshin/CItemBoxInfo.cpp` 3572-3625 |
@@ -618,7 +614,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | 30 | 2 | `src/kyoshin/CItemBoxInfo.hpp` 203-232, `src/kyoshin/CItemBoxInfo.hpp` 314-343 |
 | 29 | 2 | `libs/monolib/src/coli/CColiMoverState.cpp` 880-916, `libs/monolib/src/coli/CColiMoverState.cpp` 1246-1282 |
 | 28 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 3303-3333, `src/kyoshin/CItemBoxInfo.cpp` 5650-5680 |
-| 28 | 2 | `src/kyoshin/cf/CfCamBase.hpp` 205-232, `src/kyoshin/cf/CfCamBase.hpp` 337-364 |
+| 28 | 2 | `src/kyoshin/cf/CfCamBase.hpp` 216-243, `src/kyoshin/cf/CfCamBase.hpp` 349-376 |
 
 ### Readability counters per file
 
@@ -626,6 +622,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 |---|---|---|---|---|---|---|
 | include/kyoshin/cf/CItemImpl.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | include/kyoshin/cf/CfGameManager.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
+| include/kyoshin/cf/CfObjectManager.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/include/monolib/coli/CColiMoverState.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/include/monolib/coli/CColiObject.hpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | libs/monolib/include/monolib/coli/CColiProc.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -633,7 +630,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/include/monolib/core/CResEntry.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/include/monolib/core/CRsrcData.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl | 0 | 0 | 0 | 4 | 0 | 0 |
-| libs/monolib/include/monolib/core/CView.hpp | 0 | 0 | 0 | 0 | 4 | 0 |
+| libs/monolib/include/monolib/core/CView.hpp | 0 | 0 | 0 | 0 | 4 | 1 |
 | libs/monolib/include/monolib/device/CDeviceClock.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/device/CDeviceFileCri.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/device/CDeviceFileJob.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -641,7 +638,6 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/include/monolib/device/CDeviceVI.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/device/CFileHandle.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/include/monolib/device/CGXCache.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/include/monolib/effect/Unknown1.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/lib/CLibCriStreamingPlay.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/include/monolib/lod/LODManager.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/lod/LODMemMan.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -653,7 +649,6 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/include/monolib/scn/CScnRootNw4r.hpp | 0 | 0 | 0 | 1 | 0 | 0 |
 | libs/monolib/include/monolib/scn/CVirtualLightObj.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/include/monolib/scn/CWalkGraph.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/scn/ScnColi.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/include/monolib/util/CDoubleListNode.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/include/monolib/util/MemManager.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/include/monolib/vm/yvm_types.h | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -665,13 +660,12 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/src/coli/CColiProc.cpp | 26 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CLytBind.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
 | libs/monolib/src/core/CSchedAnimItem.cpp | 0 | 6 | 1 | 0 | 0 | 0 |
-| libs/monolib/src/core/CView.cpp | 73 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CView.cpp | 73 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/device/CDeviceFile.cpp | 62 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFontInfoExt.cpp | 0 | 47 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/CERot.cpp | 0 | 6 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/CEffectObj.cpp | 32 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/EffectScene.cpp | 0 | 6 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/effect/Unknown1.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/lib/CLibCriStreamingPlay.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/lib/inflate.cpp | 0 | 4 | 1 | 0 | 0 | 0 |
 | libs/monolib/src/lod/LODManager.cpp | 38 | 0 | 1 | 0 | 0 | 0 |
@@ -748,61 +742,69 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 0 | 3 | 0 | 0 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 0 | 10 | 4 | 0 | 0 | 0 |
 | src/kyoshin/cf/CArtsSet.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/CBattleManager.cpp | 198 | 83 | 3 | 2 | 0 | 0 |
-| src/kyoshin/cf/CBattleManager.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
+| src/kyoshin/cf/CBattleManager.cpp | 198 | 57 | 3 | 2 | 0 | 2 |
+| src/kyoshin/cf/CBattleManager.hpp | 0 | 0 | 0 | 2 | 0 | 1 |
 | src/kyoshin/cf/CCharEffect.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CItem.cpp | 38 | 3 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/CPcEffect07.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CSuddenCommu.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CTaskEnvironment.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/cf/CTaskREvent.cpp | 0 | 0 | 0 | 6 | 0 | 0 |
 | src/kyoshin/cf/CTaskREvent.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/cf/CTaskREvtSequence.cpp | 0 | 4 | 1 | 0 | 0 | 0 |
+| src/kyoshin/cf/CTaskREvtSequence.cpp | 0 | 4 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CTaskREvtSequence.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CVision.cpp | 28 | 5 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CVision.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CfAward.cpp | 0 | 16 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfCam.cpp | 108 | 0 | 1 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfCamBase.hpp | 56 | 0 | 0 | 0 | 2 | 0 |
+| src/kyoshin/cf/CfCam.cpp | 108 | 0 | 1 | 0 | 0 | 1 |
+| src/kyoshin/cf/CfCamBase.hpp | 56 | 0 | 0 | 0 | 2 | 1 |
 | src/kyoshin/cf/CfCamEvent.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CfCamEventManager.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/CfCamEvent_1.cpp | 26 | 34 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfCamEvent_1.cpp | 26 | 29 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfChainPick.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 0 | 39 | 0 | 0 | 0 | 1 |
+| src/kyoshin/cf/CfGameManager.cpp | 0 | 33 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfGimmick.cpp | 24 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickObject.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfHikariItem.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CfNandManager.cpp | 34 | 11 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfNandManager.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/cf/CfObjectEnumList.cpp | 26 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfObjectManager.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfObjectSelectorObj.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfObjectEnumList.cpp | 24 | 0 | 0 | 0 | 0 | 1 |
+| src/kyoshin/cf/CfObjectEnumList.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
+| src/kyoshin/cf/CfObjectManager.cpp | 0 | 0 | 1 | 0 | 0 | 1 |
+| src/kyoshin/cf/CfObjectManagerApi.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
+| src/kyoshin/cf/CfObjectSelectorObj.cpp | 0 | 0 | 1 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfPopManager.cpp | 28 | 0 | 1 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfPopManager.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfRes.cpp | 0 | 0 | 1 | 2 | 0 | 1 |
 | src/kyoshin/cf/CfRes.hpp | 0 | 0 | 0 | 2 | 0 | 1 |
-| src/kyoshin/cf/CfResBuffer.cpp | 0 | 0 | 2 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfResPcImpl.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 0 | 2 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfSoundMan.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CtrlAct.cpp | 38 | 0 | 0 | 1 | 0 | 0 |
 | src/kyoshin/cf/CtrlAct.hpp | 0 | 0 | 0 | 1 | 0 | 0 |
-| src/kyoshin/cf/CtrlMoveEne.cpp | 0 | 0 | 2 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlMoveNpc.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CtrlObjectParam.cpp | 28 | 0 | 2 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlObjectParam.hpp | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CtrlPc.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/CtrlRemote.cpp | 0 | 9 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CtrlRemote.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlRemoteData.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/IResInfo.cpp | 0 | 0 | 3 | 0 | 0 | 0 |
 | src/kyoshin/cf/IResInfo.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/chain/CChainVoice.cpp | 0 | 6 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/chain/CChain.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
+| src/kyoshin/cf/chain/CChain.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
+| src/kyoshin/cf/chain/CChainActor.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
+| src/kyoshin/cf/chain/CChainActor.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
+| src/kyoshin/cf/chain/CChainActorPc.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
+| src/kyoshin/cf/chain/CChainApi.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
+| src/kyoshin/cf/chain/CChainList.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
+| src/kyoshin/cf/chain/CChainMember.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
+| src/kyoshin/cf/chain/CChainVoice.cpp | 0 | 6 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/object/CAIAction.cpp | 70 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CActorParam.cpp | 0 | 0 | 4 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CActorParam.hpp | 0 | 6 | 0 | 0 | 11 | 0 |
-| src/kyoshin/cf/object/CBattleState.cpp | 0 | 29 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/object/CBattleState.cpp | 0 | 9 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CfObjectEne.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 0 | 0 | 2 | 0 | 0 | 0 |
+| src/kyoshin/cf/object/CfObjectSelectorObj.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/voice/cvsys/BattleVoiceSelect.cpp | 0 | 9 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
@@ -861,7 +863,6 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/realtimeevt/CREvtEffect.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtLight.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/realtimeevt/CREvtMem.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/realtimeevt/CREvtModelObj.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
 
 ## Fakematch candidates
 
@@ -886,7 +887,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "(whole tree)": {
   "bare_case": 0,
   "dup_block": 0,
-  "dup_tree": 7345,
+  "dup_tree": 7339,
   "offset_name": 0,
   "raw_mask": 0,
   "temp_name": 0
@@ -2504,7 +2505,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_c_nonlbl_decl": 1,
   "extern_cpp_decl": 0,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
@@ -3172,7 +3172,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -7645,10 +7644,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 1,
+  "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
-  "reinterpret_cast": 1,
+  "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0
  },
@@ -7961,7 +7960,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 5,
+  "raw_hex_escape_str": 0,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -8690,7 +8689,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -8792,7 +8790,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 5,
+  "raw_hex_escape_str": 0,
   "reg_local": 0,
   "reinterpret_cast": 2,
   "schedule_pragma": 0,
@@ -10617,7 +10615,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 1,
+  "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
   "reinterpret_cast": 0,
@@ -11485,7 +11483,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 4,
   "ptr_to_int_cast": 8,
   "raw_hex_escape_str": 0,
-  "reg_local": 1,
+  "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0
@@ -12026,7 +12024,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 1,
+  "raw_hex_escape_str": 0,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -20988,7 +20986,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CBattleManager.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 83,
+  "bare_case": 57,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -21865,8 +21863,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 6
+  "self_assign": 0
  },
  "src/kyoshin/cf/CTaskREvent.hpp": {
   "asm_insn_shim": 0,
@@ -21913,7 +21910,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 2,
   "schedule_pragma": 0,
@@ -22297,7 +22293,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CfCamEvent_1.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 34,
+  "bare_case": 29,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -22468,7 +22464,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CfGameManager.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 39,
+  "bare_case": 33,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -23303,7 +23299,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "dup_block": 26,
+  "dup_block": 24,
   "extern_cpp_decl": 0,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
@@ -23639,7 +23635,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 2,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -23833,7 +23828,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 2,
+  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -24539,7 +24534,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 2,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -24888,7 +24882,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CtrlRemote.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 9,
+  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -26249,7 +26243,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/object/CBattleState.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 29,
+  "bare_case": 9,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -34460,7 +34454,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 2,
   "raw_hex_escape_str": 0,
-  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 8,
   "schedule_pragma": 0,

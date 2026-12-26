@@ -173,25 +173,25 @@ void CMenuTutorialList::PhaseConfirm() {
     }
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    bool left, right, up, down;
+    bool up, down, pageUp, pageDown;
     u32 sortToggle, select, cancel;
     if (cf::CfGameManager::isClassicController(-1)) {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        left = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        right = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
-        up = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        down = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
+        pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pressed >> 21) & 1;
         cancel = (pressed >> 22) & 1;
         sortToggle = (pressed >> 24) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
-        left = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        right = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
-        up = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        down = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
+        pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         select = (pressed >> 4) & 1;
         cancel = (pressed >> 5) & 1;
         sortToggle = (pressed >> 11) & 1;
@@ -213,13 +213,13 @@ void CMenuTutorialList::PhaseConfirm() {
             mTutorialList.beginClose();
             mFlag = TUTORIAL_LIST_PHASE_CLOSE;
         }
-    } else if (left) {
-        mTutorialList.cursorUp();
-    } else if (right) {
-        mTutorialList.cursorDown();
     } else if (up) {
-        mTutorialList.pageUp();
+        mTutorialList.cursorUp();
     } else if (down) {
+        mTutorialList.cursorDown();
+    } else if (pageUp) {
+        mTutorialList.pageUp();
+    } else if (pageDown) {
         mTutorialList.pageDown();
     } else if (sortToggle) {
         mTutorialList.toggleSortMenu();
@@ -279,22 +279,22 @@ void CMenuTutorialList::PhaseTurnPage() {
 void CMenuTutorialList::PhaseHandleInput() {
     if (mTutorial.isReady()) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
-        u32 first;
-        u32 second;
+        u32 confirm;
+        u32 cancel;
         if (cf::CfGameManager::isClassicController(-1)) {
-            first = (pad->mPressedButtonFlags >> 21) & 1;
-            second = (pad->mPressedButtonFlags >> 22) & 1;
+            confirm = (pad->mPressedButtonFlags >> 21) & 1;
+            cancel = (pad->mPressedButtonFlags >> 22) & 1;
         } else {
-            first = (pad->mPressedButtonFlags >> 4) & 1;
-            second = (pad->mPressedButtonFlags >> 5) & 1;
+            confirm = (pad->mPressedButtonFlags >> 4) & 1;
+            cancel = (pad->mPressedButtonFlags >> 5) & 1;
         }
-        if (first) {
+        if (confirm) {
             mTutorial.nextPage();
             if (mTutorial.isFinished()) {
                 mTutorial.beginClose();
                 mFlag = TUTORIAL_LIST_PHASE_INTRO_DONE;
             }
-        } else if (second) {
+        } else if (cancel) {
             mTutorial.prevPage();
         }
 

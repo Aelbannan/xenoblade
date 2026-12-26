@@ -52,7 +52,7 @@ struct StreamEntry {
 // CRI streaming-audio manager. The IException interface is a private base, so
 // the RTTI base list names only IWorkEvent and CWorkThread (as in retail).
 // The stream API (startStream, stopStream, the volume helpers) works on the
-// spStreamingPlay singleton.
+// one instance.
 // size: 0x4B8
 class CLibCriStreamingPlay : public CWorkThread, IException {
 public:
@@ -89,9 +89,7 @@ public:
     u32 mStreamCounter;      //0x4AC
     s32 mPauseCount;         //0x4B0
     u32 pad_4B4;             //0x4B4
-};
 
-// name-guess: singleton set by the ctor, cleared by the dtor, read by every stream API
-extern CLibCriStreamingPlay* spStreamingPlay;
-// name-guess: MEM2 block allocated by the ctor and freed by the dtor
-extern u8* spStreamBuffer;
+    static CLibCriStreamingPlay* spInstance;
+    static u8* spAhxBuffer; // name-guess: work memory of the AHX decoders, 0x2000 bytes for each stream
+};

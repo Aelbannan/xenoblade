@@ -34,7 +34,7 @@ const int sVolumeDbTable[20] = {
 static int isEntryPaused(const StreamEntry* entry) {
     u32 flags = entry->flags;
     int paused = CWorkControl::hasFlow();
-    int held = (spStreamingPlay->mPauseCount != 0) | (flags & StreamEntry::FLAG_PAUSED);
+    int held = (CLibCriStreamingPlay::spInstance->mPauseCount != 0) | (flags & StreamEntry::FLAG_PAUSED);
     paused |= held | ((flags >> 1) & 1);
     return paused;
 }
@@ -73,7 +73,7 @@ static void updateVolume(StreamEntry* entry) {
 
 // Finds the stream with the given id; NULL if there is none.
 static StreamEntry* findStream(u32 id) {
-    StreamEntry* entry = spStreamingPlay->mEntries;
+    StreamEntry* entry = CLibCriStreamingPlay::spInstance->mEntries;
     for (u32 i = 0; i < 5; i++) {
         if (entry->id == id) return entry;
         entry++;
@@ -100,7 +100,7 @@ static void releaseSlot(StreamEntry* entry) {
 
 // Find a free (unused) stream slot; NULL if all five are in use.
 static StreamEntry* findFreeSlot() {
-    StreamEntry* entry = spStreamingPlay->mEntries;
+    StreamEntry* entry = CLibCriStreamingPlay::spInstance->mEntries;
     for (int i = 0; i < 5; i++) {
         if ((u32)entry->id + 0x10000 == 0xFFFF) {
             return entry;
@@ -112,7 +112,7 @@ static StreamEntry* findFreeSlot() {
 
 CLibCriStreamingPlay::CLibCriStreamingPlay(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0), mStreamCounter(0), mPauseCount(0) {
-    spStreamingPlay = this;
+    spInstance = this;
     mType = CWorkThread::THREAD_CLIBCRISTREAMINGPLAY;
 
     // Clear every slot, then give each its index and mark it unused (-1).
@@ -123,8 +123,8 @@ CLibCriStreamingPlay::CLibCriStreamingPlay(const char* pName, CWorkThread* pPare
     mEntries[3].slotId = 3; mEntries[3].id = -1;
     mEntries[4].slotId = 4; mEntries[4].id = -1;
 
-    // MEM2 decode buffer shared by the streams (40 KB).
-    spStreamBuffer = static_cast<u8*>(
+    // Work memory of the AHX decoders, 0x2000 bytes for each stream.
+    spAhxBuffer = static_cast<u8*>(
         mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 4));
 
     CException::AddToGlobalArray(this);
@@ -133,12 +133,12 @@ CLibCriStreamingPlay::CLibCriStreamingPlay(const char* pName, CWorkThread* pPare
 CLibCriStreamingPlay::~CLibCriStreamingPlay() {
     CException::RemoveFromGlobalArray(this);
 
-    if (spStreamBuffer) {
-        mtl::MemManager::deallocate(spStreamBuffer);
-        spStreamBuffer = nullptr;
+    if (spAhxBuffer) {
+        mtl::MemManager::deallocate(spAhxBuffer);
+        spAhxBuffer = nullptr;
     }
 
-    spStreamingPlay = nullptr;
+    spInstance = nullptr;
 }
 
 // Start streaming playback.
@@ -187,7 +187,7 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
     }
 
     // Generate a unique stream id: (slotIdx+1 & 0xFF) | (counter & 0xFF) << 8.
-    slot->id = (spStreamingPlay->mStreamCounter++ << 8) | ((slot->slotId + 1) & 0xFF);
+    slot->id = (spInstance->mStreamCounter++ << 8) | ((slot->slotId + 1) & 0xFF);
 
     // Initialise playback state.
     slot->field_0x5C = 0;
@@ -217,7 +217,7 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
 
         if (slot->flags & StreamEntry::FLAG_AHX) {
             u32 idx = slot->slotId << 13;
-            ADXT_AttachAhx(slot->adxt, spStreamBuffer + idx, 0x2000);
+            ADXT_AttachAhx(slot->adxt, spAhxBuffer + idx, 0x2000);
             ADXT_SetSvrFreq(slot->adxt, 0x1e);
         }
 
@@ -251,7 +251,7 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
 
 // isStreamActive - Check if stream ID is active.
 bool CLibCriStreamingPlay::isStreamActive(u32 id) {
-    StreamEntry* entries = spStreamingPlay->mEntries;
+    StreamEntry* entries = spInstance->mEntries;
 
     for (int i = 0; i < 5; i++) {
         u32 v = (u32)entries[i].id;
@@ -272,7 +272,7 @@ void CLibCriStreamingPlay::stopStream(int id) {
 
 // stopAllStreams - Stop all streams
 void CLibCriStreamingPlay::stopAllStreams() {
-    StreamEntry* entry = spStreamingPlay->mEntries;
+    StreamEntry* entry = spInstance->mEntries;
 
     for (u32 i = 0; i < 5; i++, entry++) {
         releaseSlot(entry);
@@ -533,7 +533,7 @@ int CLibCriStreamingPlay::calcStreamBufferSize(int ch) {
 }
 
 bool CLibCriStreamingPlay::isStreamPaused(u32 id) {
-    CLibCriStreamingPlay* inst = spStreamingPlay;
+    CLibCriStreamingPlay* inst = spInstance;
     if (inst == nullptr) return false;
 
     StreamEntry* entry = inst->mEntries;
@@ -565,5 +565,5 @@ bool CLibCriStreamingPlay::isStreamPaused(u32 id) {
 // tables and singletons the code reads.
 
 // Streaming singletons
-CLibCriStreamingPlay* spStreamingPlay;
-u8* spStreamBuffer;
+CLibCriStreamingPlay* CLibCriStreamingPlay::spInstance;
+u8* CLibCriStreamingPlay::spAhxBuffer;

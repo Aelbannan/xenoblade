@@ -61,7 +61,7 @@ void CfObjectEff::release() {
         mListener = nullptr;
     }
     if (mImpl != nullptr) {
-        mImpl->resetFull();
+        mImpl->release();
         if (mImpl != nullptr) {
             delete mImpl;
             mImpl = nullptr;
@@ -114,11 +114,10 @@ bool cf::CfObjectEff::detachResource(SchedResData* resource) {
 }
 void CfObjectEff::vfunc6C(const ml::CVec3* vec) {
     if (mImpl != nullptr) {
-        mImpl->noopA8(vec);
+        mImpl->vfuncA8(vec);
     }
 }
-// Replaces the driver impl: delete the old one, then bind and initialise
-// the new one.
+// Deletes the old impl and starts the new one.
 void CfObjectEff::setImpl(CfObjectImpl* impl) {
     if (mImpl != nullptr) {
         delete mImpl;
@@ -126,8 +125,8 @@ void CfObjectEff::setImpl(CfObjectImpl* impl) {
     }
     mImpl = impl;
     if (impl != nullptr) {
-        impl->bindDriver(this);
-        mImpl->initFields();
+        impl->setObject(this);
+        mImpl->init();
     }
 }
 // Effect enable flag (0x100000 in mObjectFlags).
@@ -321,18 +320,17 @@ void (CfObjectEff::*CfObjectEff::sUpdateFuncs[2])() = {
 };
 
 void CfObjectEff::createEffect() {
-    // The kind of effect is in the top 5 bits of mResToken.
     if (!cf::CfGameManager::isMapReady()) return;
     if (this->mObjectFlags & OBJ_REMOVE) return;
     u32 type = this->mResToken >> 27;
     ResInfoEntry* source = nullptr;
-    if (type == 0xe) {
+    if (type == RES_KIND_EFFECT_COMMON) {
         source = CfRes::tryGetEffectEntry();
-    } else if (type == 0xc) {
+    } else if (type == RES_KIND_EFFECT_MAP) {
         source = CfRes::tryGetMapObjEntry();
-    } else if (type == 0xf) {
+    } else if (type == RES_KIND_EFFECT_PC) {
         source = this->mResEntry;
-    } else if (type >= 0x10 && type <= 0x11) {
+    } else if (type >= RES_KIND_EFFECT_ENE && type <= RES_KIND_EFFECT_NPC) {
         source = this->mResEntry;
         if (source != nullptr &&
             source->mFadingData != nullptr) {
@@ -403,7 +401,7 @@ void CfObjectEff::update() {
         (this->*sUpdateFuncs[mUpdateStep])();
     }
     if (mImpl != nullptr) {
-        mImpl->updateState();
+        mImpl->update();
     }
     if (mSchedule != nullptr) {
         // The effect is told only when the visibility changes. Both values are kept as bool in front of the call.
@@ -462,9 +460,7 @@ void cf::CfObjectEff::parkEffectAct(IEffectAct* act) {
         }
     }
 }
-// Reattaches a detached target: walks the effect chain and restores `arg1`
-// into either the child's partner slot or the owner's 0xAC slot wherever
-// `arg0` was parked in the 0xB8 detached-target slot, then clears 0xB8.
+// The reverse of parkEffectAct: the effects that have parkedAct parked play newAct.
 void cf::CfObjectEff::restoreEffectAct(IEffectAct* parkedAct, IEffectAct* newAct) {
     if (parkedAct == nullptr) return;
     // Static member called through the instance: getInstance() is still evaluated.

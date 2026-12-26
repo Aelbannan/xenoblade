@@ -209,22 +209,22 @@ bool CMenuPause::isActive() {
 
 void CMenuPause::handleExitInput() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
-    u32 first;
-    u32 second;
+    u32 confirm;
+    u32 cancel;
     if (cf::CfGameManager::isClassicController(-1)) {
-        first = (pad->mPressedButtonFlags >> 21) & 1;
-        second = (pad->mPressedButtonFlags >> 22) & 1;
+        confirm = (pad->mPressedButtonFlags >> 21) & 1;
+        cancel = (pad->mPressedButtonFlags >> 22) & 1;
     } else {
-        first = (pad->mPressedButtonFlags >> 4) & 1;
-        second = (pad->mPressedButtonFlags >> 5) & 1;
+        confirm = (pad->mPressedButtonFlags >> 4) & 1;
+        cancel = (pad->mPressedButtonFlags >> 5) & 1;
     }
-    if (first) {
+    if (confirm) {
         clearTalkVoiceWait();
         cf::CfGameManager::quitScene();
         cf::CfSoundMan::playRequest(0, 3, 0, 0.6f);
         cf::CfSoundMan::playRequest(0, 0xe, 0, 0.6f);
         mState = STATE_CLOSING;
-    } else if (second) {
+    } else if (cancel) {
         playUISound(6);
         playUISound(0xe);
         mState = STATE_CLOSING;

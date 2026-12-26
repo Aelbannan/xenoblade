@@ -19,7 +19,7 @@ class CScriptCode : public CWorkThread {
 public:
     CScriptCode(const char* pName, CWorkThread* pParent)
         : CWorkThread(pName, pParent, 1), m_cnt0(0), m_cnt1(0), mLastEntry(nullptr) {
-        sInstance = this;
+        spInstance = this;
         m_token.clear();
         mType = THREAD_CSCRIPTCODE;
     }
@@ -38,7 +38,7 @@ public:
     static void unregisterCmd(const char* pKey);
     static void registerCmd(char* pKey, IWorkEvent* pHandler);
 
-    static CScriptCode* sInstance;
+    static CScriptCode* spInstance;
 
     CScriptCodeEntry* m_slot0[128];   //0x1C4: primary slot array
     s16 m_cnt0;                       //0x3C4: primary count

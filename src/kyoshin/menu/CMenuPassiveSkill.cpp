@@ -165,10 +165,10 @@ void CMenuPassiveSkill::dispatchInput() {
         } else if ((turbo & PAD_INPUT_FLAG_CLASSIC_R) != 0 && special != 0) {
             mPassiveSkill.incCharIdx();
         } else {
-            u32 held = pad->mPad.mPressedButtonFlags;
-            if ((held & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
+            u32 pressed = pad->mPad.mPressedButtonFlags;
+            if ((pressed & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
                 mPassiveSkill.handleInput();
-            } else if ((held & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
+            } else if ((pressed & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
                 cancel();
             } else if ((turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
                 mPassiveSkill.moveUp();
@@ -178,11 +178,11 @@ void CMenuPassiveSkill::dispatchInput() {
                 mPassiveSkill.moveLeft();
             } else if ((turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
                 mPassiveSkill.moveRight();
-            } else if ((held & PAD_INPUT_FLAG_MINUS) != 0) {
+            } else if ((pressed & PAD_INPUT_FLAG_MINUS) != 0) {
                 trySwitchPage();
-            } else if ((held & PAD_INPUT_FLAG_CLASSIC_ZR) != 0) {
+            } else if ((pressed & PAD_INPUT_FLAG_CLASSIC_ZR) != 0) {
                 mPassiveSkill.confirmAcquire();
-            } else if ((held & PAD_INPUT_FLAG_CLASSIC_X) != 0) {
+            } else if ((pressed & PAD_INPUT_FLAG_CLASSIC_X) != 0) {
                 exitMenus();
             }
         }
@@ -203,10 +203,10 @@ void CMenuPassiveSkill::dispatchInput() {
                 mPassiveSkill.incCharIdx();
             }
         } else {
-            u32 held = pad->mPad.mPressedButtonFlags;
-            if ((held & PAD_INPUT_FLAG_CORE_A) != 0) {
+            u32 pressed = pad->mPad.mPressedButtonFlags;
+            if ((pressed & PAD_INPUT_FLAG_CORE_A) != 0) {
                 mPassiveSkill.handleInput();
-            } else if ((held & PAD_INPUT_FLAG_CORE_B) != 0) {
+            } else if ((pressed & PAD_INPUT_FLAG_CORE_B) != 0) {
                 cancel();
             } else {
                 u32 turbo = pad->mTurboPressButtonFlags;
@@ -218,11 +218,11 @@ void CMenuPassiveSkill::dispatchInput() {
                     mPassiveSkill.moveLeft();
                 } else if ((turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
                     mPassiveSkill.moveRight();
-                } else if ((held & PAD_INPUT_FLAG_1) != 0) {
+                } else if ((pressed & PAD_INPUT_FLAG_1) != 0) {
                     trySwitchPage();
-                } else if ((held & PAD_INPUT_FLAG_2) != 0) {
+                } else if ((pressed & PAD_INPUT_FLAG_2) != 0) {
                     mPassiveSkill.confirmAcquire();
-                } else if ((held & PAD_INPUT_FLAG_MINUS) != 0) {
+                } else if ((pressed & PAD_INPUT_FLAG_MINUS) != 0) {
                     exitMenus();
                 }
             }

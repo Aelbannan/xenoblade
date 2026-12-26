@@ -124,8 +124,6 @@ void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
             CtrlObjectParamWork::getCharEntry(itemId & 0xFFFF);
         this->setCurrentStats(
             data->mParam.getTableStats());
-        // Copies the arts entry INTO this object's CActorParam (opposite
-        // direction of release).
         *this->getActorParam() = data->mParam;
     }
 }
@@ -155,27 +153,28 @@ void cf::CfObjectPc::refreshActionTable() {
     }
 }
 
-// The entries that every character has: 0x7 and 0xE.
+// The only entries of the character the player controls: the auto attack.
 void cf::CfObjectPc::resetActionTable() {
     resetEntries();
-    storeEntry(0, 1, cf::CAIActionEntry::AI_ACTION_QUERY_0, cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT,
-               cf::CAIActionEntry::AI_ACTION_FILTER_0, cf::CAIActionEntry::AI_ACTION_CANDIDATE_0,
-               7, 0, 0, 0, cf::CAIActionEntry::AI_ACTION_TYPE_2, 100, 0);
-    storeEntry(1, 1, cf::CAIActionEntry::AI_ACTION_QUERY_0, cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT,
-               cf::CAIActionEntry::AI_ACTION_FILTER_0, cf::CAIActionEntry::AI_ACTION_CANDIDATE_0,
-               0xE, 0, 0, 0, cf::CAIActionEntry::AI_ACTION_TYPE_2, 100, 0);
+    storeEntry(0, 1, cf::CAIActionEntry::AI_ACTION_FILTER_NONE, cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT,
+               cf::CAIActionEntry::AI_ACTION_FILTER_NONE, cf::CAIActionEntry::AI_ACTION_TARGET_NONE,
+               cf::CAIActionEntry::AI_ACTION_COND_NOT_ATTACKED_YET, 0, 0, 0,
+               cf::CAIActionEntry::AI_ACTION_ATTACK, 100, 0);
+    storeEntry(1, 1, cf::CAIActionEntry::AI_ACTION_FILTER_NONE, cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT,
+               cf::CAIActionEntry::AI_ACTION_FILTER_NONE, cf::CAIActionEntry::AI_ACTION_TARGET_NONE,
+               cf::CAIActionEntry::AI_ACTION_COND_ATTACK_DELAY, 0, 0, 0,
+               cf::CAIActionEntry::AI_ACTION_ATTACK, 100, 0);
 }
 
 void cf::CfObjectPc::setupActionTable() {
     resetEntries();
     if (mDataIndex == cf::CHARA_DUNBAN) {
-        // Arts-count bdat row: enable the art column when the string value's
-        // first byte is '1' (the value is returned packed; read its low byte).
+        // Dunban has entries of his own for a weapon of type 1.
         cf::CtrlObjectParamEntry* artsData = CtrlObjectParamWork::getCharEntry(
             mDataIndex);
         if (getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
             "wpn_type", artsData->mItemIds[5]).sb == 1) {
-        installArts(0x70, 0xd);
+            installArts(0x70, 0xd);
             return;
         }
     }
@@ -188,11 +187,11 @@ void cf::CfObjectPc::onLeaveLeader() { this->refreshActionTable(); }
 
 
 void cf::CfObjectPc::update() {
-    // Status 0x35 is on while the player is idle outside of battle.
+    // Outside of a battle the character recovers by itself, as long as nothing hurts it.
     bool busy = hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) | hasActorStatus(0xE);
     busy |= applyDamageFloor(busy);
     if (!busy) {
-        if (cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
+        if (cf::CBattleManager::getInstance()->mEnemyActors.size() == 0 &&
             !this->isStatusActive(cf::BATTLE_STATUS_DOT) &&
             !this->isStatusActive(cf::BATTLE_STATUS_DOT_A) &&
             !this->isStatusActive(cf::BATTLE_STATUS_DOT_B) &&
@@ -245,7 +244,6 @@ void cf::CfObjectPc::update() {
 }
 
 void cf::CfObjectPc::updateStats(cf::CtrlObjectParamEntry* arts) {
-    // Direct (non-virtual) call to the CActorParam base implementation.
     this->cf::CActorParam::updateStats(arts);
     s16 scale[5] = {20, 10, 0, 10, 20};
     if (this->getTensionLevel() <= TENSION_LOW) {
@@ -308,7 +306,7 @@ void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
     if (acted != 0) {
         CMenuLvUp::showLevelUp(mObjectId, this->learnArtsSlots());
         if (!cf::CBattleManager::getInstance()->isChainActive() &&
-            cf::CBattleManager::getInstance()->mChainState.mState == cf::CChainState::STATE_IDLE) {
+            cf::CBattleManager::getInstance()->mVisionTell.mState == cf::CVisionTell::STATE_IDLE) {
             if (hasActorStatus(cf::ACTOR_STATE_BATTLE) ||
                 hasActorStatus(cf::ACTOR_STATE_ATTACK)) {
                 startAct(cf::ACTION_COMMAND, 0, 6, 1);
@@ -316,7 +314,7 @@ void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
         }
     }
     arts->syncParamFromActorEx(0);
-    releaseVisionSlot(this, nullptr);
+    updateVision(this, nullptr);
 }
 
 int cf::CfObjectPc::levelUp() {
@@ -357,13 +355,13 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
         }
         if ((this->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) != 0 &&
             !this->isDead()) {
-            if (cf::CBattleManager::getInstance()->mChain.isActive()) {
+            if (cf::CBattleManager::getInstance()->mChain.isRunning()) {
                 return 0;
             }
-            if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) {
+            if (cf::CBattleManager::getInstance()->mSuddenCommu.isActive()) {
                 return 0;
             }
-            if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) {
+            if (cf::CBattleManager::getInstance()->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) {
                 return 0;
             }
             s32 key = this->mTarget[0]->mDamageFloorAttr;
@@ -409,13 +407,13 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
 }
 
 // Effects from 0x2C on belong to CfObjectImplPc.
-void cf::CfObjectPc::startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e) {
-    if (a < 0x2c) {
-        CfObjectMove::startEffect(a, b, c, d, e);
+void cf::CfObjectPc::startEffect(int slot, CfObjectModel* target, int effectId, u16 interval, u8 flags) {
+    if (slot < 0x2c) {
+        CfObjectMove::startEffect(slot, target, effectId, interval, flags);
     } else {
         cf::CfObjectImplPc* impl = static_cast<cf::CfObjectImplPc*>(mImpl);
         if (impl != nullptr) {
-            impl->createPcEffect(a, b, c, d, e);
+            impl->createPcEffect(slot, target, effectId, interval, flags);
         }
     }
 }

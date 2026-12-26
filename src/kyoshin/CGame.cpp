@@ -42,7 +42,7 @@ CGame::CGame(const char* pName, CWorkThread* pParent) :
     spInstance = this;
     CLibHbm::setHomeIgnored(1);
     CWorkSystem::setExitFunc(&onExit);
-    wkSetEvent(EVT_4);
+    wkSetEvent(EVT_PAUSABLE);
     CDeviceVI::isTvFormatPal();
     mLetterboxBorder = 57;
 }
@@ -73,7 +73,7 @@ void CGame::initGameState() {
 
         if (gameRestart != nullptr) {
             gameRestart->mHandle = spInstance->mWorkID;
-            spInstance->wkSetEvent(EVT_NONE);
+            spInstance->wkSetEvent(EVT_EXIT);
         }
     }
 }
@@ -99,7 +99,7 @@ void CGame::wkUpdate() {
         mSceneReqFlag = 0;
     }
 
-    if (isNoEvent() && CTaskGame::getInstance() != nullptr) {
+    if (isExiting() && CTaskGame::getInstance() != nullptr) {
         // The result is not used.
         (void)CTaskGame::getInstance();
         if (!CTaskGame::isExiting()) {
@@ -252,7 +252,7 @@ void CGame::GameMain() {
 
 // Shows a message of the controller; the handler is asked again until it is solved.
 void CGame::registerControllerErrorEntry(const char* message, IGameException* handler, u32 callbackParam) {
-    if (spInstance != nullptr && !CTaskGame::isExiting() && !spInstance->isNoEvent()) {
+    if (spInstance != nullptr && !CTaskGame::isExiting() && !spInstance->isExiting()) {
         CException* exception = CException::createException(spInstance, message, 5);
         if (exception != nullptr) {
             exception->mException = handler;
@@ -263,7 +263,7 @@ void CGame::registerControllerErrorEntry(const char* message, IGameException* ha
 
 // Whether the message of a thread is settled.
 bool CGame::wkStandbyExceptionRetry(u32 wid) {
-    if (isNoEvent()) {
+    if (isExiting()) {
         return true;
     }
     if (CLibHbm::isHbmActive()) {
@@ -297,7 +297,7 @@ void CGame::OnPauseTrigger(bool paused) {
 
                 if (cf::CBattleManager::getInstance() != nullptr) {
                     cf::CBattleManager* battleManager = cf::CBattleManager::getInstance();
-                    battleManager->mVision.setEffectScale(1);
+                    battleManager->mVision.setEffectsPaused(1);
                 }
 
                 CTaskGameEff::setEnabled(1);
@@ -312,7 +312,7 @@ void CGame::OnPauseTrigger(bool paused) {
 
                 if (cf::CBattleManager::getInstance() != nullptr) {
                     cf::CBattleManager* battleManager = cf::CBattleManager::getInstance();
-                    battleManager->mVision.setEffectScale(0);
+                    battleManager->mVision.setEffectsPaused(0);
                 }
 
                 CTaskGameEff::setEnabled(0);

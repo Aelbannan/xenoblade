@@ -10,7 +10,7 @@
 
 // name-guess: state of the voices of the chain, -1 for none, and the lines by kind of chain. The names come from their
 // use in pickChainVoiceId and the functions that reset them.
-s32 sChainVoiceId = -1;
+u32 sChainVoiceId = -1;
 int sChainVoiceIdMode2Type8[1] = { 0x7DB };
 int sChainVoiceIdMode2TypeA[2] = { 0x7DB, 0x7DC };
 int sChainVoiceIdMode3Types[2] = { 0x7DD, 0 };
@@ -21,30 +21,45 @@ void resetChainVoice() {
     cf::CCharVoiceMan::flushAll();
     sChainVoiceId = -1;
 }
+// name-guess
+static inline void releaseChainVoice() {
+    if (sChainVoiceId != -1) {
+        cf::CCharVoiceMan::playNodeById(sChainVoiceId);
+        sChainVoiceId = -1;
+    }
+}
+
 // Lets the voice go once it has ended.
-void retireChainVoice() {
-    if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
-        if (!cf::CCharVoiceMan::isNodeActive((u32)sChainVoiceId)) {
-            if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
-                cf::CCharVoiceMan::playNodeById((u32)sChainVoiceId);
-                sChainVoiceId = -1;
-            }
+void updateChainVoice() {
+    if (sChainVoiceId != -1) {
+        if (!cf::CCharVoiceMan::isNodeActive(sChainVoiceId)) {
+            releaseChainVoice();
         }
     }
 }
 // Lets the last voice go and picks the next one for the speaker.
-void reloadChainVoice(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* other) {
+void playChainVoice(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* other) {
     int ret = pickChainVoiceId(mode, speaker, other);
-    if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
-        cf::CCharVoiceMan::playNodeById((u32)sChainVoiceId);
-        sChainVoiceId = -1;
-    }
-    int id = cf::CCharVoiceMan::allocChainVoiceId();
+    releaseChainVoice();
+    u32 id = cf::CCharVoiceMan::allocChainVoiceId();
     sChainVoiceId = id;
-    if ((u32)id + 0x10000 != 0xffff) {
+    if (id != -1) {
         cf::CCharVoiceMan::forwardNodeCall(id, static_cast<cf::CfObjectMove*>(speaker), ret);
     }
 }
+// Fiora in her second form (8) speaks as Fiora, the ones behind her move up by one. name-guess
+static inline int getVoiceChara(int chara) {
+    int voice;
+    if (chara == 8) voice = 3;
+    else if (chara == 9) voice = 8;
+    else if (chara == 0xa) voice = 9;
+    else if (chara == 0xb) voice = 0xa;
+    else if (chara == 0xc) voice = 0xb;
+    else if (chara == 0xd) voice = 0xc;
+    else voice = chara;
+    return voice;
+}
+
 // Voice id by mode. Mode 1 is the call from one character to the next: some pairs have lines of their own.
 int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to) {
     switch (mode) {
@@ -55,21 +70,9 @@ int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to) {
         int toVoice;
         bool cont = ml::math::mtRand(2) != 0;
         int fromChara = from->mDataIndex;
-        if (fromChara == 8) fromVoice = 3;
-        else if (fromChara == 9) fromVoice = 8;
-        else if (fromChara == 0xa) fromVoice = 9;
-        else if (fromChara == 0xb) fromVoice = 0xa;
-        else if (fromChara == 0xc) fromVoice = 0xb;
-        else if (fromChara == 0xd) fromVoice = 0xc;
-        else fromVoice = fromChara;
+        fromVoice = getVoiceChara(fromChara);
         int toChara = to->mDataIndex;
-        if (toChara == 8) toVoice = 3;
-        else if (toChara == 9) toVoice = 8;
-        else if (toChara == 0xa) toVoice = 9;
-        else if (toChara == 0xb) toVoice = 0xa;
-        else if (toChara == 0xc) toVoice = 0xb;
-        else if (toChara == 0xd) toVoice = 0xc;
-        else toVoice = toChara;
+        toVoice = getVoiceChara(toChara);
         // `flag` is declared here: at its first use it changes the code.
         int flag;
         int result = -1;
@@ -99,13 +102,7 @@ int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to) {
     case 2: {
         int m;
         int v = from->mDataIndex;
-        if (v == 8) m = 3;
-        else if (v == 9) m = 8;
-        else if (v == 0xa) m = 9;
-        else if (v == 0xb) m = 0xa;
-        else if (v == 0xc) m = 0xb;
-        else if (v == 0xd) m = 0xc;
-        else m = v;
+        m = getVoiceChara(v);
         if (m == 8) return sChainVoiceIdMode2Type8[ml::math::mtRand(1)];
         if (m == 0xa) return sChainVoiceIdMode2TypeA[ml::math::mtRand(2)];
         return sChainVoiceIdMode2Default[ml::math::mtRand(3)];
@@ -113,13 +110,7 @@ int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to) {
     case 3: {
         int m;
         int v = from->mDataIndex;
-        if (v == 8) m = 3;
-        else if (v == 9) m = 8;
-        else if (v == 0xa) m = 9;
-        else if (v == 0xb) m = 0xa;
-        else if (v == 0xc) m = 0xb;
-        else if (v == 0xd) m = 0xc;
-        else m = v;
+        m = getVoiceChara(v);
         if (m == 8 || m == 0xa) return sChainVoiceIdMode3Types[ml::math::mtRand(1)];
         return sChainVoiceIdMode3Default[ml::math::mtRand(2)];
     }
@@ -133,14 +124,11 @@ int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to) {
 }
 // Lets the voice go.
 void discardChainVoice() {
-    if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
-        cf::CCharVoiceMan::playNodeById((u32)sChainVoiceId);
-        sChainVoiceId = -1;
-    }
+    releaseChainVoice();
 }
 
 // Whether a voice is still running.
-int queryChainVoice() {
-    if ((u32)sChainVoiceId + 0x10000 == 0xffff) return 0;
-    return cf::CCharVoiceMan::isNodeActive((u32)sChainVoiceId);
+int isChainVoiceActive() {
+    if (sChainVoiceId == -1) return 0;
+    return cf::CCharVoiceMan::isNodeActive(sChainVoiceId);
 }

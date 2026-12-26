@@ -31,7 +31,7 @@ namespace cf{
         static void releaseVoices(u8 flag);
         static void clearFieldFlag();
         static void pushFreshSoundNode(CfObjectActor* actor, CfObjectActor* target);
-        static void pushChainVoiceNode(CfObjectActor* actor, CfObjectActor* target);
+        static void pushVisionTellNode(CfObjectActor* actor, CfObjectActor* target);
         static void enqueuePendingActionVoice(int phase, CfObjectActor* actor, CfObjectActor* other);
         static void enqueueBattleBeginVoice(CfObjectActor* actor);
         static void latchPendingVoiceId(CfObjectActor* actor);

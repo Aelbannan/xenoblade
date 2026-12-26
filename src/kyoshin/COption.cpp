@@ -55,8 +55,8 @@ CCur19::~CCur19() {}
 
 void CCur19::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs19.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs19_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs19_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs19_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs19_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
     mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true)->SetVisible(false);
@@ -76,7 +76,7 @@ void CCur19::showPaneB() {
 }
 
 void CCur19::checkDeactivate() {
-    if (advanceAnimTransform(mpAnimTrans1, 1.0f)) {
+    if (advanceAnimTransform(mpAnimOn, 1.0f)) {
         mActive = 0;
         DeactivateTail();
         mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true)->SetVisible(false);
@@ -86,10 +86,10 @@ void CCur19::checkDeactivate() {
 
 COption::COption(u8 kind)
     : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr),
-      mAnimTransA(nullptr), mAnimTransB(nullptr), mIsLoaded(0), mState(OPTION_STATE_IDLE),
+      mAnimIn(nullptr), mAnimInfoIn(nullptr), mIsLoaded(0), mState(OPTION_STATE_IDLE),
       mIsReady(false), mLiveFlag(1), mRowTop(0), mRow(0), mIsEditing(0),
       mSavedCellValue(0), mConfirmGate(0), mDialogChoice(0), mSecondConfirm(0),
-      mDialogAccepted(0), mKind(kind), mScrollBar(0), mSysWin(0), mSyncState(0),
+      mDialogCancelled(0), mKind(kind), mScrollBar(0), mSysWin(0), mSyncState(0),
       field_0x100(0) {}
 
 COption::~COption() {}
@@ -173,7 +173,7 @@ void COption::teardown() {
 }
 
 bool COption::isWindowReady() {
-    if (!mScrollBar.isVisible()) return false;
+    if (!mScrollBar.isReady()) return false;
     if (!mSysWin.isReady()) return false;
     return mIsReady;
 }
@@ -292,7 +292,7 @@ void COption::beginScrollSetup() {
         mLiveFlag = 0;
         mScrollBar.UpdateThumb(7, 21);
         nw4r::math::VEC3 pos(176.0f, 150.0f, 0.0f);
-        mScrollBar.InitRootPane(&pos);
+        mScrollBar.setRootPaneTranslate(&pos);
         mScrollBar.PlaceThumb(mRow);
         mScrollBar.requestScrollIn();
     }
@@ -309,7 +309,7 @@ void COption::confirmSelection() {
     }
 }
 
-void COption::handleLeft() {
+void COption::confirm() {
     if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (mSysWin.isOpened()) {
             if (mSysWin.isIdle()) {
@@ -318,7 +318,7 @@ void COption::handleLeft() {
                 mSysWin.close();
                 mListCur.SetVisible(1);
                 mDialogCur.SetVisible(0);
-                mDialogAccepted = 0;
+                mDialogCancelled = 0;
                 if (mDialogChoice == 0) {
                     playUISound(3);
                 } else {
@@ -340,23 +340,23 @@ void COption::handleLeft() {
     }
 }
 
-void COption::handleRightAccept(int accept) {
+void COption::cancel(int closeMainMenu) {
     if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
         if (mSysWin.isOpened()) {
-            if (mSysWin.isIdle() && accept == 0) {
+            if (mSysWin.isIdle() && closeMainMenu == 0) {
                 mState = mState == OPTION_STATE_ACTIVE ? OPTION_STATE_SYNC_CONFIG : OPTION_STATE_APPLY_CONFIG;
                 mLiveFlag = 0;
                 mDialogChoice = 1;
                 mSysWin.close();
                 mListCur.SetVisible(1);
                 mDialogCur.SetVisible(0);
-                mDialogAccepted = 1;
+                mDialogCancelled = 1;
                 mSyncState = 0;
                 playUISound(6);
             }
         } else {
             if (mIsEditing != 0) {
-                if (accept != 0) return;
+                if (closeMainMenu != 0) return;
                 mIsEditing = 0;
                 refreshCursorPanes();
             } else {
@@ -374,7 +374,7 @@ void COption::handleRightAccept(int accept) {
                 } else {
                     mConfirmGate = 1;
                 }
-                if (accept != 0) {
+                if (closeMainMenu != 0) {
                     mSecondConfirm = 1;
                 }
             }
@@ -406,14 +406,14 @@ int COption::getNavCode() {
 }
 
 void COption::stepOpenA() {
-    if (advanceAnimTransform(mAnimTransA, 1.0f)) {
+    if (advanceAnimTransform(mAnimIn, 1.0f)) {
         mState = OPTION_STATE_OPEN_B;
         bindInfoAnim();
     }
 }
 
 void COption::stepOpenB() {
-    if (advanceAnimTransform(mAnimTransB, 1.0f)) {
+    if (advanceAnimTransform(mAnimInfoIn, 1.0f)) {
         mState = OPTION_STATE_ACTIVE;
         mLiveFlag = 1;
         mListCur.SetVisible(1);
@@ -423,14 +423,14 @@ void COption::stepOpenB() {
 }
 
 void COption::stepCloseA() {
-    if (AnimRewindFrame(mAnimTransB, 1.0f)) {
+    if (AnimRewindFrame(mAnimInfoIn, 1.0f)) {
         mState = OPTION_STATE_CLOSE_B;
         bindOpenAnim();
     }
 }
 
 void COption::stepCloseB() {
-    if (AnimRewindFrame(mAnimTransA, 1.0f)) {
+    if (AnimRewindFrame(mAnimIn, 1.0f)) {
         mState = OPTION_STATE_IDLE;
         mLiveFlag = 1;
     }
@@ -475,7 +475,7 @@ void COption::tickConfigSync() {
         if (mSysWin.isIdle()) {
             mState = OPTION_STATE_ACTIVE;
             mLiveFlag = 1;
-            if (mDialogAccepted == 0) {
+            if (mDialogCancelled == 0) {
                 mConfirmGate = 1;
             }
         }
@@ -944,15 +944,15 @@ void COption::configDecrement() {
 
 void COption::bindOpenAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTransA);
-    mLayout->SetAnimationEnable(mAnimTransA, true);
+    mLayout->BindAnimation(mAnimIn);
+    mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 }
 
 void COption::bindInfoAnim() {
     mLayout->UnbindAllAnimation();
-    mLayout->BindAnimation(mAnimTransB);
-    mLayout->SetAnimationEnable(mAnimTransB, true);
+    mLayout->BindAnimation(mAnimInfoIn);
+    mLayout->SetAnimationEnable(mAnimInfoIn, true);
     mLayout->Animate(0);
 }
 
@@ -1011,8 +1011,8 @@ bool COption::OnFileEvent(CEventFile* pEventFile) {
         mArcAccessor = CLibLayout::createArcResourceAccessor();
         mArcAccessor->Attach(fileData, "arc");
         buildLayout(&mLayout, mArcAccessor, "mf85_opt00_opt00.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimTransA, mArcAccessor, "mf85_opt00_opt00_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTransB, mArcAccessor, "mf85_opt00_opt00_info_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimIn, mArcAccessor, "mf85_opt00_opt00_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimInfoIn, mArcAccessor, "mf85_opt00_opt00_info_in.brlan");
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane,
                             CDeviceFont::getFontInfo(1)->getFont());

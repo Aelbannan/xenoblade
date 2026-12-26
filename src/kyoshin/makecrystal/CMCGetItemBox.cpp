@@ -143,11 +143,11 @@ char* CMCGetItemList::getComment(u16 index) {
     if (idx < mCount) {
     CItemData* p = mItems + mIndices[idx].value;
     if (p != nullptr) {
-    if (p->IsKind9State2()) {
+    if (p->isDropCrystal()) {
         u32 v = p->getImpl()->getDropRow(p);
         char* s = BdatGetPtrDirect(::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
         mComment.format("%s", s);
-    } else if (p->IsKind9State3()) {
+    } else if (p->isMadeCrystal()) {
         char* s = BdatTouchStringCell("MNU_item", "name", 0x9c);
         mComment.format("%s", s);
     } else {
@@ -250,11 +250,11 @@ CMCGetItemBox::CMCGetItemBox()
       mInfoCursor(nullptr),
       mSysWin(0),
       mItemInfo(0, 0),
-      mRow(0),
       mColumn(0),
+      mRow(0),
       mInInfo(false),
-      mInfoRow(0),
-      mInfoColumn(0) {
+      mInfoColumn(0),
+      mInfoRow(0) {
     mItemInfo = CItemBoxInfo(0, 0);
 
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
@@ -359,13 +359,13 @@ void CMCGetItemBox::open(u16 itemType, CItemData* entries, u8 count) {
     if (mState != ITEM_BOX_STATE_CLOSED) return;
     mState = ITEM_BOX_STATE_OPEN;
     mIsSettled = false;
-    mRow = 0;
-    mColumn = -1;
+    mColumn = 0;
+    mRow = -1;
     mItemInfo.Open();
     setItems(itemType, entries, count);
     mItemInfo.HidePanes(itemType);
     CItemData* entry;
-    u8 idx = (u8)(mColumn * 10 + mRow);
+    u8 idx = (u8)(mRow * 10 + mColumn);
     CMCGetItemList* sub = &mList;
     entry = sub->getItem(idx);
     u16 iconId = sub->getItemId(idx);
@@ -384,82 +384,27 @@ void CMCGetItemBox::close() {
     playUISound(0x6);
 }
 
-// Moves in the detail grid or in the item list, whose column -1 is the button.
-void CMCGetItemBox::moveLeft() {
-    if (mSysWin.isOpened()) return;
-    if (mInInfo) {
-        CItemBoxPage* arr = &mItemInfo.mPage;
-        s8 idx = mInfoColumn - 1;
-        while (idx != mInfoColumn) {
-            if (idx < 0) idx = 3;
-            if (arr->GetItemId((u8)(mInfoRow * 4 + idx)) != 0) {
-                mInfoColumn = idx;
-                break;
-            }
-            idx--;
-        }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
-        mInfoCursor.setRootPaneTranslate(&cursorPos);
-    } else {
-        mColumn--;
-        if (mColumn < -1) mColumn = 2;
-        moveCursor();
-        showItem();
-    }
-    playUISound(0x1);
-}
-
-void CMCGetItemBox::moveRight() {
-    if (mSysWin.isOpened()) return;
-    if (mInInfo) {
-        CItemBoxPage* arr = &mItemInfo.mPage;
-        s8 idx = mInfoColumn + 1;
-        while (idx != mInfoColumn) {
-            if (idx >= 4) idx = 0;
-            if (arr->GetItemId((u8)(mInfoRow * 4 + idx)) != 0) {
-                mInfoColumn = idx;
-                break;
-            }
-            idx++;
-        }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
-        mInfoCursor.setRootPaneTranslate(&cursorPos);
-    } else {
-        mColumn++;
-        if (mColumn >= 3) mColumn = -1;
-        moveCursor();
-        showItem();
-    }
-    playUISound(0x1);
-}
-
+// Moves in the detail grid or in the item list, whose row -1 is the button.
 void CMCGetItemBox::moveUp() {
     if (mSysWin.isOpened()) return;
     if (mInInfo) {
         CItemBoxPage* arr = &mItemInfo.mPage;
         s8 idx = mInfoRow - 1;
         while (idx != mInfoRow) {
-            if (idx < 0) idx = 2;
-            if (arr->GetItemId((u8)(idx * 4 + mInfoColumn)) != 0) {
+            if (idx < 0) idx = 3;
+            if (arr->GetItemId((u8)(mInfoColumn * 4 + idx)) != 0) {
                 mInfoRow = idx;
                 break;
             }
             idx--;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
+        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
         mInfoCursor.setRootPaneTranslate(&cursorPos);
     } else {
-        if (mRow == 0) {
-            mRow = 9;
-            mColumn = 0;
-            prevPage();
-            moveCursor();
-        } else {
-            mRow--;
-            if (mRow < 0) mRow = 9;
-            moveCursor();
-            showItem();
-        }
+        mRow--;
+        if (mRow < -1) mRow = 2;
+        moveCursor();
+        showItem();
     }
     playUISound(0x1);
 }
@@ -470,24 +415,79 @@ void CMCGetItemBox::moveDown() {
         CItemBoxPage* arr = &mItemInfo.mPage;
         s8 idx = mInfoRow + 1;
         while (idx != mInfoRow) {
-            if (idx >= 3) idx = 0;
-            if (arr->GetItemId((u8)(idx * 4 + mInfoColumn)) != 0) {
+            if (idx >= 4) idx = 0;
+            if (arr->GetItemId((u8)(mInfoColumn * 4 + idx)) != 0) {
                 mInfoRow = idx;
                 break;
             }
             idx++;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoRow * 4 + mInfoColumn));
+        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
         mInfoCursor.setRootPaneTranslate(&cursorPos);
     } else {
-        if (mRow == 9) {
+        mRow++;
+        if (mRow >= 3) mRow = -1;
+        moveCursor();
+        showItem();
+    }
+    playUISound(0x1);
+}
+
+void CMCGetItemBox::moveLeft() {
+    if (mSysWin.isOpened()) return;
+    if (mInInfo) {
+        CItemBoxPage* arr = &mItemInfo.mPage;
+        s8 idx = mInfoColumn - 1;
+        while (idx != mInfoColumn) {
+            if (idx < 0) idx = 2;
+            if (arr->GetItemId((u8)(idx * 4 + mInfoRow)) != 0) {
+                mInfoColumn = idx;
+                break;
+            }
+            idx--;
+        }
+        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
+        mInfoCursor.setRootPaneTranslate(&cursorPos);
+    } else {
+        if (mColumn == 0) {
+            mColumn = 9;
             mRow = 0;
+            prevPage();
+            moveCursor();
+        } else {
+            mColumn--;
+            if (mColumn < 0) mColumn = 9;
+            moveCursor();
+            showItem();
+        }
+    }
+    playUISound(0x1);
+}
+
+void CMCGetItemBox::moveRight() {
+    if (mSysWin.isOpened()) return;
+    if (mInInfo) {
+        CItemBoxPage* arr = &mItemInfo.mPage;
+        s8 idx = mInfoColumn + 1;
+        while (idx != mInfoColumn) {
+            if (idx >= 3) idx = 0;
+            if (arr->GetItemId((u8)(idx * 4 + mInfoRow)) != 0) {
+                mInfoColumn = idx;
+                break;
+            }
+            idx++;
+        }
+        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
+        mInfoCursor.setRootPaneTranslate(&cursorPos);
+    } else {
+        if (mColumn == 9) {
             mColumn = 0;
+            mRow = 0;
             nextPage();
             moveCursor();
         } else {
-            mRow++;
-            if (mRow >= 10) mRow = 0;
+            mColumn++;
+            if (mColumn >= 10) mColumn = 0;
             moveCursor();
             showItem();
         }
@@ -540,7 +540,7 @@ void CMCGetItemBox::closeSysWin() {
 // With the cursor on the button: 1 if the inventory has room for all items, 2 if not, else 0.
 u32 CMCGetItemBox::checkTakeAll() {
     if (mState == ITEM_BOX_STATE_CLOSED) return 0;
-    if (mColumn == -1) {
+    if (mRow == -1) {
         u32 v = (u16)CItemBlock::countEmpty(mList.mItemType);
         if (v >= mList.mCount) return 1;
         return 2;
@@ -570,7 +570,7 @@ void CMCGetItemBox::inspect() {
             }
         } else {
             CItemBoxPage* arr = &mItemInfo.mPage;
-            u8 combined = (u8)(mInfoColumn + mInfoRow * 4);
+            u8 combined = (u8)(mInfoRow + mInfoColumn * 4);
             u16 r = arr->GetItemId(combined);
             if ((u16)r != 0) {
                 u8 v = combined < 0xc ? arr->mKinds[combined] : 0;
@@ -594,9 +594,9 @@ void CMCGetItemBox::inspect() {
         CItemBoxPage* arr = &mItemInfo.mPage;
         if (arr->SelectFirstSlot()) {
             v = arr->mSelSlot;
-            mInfoRow = 0.25f * v;
+            mInfoColumn = 0.25f * v;
             mInInfo = true;
-            mInfoColumn = v - mInfoRow * 4;
+            mInfoRow = v - mInfoColumn * 4;
             mCursor.SetVisible(0);
             mInfoCursor.SetVisible(1);
             nw4r::math::VEC3 cursorPos = arr->GetPos(v);
@@ -612,7 +612,7 @@ void CMCGetItemBox::inspect() {
 u32 CMCGetItemBox::getKeyHelpId() {
     if (mSysWin.isOpened()) return 0;
     if (mInInfo) return 0x36;
-    return 0x39 + (mColumn == -1);
+    return 0x39 + (mRow == -1);
 }
 
 void CMCGetItemBox::stepOpenAnim() {
@@ -685,7 +685,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
             CItemImpl* inst = e->getImpl();
             u32 cnt = inst->isCylinder(e);
             if ((u16)cnt == 0) {
-                if (e->IsKind9State2()) {
+                if (e->isDropCrystal()) {
                     tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         MakeTplNameSysFile(0x155), nullptr);
                 } else {
@@ -763,7 +763,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
             CItemImpl* inst = e->getImpl();
             if ((u16)inst->isCylinder(e) == 0) {
                 do {
-                    if (!e->IsKind9State2()) {
+                    if (!e->isDropCrystal()) {
                         u32 ex = (e->mBits >> 16) & 0xF;
                         int f = 0;
                         if (ex == 9 && ((u32)(e->mAttrBits & 3)) == 1) f = 1;
@@ -884,7 +884,7 @@ void CMCGetItemBox::showPage() {
 
 void CMCGetItemBox::showItem() {
     CMCGetItemBox* box_ = this;
-    s8 idx = mColumn * 10 + mRow;
+    s8 idx = mRow * 10 + mColumn;
     CMCGetItemList* sub = &box_->mList;
     LayoutSetTextBoxFmtValue(mLayout, "txt_name", sub->getName((u16)idx), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_comment", sub->getComment((u16)idx), mTagProc);
@@ -899,7 +899,7 @@ void CMCGetItemBox::showItem() {
 void CMCGetItemBox::moveCursor() {
     nw4r::lyt::Pane* targetPane;
     nw4r::lyt::Pane* proportionPane;
-    if (mColumn == -1) {
+    if (mRow == -1) {
         targetPane = mLayout->GetRootPane()->FindPaneByName("nul_button00", true);
         proportionPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 posIf = ScalePaneWorldPos(targetPane, proportionPane, mLayout->GetRootPane());
@@ -908,7 +908,7 @@ void CMCGetItemBox::moveCursor() {
         mCursor.SetVisible(0);
     } else {
         char nameBuf[0x20];
-        sprintf(nameBuf, "pic_icon%02d", mRow + mColumn * 10 + 1);
+        sprintf(nameBuf, "pic_icon%02d", mColumn + mRow * 10 + 1);
         targetPane = mLayout->GetRootPane()->FindPaneByName(nameBuf, true);
         proportionPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 posElse = ScalePaneWorldPos(targetPane, proportionPane, mLayout->GetRootPane());

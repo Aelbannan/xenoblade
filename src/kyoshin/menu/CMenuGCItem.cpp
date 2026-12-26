@@ -132,50 +132,50 @@ bool CMenuGCItem::isCreated() {
 // Input while the menu is open. Confirming the hand-over closes it.
 void CMenuGCItem::HandlePhase2() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    int confirm, cancel, left, right, down, up, sort, tick;
+    int confirm, cancel, up, down, left, right, sort, detail;
     if (cf::CfGameManager::isClassicController(-1)) {
         confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        right = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                 (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
-        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         sort = (pad->mPad.mPressedButtonFlags >> 24) & 1;
-        tick = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
     } else {
         confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        right = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                 (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
-        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         sort = (pad->mPad.mPressedButtonFlags >> 11) & 1;
-        tick = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
     }
 
     if (confirm != 0) {
         mItemBoxGrid.HandleConfirmBtn();
         if (mItemBoxGrid.IsConfirmed()) {
             mTitleAHelp.beginClose();
-            mItemBoxGrid.AdvanceBoxState();
+            mItemBoxGrid.Close();
             mState = MENU_GC_ITEM_STATE_CLOSING;
         }
     } else if (cancel != 0) {
         mItemBoxGrid.HandleCancelBtn(0);
+    } else if (up != 0) {
+        mItemBoxGrid.GridMoveCursorUp();
+    } else if (down != 0) {
+        mItemBoxGrid.GridMoveCursorDown();
     } else if (left != 0) {
         mItemBoxGrid.GridMoveCursorLeft();
     } else if (right != 0) {
         mItemBoxGrid.GridMoveCursorRight();
-    } else if (down != 0) {
-        mItemBoxGrid.GridMoveCursorDown();
-    } else if (up != 0) {
-        mItemBoxGrid.GridMoveCursorUp();
     } else if (sort != 0) {
         mItemBoxGrid.OpenSortMenu();
-    } else if (tick != 0) {
-        mItemBoxGrid.tick();
+    } else if (detail != 0) {
+        mItemBoxGrid.ShowSlotHelp();
     }
 
     mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetPromptState());

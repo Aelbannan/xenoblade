@@ -60,7 +60,7 @@ public:
 
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x00
     nw4r::lyt::Layout* mLayout;                // 0x04
-    nw4r::lyt::AnimTransform* mAnimTrans;      // 0x08
+    nw4r::lyt::AnimTransform* mAnimIn;      // 0x08
     // mState (name-guess)
     enum State {
         STATE_IDLE = 0,
@@ -136,8 +136,8 @@ public:
     CFileHandle* mFileHandle;                      // 0x14
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x18
     nw4r::lyt::Layout* mLayout;                    // 0x1C
-    nw4r::lyt::AnimTransform* mAnimTransA;         // 0x20
-    nw4r::lyt::AnimTransform* mAnimTransB;         // 0x24
+    nw4r::lyt::AnimTransform* mAnimIn;         // 0x20
+    nw4r::lyt::AnimTransform* mAnimInfoIn;         // 0x24
     CSLCur mCur;                                   // 0x28
     CCur18 mCursor;                                // 0x40 cursor of the confirm window
     CScrollBar mScrollBar;                         // 0x58

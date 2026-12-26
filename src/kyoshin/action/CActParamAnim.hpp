@@ -77,7 +77,7 @@ public:
     virtual ~CActParamAnim();
     static void clrAnimGate();
     ml::CVec3* getFloorNormal() { return &mFloorNormal; }
-    // name-guess: inline twin of getActData. Evidence: updateBattleAction takes the address for two calls at once.
+    // name-guess: inline twin of getActData. Evidence: carryOutBlow takes the address for two calls at once.
     CActParamData* getActParam() { return &mData; }
     bool hasFallenOff() { return (mFlags.mFlags >> 19) & 1; }
     int checkAnimDist(int sel) const;

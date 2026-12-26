@@ -14,7 +14,7 @@
 CItemBoxGridSubMenu::CItemBoxGridSubMenu() {
     mAccessor = nullptr;
     mLayout = nullptr;
-    mAnimDefault = nullptr;
+    mAnimIn = nullptr;
     mRootPane = nullptr;
     mTxtBoxA = nullptr;
     mTxtBoxB = nullptr;
@@ -34,7 +34,7 @@ void CItemBoxGridSubMenu::initLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
     mAccessor = accessor;
 
     buildLayout(&mLayout, accessor, "mf70_cf60_syswin07.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnimDefault, mAccessor, "mf70_cf60_syswin07_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, mAccessor, "mf70_cf60_syswin07_in.brlan");
 
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
                         CDeviceFont::getFontInfo(1)->getFont());
@@ -42,7 +42,7 @@ void CItemBoxGridSubMenu::initLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
     nw4r::ut::PackedFont* font = CUICfManager::getBattleFont01();
     setLayoutTextBoxFont(mLayout, "txt_point", font);
 
-    mLayout->SetAnimationEnable(mAnimDefault, true);
+    mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 
     mRootPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
@@ -277,7 +277,7 @@ void CItemBoxGridSubMenu::clearSelection() {
 }
 
 void CItemBoxGridSubMenu::advanceOpen() {
-    if (advanceAnimTransform(mAnimDefault, 1.0f) != 0) {
+    if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mAnimState = ANIM_STATE_OPEN;
         mIsOpened = true;
     }
@@ -285,7 +285,7 @@ void CItemBoxGridSubMenu::advanceOpen() {
 
 // When the closing animation has ended, the window is closed.
 void CItemBoxGridSubMenu::advanceClose() {
-    if (AnimRewindFrame(mAnimDefault, 1.0f)) {
+    if (AnimRewindFrame(mAnimIn, 1.0f)) {
         mAnimState = ANIM_STATE_CLOSED;
         mIsOpened = true;
         mIsVisible = false;

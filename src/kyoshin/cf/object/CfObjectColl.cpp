@@ -23,7 +23,6 @@ namespace ml {
 
 namespace cf {
 
-// ---- CfCollCircleImpl ----
 // Filled debug circle at the shape position with the shape's radius
 // (truncated to an integer).
 void CfCollCircleImpl::drawDebug(CfObjectColl* coll) {
@@ -48,7 +47,6 @@ int CfCollCircleImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out,
     return pushOutCircleXZ(obj, *pos, static_cast<float>(uval), out);
 }
 
-// ---- CfCollSphereImpl ----
 void CfCollSphereImpl::drawDebug(CfObjectColl* coll) {
     u32 uval = static_cast<u32>(coll->mRadius);
     ml::CVec3* pos = coll->getPosVector();
@@ -94,7 +92,6 @@ int CfCollAABBImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, f
     return pushOutBoxMtx(obj, coll->mBoxMin, coll->mBoxMax, &coll->mBoxMtx, out);
 }
 
-// ---- CfCollCylinderImpl ----
 // Debug cylinder coloured by collision kind (mAreaType).
 void CfCollCylinderImpl::drawDebug(CfObjectColl* coll) {
     ml::CCol4 col;
@@ -175,7 +172,6 @@ int CfCollCylinderImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* ou
     }
 }
 
-// ---- CfCollCapsuleImpl ----
 void CfCollCapsuleImpl::drawDebug(CfObjectColl* coll) {
     ml::CCol4 col(0.0f, 0.5f, 1.0f, 0.15f);
 
@@ -193,8 +189,6 @@ int CfCollCapsuleImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out
 }
 
 } // namespace cf
-
-// ---- CfObjectColl ----
 
 // The object as an area, or null when it is none.
 cf::CfObjectColl* toCollObject(cf::CfObject* obj) {
@@ -256,7 +250,7 @@ int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float radius) {
         return 0;
     if (!(mObjectFlags & cf::CfObject::OBJ_AREA_PUSHES) && out != nullptr) {
         *out = *obj->getPosVector();
-        out = nullptr; // vector already captured; loader receives a null sink
+        out = nullptr; // the object is not pushed
     }
     int ok = getCollImpl()->pushOut(this, obj, out, radius);
     // Read through a const reference, as the flags are read again for the change.
@@ -476,7 +470,7 @@ void cf::CfObjectColl::setupLandmarkBox(ml::CVec3* pos, const ml::CVec3* ext, fl
 
 // Set the map the area belongs to and the name made from it.
 void cf::CfObjectColl::setMapArea(u32 a, u32 b, const char* name) {
-    this->mAreaParam = packToken08(a, b);
+    this->mAreaParam = packMapToken(a, b);
     this->mNames[0].format("%02d%02df", a, b);
 }
 

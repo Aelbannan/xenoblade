@@ -16,7 +16,7 @@ CScnBloom::CScnBloom() {}
 CScnBloom::~CScnBloom() {}
 
 // ============================================================================
-// drawFilter (0x8049D370) - bloom render through the CScnFilter vtable.
+// Bloom render through the CScnFilter vtable.
 // Skips while the base color alpha is zero, otherwise renders the view into
 // tiles, extracts up to 10 bright-pass textures and blurs them back over the
 // scene.

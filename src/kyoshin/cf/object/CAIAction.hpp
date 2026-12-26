@@ -58,12 +58,14 @@ struct CAIActionTable {
 
 // The entries and the queue. In CAIAction itself they change the code of its constructor.
 struct CAIActionRing {
+    enum { ENTRY_COUNT = 160 };
+
     // name-guess: bits of mFlags, named after their use.
     enum RingFlag {
         RING_SET_SWITCHED = 0x1,
         RING_STOPPED = 0x2, // the actor stands still for a vision, chain or sudden commu, no action is taken
         RING_NO_NEW_ACTIONS = 0x4, // the entries are not judged
-        RING_MARKED = 0x8, // by AI_ACTION_TYPE_56
+        RING_MARKED = 0x8, // by AI_ACTION_VISION_TELL
         RING_ORDER_GIVEN = 0x10 // the player told the party whom to attack
     };
 
@@ -76,35 +78,34 @@ struct CAIActionRing {
     u32 mSet;                 // 0x0
     u16 mFlags;               // 0x4 RingFlag
     CAIActionSlotQueue queue; // 0x8
-    CAIActionEntry entries[160]; // 0x218 (CAIAction+0x21C) .. +0xAD8 (160 * 0xE)
+    CAIActionEntry entries[ENTRY_COUNT]; // 0x218 (CAIAction+0x21C) .. +0xAD8 (160 * 0xE)
 };
 
-// Chooses the actions of an actor in battle. Size 0xB1C.
 class CfObjectActor;
 
+// Chooses the actions of an actor in battle. Size 0xB1C.
 class CAIAction {
 public:
     CAIAction();
     ~CAIAction();
 
-    // 0x8: export the trailer slot to outA and the ring entries to outB.
-    virtual void saveQueue(CAIActionSlot* outA, CAIActionSlotQueue* outB);
-    // 0xC: inverse of 0x8 (import trailer from inA, ring entries from inB).
-    virtual void restoreQueue(CAIActionSlot* inA, CAIActionSlotQueue* inB);
+    // Copy the current action and the queue, and put them back.
+    virtual void saveQueue(CAIActionSlot* outCurrent, CAIActionSlotQueue* outQueue); // 0x8
+    virtual void restoreQueue(CAIActionSlot* inCurrent, CAIActionSlotQueue* inQueue); // 0xC
     void setOwner(CfObjectActor* owner);
 
-    // AI action evaluation / dispatch (CAIAction.cpp).
-    void ringConsume(u32 index);
+    // name-guess: the names of these functions.
+    void takeAction(u32 index);
     int judgeAction(const CAIActionEntry* e, CAIActionSlot* out);
-    int tagDispatch(CAIActionSlot* in);
-    u32 targetQuery(CAIActionSlot* in);
-    u32 queryHandle(CAIActionSlot* q);
-    u32 dispatchAct(const CAIActionSlot* cmd);
-    void clearTrailer();
-    void updateEntriesDelta(f32 delta);
-    u32 ringPrepend(const CAIActionSlot* in);
-    void ringCompact();
-    int ringAppend(const CAIActionSlot* in);
+    int checkAction(CAIActionSlot* in);
+    u32 findActionTarget(CAIActionSlot* in);
+    u32 selectTarget(CAIActionSlot* q);
+    u32 findCheckTarget(const CAIActionSlot* cmd);
+    void clearCurrentAction();
+    void updateDelays(f32 delta);
+    u32 pushActionFront(const CAIActionSlot* in);
+    void removeFrontActions();
+    int pushActionBack(const CAIActionSlot* in);
     void storeEntry(int index, int set, int targetFilter, int target, int checkFilter, int checkTarget, int cond1,
                     int condValue1, int cond2, int condValue2, int type, int rate, int flags);
     void clearHoldFlags();
@@ -118,7 +119,7 @@ public:
     void installArts(u32 sel, u32 want);
 
     CAIActionRing ring; // 0x4 .. 0xADC (slot queue at 0xC, entries at 0x21C)
-    CAIActionSlot trailer; // 0xADC .. 0xAFC
+    CAIActionSlot mCurrentAction; // 0xADC .. 0xAFC name-guess: the action that runs
     u32 mRequestedSet;        // 0xAFC
     ml::FixStr<16> mArtsName; // 0xB00 name of the installed table entry
     CfObjectActor* mOwner; // 0xB14 owning actor (this CAIAction is its base at +0x3380)
@@ -134,12 +135,11 @@ inline CAIAction::~CAIAction() {}
 extern void initAIActionTable(cf::CAIActionTable* table);
 extern void clearAIActionTable();
 
-// Which entries a character gets for its arts, used by CAIAction::installArts.
+// Which actions the AI takes, by character.
 extern cf::CAIActionTable* gAIActionTable;
 
 namespace cf { class CObjectState; struct CBattleStateEntry; }
 
-// Imports used by CAIAction.cpp
 #include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"

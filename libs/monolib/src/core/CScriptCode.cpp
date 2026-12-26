@@ -19,7 +19,7 @@
 #include "monolib/core/CViewRoot.hpp"
 #include "libs/monolib/src/core/CScriptCode.hpp"
 
-CScriptCode* CScriptCode::sInstance;
+CScriptCode* CScriptCode::spInstance;
 
 // Frees both slot arrays, clears the singleton, then lets the generated
 // epilogue destroy the token member and the CWorkThread base (and delete the
@@ -41,11 +41,11 @@ CScriptCode::~CScriptCode() {
 
     m_cnt0 = 0;
     m_cnt1 = 0;
-    CScriptCode::sInstance = nullptr;
+    CScriptCode::spInstance = nullptr;
 }
 
 CScriptCode* CScriptCode::getInstance() {
-    return CScriptCode::sInstance;
+    return CScriptCode::spInstance;
 }
 
 // Copies whitespace-delimited lines from pData into a local buffer, calls
@@ -121,20 +121,20 @@ s16 CScriptCode::splitSegments(char* pOut, const char* pIn) {
 // Returns 1 when no command matched.
 int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSecondary) {
     char buf[0x800];
-    s16 segCount = CScriptCode::sInstance->splitSegments(buf, pData);
+    s16 segCount = CScriptCode::spInstance->splitSegments(buf, pData);
 
     for (s16 s = 0; s < segCount; s++) {
         const char* seg = &buf[s * 0x100];
 
         // Search the secondary slot array (m_slot1)
-        for (s16 i = 0; i < sInstance->m_cnt1; i++) {
-            if (sInstance->m_token.matchKeyWords(sInstance->m_slot1[i]->key, seg)) {
+        for (s16 i = 0; i < spInstance->m_cnt1; i++) {
+            if (spInstance->m_token.matchKeyWords(spInstance->m_slot1[i]->key, seg)) {
                 int r = 0;
                 if (pEvent != nullptr) {
-                    r = pEvent->WorkEvent1(&sInstance->m_token, sInstance->m_slot1[i]->key);
+                    r = pEvent->WorkEvent1(&spInstance->m_token, spInstance->m_slot1[i]->key);
                 }
-                if (sInstance->m_slot1[i]->handler != nullptr) {
-                    r = sInstance->m_slot1[i]->handler->WorkEvent1(&sInstance->m_token, sInstance->m_slot1[i]->key);
+                if (spInstance->m_slot1[i]->handler != nullptr) {
+                    r = spInstance->m_slot1[i]->handler->WorkEvent1(&spInstance->m_token, spInstance->m_slot1[i]->key);
                 }
                 return r;
             }
@@ -142,17 +142,17 @@ int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSe
 
         if (doSecondary) {
             // Search the primary slot array (m_slot0)
-            for (s16 i = 0; i < CScriptCode::sInstance->m_cnt0; i++) {
-                CScriptCodeEntry* entry = CScriptCode::sInstance->m_slot0[i];
-                if (CScriptCode::sInstance->m_token.matchKeyWords(entry->key, seg)) {
+            for (s16 i = 0; i < CScriptCode::spInstance->m_cnt0; i++) {
+                CScriptCodeEntry* entry = CScriptCode::spInstance->m_slot0[i];
+                if (CScriptCode::spInstance->m_token.matchKeyWords(entry->key, seg)) {
                     int r = 0;
                     if (pEvent != nullptr) {
-                        r = pEvent->WorkEvent1(&CScriptCode::sInstance->m_token, entry->key);
+                        r = pEvent->WorkEvent1(&CScriptCode::spInstance->m_token, entry->key);
                     }
                     if (entry->handler != nullptr) {
-                        r = entry->handler->WorkEvent1(&CScriptCode::sInstance->m_token, entry->key);
+                        r = entry->handler->WorkEvent1(&CScriptCode::spInstance->m_token, entry->key);
                     }
-                    CScriptCode::sInstance->mLastEntry = entry;
+                    CScriptCode::spInstance->mLastEntry = entry;
                     return r;
                 }
             }
@@ -167,30 +167,30 @@ int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSe
 // entries down one slot and decrements the count. Searches the primary slot
 // array first, falling back to the secondary slot array.
 void CScriptCode::unregisterCmd(const char* pKey) {
-    for (s16 i = 0; i < sInstance->m_cnt0; i++) {
-        if (sInstance->m_slot0[i]->key == pKey) {
-            if (sInstance->m_slot0[i] != nullptr) {
-                delete sInstance->m_slot0[i];
-                sInstance->m_slot0[i] = nullptr;
+    for (s16 i = 0; i < spInstance->m_cnt0; i++) {
+        if (spInstance->m_slot0[i]->key == pKey) {
+            if (spInstance->m_slot0[i] != nullptr) {
+                delete spInstance->m_slot0[i];
+                spInstance->m_slot0[i] = nullptr;
             }
-            for (; i < sInstance->m_cnt0 - 1; i++) {
-                sInstance->m_slot0[i] = sInstance->m_slot0[i + 1];
+            for (; i < spInstance->m_cnt0 - 1; i++) {
+                spInstance->m_slot0[i] = spInstance->m_slot0[i + 1];
             }
-            sInstance->m_cnt0--;
+            spInstance->m_cnt0--;
             return;
         }
     }
 
-    for (s16 i = 0; i < sInstance->m_cnt1; i++) {
-        if (sInstance->m_slot1[i]->key == pKey) {
-            if (sInstance->m_slot1[i] != nullptr) {
-                delete sInstance->m_slot1[i];
-                sInstance->m_slot1[i] = nullptr;
+    for (s16 i = 0; i < spInstance->m_cnt1; i++) {
+        if (spInstance->m_slot1[i]->key == pKey) {
+            if (spInstance->m_slot1[i] != nullptr) {
+                delete spInstance->m_slot1[i];
+                spInstance->m_slot1[i] = nullptr;
             }
-            for (; i < sInstance->m_cnt1 - 1; i++) {
-                sInstance->m_slot1[i] = sInstance->m_slot1[i + 1];
+            for (; i < spInstance->m_cnt1 - 1; i++) {
+                spInstance->m_slot1[i] = spInstance->m_slot1[i + 1];
             }
-            sInstance->m_cnt1--;
+            spInstance->m_cnt1--;
             return;
         }
     }
@@ -201,7 +201,7 @@ void CScriptCode::unregisterCmd(const char* pKey) {
 // registered.
 void CScriptCode::registerCmd(char* pKey, IWorkEvent* pValue) {
     // Search for an existing entry whose key matches `pKey`
-    CScriptCode* inst = CScriptCode::sInstance;
+    CScriptCode* inst = CScriptCode::spInstance;
     for (s16 i = 0; i < inst->m_cnt0; i++) {
         if (inst->m_slot0[i]->key == pKey) return;
     }
@@ -215,7 +215,7 @@ void CScriptCode::registerCmd(char* pKey, IWorkEvent* pValue) {
     entry->handler = pValue;
 
     // Append to the global instance's primary array
-    inst = CScriptCode::sInstance;
+    inst = CScriptCode::spInstance;
     inst->m_slot0[inst->m_cnt0++] = entry;
 }
 

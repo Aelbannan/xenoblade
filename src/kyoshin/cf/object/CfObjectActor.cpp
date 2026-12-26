@@ -33,8 +33,7 @@ CfObjectActor::CfObjectActor() : CActorParam(static_cast<CfObjectMove*>(this), n
     mActBranch = -1;
 }
 
-// Both bases carry a name slot (CBattleState via CActorParam, and
-// CObjectParam via CfObjectMove); the override picks the object's name.
+// Both base classes have this function; the name is that of the object.
 const char* CfObjectActor::getObjectName() {
     return CfObjectMove::getObjectName();
 }
@@ -108,7 +107,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
     setLastTargetId(src->mLastTargetId);
     setArtsSet(&src->mArtsSet);
     setAttackSet(&src->mAttackSet);
-    trailer = src->mCurrentAction;
+    mCurrentAction = src->mCurrentAction;
     restoreQueue(&src->mCurrentAction, &src->mActionQueue);
     *getMoveSnapshot() = src->mMoveSnapshot;
     memcpy(mMoves, src->mMoves, sizeof(src->mMoves));
@@ -202,7 +201,7 @@ void CfObjectActor::notifyEntryUpdated(CBattleStateEntry* entry) {
     default:
         break;
     }
-    mImpl->dispatchStart(entry);
+    mImpl->onStatusStart(entry);
 }
 
 void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* entry) {
@@ -221,7 +220,7 @@ void CfObjectActor::notifyEntryRemoved(CBattleStateEntry* entry) {
     default:
         break;
     }
-    mImpl->dispatchEvent(entry);
+    mImpl->onStatusEnd(entry);
 }
 
 void CfObjectActor::clearStatusPair() {
@@ -238,12 +237,12 @@ void CfObjectActor::setHp(float val) {
     float f = (float)(int)val;
     if ((gmGameFlags & GAME_FLAG_VOICE_EVENT) == 0 && (gmPauseFlags & PAUSE_FLAG_GAME_OVER) == 0) {
         if (f < 1.0f) {
-            if ((*(&cf::CBattleManager::getInstance()->mChain)).ProbeActorReady(this) != 0) {
+            if ((*(&cf::CBattleManager::getInstance()->mChain)).isKeptAlive(this) != 0) {
                 f = 1.0f;
             }
         }
         mCurrentStats.hp = f;
-        releaseVisionSlot(this, nullptr);
+        updateVision(this, nullptr);
     }
 }
 
@@ -252,7 +251,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     if ((gmGameFlags & GAME_FLAG_VOICE_EVENT) != 0) return;
     if ((gmPauseFlags & PAUSE_FLAG_GAME_OVER) != 0) return;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) &&
-        cf::CBattleManager::isVisionState(&cf::CVision::openPairEngage)) {
+        cf::CBattleManager::isVisionState(&cf::CVision::stopTime)) {
         return;
     }
 
@@ -280,7 +279,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     if (f < 0.0f && this->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE)) {
         f = 0.0f;
     }
-    // Status 0x33. One pointer serves all statuses below.
+    // The barrier takes the damage until it is used up. One pointer serves all statuses below.
     cf::CBattleStateEntry* ep = nullptr;
     if (this->isStatusActive(cf::BATTLE_STATUS_BARRIER)) {
         if ((flags & (cf::CActorMove::RESULT_INSTANT_DEATH | cf::CActorMove::RESULT_SET)) == 0) {
@@ -290,7 +289,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                     CMenuBattleDamage::filterNotifyDamage(mObjectId, 3, 0x10);
                     if (f > 0.0f) {
                         ep->mValue2 = (s16)(s32)f;
-                        releaseVisionSlot(this, nullptr);
+                        updateVision(this, nullptr);
                         return;
                     }
                     removeStatusEntry(ep);
@@ -304,7 +303,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                             removeStatusEntry(ep);
                             if (0.0f == f) return;
                         } else {
-                            releaseVisionSlot(this, nullptr);
+                            updateVision(this, nullptr);
                             return;
                         }
                     }
@@ -313,7 +312,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
         }
     }
     if (f > 0.0f && this->isStatusActive(cf::BATTLE_STATUS_NO_HEAL)) return;
-    // Round the gauge to the nearest int (half away from zero), then clamp.
+    // The HP are whole numbers between 0 and the maximum.
     mCurrentStats.hp += f;
     mCurrentStats.hp = ml::math::round(mCurrentStats.hp);
     if (mCurrentStats.hp < 1.0f) {
@@ -335,7 +334,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
         CMenuBattleDamage::notifyDamage(mObjectId, (u32)(s32)f);
     }
     if (f <= 0.0f) {
-        // Status 0xC3: scale a ratio from the entry value.
+        // Status 0xC3: the HP do not fall below a percentage of the maximum.
         if (this->isStatusActive(0xC3)) {
             ep = this->findStatusEntry(0xC3);
             if (ep != nullptr) {
@@ -348,9 +347,9 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                 }
             }
         }
-        // Status 0x92: party-list length gated proc.
+        // In a battle there is a chance to survive with 1 HP.
         if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE_CHANCE)) {
-            if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
+            if (cf::CBattleManager::getInstance()->mActors.size() != 0) {
                 int statusValue = 0;
                 if (this->isStatusActive(cf::BATTLE_STATUS_GEM_CHANCE_UP)) {
                     statusValue = this->findStatusEntry(cf::BATTLE_STATUS_GEM_CHANCE_UP)->mValue;
@@ -369,28 +368,28 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                 }
             }
         }
-        // Status 0xFC: gauge drain block.
+        // Gets up again with a percentage of the maximum, once, and fills the party gauge by 50.
         if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE)) {
             ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE);
             if (ep != nullptr) {
                 if (this->getHp() < 1.0f) {
                     float g = this->getMaxHp();
                     f = 0.01f * ((float)ep->mValue * g);
-                    f *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this, nullptr);
+                    f *= cf::CBattleManager::getInstance()->getHealRate(nullptr, this, nullptr);
                     this->addHp(f);
                     clearStatusId(cf::BATTLE_STATUS_SURVIVE);
                     cf::CBattleManager::getInstance()->mPartyGauge.addClamped(0x32);
                 }
             }
         }
-        // Status 0x100: same drain block plus a decay add and flag.
+        // The same, with 50 TP and status 0x93.
         if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE_2)) {
             ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE_2);
             if (ep != nullptr) {
                 if (this->getHp() < 1.0f) {
                     float g = this->getMaxHp();
                     f = 0.01f * ((float)ep->mValue * g);
-                    f *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this, nullptr);
+                    f *= cf::CBattleManager::getInstance()->getHealRate(nullptr, this, nullptr);
                     this->addHp(f);
                     clearStatusId(cf::BATTLE_STATUS_SURVIVE_2);
                     this->addTp(50.0f);
@@ -399,12 +398,12 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             }
         }
         if (this->getHp() < 1.0f) {
-            if ((*(&cf::CBattleManager::getInstance()->mChain)).ProbeActorReady(this) != 0) {
+            if ((*(&cf::CBattleManager::getInstance()->mChain)).isKeptAlive(this) != 0) {
                 this->setHp(1.0f);
             }
         }
     }
-    releaseVisionSlot(this, nullptr);
+    updateVision(this, nullptr);
 }
 
 void CfObjectActor::addHp(float value) {
@@ -497,7 +496,7 @@ float CfObjectActor::getAdjustedFacing() {
 }
 
 float CfObjectActor::readActionScale() {
-    cf::CAttackParam* p = trailer.mArts;
+    cf::CAttackParam* p = mCurrentAction.mArts;
     if (p == nullptr) return -1.0f;
     return p->mCastLeft;
 }

@@ -47,22 +47,22 @@ class CTaskREvtSequence;
 extern const char* gpEventBaseName; // base event-name string (returned by evtGetBaseNameAddr)
 extern u32 gStreamVolumeLevel;
 extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, cleared by the dtor)
-extern s32 gAutoSleepState; // frames until the screen may dim
+extern s32 gDimmingCountdown; // frames until the screen may dim
 // Frames until the Wii Remote may sleep.
-extern s32 gEventFrameCounter[2];
+extern s32 gAutoSleepCountdown[2];
 #include "kyoshin/cf/CfGameManagerData.hpp"
 // Every event name without its "vs".
 extern const char* sCTaskREventNameSuffixes[];
-// The 32 events whose characters are recorded, without "vs".
-extern const char* sEvtCmdWordSuffixTable[];
+// The 32 events of CEventDataTable, without "vs".
+extern const char* sOutfitEventNames[];
 // Order of the title screen events, shuffled by CTaskREvent::beginShuffledSeq.
 extern u8 gEventShuffleOrder[];
-// The events FlagEvent1 looks through.
-extern const s16 sEventIdTable[0x20];
+// The value of FLAG_SCENARIO at which each of them is recorded.
+extern const s16 sOutfitEventScenario[32];
 float evtCalcStreamVolume();
-void evtFillCharEntry(u32 index);
-u32 evtLookupCmdWord(const char* key, u32 type, u32 slot);
-int evtLookupEntryWord(const char* key, u32 slot);
+void evtStoreOutfits(u32 index);
+u32 evtGetOutfitToken(const char* eventName, u32 charaId, u32 part);
+int evtGetWeaponToken(const char* eventName, u32 charaId);
 
 namespace cf{
     // The event manager (gEventMgr): finds and starts the realtime events, plays their movies
@@ -91,8 +91,8 @@ namespace cf{
         virtual void cbRenderBefore(CScn* scene);
         virtual void viBeginFrame();
 
-        void updateBusyDimming(int force);
-        void syncBusyDimming(int force);
+        void updateKeepAwake(int force);
+        void updateSceneLoading(int force);
         void setAutoSleepFlag(u32 enable);
         // Clock of the title screen events, inlined into Move.
         void startClock();
@@ -119,7 +119,7 @@ namespace cf{
             FLAG_HOLD_START = 0x2,      // the next sequence waits for evtReleaseSeqStart
             FLAG_REPEAT = 0x4,          // nothing sets it; the event list does not move on
             FLAG_UNKNOWN_10 = 0x10,     // only cleared
-            FLAG_KEEP_AWAKE = 0x20,     // the player only watches (updateBusyDimming)
+            FLAG_KEEP_AWAKE = 0x20,     // the player only watches (updateKeepAwake)
             FLAG_AUTO_SLEEP = 0x40,     // setAutoSleepFlag
             FLAG_SCENE_LOADING = 0x80,
             FLAG_CATCHING_UP = 0x100,   // the game moves several frames at once (viBeginFrame)

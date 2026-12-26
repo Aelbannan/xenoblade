@@ -41,7 +41,7 @@
  ],
  "tus": {
   "(whole tree)": {
-   "dup_tree": 7345
+   "dup_tree": 7339
   },
   "include/build_settings.h": {},
   "include/compat.h": {
@@ -164,9 +164,7 @@
   "libs/monolib/include/monolib/device/CDeviceFileCri.hpp": {
    "offset_name": 1
   },
-  "libs/monolib/include/monolib/device/CDeviceFileDvd.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "libs/monolib/include/monolib/device/CDeviceFileDvd.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceFileJob.hpp": {
    "offset_name": 1
   },
@@ -216,9 +214,7 @@
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/effect/EffectScene.hpp": {},
-  "libs/monolib/include/monolib/effect/Unknown1.hpp": {
-   "offset_name": 1
-  },
+  "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
   "libs/monolib/include/monolib/lib.hpp": {},
   "libs/monolib/include/monolib/lib/CLayoutRegion.hpp": {
    "void_ptr": 2
@@ -595,9 +591,7 @@
   },
   "libs/monolib/src/core/CView.cpp": {
    "const_cast": 1,
-   "dup_block": 73,
-   "ptr_to_int_cast": 1,
-   "reinterpret_cast": 1
+   "dup_block": 73
   },
   "libs/monolib/src/core/CViewFrame.cpp": {},
   "libs/monolib/src/core/CViewRectDataCore.cpp": {},
@@ -622,9 +616,7 @@
   },
   "libs/monolib/src/device/CDeviceFile.hpp": {},
   "libs/monolib/src/device/CDeviceFileCri.cpp": {},
-  "libs/monolib/src/device/CDeviceFileDvd.cpp": {
-   "raw_hex_escape_str": 5
-  },
+  "libs/monolib/src/device/CDeviceFileDvd.cpp": {},
   "libs/monolib/src/device/CDeviceFileJob.cpp": {},
   "libs/monolib/src/device/CDeviceFileJob.hpp": {},
   "libs/monolib/src/device/CDeviceFileJobReadDvd.cpp": {},
@@ -694,16 +686,13 @@
    "bare_case": 6,
    "ptr_pun_deref": 2
   },
-  "libs/monolib/src/effect/Unknown1.cpp": {
-   "offset_name": 1
-  },
+  "libs/monolib/src/effect/Unknown1.cpp": {},
   "libs/monolib/src/lib/CLayoutRegionScope.cpp": {},
   "libs/monolib/src/lib/CLib.cpp": {},
   "libs/monolib/src/lib/CLibCri.cpp": {
    "void_ptr": 2
   },
   "libs/monolib/src/lib/CLibCriMoviePlay.cpp": {
-   "raw_hex_escape_str": 5,
    "reinterpret_cast": 2
   },
   "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {},
@@ -878,9 +867,7 @@
   "libs/monolib/src/scn/CScnBloom.cpp": {},
   "libs/monolib/src/scn/CScnBloomBase.cpp": {},
   "libs/monolib/src/scn/CScnBloomView.cpp": {},
-  "libs/monolib/src/scn/CScnCameraMan.cpp": {
-   "ptr_to_int_cast": 1
-  },
+  "libs/monolib/src/scn/CScnCameraMan.cpp": {},
   "libs/monolib/src/scn/CScnCameraMan.hpp": {},
   "libs/monolib/src/scn/CScnChrAnm.cpp": {},
   "libs/monolib/src/scn/CScnChrAnm.hpp": {},
@@ -993,8 +980,7 @@
   "libs/monolib/src/scn/CWalkGraph.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 6,
-   "ptr_to_int_cast": 8,
-   "reg_local": 1
+   "ptr_to_int_cast": 8
   },
   "libs/monolib/src/scn/CWalker.cpp": {},
   "libs/monolib/src/scn/CWalkerPool.cpp": {
@@ -1040,9 +1026,7 @@
   "libs/monolib/src/work/CWorkFlowWiiPowerOff.cpp": {},
   "libs/monolib/src/work/CWorkFlowWiiReset.cpp": {},
   "libs/monolib/src/work/CWorkRoot.cpp": {},
-  "libs/monolib/src/work/CWorkSystem.cpp": {
-   "raw_hex_escape_str": 1
-  },
+  "libs/monolib/src/work/CWorkSystem.cpp": {},
   "libs/monolib/src/work/CWorkSystem.hpp": {},
   "libs/monolib/src/work/CWorkSystemCache.cpp": {},
   "libs/monolib/src/work/CWorkSystemMem.cpp": {},
@@ -1838,7 +1822,7 @@
    "offset_name": 1
   },
   "src/kyoshin/cf/CBattleManager.cpp": {
-   "bare_case": 83,
+   "bare_case": 57,
    "dup_block": 198,
    "goto_count": 57,
    "ptr_to_int_cast": 10,
@@ -1907,15 +1891,12 @@
   "src/kyoshin/cf/CTaskGameCf.hpp": {},
   "src/kyoshin/cf/CTaskGameEffAfter.cpp": {},
   "src/kyoshin/cf/CTaskGameEffAfter.hpp": {},
-  "src/kyoshin/cf/CTaskREvent.cpp": {
-   "temp_name": 6
-  },
+  "src/kyoshin/cf/CTaskREvent.cpp": {},
   "src/kyoshin/cf/CTaskREvent.hpp": {
    "offset_name": 2
   },
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
    "bare_case": 4,
-   "raw_mask": 1,
    "reinterpret_cast": 2,
    "void_ptr": 2
   },
@@ -1963,7 +1944,7 @@
    "offset_name": 1
   },
   "src/kyoshin/cf/CfCamEvent_1.cpp": {
-   "bare_case": 34,
+   "bare_case": 29,
    "dup_block": 26
   },
   "src/kyoshin/cf/CfCamEvent_1.hpp": {},
@@ -1975,7 +1956,7 @@
   },
   "src/kyoshin/cf/CfGameFlag.hpp": {},
   "src/kyoshin/cf/CfGameManager.cpp": {
-   "bare_case": 39
+   "bare_case": 33
   },
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
   "src/kyoshin/cf/CfGimmick.cpp": {
@@ -2031,7 +2012,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/cf/CfObjectEnumList.cpp": {
-   "dup_block": 26
+   "dup_block": 24
   },
   "src/kyoshin/cf/CfObjectEnumList.hpp": {},
   "src/kyoshin/cf/CfObjectManager.cpp": {
@@ -2064,9 +2045,7 @@
    "temp_name": 2,
    "void_ptr": 10
   },
-  "src/kyoshin/cf/CfResBuffer.cpp": {
-   "raw_mask": 2
-  },
+  "src/kyoshin/cf/CfResBuffer.cpp": {},
   "src/kyoshin/cf/CfResBuffer.hpp": {},
   "src/kyoshin/cf/CfResBufferImports.hpp": {},
   "src/kyoshin/cf/CfResImpl.hpp": {},
@@ -2077,7 +2056,7 @@
    "offset_name": 1
   },
   "src/kyoshin/cf/CfResReloadImpl.cpp": {
-   "raw_mask": 2
+   "raw_mask": 1
   },
   "src/kyoshin/cf/CfResReloadImpl.hpp": {},
   "src/kyoshin/cf/CfResReloadViews.hpp": {},
@@ -2125,9 +2104,7 @@
   "src/kyoshin/cf/CtrlEnemy.hpp": {},
   "src/kyoshin/cf/CtrlMoveBase.cpp": {},
   "src/kyoshin/cf/CtrlMoveBase.hpp": {},
-  "src/kyoshin/cf/CtrlMoveEne.cpp": {
-   "raw_mask": 2
-  },
+  "src/kyoshin/cf/CtrlMoveEne.cpp": {},
   "src/kyoshin/cf/CtrlMoveEne.hpp": {},
   "src/kyoshin/cf/CtrlMoveNpc.cpp": {},
   "src/kyoshin/cf/CtrlMoveNpc.hpp": {
@@ -2154,7 +2131,7 @@
   },
   "src/kyoshin/cf/CtrlPlayerObj.hpp": {},
   "src/kyoshin/cf/CtrlRemote.cpp": {
-   "bare_case": 9
+   "bare_case": 3
   },
   "src/kyoshin/cf/CtrlRemote.hpp": {},
   "src/kyoshin/cf/CtrlRemoteApi.hpp": {
@@ -2246,7 +2223,7 @@
   "src/kyoshin/cf/object/CActorParamStatusTable.hpp": {},
   "src/kyoshin/cf/object/CActorState.hpp": {},
   "src/kyoshin/cf/object/CBattleState.cpp": {
-   "bare_case": 29,
+   "bare_case": 9,
    "memset_this": 1
   },
   "src/kyoshin/cf/object/CBattleState.hpp": {
@@ -2761,7 +2738,6 @@
   "src/kyoshin/realtimeevt/CREvtModelMap.hpp": {},
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
    "ptr_to_int_cast": 2,
-   "raw_mask": 1,
    "reinterpret_cast": 8,
    "void_ptr": 1
   },

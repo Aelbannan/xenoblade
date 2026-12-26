@@ -53,7 +53,7 @@ public:
     nw4r::lyt::Pane* mSelectPane;                       // +0x30 "nul_slct"
     bool mOpened;                                       // +0x34
     u8 mPhase;                                          // +0x35 a Phase
-    bool mActive;                                       // +0x36 false while the window opens or closes
+    bool mIdle;                                       // +0x36 false while the window opens or closes
     u8 mKind;                                           // +0x37 a WindowKind
     u8 mAppliedKind;                                    // +0x38 kind of the button help on show, 5 none
     u8 mClassicController;                              // +0x39 the button help on show is for the classic controller

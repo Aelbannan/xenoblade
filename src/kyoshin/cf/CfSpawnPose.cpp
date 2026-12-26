@@ -39,7 +39,7 @@ int cf::CfSpawnPose::place(ml::CVec3* poseArg) {
 // Settle a spawn pose onto the ground: cast a vertical ray down from just
 // above the pose and pick the floor hit to stand on -- the highest upward
 // floor within reach of the pose height, or failing that the nearest one.
-// A hit on a flagged (0x40000) floor wins when nothing else was found, or
+// A hit on the water wins when nothing else was found, or
 // when it lies within 0.1 below the chosen floor; either way the record is
 // marked grounded. With slope checking on, a floor whose slope row tilts
 // too far rejects the pose. Returns whether the pose is usable.
@@ -47,27 +47,27 @@ int cf::CfSpawnPose::settleOnGround(ml::CVec3* pos) {
     if (mSettle != 0) {
     f32 slope[3];
     ml::CVec3 start = *pos + ml::CVec3(0.0f, 4.0f, 0.0f);
-    if (ScnColi_QueryVertical(&start, -8.0f - mProbeDepth, 0.7071f, 0x4A05, 0, 1) != 0) {
+    if (ScnColi_QueryVertical(&start, -8.0f - mProbeDepth, 0.7071f, SCN_COLI_SKIP_PC, 0, 1) != 0) {
     f32 bestDist;
     f32 bestY;
     f32 floorY;
     f32 reachY;
     bestDist = 10000.0f;
-    int flaggedHit = 0;
+    int waterHit = 0;
     bestY = pos->y;
     int hit = 0;
-    f32 flaggedDist = bestDist;
-    f32 flaggedY = bestY;
+    f32 waterDist = bestDist;
+    f32 waterY = bestY;
     floorY = bestY - 100.0f;
     reachY = 2.0f + bestY;
     for (int i = 0; i < ScnColi_GetHitCount(); i++) {
         if (ScnColi_GetHitNormal(i)->y > 0.0f) {
             f32 dist = ml::math::abs(ScnColi_GetHitPos(i)->y - pos->y);
-            if (ScnColi_HitHasFlag(0x40000, i)) {
-                if (flaggedDist >= dist) {
-                    flaggedDist = dist;
-                    flaggedY = ScnColi_GetHitPos(i)->y;
-                    flaggedHit = i + 1;
+            if (ScnColi_HitHasFlag(SCN_COLI_WATER, i)) {
+                if (waterDist >= dist) {
+                    waterDist = dist;
+                    waterY = ScnColi_GetHitPos(i)->y;
+                    waterHit = i + 1;
                 }
             } else if (floorY < ScnColi_GetHitPos(i)->y && ScnColi_GetHitPos(i)->y <= reachY) {
                 bestDist = dist;
@@ -83,17 +83,17 @@ int cf::CfSpawnPose::settleOnGround(ml::CVec3* pos) {
         }
     }
     pos->y = bestY;
-    if (flaggedHit != 0) {
+    if (waterHit != 0) {
         if (hit == 0) {
             mOnWater = 1;
-            hit = flaggedHit;
-            pos->y = flaggedY;
-            mFloorY = flaggedY - 100.0f;
-        } else if (flaggedDist < bestDist) {
-            hit = flaggedHit;
-            if (bestY - flaggedY <= 0.1f) {
+            hit = waterHit;
+            pos->y = waterY;
+            mFloorY = waterY - 100.0f;
+        } else if (waterDist < bestDist) {
+            hit = waterHit;
+            if (bestY - waterY <= 0.1f) {
                 mOnWater = 1;
-                pos->y = flaggedY;
+                pos->y = waterY;
                 mFloorY = bestY;
             }
         }

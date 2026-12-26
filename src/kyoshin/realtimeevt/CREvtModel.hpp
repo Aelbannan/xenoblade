@@ -24,22 +24,38 @@ struct CREvtModelParam : CREvtRecord {
     /* 0x10 */ char mName[0x10];      // model name ("ma.." = map model)
     /* 0x20 */ u32 mResId;            // packed resource token (unpackToken)
     /* 0x24 */ u8 pad_24[0x28 - 0x24];
-    /* 0x28 */ u32 mKind;             // 1 map, 2 pc / npc, 3..6 object categories
+    /* 0x28 */ u32 mKind;             // Kind
     /* 0x2C */ u8 pad_2C[0x30 - 0x2C];
     /* 0x30 */ u32 mLoadStep;         // name-guess: step the model has to be loaded for (sorts the load order)
     /* 0x34 */ u32 mLastStep;         // name-guess: the model is released after this step (-1: never)
-    /* 0x38 */ u16 mPackedSlots[8];   // two rows of four packed slot halfwords
-    /* 0x48 */ char mSuffix[0x10];    // event-name suffix / command-word key
+    /* 0x38 */ u16 mReloadSteps[8];   // high byte: step in which it is unloaded, low byte: step it is loaded again for
+    /* 0x48 */ char mOutfitEvent[0x10];    // name-guess: the recorded event whose outfits it wears, "vs..."
     /* 0x58 */ u32 mFlags;
-    /* 0x5C */ struct { s16 mStart; s16 mPeer; } mSlots[4];
+    // name-guess: when the effect of a weapon starts (mFrame > 0, mValue: frames of it to skip) and ends (mFrame < 0,
+    // mValue != 0: it fades).
+    /* 0x5C */ struct { s16 mFrame; s16 mValue; } mEffectTimes[4];
     /* 0x6C */ u16 mToggleFrame[4];
 
+    // name-guess: after the directories the files are in.
+    enum Kind {
+        KIND_MAP = 1,
+        KIND_PC = 2,
+        KIND_NPC = 3,
+        KIND_ENE = 4,
+        KIND_WEAPON = 5,
+        KIND_OBJ = 6
+    };
+
     enum Flags {
-        FLAG_KEEP_HANDLE = 1,
-        FLAG_ARCHIVE_READ = 2,
+        FLAG_TAIL_ALLOC = 1, // its files go to the end of the heap
+        FLAG_SCENE_HEAP = 2, // its files go into the heap of the scene first
+        FLAG_LATE_DRAW = 4, // name-guess: load priority 8, not 7
+        FLAG_NO_CULLING = 8,
+        FLAG_MEM1 = 0x20, // its files go into MEM1 first
         FLAG_EXTERNAL_PACK = 0x40,
         FLAG_NOT_IN_NEW_GAME_PLUS = 0x80, // name-guess
         FLAG_HIDE_CORE = 0x100, // name-guess: hides the node "core"
+        FLAG_ALWAYS_DUE = 0x200, // name-guess: loaded in any step (isLoadDue)
         FLAG_EYE_STATE_4 = 0x400 // name-guess
     };
 };
@@ -82,6 +98,13 @@ public:
     void setFlag(u32 f) { mFlags |= f; }
     void clrFlag(u32 f) { mFlags &= ~f; }
 
+    // name-guess: the class of the model.
+    enum ModelClass {
+        MODEL_MAP = 1, // CREvtModelMap
+        MODEL_PC = 2, // CREvtModelPc
+        MODEL_OBJ = 3 // CREvtModelObj
+    };
+
     // name-guess: bits of mFlags.
     enum StateFlag {
         FLAG_LOADED = 0x1,
@@ -97,7 +120,7 @@ public:
         FLAG_MODEL_MADE = 0x800
     };
 
-    /* 0x14 */ s32 mModelKind;            // kind (1 map, 2 pc, 3 obj)
+    /* 0x14 */ s32 mModelKind;            // ModelClass
     /* 0x18 */ u32 mFlags;              // a StateFlag set
     /* 0x1C */ CREvtModelParam* mParam;  // sequence model record
     /* 0x20 */ CScnItemModel* mModel;

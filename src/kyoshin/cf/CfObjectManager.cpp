@@ -59,7 +59,7 @@ float sCurEneReleaseH = sEneReleaseH;
 float sCurNpcReleaseRSq = sNpcReleaseR * sNpcReleaseR;
 float gmShortRangeTimer;
 float sPopWaitTime;
-CFlag32 gEventSequenceFlags;
+CFlag32 gmManagerFlags;
 u32 sBecListNodeCount;
 
 // Range in which enemies are shown.
@@ -115,7 +115,7 @@ CfObjectManager::CfObjectManager()
     mLowMemoryFrames = 0;
     mPopReadyWait = 0;
     mPurgeTimer = 0;
-    gEventSequenceFlags.clear();
+    gmManagerFlags.clear();
 }
 
 CfObjectManager::~CfObjectManager() {
@@ -138,9 +138,9 @@ void CfObjectManager::initManager() {
     allocFactoryPool(&mObjKindList, 0x40);
     allocFactoryPool(&mEffectList, 0x100);
     allocFactoryPool(&mAreaList, 0x80);
-    allocFactoryPool(&mTboxList, 0x14);
+    allocFactoryPool(&mTboxList, MAX_TBOX_INFO);
     allocFactoryPool(&mFoundAreas, 0x80);
-    mTboxInfoList.reserve(cf::CfRes::getAllocHandle(), 0x14);
+    mTboxInfoList.reserve(cf::CfRes::getAllocHandle(), MAX_TBOX_INFO);
     mObjectsById.clear();
 
     mPopManager = new ((mtl::ALLOC_HANDLE)cf::CfRes::getAllocHandle()) cf::CfPopManager;
@@ -161,10 +161,9 @@ void CfObjectManager::initManager() {
     resetObjectSerial();
     cf::CfRes::initResEntries(-1);
     cf::CfRes::initTblEntries(-1);
-    gflag_setBits(1);
+    setManagerFlags(MANAGER_FLAG_INITIALIZED);
     ensureFactoryPool();
 
-    // Drain the IFactoryEvent queue, invoking FactoryEvent3 on each entry.
     for (reslist<cf::IFactoryEvent*>::iterator it = mFactoryEvents.begin();
          it != mFactoryEvents.end(); ++it) {
         (*it)->FactoryEvent3();
@@ -223,9 +222,8 @@ void CfObjectManager::termManager() {
     factoryListDtor(&mObjList);
     mObjectsById.clear();
     mTboxInfoList.destroy();
-    gflagClearAll();
+    resetManagerFlags();
 
-    // Drain the queue firing FactoryEvent4, then destroy the queue list.
     for (reslist<cf::IFactoryEvent*>::iterator it = mFactoryEvents.begin();
          it != mFactoryEvents.end(); ++it) {
         (*it)->FactoryEvent4();
@@ -235,7 +233,8 @@ void CfObjectManager::termManager() {
 
 // Remove all objects and clear every list.
 void CfObjectManager::removeAllObjects() {
-    removeByKind(0x10000 - 0x201);
+    // First everything but the map.
+    removeByKind(0xFFFF & ~cf::CfObject::KIND_MAP);
     removeByKind(-1);
     clearReslistLinks(&mFoundAreas);
     clearReslistLinks(&mTboxList);
@@ -258,12 +257,13 @@ void CfObjectManager::removeAllObjects() {
     }
 }
 
+// Remove every treasure box and forget the saved ones (script command clearTbox).
 void CfObjectManager::clearTbox() {
     clearTboxInfoList();
-    removeByKind(0x100);
+    removeByKind(cf::CfObject::KIND_TBOX);
 }
 
-// Reset the display range and the managers.
+// Empty the managers for items, mines, gimmicks and enemy groups.
 void CfObjectManager::resetManagers() {
     sPopWaitTime = 0.0f;
     if (mPopManager != nullptr) {
@@ -286,19 +286,19 @@ void CfObjectManager::resetManagers() {
     }
 }
 
-// Set or clear event sequence flag 8, never while an event runs.
-void maybeNullThenFlag(int on) {
-    if (gflagTestBit6()) {
+// Shows only named enemies, or all again. Never while an event sequence runs.
+void setOnlyNamedShown(int on) {
+    if (isEventSequenceRunning()) {
         on = 0;
     }
-    gflagSetOrClear(8, on);
+    changeManagerFlags(MANAGER_FLAG_ONLY_NAMED, on);
 }
 
-s32 gflagGateMask8() {
-    if (gflagTestBit6()) {
+s32 isOnlyNamedShown() {
+    if (isEventSequenceRunning()) {
         return 0;
     }
-    return gflagHasMask(8);
+    return testManagerFlags(MANAGER_FLAG_ONLY_NAMED);
 }
 
 // Turns the map and value item managers' hikari items on or off.
@@ -312,10 +312,10 @@ void gmSetMapItemEnable(u32 enable) {
     }
 }
 
-// Once per frame: load the enemy groups again when resources or the scene ask for it, otherwise update the
-// managers for gimmicks, items, mines and enemy groups.
+// Once per frame: update the managers for gimmicks, items, mines and enemy groups. During an event only the gimmicks
+// go on, and the enemy groups are looked through again after it.
 void CfObjectManager::updateManagers() {
-    cf::CfObjectMap* mgrObj = cf::CfGameManager::getMap();
+    cf::CfObjectMap* map = cf::CfGameManager::getMap();
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (CfRes_isInRealtimeEvent()) {
         cf::CfPopManager::requestScan(1);
@@ -323,7 +323,7 @@ void CfObjectManager::updateManagers() {
         mPopReadyWait = 0;
         return;
     }
-    if (mgrObj == nullptr || player == nullptr || !mgrObj->isReady() || !player->isReady()) {
+    if (map == nullptr || player == nullptr || !map->isReady() || !player->isReady()) {
         mPopReadyWait = 0;
         return;
     }
@@ -342,7 +342,7 @@ void CfObjectManager::updateManagers() {
     }
     pickUpMapItems();
     updateMapMines();
-    if (gflagHasMask(2) == 0) {
+    if (testManagerFlags(MANAGER_FLAG_NO_POP) == 0) {
         updatePopEnemies();
     }
 }
@@ -356,20 +356,20 @@ void gmSetPopSheet(const char* name) {
     obj->resetManagers();
     if (name != nullptr) {
         obj->mPopSheet = name;
-        gflagClearMask(2);
+        clearManagerFlags(MANAGER_FLAG_NO_POP);
         if (strcmp(name, "poptest") == 0) {
             gmStartPop();
         }
     } else {
         clearFixStrBuf(&obj->mPopSheet);
-        gflag_setBits(2);
+        setManagerFlags(MANAGER_FLAG_NO_POP);
     }
 }
 
 // Load the enemy groups of the sheet and create the items, mines and gimmicks of the map.
 void gmStartPop() {
     CfObjectManager* obj = getInstance();
-    if (gflagHasMask(2) == 0) {
+    if (testManagerFlags(MANAGER_FLAG_NO_POP) == 0) {
         obj->resetManagers();
         obj->loadPopTable();
     }
@@ -382,7 +382,7 @@ void CfObjectManager::loadPopTable(){if (mPopManager){mPopManager->loadPoints();
 
 void CfObjectManager::removePopEnemies(){if (mPopManager){mPopManager->removeAll();}}
 
-// Let the enemy groups that wait appear.
+// Let the enemy groups that are near appear and the others go.
 void CfObjectManager::updatePopEnemies() {
     if (mPopManager == nullptr) return;
     mPopManager->update(sCurEneDispR);
@@ -487,12 +487,12 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
         u32 pcId = Tok_GetParam1(dataId);
         if (obj == nullptr) break;
 
-        // Party member 3 leaves and 8 joins at story step 0x2A; outside that they get no slot.
+        // Fiora leaves before step 42 of the story and comes back as a Mechon there; outside that they get no slot.
         int slot = -1;
         bool needSlot = true;
-        if (pcId == 3 && cf::CfGameManager::getStoryProgress() >= 0x2a) {
+        if (pcId == cf::CHARA_FIORA && cf::CfGameManager::getStoryProgress() >= 42) {
             needSlot = false;
-        } else if (pcId == 8 && cf::CfGameManager::getStoryProgress() < 0x2a) {
+        } else if (pcId == cf::CHARA_FIORA_MECHON && cf::CfGameManager::getStoryProgress() < 42) {
             needSlot = false;
         } else {
             slot = cf::CfRes::acquireSlot(pcId, 1, 0);
@@ -501,14 +501,14 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
             }
         }
 
-        int hash = -1;
+        int entryIndex = -1;
         int handle = -1;
         int wasLoaded = 0;
         if (res != nullptr && slot >= 0 && record->mIsNpc == 0) {
             wasLoaded = cf::CfRes::hasTblHandle(resourceId);
             handle = cf::CfRes::registerTblHandle(resourceId);
             if (handle >= 0) {
-                hash = cf::CfRes::getTable()->getPcEntryIndex(slot);
+                entryIndex = cf::CfRes::getTable()->getPcEntryIndex(slot);
             }
             if (handle < 0) {
                 slot = -1;
@@ -517,7 +517,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
 
         if (slot >= 0) {
             cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
-            move->setResEntrySerial(hash);
+            move->setResEntrySerial(entryIndex);
             move->setResEntryIndex(slot);
             move->setSharedSlot(handle);
             setSpawnParts(move, record);
@@ -537,7 +537,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
                 battleMotionEntry->mIndex = handle;
                 soundEntry->mIndex = handle;
                 effectEntry->mIndex = handle;
-                mask = 0x2;
+                mask = cf::CfObject::KIND_PC;
                 if (!wasLoaded) {
                     effectEntry->releaseCachedBase(true);
                     motionEntry->mResId = 0;
@@ -578,7 +578,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
             }
         } else {
             cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
-            move->setResEntrySerial(hash);
+            move->setResEntrySerial(entryIndex);
             move->setResEntryIndex(slot);
             move->setSharedSlot(handle);
             setSpawnParts(move, record);
@@ -592,7 +592,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
     case cf::CfObject::KIND_ENE:
     case cf::CfObject::KIND_NPC:
         if (res != nullptr) {
-            if (kind == 0x4) {
+            if (kind == cf::CfObject::KIND_ENE) {
                 obj = new ((unsigned long)cf::CfRes::getHeapHandle()) cf::CfObjectEne();
             } else {
                 obj = new ((unsigned long)cf::CfRes::getHeapHandle()) cf::CfObjectNpc(0);
@@ -702,27 +702,23 @@ u32 CfObjectManager::addToLists(cf::CfObject* obj) {
     if (obj->isMapKind()) {
         mObjList.push_front(obj);
     } else if (obj->isPcKind()) {
-        // Scan the game-manager list once, remembering the position after
-        // the last object of each family; a node of neither family ends the
-        // scan.
-        reslist<cf::CfObject*>::iterator itMain(nullptr);
-        reslist<cf::CfObject*>::iterator itOther(nullptr);
+        // The map stands first in the list, the party behind it.
+        reslist<cf::CfObject*>::iterator afterMap(nullptr);
+        reslist<cf::CfObject*>::iterator afterPc(nullptr);
         for (reslist<cf::CfObject*>::iterator it = mObjList.begin(); it != mObjList.end();) {
-            cf::CfObject* node = *it++;
-            if (node->isMapKind()) {
-                itMain = it;
-            } else if (node->isPcKind()) {
-                itOther = it;
+            cf::CfObject* other = *it++;
+            if (other->isMapKind()) {
+                afterMap = it;
+            } else if (other->isPcKind()) {
+                afterPc = it;
             } else {
                 break;
             }
         }
-        // Insert after the last same-family object (or append when the scan
-        // found none).
-        if (itOther != reslist<cf::CfObject*>::iterator(nullptr)) {
-            mObjList.insert(itOther, obj);
-        } else if (itMain != reslist<cf::CfObject*>::iterator(nullptr)) {
-            mObjList.insert(itMain, obj);
+        if (afterPc != reslist<cf::CfObject*>::iterator(nullptr)) {
+            mObjList.insert(afterPc, obj);
+        } else if (afterMap != reslist<cf::CfObject*>::iterator(nullptr)) {
+            mObjList.insert(afterMap, obj);
         } else {
             addToList(&mObjList, obj);
         }
@@ -784,21 +780,20 @@ void CfObjectManager::removeObject(cf::CfObject* obj) {
     } else if (obj->isHumanNpc()) {
         cf::CfRes::decResRefByHandle(obj->getDataIndex());
     } else if (obj->isEneKind()) {
-        cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(obj);
-        bool busy = container->isDead() || container->isMarkedDefeated();
-        if (!busy) {
-            cf::CfPopManager::removeEnemy(container, 1);
+        cf::CfObjectEne* enemy = static_cast<cf::CfObjectEne*>(obj);
+        bool defeated = enemy->isDead() || enemy->isMarkedDefeated();
+        if (!defeated) {
+            cf::CfPopManager::removeEnemy(enemy, 1);
         } else {
-            if (container->getSoundRecord() >= 0) {
-                cf::CfSoundMan::stopSoundSlots(container->getSoundRecord(), container->getObjectId(), 0xa);
+            if (enemy->getSoundRecord() >= 0) {
+                cf::CfSoundMan::stopSoundSlots(enemy->getSoundRecord(), enemy->getObjectId(), 10);
             }
-            cf::CfPartyInfo* voice = findPartyInfoOf(container);
-            if (voice != nullptr && voice->findMemberId(container->getObjectId()) >= 0) {
-                cf::CfPopManager::defeatEnemy(container, 0, 0);
+            cf::CfPartyInfo* party = findPartyInfoOf(enemy);
+            if (party != nullptr && party->findMemberId(enemy->getObjectId()) >= 0) {
+                cf::CfPopManager::defeatEnemy(enemy, 0, 0);
             }
         }
     }
-    // Drain the factory-event queue, firing each payload's remove callback.
     for (reslist<cf::IFactoryEvent*>::iterator it = mFactoryEvents.begin();
          it != mFactoryEvents.end(); ++it) {
         (*it)->FactoryEvent2(obj);
@@ -837,7 +832,7 @@ void CfObjectManager::removeFromLists(cf::CfObject* obj) {
 
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
-// Remove every object whose kind flags match the mask.
+// Remove every object of the kinds in the mask.
 void CfObjectManager::removeByKind(u32 mask) {
     for (reslist<cf::CfObject*>::iterator it = mObjList.begin(); it != mObjList.end();) {
         cf::CfObject* data = *it;
@@ -886,14 +881,14 @@ void CfObjectManager::collectJumpAreas() {
     }
 }
 
-// Fill the C28 reslist
+// Collect the attribute areas with this parameter in mFoundAreas.
 void CfObjectManager::collectAttrAreas(int id) {
     mFoundAreas.clear();
 
     for (reslist<cf::CfObject*>::iterator it = mAreaList.begin(); it != mAreaList.end(); ++it) {
         cf::CfObject* data = *it;
-        cf::CfObjectColl* payload = static_cast<cf::CfObjectColl*>(data);
-        if (payload->mAreaType == cf::CfObjectColl::AREA_ATTR && id == (u16)payload->mAreaParam) {
+        cf::CfObjectColl* area = static_cast<cf::CfObjectColl*>(data);
+        if (area->mAreaType == cf::CfObjectColl::AREA_ATTR && id == (u16)area->mAreaParam) {
             addToList(&mFoundAreas, data);
         }
     }
@@ -910,7 +905,8 @@ void CfObjectManager::resetObjectSerial() {
     mObjectSerial = 0x10000;
 }
 
-static bool listReady45A0(reslist<cf::CfObject*>* list) {
+// Whether every object of the list that was made for the event has finished loading. name-guess
+static bool areEventObjectsReady(reslist<cf::CfObject*>* list) {
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         if ((*it)->isEventObject() && !(*it)->isReady()) {
             return false;
@@ -919,68 +915,66 @@ static bool listReady45A0(reslist<cf::CfObject*>* list) {
     return true;
 }
 
-// Whether every shown object of the four lists has finished loading.
+// Whether all actors and effects that were made for the event have finished loading.
 bool areObjectsReady() {
     CfObjectManager::getInstance();
-    if (!listReady45A0(getPcObjList())) {
+    if (!areEventObjectsReady(getPcObjList())) {
         return false;
     }
-    if (!listReady45A0(getEneObjList())) {
+    if (!areEventObjectsReady(getEneObjList())) {
         return false;
     }
-    if (!listReady45A0(getNpcObjList())) {
+    if (!areEventObjectsReady(getNpcObjList())) {
         return false;
     }
-    if (!listReady45A0(getEffectObjList())) {
+    if (!areEventObjectsReady(getEffectObjList())) {
         return false;
     }
     return true;
 }
 
 // name-guess: only an inlined copy is left.
-static bool isLineBlocked(ICulling* culling, const ml::CVec3& start, const ml::CVec3& end,
-                                int modeNear) {
+static bool isLineBlocked(ICulling* culling, const ml::CVec3& start, const ml::CVec3& end, int isEnemy) {
     int mode = 2;
-    if (modeNear != 0) {
+    if (isEnemy != 0) {
         mode = 1;
     }
     return culling->isRayOccluded(start, end, mode);
 }
 
-// Whether posB is within scale of posA horizontally and within the vertical limit. The range shrinks when scenery
-// blocks the line between the two points; *outDist gets the horizontal distance and *outHit whether the line is
-// blocked.
-bool isInDispRange(int modeY, float scale, const ml::CVec3& posA,
-                             const ml::CVec3& posB, int modeNear, int modeScale,
-                             float* outDist, u8* outHit) {
+// Whether posB is within `range` of posA horizontally and within the vertical limit, which is lower with lowLimit.
+// Objects seen from far have three times the range. The range shrinks when scenery blocks the line between the two
+// points; *outDist gets the horizontal distance and *outBlocked whether the line is blocked.
+bool isInDispRange(int lowLimit, float range, const ml::CVec3& posA, const ml::CVec3& posB, int isEnemy, int isFar,
+                   float* outDist, u8* outBlocked) {
     ml::CVec3 delta;
     delta = posB;
     nw4r::math::VEC3Sub(delta, delta, posA);
-    if (modeScale != 0) {
-        scale *= 3.0f;
+    if (isFar != 0) {
+        range *= 3.0f;
     }
     // Horizontal distance only (x/z).
     *outDist = nw4r::math::FSqrt(delta.x * delta.x + delta.z * delta.z);
-    float absY = ml::math::abs(delta.y);
-    float yLimit = sCurEneReleaseH;
-    if (modeY != 0) {
-        yLimit *= 0.75f;
+    float height = ml::math::abs(delta.y);
+    float heightLimit = sCurEneReleaseH;
+    if (lowLimit != 0) {
+        heightLimit *= 0.75f;
     }
-    if (*outDist >= scale || absY >= yLimit) {
+    if (*outDist >= range || height >= heightLimit) {
         return false;
     }
     // The line runs one unit above both points.
-    u32 hit = 0;
+    u32 blocked = 0;
     CScn* scene = gmScene;
     if (scene->mCulling != nullptr) {
-        hit = isLineBlocked(scene->mCulling, posB + ml::CVec3(0.0f, 1.0f, 0.0f),
-                            posA + ml::CVec3(0.0f, 1.0f, 0.0f), modeNear);
+        blocked = isLineBlocked(scene->mCulling, posB + ml::CVec3(0.0f, 1.0f, 0.0f),
+                            posA + ml::CVec3(0.0f, 1.0f, 0.0f), isEnemy);
     }
-    if (outHit != nullptr) {
-        *outHit = hit;
+    if (outBlocked != nullptr) {
+        *outBlocked = blocked;
     }
-    float rate = modeNear != 0 ? 0.5f : 0.4f;
-    return *outDist < scale * (hit != 0 ? rate : 1.0f);
+    float rate = isEnemy != 0 ? 0.5f : 0.4f;
+    return *outDist < range * (blocked != 0 ? rate : 1.0f);
 }
 
 // Whether the object is an actor of the named kinds 4 to 8.
@@ -988,8 +982,8 @@ bool isNamedEneObject(cf::CfObjectMove* obj) {
     bool result = false;
     if (obj != nullptr) {
         if (obj->isActor() && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
-            cf::CfObjectActor* container = static_cast<cf::CfObjectActor*>(obj);
-            if (container->isNamed4to8()) {
+            cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(obj);
+            if (actor->isNamed4to8()) {
                 result = true;
             }
         }
@@ -1001,50 +995,49 @@ bool isNamedEne(cf::CfObjectEne* ene) {
     return ene->isNamed4to8();
 }
 
-bool isNamedKind(cf::CfObjectEne* ene, u32 val){return ene->mNamed == val;}
+bool isNamedKind(cf::CfObjectEne* ene, u32 named) { return ene->mNamed == named; }
 
 // Whether the object is hidden because only named enemies are shown at the moment. The position and the range are
 // not used.
 bool isShownOnlyIfNamed(cf::CfObjectMove* obj, const ml::CVec3* pos, float range) {
-    if (gEventSequenceFlags.test(EVENT_SEQ_FLAG_RUNNING)) {
+    if (gmManagerFlags.test(MANAGER_FLAG_EVENT_SEQUENCE)) {
         return false;
     }
-    s32 accepted;
-    bool result = false;
-    accepted = 0;
+    s32 isNamed;
+    bool hidden = false;
+    isNamed = 0;
     if (obj != nullptr) {
         if (obj->isActor() && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
-            // Same actor downcast as isNamedEneObject.
-            cf::CfObjectActor* container = static_cast<cf::CfObjectActor*>(obj);
-            if (container->isNamed4to8()) {
-                accepted = 1;
+            cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(obj);
+            if (actor->isNamed4to8()) {
+                isNamed = 1;
             }
         }
     }
-    if (accepted == 0 && gflagGateMask8() != 0) {
-        result = true;
+    if (isNamed == 0 && isOnlyNamedShown() != 0) {
+        hidden = true;
     }
-    return result;
+    return hidden;
 }
 
 // Kills an enemy of the current battle that is falling: sets its HP to 0 and returns 1. name-guess
 s32 killFallenEnemy(cf::CfObjectEne* obj) {
-    s32 flag;
+    s32 defeated;
     cf::CBattleManager* mgr = cf::CBattleManager::getInstance();
-    flag = 0;
+    defeated = 0;
     if (obj->isDead() || (obj->mLoadFlags & cf::CfObject::LOAD_DEFEATED) != 0) {
-        flag = 1;
+        defeated = 1;
     }
-    if (flag == 0) {
+    if (defeated == 0) {
         if ((obj->mKindFlags & cf::CfObject::KIND_AIRBORNE) == 0) {
             if (mgr != nullptr) {
                 if (mgr->isBattleMember(obj)) {
                     cf::CActParamAnimGame* anim = obj->mTarget[0];
-                    s32 bit = 0;
+                    s32 falling = 0;
                     if (anim != nullptr) {
-                        bit = (anim->mMoveFlags >> 18) & 1;
+                        falling = (anim->mMoveFlags >> 18) & 1;
                     }
-                    if (bit != 0) {
+                    if (falling != 0) {
                         obj->setHp(0.0f);
                         return 1;
                     }
@@ -1057,6 +1050,9 @@ s32 killFallenEnemy(cf::CfObjectEne* obj) {
 
 #pragma dont_inline on  // noinline-ok: see allocFactoryPool
 
+// name-guess: the size budget of loadNearestObjects, in the units of getSizeUnits.
+enum { MAX_SIZE_UNITS = 8 };
+
 // Sort the collected objects by weight and load the nearest ones until the size budget is used; the others are
 // unloaded. Nothing is loaded while mPurgeTimer runs.
 void CfObjectManager::loadNearestObjects(ShownObjectList* buf) {
@@ -1067,16 +1063,16 @@ void CfObjectManager::loadNearestObjects(ShownObjectList* buf) {
         getGimmickGlobal()->isLockActive();
     }
     isPauseFlagSet(PAUSE_FLAG_WAIT_NEAR_POP);
-    bool hasVal = mPurgeTimer != 0;
-    bool lateFlag = gflagGateMask8() != 0 && cf::CfPopManager::getLoadState() >= 4;
-    u32 count = 0;
-    fixvector<u32, 0xE0> itBuf;
+    bool purging = mPurgeTimer != 0;
+    bool firstOnly = isOnlyNamedShown() != 0 && cf::CfPopManager::getLoadState() >= 4;
+    u32 sizeUnits = 0;
+    fixvector<u32, 0xE0> tokens;
     KyoshinHeap::getMaxFreeRes();
     SortEntry* cur = buf->begin();
     while (cur != buf->end()) {
         cf::CfObject* obj = cur->mPointer;
         if (obj->testFlags(cf::CfObject::OBJ_VISIBLE)) {
-            if (hasVal != 0 || count >= 8) {
+            if (purging != 0 || sizeUnits >= MAX_SIZE_UNITS) {
                 if (obj->testLoadFlags(cf::CfObject::LOAD_REQUEST)) {
                     obj->requestUnload();
                 }
@@ -1085,21 +1081,21 @@ void CfObjectManager::loadNearestObjects(ShownObjectList* buf) {
                     obj->requestLoad();
                 }
             }
-            if (count == 0 && lateFlag != 0) {
-                count = 8;
+            if (sizeUnits == 0 && firstOnly != 0) {
+                sizeUnits = MAX_SIZE_UNITS;
             }
-            u32 v = obj->getResToken();
-            if (v != 0) {
+            u32 token = obj->getResToken();
+            if (token != 0) {
                 u32 found = 0;
-                for (u32 i = 0; i < itBuf.size(); i++) {
-                    if (itBuf[i] == v) {
+                for (u32 i = 0; i < tokens.size(); i++) {
+                    if (tokens[i] == token) {
                         found = 1;
                         break;
                     }
                 }
                 if (!found) {
-                    itBuf.push_back(v);
-                    count += static_cast<cf::CfObjectMove*>(obj)->getSizeUnits();
+                    tokens.push_back(token);
+                    sizeUnits += static_cast<cf::CfObjectMove*>(obj)->getSizeUnits();
                 }
             }
         }
@@ -1107,11 +1103,11 @@ void CfObjectManager::loadNearestObjects(ShownObjectList* buf) {
     }
 }
 
-// Picks the range at which objects of the list are shown from the global flags, then appends every object inside
-// its range to the sort buffer with its weight (distance, height difference, party boosts). Models fade over the
-// last two units of the range; enemies out of range are removed or marked for reload.
+// Collects the objects of the list that are in range in `shown`, each with its weight: near ones first, named
+// enemies before others. The range is shorter while something waits for the enemies or a gimmick is locked. Models fade
+// over the last two metres of the range; enemies out of range are removed, others unloaded.
 void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::CfObject*>* list,
-                   ShownObjectList* listSrc, float speed) {
+                   ShownObjectList* shown, float dispRange) {
     if (list->empty()) {
         return;
     }
@@ -1121,23 +1117,23 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
         basePos = *anchor->getPosVector();
     }
 
-    float baseRange = speed + sEneReleaseR;
+    float baseRange = dispRange + sEneReleaseR;
     float curRange = baseRange;
     cf::CfGameManager::isInBattle();
 
-    int gFlag20 = gflagHasMask(0x20);
-    int camFlag = cf::CfGameManager::testGameFlags(GAME_FLAG_REALTIME_EVENT) != 0;
-    gflagNandMask(0x20);
+    int battleEnded = testManagerFlags(MANAGER_FLAG_BATTLE_ENDED);
+    int realtimeEvent = cf::CfGameManager::testGameFlags(GAME_FLAG_REALTIME_EVENT) != 0;
+    dropManagerFlags(MANAGER_FLAG_BATTLE_ENDED);
     int waitPop = isPauseFlagSet(PAUSE_FLAG_WAIT_POP) != 0;
     int lowMemory = isPauseFlagSet(PAUSE_FLAG_LOW_MEMORY) != 0;
     int lockActive = getGimmickGlobal() != nullptr ? getGimmickGlobal()->isLockActive() : 0;
-    bool scaleBase = isShortRange();
+    bool shortRange = isShortRange();
     int waitNearPop = isPauseFlagSet(PAUSE_FLAG_WAIT_NEAR_POP) != 0;
     bool eventRunning = cf::CfGameManager::isEventRunning();
 
-    // After more than four frames under these flags, start the ten frame
-    // countdown that drops cached resources.
-    if ((waitPop && lowMemory) || (waitNearPop && gflagGateMask8() != 0)) {
+    // When there has been no room for more than four frames, the files that are not in use are dropped for up to
+    // ten frames.
+    if ((waitPop && lowMemory) || (waitNearPop && isOnlyNamedShown() != 0)) {
         mLowMemoryFrames++;
         if (mLowMemoryFrames > 4 && mPurgeTimer == 0) {
             mPurgeTimer = 10;
@@ -1150,12 +1146,12 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
         if (KyoshinHeap::getMaxFreeRes() >= 0x5e8000u) {
             mPurgeTimer = 0;
         } else if (mPurgeTimer >= 8) {
-            bool sub = false;
+            bool waitsInEvent = false;
             if (cf::CfGameManager::isEventRunning() &&
                 isPauseFlagSet(PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP)) {
-                sub = true;
+                waitsInEvent = true;
             }
-            cf::CfRes::tryUpdateLowGrid(sub);
+            cf::CfRes::tryUpdateLowGrid(waitsInEvent);
         } else {
             cf::CfRes::tryReloadLoadedEntries();
         }
@@ -1163,7 +1159,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
 
     if (waitPop && lowMemory) {
         curRange = 10.0f;
-    } else if (scaleBase) {
+    } else if (shortRange) {
         curRange = 30.0f;
     } else if (lockActive != 0) {
         curRange *= 0.5f;
@@ -1184,36 +1180,36 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
         }
         float range = curRange;
         float fadeRange = curRange;
-        bool boosted = false;
-        bool bit10Flag = false;
-        bool bit40Flag = false;
+        bool isFar = false;
+        bool anyDistance = false;
+        bool sameHeight = false;
         hidden = false;
 
         if (obj->isNpcKind() && obj->getAppearAlpha() == 0.0f) {
             hidden = true;
         }
         if (obj->isEneKind()) {
-            int type = static_cast<cf::CfObjectEne*>(obj)->getEneBdatColumn("ene_type").b;
+            int eneType = static_cast<cf::CfObjectEne*>(obj)->getEneBdatColumn("ene_type").b;
             if (!waitPop) {
                 fadeRange = range;
-                if ((type & CfPopPoint::ENE_FAR) != 0 && !waitPop) {
+                if ((eneType & CfPopPoint::ENE_FAR) != 0 && !waitPop) {
                     fadeRange *= 3.0f;
-                    boosted = true;
+                    isFar = true;
                     range = fadeRange;
                 }
             }
-            if ((type & CfPopPoint::ENE_ANY_DISTANCE) != 0) {
-                bit10Flag = true;
+            if ((eneType & CfPopPoint::ENE_ANY_DISTANCE) != 0) {
+                anyDistance = true;
             }
-            if ((type & CfPopPoint::ENE_SAME_HEIGHT) != 0) {
-                bit40Flag = true;
+            if ((eneType & CfPopPoint::ENE_SAME_HEIGHT) != 0) {
+                sameHeight = true;
             }
         }
         if (obj->testObjectFlags(8) != 0 || obj->isEventObject()) {
             obj->requestLoad();
             continue;
         }
-        if (camFlag) {
+        if (realtimeEvent) {
             if (obj->getLoadFlags(cf::CfObject::LOAD_UNLOAD) == 0) {
                 obj->requestUnload();
             }
@@ -1223,14 +1219,14 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
             continue;
         }
 
-        bool special = bit10Flag || bit40Flag;
+        bool special = anyDistance || sameHeight;
         float testRange = special ? baseRange : curRange;
         float dist;
         bool inRange = isInDispRange(0, testRange, basePos, *obj->getPosVector(),
-                                           obj->isEneKind(), boosted, &dist, nullptr);
-        if (bit10Flag) {
+                                           obj->isEneKind(), isFar, &dist, nullptr);
+        if (anyDistance) {
             inRange = true;
-        } else if (bit40Flag) {
+        } else if (sameHeight) {
             float limit = sCurEneReleaseH;
             inRange = ml::math::abs(basePos.y - obj->getPosVector()->y) < limit;
         }
@@ -1246,42 +1242,43 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
             } else if (isShownOnlyIfNamed(obj, &basePos, range)) {
                 obj->requestUnload();
             } else {
-                if (!obj->testLoadFlags(cf::CfObject::LOAD_REQUEST) && (bit10Flag || bit40Flag)) {
+                if (!obj->testLoadFlags(cf::CfObject::LOAD_REQUEST) && (anyDistance || sameHeight)) {
                     obj->requestLoad();
                 }
-                SortEntry rec;
-                rec.mPointer = obj;
-                if (bit10Flag || bit40Flag) {
-                    rec.mValue = 0.1f;
-                } else if (boosted) {
-                    rec.mValue =
+                SortEntry entry;
+                entry.mPointer = obj;
+                if (anyDistance || sameHeight) {
+                    entry.mValue = 0.1f;
+                } else if (isFar) {
+                    entry.mValue =
                         (dist + ml::math::abs(obj->getPosVector()->y - basePos.y)) / 3.0f;
                 } else {
-                    rec.mValue =
+                    entry.mValue =
                         dist + 4.0f * ml::math::abs(obj->getPosVector()->y - basePos.y);
                 }
-                cf::CfObjectActor* owner = getObjectActor(obj);
-                if (owner != nullptr && isNamedEne(static_cast<cf::CfObjectEne*>(owner))) {
-                    rec.mValue *= 0.6f;
-                    if (owner->getSizeUnits() != 0) {
-                        if (owner->getSizeUnits() >= 5 &&
-                            isNamedKind(static_cast<cf::CfObjectEne*>(owner), 5)) {
-                            rec.mValue /= 10.0f;
+                cf::CfObjectActor* actor = getObjectActor(obj);
+                if (actor != nullptr && isNamedEne(static_cast<cf::CfObjectEne*>(actor))) {
+                    entry.mValue *= 0.6f;
+                    if (actor->getSizeUnits() != 0) {
+                        if (actor->getSizeUnits() >= 5 &&
+                            isNamedKind(static_cast<cf::CfObjectEne*>(actor), 5)) {
+                            entry.mValue /= 10.0f;
                         } else {
-                            rec.mValue /= owner->getSizeUnits();
+                            entry.mValue /= actor->getSizeUnits();
                         }
                     }
                 }
-                listSrc->push_back(rec);
+                shown->push_back(entry);
             }
 
-            // Fade the model out over the last two units of its range.
-            if (obj->testObjectFlags(cf::CfObject::OBJ_FADE_IN | cf::CfObject::OBJ_FADE_OUT) == 0 && obj->testObjectFlags(cf::CfObject::OBJ_VISIBLE) != 0 &&
+            // Fade the model out over the last two metres of its range.
+            if (obj->testObjectFlags(cf::CfObject::OBJ_FADE_IN | cf::CfObject::OBJ_FADE_OUT) == 0 &&
+                obj->testObjectFlags(cf::CfObject::OBJ_VISIBLE) != 0 &&
                 !cf::CfGameManager::testGameFlags(GAME_MASK_TALK)) {
                 float remaining = fadeRange - dist;
-                if (gFlag20 != 0 && obj->isEneKind() && obj->isReady()) {
+                if (battleEnded != 0 && obj->isEneKind() && obj->isReady()) {
                     obj->fadeIn(20.0f);
-                } else if (bit10Flag || bit40Flag) {
+                } else if (anyDistance || sameHeight) {
                     if (obj->isEneKind() && obj->getTransparency() > 0.0f) {
                         obj->fadeIn(20.0f);
                     }
@@ -1302,11 +1299,11 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
             }
         } else if (!obj->testFlags(0x08000000) && obj->isEneKind() && !inRange) {
             cf::CfObjectEne* enemy = static_cast<cf::CfObjectEne*>(obj);
-            int busy = 0;
+            int skip = 0;
             if (enemy->isDead() || enemy->isMarkedDefeated()) {
-                busy = 1;
+                skip = 1;
             }
-            if (busy != 0) {
+            if (skip != 0) {
                 continue;
             }
             if (waitPop && lowMemory && isNamedEne(enemy)) {
@@ -1320,8 +1317,8 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
                 }
                 continue;
             }
-            busy = killFallenEnemy(enemy);
-            if (busy != 0) {
+            skip = killFallenEnemy(enemy);
+            if (skip != 0) {
                 continue;
             }
             if (enemy->getPopSerial() != 0) {
@@ -1330,7 +1327,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
                 } else if (findPartyLeaderOf(enemy) == nullptr) {
                     removeObject(enemy);
                 }
-            } else if (busy == 0) {
+            } else if (skip == 0) {
                 if (eventRunning) {
                     removeObject(enemy);
                 } else {
@@ -1351,102 +1348,99 @@ int cmpSortValue(const SortEntry& a, const SortEntry& b) {
 
 // Remove the enemies that do not belong to the current time of day.
 void CfObjectManager::removeByPopTime(reslist<cf::CfObject*>* list) {
-    int big = isPauseFlagSet(PAUSE_FLAG_TIME_SKIP) != 0;
-    int small = isPauseFlagSet(PAUSE_FLAG_CLOCK_BACK) != 0;
-    if (!cf::CfGameManager::isSceneStopped() || big != 0) {
-        if (small == 0) {
-        s32 ctx = getClockTimeOfDay();
-        cf::CBattleManager::getInstance();
-        reslist<cf::CfObject*>::iterator it = list->begin();
-        while (it != list->end()) {
-            cf::CfObjectEne* p = static_cast<cf::CfObjectEne*>(*it);
-            it++;
-            if (!p->isRemoveRequested()) {
-                u8 matched = p->getEneBdatColumn("POP_TIME").b;
-                if (matched != 0 && !cf::CfPopManager::isPopTime(ctx, matched) &&
-                    p->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) {
-                    p->setColiEnabled(0);
-                    if (big != 0) {
-                        p->requestRemove();
-                    } else {
-                        p->requestFadeRemove();
+    int timeSkip = isPauseFlagSet(PAUSE_FLAG_TIME_SKIP) != 0;
+    int clockBack = isPauseFlagSet(PAUSE_FLAG_CLOCK_BACK) != 0;
+    if (!cf::CfGameManager::isSceneStopped() || timeSkip != 0) {
+        if (clockBack == 0) {
+            s32 timeOfDay = getClockTimeOfDay();
+            cf::CBattleManager::getInstance();
+            reslist<cf::CfObject*>::iterator it = list->begin();
+            while (it != list->end()) {
+                cf::CfObjectEne* enemy = static_cast<cf::CfObjectEne*>(*it);
+                it++;
+                if (!enemy->isRemoveRequested()) {
+                    u8 popTime = enemy->getEneBdatColumn("POP_TIME").b;
+                    if (popTime != 0 && !cf::CfPopManager::isPopTime(timeOfDay, popTime) &&
+                        enemy->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) {
+                        enemy->setColiEnabled(0);
+                        if (timeSkip != 0) {
+                            enemy->requestRemove();
+                        } else {
+                            enemy->requestFadeRemove();
+                        }
                     }
                 }
             }
         }
-        }
     }
 }
 
-// Work out the range objects are shown in for the position of the player.
+// Load the enemies and NPCs near the player and unload the others. Nothing changes during a chain attack.
 void CfObjectManager::updateDispRange(cf::CfObjectMove* player) {
     if (player == nullptr) return;
     if (cf::CfGameManager::isSceneStopped()) return;
-    if (gflagHasMask(2) == 0) {
-    removeByPopTime(&mEneList);
+    if (testManagerFlags(MANAGER_FLAG_NO_POP) == 0) {
+        removeByPopTime(&mEneList);
     }
     if (gmShortRangeTimer > 0.0f) {
-        float dt = getPlayClockRate();
-        gmShortRangeTimer -= dt;
+        float clockRate = getPlayClockRate();
+        gmShortRangeTimer -= clockRate;
         if (gmShortRangeTimer < 0.0f) {
             gmShortRangeTimer = 0.0f;
         }
     }
-    int result = 0;
+    int chainAttack = 0;
     cf::CBattleManager* battle;
     if (!cf::CfGameManager::isEventRunning() && (battle = cf::CBattleManager::getInstance()) != nullptr) {
-        result = battle->getChain()->isActive();
+        chainAttack = battle->getChain()->isRunning();
     }
-    if (result == 0) {
-        ShownObjectList buf;
-        collectShownObjects(player, &mEneList,
-                      &buf, sCurEneDispR);
-        collectShownObjects(player, &mNpcList,
-                      &buf, sNpcReleaseR);
-        loadNearestObjects(&buf);
+    if (chainAttack == 0) {
+        ShownObjectList shown;
+        collectShownObjects(player, &mEneList, &shown, sCurEneDispR);
+        collectShownObjects(player, &mNpcList, &shown, sNpcReleaseR);
+        loadNearestObjects(&shown);
     }
 }
 
-// Hide the objects of one kind around a target (script command setDispOffArea).
-void CfObjectManager::setDispOffArea(cf::CfObject* target, int flag, float value) {
-    if (flag) {
+// Hide the enemies and NPCs around a target, or show them again (script command setDispOffArea).
+void CfObjectManager::setDispOffArea(cf::CfObject* target, int enable, float distance) {
+    if (enable) {
         mDispOffId = target->getObjectId();
-        mDispOffDistance = value;
+        mDispOffDistance = distance;
     } else {
         mDispOffId = 0;
         mDispOffDistance = 0.0f;
-        hideInArea(nullptr, &mEneList, flag, 0.0f);
-        hideInArea(nullptr, &mNpcList, flag, 0.0f);
+        hideInArea(nullptr, &mEneList, enable, 0.0f);
+        hideInArea(nullptr, &mNpcList, enable, 0.0f);
     }
-    gflagSetOrClear(4, flag);
+    changeManagerFlags(MANAGER_FLAG_DISP_OFF_AREA, enable);
 }
 
 // Fades the objects of a list out while the target is near them, and in again afterwards.
-void CfObjectManager::hideInArea(cf::CfObject* partner,
-                              reslist<cf::CfObject*>* list, int flag, float limit) {
+void CfObjectManager::hideInArea(cf::CfObject* target, reslist<cf::CfObject*>* list, int enable, float limit) {
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {
         cf::CfObject* obj = *it;
         it++;
         if (!obj->isEventObject() && !cf::CfGameManager::testGameFlags(GAME_FLAG_TALK_EVENT)) {
-            bool apply = true;
-            if (flag == 0) {
-                // Level gate: only boost objects above the zero level.
+            bool collides = true;
+            if (enable == 0) {
                 if (obj->testObjectFlags(cf::CfObject::OBJ_VISIBLE) != 0 && obj->getAppearAlpha() > 0.0f) {
                     static_cast<cf::CfObjectMove*>(obj)->fadeIn(20.0f);
                 } else {
-                    apply = false;
+                    collides = false;
                 }
-            } else if (partner != nullptr) {
-                ml::CVec3 delta = *partner->getPosVector() - *obj->getPosVector();
+            } else if (target != nullptr) {
+                ml::CVec3 delta = *target->getPosVector() - *obj->getPosVector();
                 float dist = delta.getLengthXZ();
                 if (dist < limit) {
-                    apply = false;
-                    if (obj->testObjectFlags(cf::CfObject::OBJ_FADE_IN | cf::CfObject::OBJ_FADE_OUT) == 0 && obj->testObjectFlags(cf::CfObject::OBJ_VISIBLE) != 0) {
-                        float gap = limit - dist;
-                        if (gap <= 2.0f) {
-                            // Inside the range ramp: fade volume down from one.
-                            float fade = 0.5f * (2.0f - gap);
+                    collides = false;
+                    if (obj->testObjectFlags(cf::CfObject::OBJ_FADE_IN | cf::CfObject::OBJ_FADE_OUT) == 0 &&
+                        obj->testObjectFlags(cf::CfObject::OBJ_VISIBLE) != 0) {
+                        float depth = limit - dist;
+                        if (depth <= 2.0f) {
+                            // They fade over the outer two metres.
+                            float fade = 0.5f * (2.0f - depth);
                             if (fade < 0.0f) {
                                 fade = 0.0f;
                             }
@@ -1457,21 +1451,21 @@ void CfObjectManager::hideInArea(cf::CfObject* partner,
                     }
                 }
             }
-            static_cast<cf::CfObjectMove*>(obj)->setColiEnabled(apply);
+            static_cast<cf::CfObjectMove*>(obj)->setColiEnabled(collides);
         }
     }
 }
 
 // Apply the hidden area to its list, or end it when the target is gone.
 void CfObjectManager::updateDispOffArea() {
-    if (gflagHasMask(4) == 0) return;
+    if (testManagerFlags(MANAGER_FLAG_DISP_OFF_AREA) == 0) return;
     if (cf::CfGameManager::isSceneStopped()) return;
     cf::CfGameManager::setPartyPointsEnabled(0);
-    cf::CfObject* partner = findObjectById(mDispOffId);
+    cf::CfObject* target = findObjectById(mDispOffId);
     float limit = mDispOffDistance;
-    if (partner != nullptr) {
-        hideInArea(partner, &mEneList, 1, limit);
-        hideInArea(partner, &mNpcList, 1, limit);
+    if (target != nullptr) {
+        hideInArea(target, &mEneList, 1, limit);
+        hideInArea(target, &mNpcList, 1, limit);
     }
 }
 
@@ -1491,7 +1485,7 @@ reslist<cf::CfObject*>* getAreaObjList() { return &getInstance()->mAreaList; }
 
 reslist<cf::CfObject*>* getTboxObjList() { return &getInstance()->mTboxList; }
 
-// Remove every treasure box and forget the saved ones (script command clearTbox).
+// The treasure boxes that come back when the player returns to their area.
 reslist<cf::TboxInfo>* getTboxInfoList() { return &getInstance()->mTboxInfoList; }
 
 reslist<cf::CfObject*>* findJumpAreas() {
@@ -1616,9 +1610,9 @@ void addTboxInfo(cf::CfObjectTbox* obj) {
 
 // Empty the list of stored treasure boxes and allocate it again.
 void clearTboxInfoList() {
-    reslist<cf::TboxInfo>* obj = getTboxInfoList();
-    obj->destroy();
-    obj->reserve(cf::CfRes::getAllocHandle(), 0x14);
+    reslist<cf::TboxInfo>* list = getTboxInfoList();
+    list->destroy();
+    list->reserve(cf::CfRes::getAllocHandle(), MAX_TBOX_INFO);
 }
 
 // Forget the stored data of a treasure box.
@@ -1626,10 +1620,10 @@ void removeTboxInfo(cf::CfObject* obj) {
     if (obj == nullptr) {
         return;
     }
-    CfObjectManager* singleton = getInstance();
-    for (reslist<cf::TboxInfo>::iterator it = singleton->mTboxInfoList.begin(); it != singleton->mTboxInfoList.end();) {
+    CfObjectManager* manager = getInstance();
+    for (reslist<cf::TboxInfo>::iterator it = manager->mTboxInfoList.begin(); it != manager->mTboxInfoList.end();) {
         if ((*it).mObjectId == obj->getObjectId()) {
-            singleton->mTboxInfoList.erase(it);
+            manager->mTboxInfoList.erase(it);
             return;
         } else {
             it++;
@@ -1639,18 +1633,18 @@ void removeTboxInfo(cf::CfObject* obj) {
 
 // Create the stored treasure boxes of the current area again.
 void createAreaTboxes() {
-    CfObjectManager* ctx = getInstance();
-    u16 langA = gmGetMapId();
-    u16 langB = gmGetAreaId();
-    for (reslist<cf::TboxInfo>::iterator it = ctx->mTboxInfoList.begin(); it != ctx->mTboxInfoList.end(); it++) {
-        // Each failed guard continues to the iterator advance.
+    CfObjectManager* manager = getInstance();
+    u16 mapId = gmGetMapId();
+    u16 areaId = gmGetAreaId();
+    for (reslist<cf::TboxInfo>::iterator it = manager->mTboxInfoList.begin(); it != manager->mTboxInfoList.end();
+         it++) {
         if ((*it).mObjectId != 0) {
             continue;
         }
-        if (langA != (*it).mMapId) {
+        if (mapId != (*it).mMapId) {
             continue;
         }
-        if (langB != (*it).mAreaId) {
+        if (areaId != (*it).mAreaId) {
             continue;
         }
         cf::TboxInfo* nVol = &*it;
@@ -1668,20 +1662,20 @@ void createAreaTboxes() {
     }
 }
 
-// With 20 or more stored treasure boxes, remove the oldest one.
+// Make room for another treasure box: remove the oldest one when the list is full.
 void removeOldestTbox() {
-    CfObjectManager* ctx = getInstance();
-    if (ctx->mTboxInfoList.size() < 0x14) {
+    CfObjectManager* manager = getInstance();
+    if (manager->mTboxInfoList.size() < MAX_TBOX_INFO) {
         return;
     }
-    reslist<cf::TboxInfo>::iterator it = ctx->mTboxInfoList.begin();
+    reslist<cf::TboxInfo>::iterator it = manager->mTboxInfoList.begin();
     if ((*it).mObjectId != 0) {
-        cf::CfObject* hit = findObjectById((*it).mObjectId);
-        if (hit != nullptr) {
-            gmRemoveObject(hit);
+        cf::CfObject* tbox = findObjectById((*it).mObjectId);
+        if (tbox != nullptr) {
+            gmRemoveObject(tbox);
         }
     }
-    ctx->mTboxInfoList.erase(it);
+    manager->mTboxInfoList.erase(it);
 }
 
 cf::CfObject* firstPcObject() { return firstLiveObject(&getInstance()->mPcList); }
@@ -1753,7 +1747,7 @@ void detachEffectResource(SchedResData* resource) {
     }
 }
 
-// Release the resource of every enemy and NPC with this resource number.
+// Release the resource of every enemy and NPC that uses the resource entry with this number.
 void releaseResBySerial(s32 serial) {
     if (serial < 0) {
         return;
@@ -1787,10 +1781,11 @@ static float lenXZSq(const ml::CVec3& v) {
     return v.x * v.x + v.z * v.z;
 }
 
-// Finds the nearest object of the area that fits the request and sets the event flags and award counters.
+// Finds the areas the player stands in and does what they are for: landmarks, towns, loading ahead, the way to another
+// map. Whether he is in any.
 s32 CfObjectManager::updateAreas(cf::CfObjectMove* player) {
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
-    bool inArea = false;
+    bool inAnyArea = false;
     bool preloading = false;
     bool eventPreload = false;
     bool inAttrArea = false;
@@ -1801,10 +1796,10 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* player) {
     bool eventStarted = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
     bool eligible = (gmGameFlags & GAME_FLAG_EVENT) != 0 || eventStarted || realtimeEvent;
     bool wasInTown = cf::CfGameManager::testGameFlagBit(6);
-    bool gateBits = (gmGameFlags & (GAME_FLAG_MAP_JUMP | GAME_FLAG_GIMMICK_JUMP)) != 0;
+    bool jumping = (gmGameFlags & (GAME_FLAG_MAP_JUMP | GAME_FLAG_GIMMICK_JUMP)) != 0;
 
-    u32 sceneActive = gm->isFadeOutDone();
-    bool readyForInput = gm->isFadeInDone();
+    u32 isDark = gm->isFadeOutDone();
+    bool isClear = gm->isFadeInDone();
 
     if (player == nullptr || !player->isReady()) {
         return 0;
@@ -1812,53 +1807,53 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* player) {
     if ((gmGameFlags & GAME_FLAG_FIELD_READY) == 0) {
         return 0;
     }
-    if (gateBits) {
+    if (jumping) {
         return 0;
     }
 
-    int count = 0;
+    int pushCount = 0;
     reslist<cf::CfObject*>* list = getAreaObjList();
     reslist<cf::CfObject*>::iterator node = list->begin();
-    ml::CVec3 accum;
-    accum.setZero();
+    ml::CVec3 pushPos;
+    pushPos.setZero();
     bool chainActive = false;
 
-    // A running chain attack suppresses acquisition candidates.
+    // Nothing happens during a chain attack.
     if (cf::CBattleManager::getInstance() != nullptr) {
         chainActive = cf::CBattleManager::getInstance()->isChainActive();
     }
 
-    cf::CfObjectActor* rec = getObjectActor(player);
-    s32 statusObj = rec != nullptr ? rec->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) : 0;
+    cf::CfObjectActor* actor = getObjectActor(player);
+    s32 inBattle = actor != nullptr ? actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) : 0;
 
-    u32 inEventRange = cf::CfGameManager::isLeaderFree(0);
+    u32 leaderFree = cf::CfGameManager::isLeaderFree(0);
     float minDistSq = 1e+07f;
     bool found = false;
-    cf::CfObjectColl* bestObj = nullptr;
+    cf::CfObjectColl* nearest = nullptr;
 
     while (node != list->end()) {
-        cf::CfObjectColl* item = static_cast<cf::CfObjectColl*>(*node);
-        if ((item->mKindFlags & cf::CfObject::KIND_POINT) == 0) {
-            ml::CVec3 pos = *item->getPosVector();
+        cf::CfObjectColl* area = static_cast<cf::CfObjectColl*>(*node);
+        if ((area->mKindFlags & cf::CfObject::KIND_POINT) == 0) {
+            ml::CVec3 pos = *area->getPosVector();
             bool keep = true;
-            if (item->mAreaType == cf::CfObjectColl::AREA_LANDMARK && inEventRange == 0) {
+            if (area->mAreaType == cf::CfObjectColl::AREA_LANDMARK && leaderFree == 0) {
                 keep = false;
-            } else if (item->mAreaType == cf::CfObjectColl::AREA_ATTR) {
+            } else if (area->mAreaType == cf::CfObjectColl::AREA_ATTR) {
                 keep = false;
-                if ((u16)item->mAreaParam == 1) {
-                    if (item->hitTest(player, nullptr, 0.0f)) {
+                if ((u16)area->mAreaParam == 1) {
+                    if (area->hitTest(player, nullptr, 0.0f)) {
                         minDistSq = 0.0f;
-                        bestObj = item;
+                        nearest = area;
                         found = true;
                         inAttrArea = true;
-                    } else if (statusObj == 0 && item->hitTest(player, nullptr, 75.0f)) {
-                        float d = lenXZSq(*player->getPosVector() - *item->getPosVector());
+                    } else if (inBattle == 0 && area->hitTest(player, nullptr, 75.0f)) {
+                        float d = lenXZSq(*player->getPosVector() - *area->getPosVector());
                         if (d < minDistSq) {
                             minDistSq = d;
-                            bestObj = item;
+                            nearest = area;
                         }
-                        if (statusObj == 0 && item->hitTest(player, nullptr, 10.0f)) {
-                            if (!eligible && readyForInput) {
+                        if (inBattle == 0 && area->hitTest(player, nullptr, 10.0f)) {
+                            if (!eligible && isClear) {
                                 inAttrArea = true;
                             }
                         }
@@ -1869,115 +1864,120 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* player) {
                 keep = false;
             }
             // The original makes this test for rejected objects too.
-            int ab = item->hitTest(player, nullptr, 0.0f);
-            if (keep && ab != 0) {
-                inArea = true;
-                u32 areaParam = item->mAreaParam;
-                if (item->mAreaType == cf::CfObjectColl::AREA_TOWN) {
+            int inside = area->hitTest(player, nullptr, 0.0f);
+            if (keep && inside != 0) {
+                inAnyArea = true;
+                u32 areaParam = area->mAreaParam;
+                if (area->mAreaType == cf::CfObjectColl::AREA_TOWN) {
                     if (!eligible) {
                         cf::CfGameManager::startAreaScript(
-                            item->mNames[0].c_str(), item->mNames[1].c_str(), item->mObjectId);
+                            area->mNames[0].c_str(), area->mNames[1].c_str(), area->mObjectId);
                     }
                     inTown = true;
                 }
-                s32 ty = item->mAreaType;
-                if (ty == cf::CfObjectColl::AREA_LANDMARK && !eligible && sceneActive == 0 && inEventRange != 0 && !found) {
-                    if (!item->isFlagSet(cf::CfObject::OBJ_AREA_ENTERED)) {
-                        item->mObjectFlags |= cf::CfObject::OBJ_AREA_ENTERED;
-                        if ((item->mAreaFlags & (cf::CfObjectColl::AREA_FOUND_LANDMARK | cf::CfObjectColl::AREA_FOUND_LOCATION)) != 0) {
-                            setGameFlag(FLAG_LAST_LANDMARK, item->mAreaParam >> 16);
+                s32 type = area->mAreaType;
+                if (type == cf::CfObjectColl::AREA_LANDMARK && !eligible && isDark == 0 && leaderFree != 0 && !found) {
+                    if (!area->isFlagSet(cf::CfObject::OBJ_AREA_ENTERED)) {
+                        area->mObjectFlags |= cf::CfObject::OBJ_AREA_ENTERED;
+                        if ((area->mAreaFlags &
+                             (cf::CfObjectColl::AREA_FOUND_LANDMARK | cf::CfObjectColl::AREA_FOUND_LOCATION)) != 0) {
+                            setGameFlag(FLAG_LAST_LANDMARK, area->mAreaParam >> 16);
                         }
-                        if (item->isLandmarkFound()) {
-                            CUIWindowManager::createLandTelop(item->mAreaParam >> 16, 1);
+                        if (area->isLandmarkFound()) {
+                            CUIWindowManager::createLandTelop(area->mAreaParam >> 16, 1);
                         } else {
-                            item->setLandmarkFound(1);
-                            if ((item->mAreaFlags & (cf::CfObjectColl::AREA_FOUND_LANDMARK | cf::CfObjectColl::AREA_FOUND_LOCATION)) != 0) {
-                                u32 n = cf::CfGameManager::getAwardCount(0x61) + 1;
-                                cf::CfGameManager::setAwardCount(0x61, n);
+                            area->setLandmarkFound(1);
+                            if ((area->mAreaFlags &
+                                 (cf::CfObjectColl::AREA_FOUND_LANDMARK |
+                                  cf::CfObjectColl::AREA_FOUND_LOCATION)) != 0) {
+                                // Awards for landmarks and locations found.
+                                u32 n = cf::CfGameManager::getAwardCount(97) + 1;
+                                cf::CfGameManager::setAwardCount(97, n);
                                 if (n == 1) {
-                                    cf::CfGameManager::queueAward(0x61);
-                                } else if (n == 0xa) {
-                                    cf::CfGameManager::queueAward(0x62);
-                                } else if (n == 0x28) {
-                                    cf::CfGameManager::queueAward(0x63);
-                                } else if (n == 0x50) {
-                                    cf::CfGameManager::queueAward(0x64);
-                                } else if (n == 0x96) {
-                                    cf::CfGameManager::queueAward(0x65);
+                                    cf::CfGameManager::queueAward(97);
+                                } else if (n == 10) {
+                                    cf::CfGameManager::queueAward(98);
+                                } else if (n == 40) {
+                                    cf::CfGameManager::queueAward(99);
+                                } else if (n == 80) {
+                                    cf::CfGameManager::queueAward(100);
+                                } else if (n == 150) {
+                                    cf::CfGameManager::queueAward(101);
                                 }
                             }
-                            if ((item->mAreaFlags & cf::CfObjectColl::AREA_FOUND_LOCATION) != 0) {
-                                u32 n = cf::CfGameManager::getAwardCount(0x66) + 1;
-                                cf::CfGameManager::setAwardCount(0x66, n);
+                            if ((area->mAreaFlags & cf::CfObjectColl::AREA_FOUND_LOCATION) != 0) {
+                                // Awards for locations alone.
+                                u32 n = cf::CfGameManager::getAwardCount(102) + 1;
+                                cf::CfGameManager::setAwardCount(102, n);
                                 if (n == 1) {
-                                    cf::CfGameManager::queueAward(0x66);
+                                    cf::CfGameManager::queueAward(102);
                                 } else if (n == 6) {
-                                    cf::CfGameManager::queueAward(0x67);
-                                } else if (n == 0xc) {
-                                    cf::CfGameManager::queueAward(0x68);
+                                    cf::CfGameManager::queueAward(103);
+                                } else if (n == 12) {
+                                    cf::CfGameManager::queueAward(104);
                                 }
                             }
                         }
                     }
                     onLandmark = true;
-                    cf::CfGameManager::setLastLandmarkId(item->mAreaParam >> 16);
+                    cf::CfGameManager::setLastLandmarkId(area->mAreaParam >> 16);
                 } else if (areaParam != 0) {
-                    u32 lo = Tok_GetParam1(areaParam);
-                    u32 hi = Tok_GetParam2(areaParam);
-                    u32 id = Tok_GetParam3(areaParam);
-                    if (ty == cf::CfObjectColl::AREA_EVENT) {
-                        cf::CfGameManager::preloadEvent(lo, hi, id);
+                    u32 mapId = Tok_GetParam1(areaParam);
+                    u32 areaId = Tok_GetParam2(areaParam);
+                    u32 eventId = Tok_GetParam3(areaParam);
+                    if (type == cf::CfObjectColl::AREA_EVENT) {
+                        cf::CfGameManager::preloadEvent(mapId, areaId, eventId);
                         eventPreload = true;
-                    } else if (ty == cf::CfObjectColl::AREA_MAP_PRELOAD && !realtimeEvent && !eventStarted) {
+                    } else if (type == cf::CfObjectColl::AREA_MAP_PRELOAD && !realtimeEvent && !eventStarted) {
                         if (!gmGameFlags.test(GAME_FLAG_EVENT_SEQUENCE) && !eventPreload && !inAttrArea &&
                             !gmGameFlags.test(GAME_FLAG_EVENT_PRELOADED)) {
                             cf::CfRes::runUpdatePipeline();
-                            cf::CfGameManager::preloadMap(lo, hi, 0);
+                            cf::CfGameManager::preloadMap(mapId, areaId, 0);
                             preloading = true;
                         }
-                    } else if (ty == cf::CfObjectColl::AREA_MAP_JUMP && !realtimeEvent && !eventStarted) {
-                        ml::CVec3 out30 = item->getLerpPos();
-                        cf::CfGameManager::jumpMapFromField(lo, hi, &out30, item->mNames[0].c_str(),
-                                                            item->mJumpYaw);
-                    } else if (ty == cf::CfObjectColl::AREA_WARP && !realtimeEvent && !eventStarted) {
-                        if (!isTboxInArea(item) && (gmGameFlags & GAME_FLAG_TBOX_OPENING) == 0) {
-                            ml::CVec3 out24 = item->getLerpPos();
-                            float fv = item->mJumpYaw;
+                    } else if (type == cf::CfObjectColl::AREA_MAP_JUMP && !realtimeEvent && !eventStarted) {
+                        ml::CVec3 jumpPos = area->getLerpPos();
+                        cf::CfGameManager::jumpMapFromField(mapId, areaId, &jumpPos, area->mNames[0].c_str(),
+                                                            area->mJumpYaw);
+                    } else if (type == cf::CfObjectColl::AREA_WARP && !realtimeEvent && !eventStarted) {
+                        if (!isTboxInArea(area) && (gmGameFlags & GAME_FLAG_TBOX_OPENING) == 0) {
+                            ml::CVec3 warpPos = area->getLerpPos();
+                            float yaw = area->mJumpYaw;
                             cf::CfGameManager::jumpMapWithEffect(
-                                lo, hi, &out24, item->mNames[0].c_str(), item->mEffectOut,
-                                item->mSoundOut, item->mEffectIn, item->mSoundIn, fv);
+                                mapId, areaId, &warpPos, area->mNames[0].c_str(), area->mEffectOut,
+                                area->mSoundOut, area->mEffectIn, area->mSoundIn, yaw);
                         }
                     }
                 } else {
-                    if ((item->mObjectFlags & cf::CfObject::OBJ_AREA_PUSHES) != 0) {
-                        count++;
-                        accum += pos;
+                    if ((area->mObjectFlags & cf::CfObject::OBJ_AREA_PUSHES) != 0) {
+                        pushCount++;
+                        pushPos += pos;
                     }
                 }
             } else {
-                if (item->mAreaType == cf::CfObjectColl::AREA_LANDMARK && ab == 0) {
-                    item->mObjectFlags &= ~cf::CfObject::OBJ_AREA_ENTERED;
+                if (area->mAreaType == cf::CfObjectColl::AREA_LANDMARK && inside == 0) {
+                    area->mObjectFlags &= ~cf::CfObject::OBJ_AREA_ENTERED;
                 }
             }
         }
         ++node;
     }
 
-    if (count > 0) {
-        // Move the acquirer to the centroid of the flagged objects.
-        accum /= (float)count;
-        player->warp(&accum);
+    if (pushCount > 0) {
+        // Between all areas that push him.
+        pushPos /= (float)pushCount;
+        player->warp(&pushPos);
     }
 
-    bool fired = false;
-    if (!preloading && !eligible && readyForInput && bestObj != nullptr) {
+    bool preloadsParty = false;
+    if (!preloading && !eligible && isClear && nearest != nullptr) {
         gm->preloadPartyModels();
-        fired = true;
+        preloadsParty = true;
     }
-    if (!fired) {
+    if (!preloadsParty) {
         gmPauseFlags &= ~PAUSE_FLAG_PARTY_PRELOADED;
     }
-    if (!onLandmark && !eligible && sceneActive == 0) {
+    if (!onLandmark && !eligible && isDark == 0) {
         cf::CfGameManager::setLastLandmarkId(0);
     }
     if (!preloading) {
@@ -1992,10 +1992,10 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* player) {
             gmGameFlags |= GAME_FLAG_RESTART_BGM;
         }
     }
-    return inArea;
+    return inAnyArea;
 }
 
-// Outside of battles every party member gets status 0x35 and is revived when he is dead.
+// Outside of battles the members in reserve recover, and are revived when they have fallen.
 void refreshPartyStatus() {
     if (cf::CfGameManager::isSceneStopped() || cf::CfGameManager::isInBattle()) {
         return;
@@ -2003,106 +2003,106 @@ void refreshPartyStatus() {
     cf::CtrlObjectParamPartyIds* ids = &cf::CtrlObjectParamWork::getSlots()->ids;
     float threshold = 0.0f;
     for (int i = 0; i < 6; i++) {
-        s32 slotVal = ids->arr2[i];
-        if (0 >= slotVal) continue;
-        if (13 < slotVal) continue;
-        cf::CtrlObjectParamEntry* chr = cf::CtrlObjectParamWork::getCharEntry((u16)slotVal);
-        u32 src = *chr->mParam.mObjectState->getObjState();
-        if (testActorStatus(&chr->mParam, &src, cf::ACTOR_STATE_DEFEATED) || chr->mParam.getHp() <= threshold) {
-            chr->mParam.revive(1);
-            chr->mParam.clearRecasts();
-            chr->mParam.clearTimedStatuses();
-        } else if (!chr->mParam.isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY)) {
-            chr->mParam.enterStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
+        s32 charaId = ids->arr2[i];
+        if (0 >= charaId) continue;
+        if (13 < charaId) continue;
+        cf::CtrlObjectParamEntry* chara = cf::CtrlObjectParamWork::getCharEntry((u16)charaId);
+        u32 state = *chara->mParam.mObjectState->getObjState();
+        if (testActorStatus(&chara->mParam, &state, cf::ACTOR_STATE_DEFEATED) ||
+            chara->mParam.getHp() <= threshold) {
+            chara->mParam.revive(1);
+            chara->mParam.clearRecasts();
+            chara->mParam.clearTimedStatuses();
+        } else if (!chara->mParam.isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY)) {
+            chara->mParam.enterStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
         }
-        chr->mParam.updateTick(1, cf::CfRes::getScene()->getFrameDelta());
+        chara->mParam.updateTick(1, cf::CfRes::getScene()->getFrameDelta());
     }
 }
 
 // Updates all objects, then removes those that asked for it.
-void CfObjectManager::updateObjects(cf::CfObjectMove* player, int other) {
+void CfObjectManager::updateObjects(cf::CfObjectMove* player, int skipEnemies) {
     updateDispRange(player);
     updateDispOffArea();
     cf::CfRes::getScene()->findCamera(-1);
-    bool gmActive = cf::CfGameManager::isMapReady();
-    maybeNullThenFlag(0);
+    bool mapReady = cf::CfGameManager::isMapReady();
+    setOnlyNamedShown(0);
     reslist<cf::CfObject*>::iterator it;
-    ResInfoTable* instField = cf::CfRes::getTable();
-    if (instField != nullptr) {
-        instField->initHighGrid();
+    ResInfoTable* resources = cf::CfRes::getTable();
+    if (resources != nullptr) {
+        resources->initHighGrid();
     }
 
     it = mObjList.begin();
     while (it != mObjList.end()) {
-        reslist<cf::CfObject*>::iterator prev = it;
-        cf::CfObject* data = *it;
+        reslist<cf::CfObject*>::iterator current = it;
+        cf::CfObject* object = *it;
         ++it;
-        u32 key = 0;
+        u32 nextId = 0;
         if (it != mObjList.end()) {
-            key = (*it)->mObjectId;
+            nextId = (*it)->mObjectId;
         }
 
-        if ((data->mKindFlags & cf::CfObject::KIND_MAP) != 0 || gmActive) {
-            u32 objectFlags = data->mObjectFlags;
+        if ((object->mKindFlags & cf::CfObject::KIND_MAP) != 0 || mapReady) {
+            u32 objectFlags = object->mObjectFlags;
             if ((objectFlags & cf::CfObject::OBJ_REMOVE) == 0) {
-                if ((data->mKindFlags & cf::CfObject::KIND_ENE) == 0 || other == 0) {
-                    data->update();
-                    // The next object no longer exists: goes back one entry.
-                    if (key != 0 && findObject((int)key) == nullptr) {
-                        it = ++prev;
+                if ((object->mKindFlags & cf::CfObject::KIND_ENE) == 0 || skipEnemies == 0) {
+                    object->update();
+                    // The update has removed the next object: go on from this one.
+                    if (nextId != 0 && findObject((int)nextId) == nullptr) {
+                        it = ++current;
                     }
                 }
             } else if ((objectFlags & cf::CfObject::OBJ_FADE_REMOVE) != 0) {
-                if ((data->mKindFlags & cf::CfObject::KIND_TBOX) != 0 && static_cast<cf::CfObjectMove*>(data)->mTarget[0] != nullptr) {
-                    static_cast<cf::CfObjectMove*>(data)->mTarget[0]->tickAnimFrame();
+                if ((object->mKindFlags & cf::CfObject::KIND_TBOX) != 0 &&
+                    static_cast<cf::CfObjectMove*>(object)->mTarget[0] != nullptr) {
+                    static_cast<cf::CfObjectMove*>(object)->mTarget[0]->tickAnimFrame();
                 }
-                data->updateFade();
+                object->updateFade();
             }
         }
 
-        if ((data->mObjectFlags & cf::CfObject::OBJ_FADE_REMOVE) != 0) {
-            cf::CfObjectMove* sub = getMoveObject(data);
-            if (sub != nullptr && sub->mModel != nullptr) {
-                if ((sub->mObjectFlags & cf::CfObject::OBJ_FADE_OUT) == 0) {
-                    if (sub->getTransparency() >= 1.0f) {
-                        data->mObjectFlags &= ~cf::CfObject::OBJ_FADE_REMOVE;
+        if ((object->mObjectFlags & cf::CfObject::OBJ_FADE_REMOVE) != 0) {
+            cf::CfObjectMove* move = getMoveObject(object);
+            if (move != nullptr && move->mModel != nullptr) {
+                if ((move->mObjectFlags & cf::CfObject::OBJ_FADE_OUT) == 0) {
+                    if (move->getTransparency() >= 1.0f) {
+                        object->mObjectFlags &= ~cf::CfObject::OBJ_FADE_REMOVE;
                     } else {
-                        sub->fadeOut(20.0f);
+                        move->fadeOut(20.0f);
                     }
                 }
             } else {
-                data->mObjectFlags &= ~cf::CfObject::OBJ_FADE_REMOVE;
+                object->mObjectFlags &= ~cf::CfObject::OBJ_FADE_REMOVE;
             }
-        } else if ((data->mObjectFlags & cf::CfObject::OBJ_REMOVE) != 0) {
-            // Notify every queued factory event about this object, then remove it.
+        } else if ((object->mObjectFlags & cf::CfObject::OBJ_REMOVE) != 0) {
             for (reslist<cf::IFactoryEvent*>::iterator q = mFactoryEvents.begin(); q != mFactoryEvents.end(); ++q) {
-                (*q)->FactoryEvent2(data);
+                (*q)->FactoryEvent2(object);
             }
-            removeObject(data);
+            removeObject(object);
         }
     }
 
     refreshPartyStatus();
-    if (gflagGateMask8()) {
-        maybeNullThenFlag(1);
+    if (isOnlyNamedShown()) {
+        setOnlyNamedShown(1);
     }
-    cf::CfObject* probe = firstMapObject();
-    if (probe != nullptr) {
-        if (probe->isReady()) {
+    cf::CfObject* map = firstMapObject();
+    if (map != nullptr) {
+        if (map->isReady()) {
             updateAreas(player);
         }
     }
     updateManagers();
-    if (probe != nullptr) {
-        static_cast<cf::CfObjectMap*>(probe)->refreshRegion();
+    if (map != nullptr) {
+        static_cast<cf::CfObjectMap*>(map)->refreshRegion();
     }
-    if (instField != nullptr) {
+    if (resources != nullptr) {
         if (!cf::CfGameManager::isSceneStopped() &&
             (gmPauseFlags & PAUSE_FLAG_TIME_SKIP) == 0) {
-            instField->tickIfFlagged();
+            resources->tickIfFlagged();
         }
     }
-    // Count nodes in the BEC list head (sentinel-terminated circular chain).
     sBecListNodeCount = mEffectList.size();
 }
 
@@ -2217,29 +2217,32 @@ bool isPopReady() {
     if ((gmGameFlags & GAME_FLAG_EVENT) != 0) {
         cf::CfRes::tryUpdateFlaggedGrid();
     }
-    if ((gmPauseFlags & PAUSE_FLAG_WAIT_POP) != 0 && gflagGateMask8() != 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_WAIT_POP) != 0 && isOnlyNamedShown() != 0) {
         return false;
     }
-    CfObjectManager* inst = CfObjectManager::getInstance();
-    if (inst->mPopManager != nullptr) {
-        inst->mPopManager->update(sCurEneDispR);
+    CfObjectManager* manager = CfObjectManager::getInstance();
+    if (manager->mPopManager != nullptr) {
+        manager->mPopManager->update(sCurEneDispR);
     }
     reslist<cf::CfObject*>* list = getEneObjList();
-    float threshold = 0.0f;
+    float zero = 0.0f;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectEne* obj = getObjectEne(*it);
         if (obj == nullptr) {
             continue;
         }
-        if (((obj->mObjectFlags & cf::CfObject::OBJ_REMOVE) != 0) || ((obj->mObjectFlags & cf::CfObject::OBJ_FADE_REMOVE) != 0)) {
+        if (((obj->mObjectFlags & cf::CfObject::OBJ_REMOVE) != 0) ||
+            ((obj->mObjectFlags & cf::CfObject::OBJ_FADE_REMOVE) != 0)) {
             continue;
         }
         if (obj->isReady()) {
             continue;
         }
         if (!obj->isNamed4to8()) {
-            // Not in battle: movable, idle and without a target.
-            if ((obj->mLoadFlags & cf::CfObject::LOAD_UNLOAD) != 0 || (obj->mObjectFlags & cf::CfObject::OBJ_VISIBLE) == 0 || (obj->mLoadFlags & cf::CfObject::LOAD_REQUEST) == 0 || obj->isVisible()) {
+            // Those that are not to be loaded or are there already do not count.
+            if ((obj->mLoadFlags & cf::CfObject::LOAD_UNLOAD) != 0 ||
+                (obj->mObjectFlags & cf::CfObject::OBJ_VISIBLE) == 0 ||
+                (obj->mLoadFlags & cf::CfObject::LOAD_REQUEST) == 0 || obj->isVisible()) {
                 continue;
             }
             if (obj->mTarget[0] != nullptr) {
@@ -2249,44 +2252,43 @@ bool isPopReady() {
             if (obj->isModelLoaded()) {
                 continue;
             }
-            if (obj->isVisible() && threshold == obj->getTransparency()) {
+            if (obj->isVisible() && zero == obj->getTransparency()) {
                 continue;
             }
         }
         return false;
     }
-    // Retry-counter bump: success (1) when saturated, otherwise bump and fail.
-    bool ret = true;
-    u16 cnt = inst->mPopReadyWait;
-    if (cnt < 2) {
-        inst->mPopReadyWait = cnt + 1;
-        ret = false;
+    bool ready = true;
+    u16 wait = manager->mPopReadyWait;
+    if (wait < 2) {
+        manager->mPopReadyWait = wait + 1;
+        ready = false;
     }
-    return ret;
+    return ready;
 }
 
 bool isNearPopReady() {
-    s32 mgr = gflagGateMask8();
-    CfObjectManager* inst = CfObjectManager::getInstance();
+    s32 onlyNamed = isOnlyNamedShown();
+    CfObjectManager* manager = CfObjectManager::getInstance();
     // Loading may be skipped without room for a file.
-    if ((gmPauseFlags & PAUSE_FLAG_LOW_MEMORY) != 0 && mgr == 0 && inst->mPurgeTimer == 0) {
+    if ((gmPauseFlags & PAUSE_FLAG_LOW_MEMORY) != 0 && onlyNamed == 0 && manager->mPurgeTimer == 0) {
         return true;
     }
-    float dt = getPlayClockRate();
-    sPopWaitTime += dt;
+    float clockRate = getPlayClockRate();
+    sPopWaitTime += clockRate;
     if (sPopWaitTime > 180.0f) {
         return true;
     }
-    if (inst->mPopManager != nullptr) {
-        inst->mPopManager->update(sCurEneDispR);
+    if (manager->mPopManager != nullptr) {
+        manager->mPopManager->update(sCurEneDispR);
     }
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     reslist<cf::CfObject*>* list = getEneObjList();
-    s32 processed = 0;
+    s32 count = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectEne* obj = getObjectEne(*it);
         if (obj != nullptr) {
-            processed++;
+            count++;
             u32 objectFlags = obj->mObjectFlags;
             // Objects about to be removed do not count.
             if ((objectFlags & cf::CfObject::OBJ_REMOVE) == 0 && (objectFlags & cf::CfObject::OBJ_FADE_REMOVE) == 0 &&
@@ -2309,7 +2311,7 @@ bool isNearPopReady() {
                            (obj->mObjectFlags & cf::CfObject::OBJ_VISIBLE) != 0 &&
                            (obj->mLoadFlags & cf::CfObject::LOAD_REQUEST) != 0 &&
                            !obj->isVisible() && obj->mTarget[0] == nullptr &&
-                           processed < 4) {
+                           count < 4) {
                     // Only the first three enemies are waited for.
                     return false;
                 }
@@ -2328,9 +2330,9 @@ void gmTermManager() {
     getInstance()->termManager();
 }
 
-void gmUpdateObjects(cf::CfObjectMove* player, int flag) {
+void gmUpdateObjects(cf::CfObjectMove* player, int skipEnemies) {
     CfObjectManager* obj = getInstance();
-    obj->updateObjects(player, flag);
+    obj->updateObjects(player, skipEnemies);
 }
 
 void gmCallNopA() { getInstance()->factoryEventNopA(); }
@@ -2370,8 +2372,8 @@ cf::CfObjectMap* gmCreateMapFromToken(u32 token) {
     return static_cast<cf::CfObjectMap*>(getInstance()->createObject(cf::CfObject::KIND_MAP, &rec, nullptr));
 }
 
-cf::CfObjectMap* gmCreateMap(u32 first, u32 second) {
-    return gmCreateMapFromToken(packToken08(first, second));
+cf::CfObjectMap* gmCreateMap(u32 mapId, u32 areaId) {
+    return gmCreateMapFromToken(packMapToken(mapId, areaId));
 }
 
 cf::CfObjectColl* gmCreateAttrArea() {
@@ -2380,19 +2382,20 @@ cf::CfObjectColl* gmCreateAttrArea() {
 
 // Create a treasure box. The tag is its rank, the row selects its contents.
 cf::CfObjectTbox* gmCreateTbox(u32 tag, u32 row, const ml::CVec3* pos, float angle) {
-    u32 resA = packFourFields(6, 0x53, 0, tag);
-    u32 resB = packFourFields(0xa, 0x53, 0, tag);
+    u32 modelRes = packFourFields(RES_KIND_MODEL_OBJ, 83, 0, tag);
+    u32 motionRes = packFourFields(RES_KIND_MOTION_OBJ, 83, 0, tag);
     CfSpawnRecord rec;
     rec.clear();
-    rec.setHeadRes(resA);
-    rec.setMotionRes(resB);
-    CfObjectManager* inst = getInstance();
-    cf::CfObjectTbox* obj = static_cast<cf::CfObjectTbox*>(inst->createObject(cf::CfObject::KIND_TBOX, &rec, nullptr));
+    rec.setHeadRes(modelRes);
+    rec.setMotionRes(motionRes);
+    CfObjectManager* manager = getInstance();
+    cf::CfObjectTbox* obj =
+        static_cast<cf::CfObjectTbox*>(manager->createObject(cf::CfObject::KIND_TBOX, &rec, nullptr));
     if (obj != nullptr) {
         obj->setTboxTag(tag);
-        u16 w = gmGetAreaId();
-        u16 v = gmGetMapId();
-        obj->setTboxArea(v, w);
+        u16 areaId = gmGetAreaId();
+        u16 mapId = gmGetMapId();
+        obj->setTboxArea(mapId, areaId);
         obj->setTboxId(obj->getObjectId());
         obj->setTboxRow(row);
         obj->setTboxPos(pos);
@@ -2404,15 +2407,15 @@ cf::CfObjectTbox* gmCreateTbox(u32 tag, u32 row, const ml::CVec3* pos, float ang
 
 // Create the object a spawn record describes; the type in its resource token selects the class.
 cf::CfObject* gmCreateObject(const CfSpawnRecord* record, cf::CfObjectImpl* impl) {
-    u32 idx = getTagKind(record->getHeadRes());
+    u32 kind = getTagKind(record->getHeadRes());
     u32 mask = 0;
-    switch (idx) {
-    case RES_KIND_MODEL_PC:  mask = cf::CfObject::KIND_PC; break;
-    case RES_KIND_MODEL_NPC:  mask = cf::CfObject::KIND_NPC; break;
-    case RES_KIND_MODEL_ENE:  mask = cf::CfObject::KIND_ENE; break;
-    case RES_KIND_MODEL_OBJ:  mask = cf::CfObject::KIND_OBJ; break;
-    case 12: mask = cf::CfObject::KIND_MAP_EFFECT | cf::CfObject::KIND_EFFECT; break;
-    case 14: mask = cf::CfObject::KIND_COMMON_EFFECT | cf::CfObject::KIND_EFFECT; break;
+    switch (kind) {
+    case RES_KIND_MODEL_PC: mask = cf::CfObject::KIND_PC; break;
+    case RES_KIND_MODEL_NPC: mask = cf::CfObject::KIND_NPC; break;
+    case RES_KIND_MODEL_ENE: mask = cf::CfObject::KIND_ENE; break;
+    case RES_KIND_MODEL_OBJ: mask = cf::CfObject::KIND_OBJ; break;
+    case RES_KIND_EFFECT_MAP: mask = cf::CfObject::KIND_MAP_EFFECT | cf::CfObject::KIND_EFFECT; break;
+    case RES_KIND_EFFECT_COMMON: mask = cf::CfObject::KIND_COMMON_EFFECT | cf::CfObject::KIND_EFFECT; break;
     case RES_KIND_EFFECT_PC:
     case RES_KIND_EFFECT_ENE:
     case RES_KIND_EFFECT_NPC: mask = cf::CfObject::KIND_CHARA_EFFECT | cf::CfObject::KIND_EFFECT; break;
@@ -2421,11 +2424,11 @@ cf::CfObject* gmCreateObject(const CfSpawnRecord* record, cf::CfObjectImpl* impl
 }
 
 // Same from two resource tokens.
-cf::CfObject* gmCreateObjectFromTokens(u32 resA, u32 resB, cf::CfObjectImpl* impl) {
+cf::CfObject* gmCreateObjectFromTokens(u32 modelRes, u32 motionRes, cf::CfObjectImpl* impl) {
     CfSpawnRecord rec;
     rec.clear();
-    rec.setHeadRes(resA);
-    rec.setMotionRes(resB);
+    rec.setHeadRes(modelRes);
+    rec.setMotionRes(motionRes);
     return gmCreateObject(&rec, impl);
 }
 
@@ -2447,13 +2450,15 @@ void gmSetMono(u32 enable) {
 u32 cf::CfObjEnumList::getObjCount() { return mObjList.mCount; }
 
 // Range test with the narrow vertical limit.
-bool isInRangeLowY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit) {
-    return isInDispRange(1, scale, *posA, *posB, modeNear, modeScale, outDist, outHit);
+bool isInRangeLowY(f32 range, const ml::CVec3* posA, const ml::CVec3* posB, int isEnemy, int isFar, f32* outDist,
+                   u8* outBlocked) {
+    return isInDispRange(1, range, *posA, *posB, isEnemy, isFar, outDist, outBlocked);
 }
 
 // Range test with the full vertical limit.
-bool isInRangeFullY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit) {
-    return isInDispRange(0, scale, *posA, *posB, modeNear, modeScale, outDist, outHit);
+bool isInRangeFullY(f32 range, const ml::CVec3* posA, const ml::CVec3* posB, int isEnemy, int isFar, f32* outDist,
+                    u8* outBlocked) {
+    return isInDispRange(0, range, *posA, *posB, isEnemy, isFar, outDist, outBlocked);
 }
 
 // Removes every entry with this object. The original has its own copy of reslist::remove here.

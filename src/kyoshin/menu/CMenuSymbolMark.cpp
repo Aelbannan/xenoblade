@@ -155,7 +155,7 @@ public:
         if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_HUD_HIDDEN) {
             return;
         }
-        if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
+        if (cf::CBattleManager::getInstance()->mActors.size() != 0) {
             return;
         }
         bool allDead = true;

@@ -72,8 +72,8 @@ public:
     virtual bool OnFileEvent(CEventFile* evt);
 
     bool IsReady();
-    void LeaveState3();
-    void RefreshTabSelect();
+    void Close();
+    void CursorToTabs();
     bool IsIdle();
     void ResetTabBytes();
     void LoadFiles();
@@ -84,19 +84,19 @@ public:
     void OpenLine();
     void TabNext();
     void TabPrev();
-    void CursorPageBack();
-    void CursorPageDown();
-    void CursorPageUp();
-    void CursorPageDownRow();
-    void ConfirmOverlayOrHint();
-    void ResolveEntry();
+    void CursorUp();
+    void CursorDown();
+    void CursorLeft();
+    void CursorRight();
+    void Cancel();
+    void Confirm();
     void RefreshTabPanes();
     bool IsItemChosen(); // name-guess
     void ShowPartyCursor(bool show);
     void Info2SelectPrev();
     void Info2SelectNext();
     void ShowDetailWin();
-    u8 ResolveFocusId();
+    u8 GetHelpRow();
     void StepOpening();
     void StepOpeningInfo();
     void StepClosingInfo();
@@ -164,8 +164,8 @@ public:
     bool mItemChosen;                                   // +0x39E name-guess
     s8 mPartyIndex;                                     // +0x39F member mPartyCur is on
     bool mInSlotSelect;                                 // +0x3A0 the cursor is on the crystal slots of mInfo2
-    s8 mSlotRow;                                        // +0x3A1
-    s8 mSlotCol;                                        // +0x3A2
+    s8 mSlotCol;                                        // +0x3A1
+    s8 mSlotRow;                                        // +0x3A2
     s8 mSysWinChoice;                                   // +0x3A3 0 yes, 1 no
     CIBLTab mTab;                                       // +0x3A4 entries of the tab shown
     CItemBoxPage mPage;         // +0x4E0 slots of the item

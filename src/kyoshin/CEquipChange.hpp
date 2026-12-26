@@ -18,10 +18,6 @@ namespace nw4r {
 namespace lyt {
     class AnimTransform;
     class DrawInfo;
-    class Pane;
-}
-namespace math {
-    struct VEC3;
 }
 }
 
@@ -45,12 +41,12 @@ public:
     bool IsSubcurBusy();
     void InitScreen();
     void CloseScreen();
-    void CursorPrev();
-    void CursorNext();
     void CursorUp();
+    void CursorDown();
+    void CursorLeft();
     void CursorRight();
-    void ConfirmSort();
-    void OpenSubPage();
+    void ToggleSortMenu();
+    void Cancel();
     void ConfirmSelect();
     void RefreshCategory(u8 cat);
     int MapCursorToCat();
@@ -69,8 +65,8 @@ public:
     void TickInfoCloseAnim();
     void TickCloseAnim();
     void TickBoxOpenAnim();
-    void OnSubPageClose();
-    void OnApplyToStA();
+    void OnItemBoxOpened();
+    void OnItemBoxClosed();
     void TickBoxCloseAnim();
     void MaybeRebuild();
     void RefreshCursorPos();

@@ -84,7 +84,7 @@ void CViewRoot::setCurrent(CView* view) {
     if (getInstance() == nullptr) {
         return;
     }
-    if ((view->mFlags & THREAD_FLAG_NO_EVENT) != 0) {
+    if ((view->mFlags & THREAD_FLAG_EXIT) != 0) {
         return;
     }
     if (view->getWorkIDList().size() == 0) {
@@ -187,7 +187,7 @@ CView* CViewRoot::getFullScreenView() {
 
     for (reslist<CWorkThread*>::iterator it = desktopView->mChildren.begin(); it != desktopView->mChildren.end(); ++it) {
         CView* view = CView::convertToView(*it);
-        if (!view->isRunning() || view->isNoEvent()) {
+        if (!view->isRunning() || view->isExiting()) {
             continue;
         }
         if ((view->mStateFlags & CView::STATE_FIT_PARENT) != 0) {
@@ -272,7 +272,7 @@ void CViewRoot::renderView() {
         return;
     }
 
-    if ((spInstance->mFlags & THREAD_FLAG_NO_EVENT) != 0) {
+    if ((spInstance->mFlags & THREAD_FLAG_EXIT) != 0) {
         return;
     }
 

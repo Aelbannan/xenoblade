@@ -135,10 +135,10 @@ void CMenuOption::handleOptionInput() {
     bool down;
     bool pageUp;
     bool pageDown;
-    int pageRight;
-    int left;
-    int right;
-    int pageLeft;
+    int leave;
+    int confirm;
+    int cancel;
+    int reset;
     if (cf::CfGameManager::isClassicController(-1)) {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
@@ -146,10 +146,10 @@ void CMenuOption::handleOptionInput() {
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        left = (pressed >> 21) & 1;
-        right = (pressed >> 22) & 1;
-        pageLeft = (pressed >> 28) & 1;
-        pageRight = (pressed >> 23) & 1;
+        confirm = (pressed >> 21) & 1;
+        cancel = (pressed >> 22) & 1;
+        reset = (pressed >> 28) & 1;
+        leave = (pressed >> 23) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
@@ -157,16 +157,16 @@ void CMenuOption::handleOptionInput() {
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        left = (pressed >> 4) & 1;
-        right = (pressed >> 5) & 1;
-        pageLeft = (pressed >> 7) & 1;
-        pageRight = (pressed >> 10) & 1;
+        confirm = (pressed >> 4) & 1;
+        cancel = (pressed >> 5) & 1;
+        reset = (pressed >> 7) & 1;
+        leave = (pressed >> 10) & 1;
     }
 
-    if (left) {
-        mOption.handleLeft();
-    } else if (right) {
-        mOption.handleRightAccept(0);
+    if (confirm) {
+        mOption.confirm();
+    } else if (cancel) {
+        mOption.cancel(0);
     } else if (up) {
         mOption.cursorUp();
     } else if (down) {
@@ -175,10 +175,10 @@ void CMenuOption::handleOptionInput() {
         mOption.pageUp();
     } else if (pageDown) {
         mOption.pageDown();
-    } else if (pageLeft) {
+    } else if (reset) {
         mOption.openConfigDialog();
-    } else if (pageRight) {
-        mOption.handleRightAccept(1);
+    } else if (leave) {
+        mOption.cancel(1);
     }
 
     int navCode = mOption.getNavCode();

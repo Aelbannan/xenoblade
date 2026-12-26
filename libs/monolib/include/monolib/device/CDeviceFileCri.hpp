@@ -36,8 +36,8 @@ public:
     static void cancel(CFileHandle* pHandle);
     static void abortRead();
     bool beginRead();
-    bool readChunk();
-    bool advanceSector();
+    bool copyHead();
+    bool waitSectors();
     bool copyTail();
 
     // name-guess: after the drive states the messages are shown for.
@@ -77,8 +77,8 @@ private:
     s32 mTimeoutCounter;                //0x1E8
     u32 pad_1EC;                        //0x1EC (class size is 0x1F0 from its operator new)
 
-    static CDeviceFileCri* sInstance;
+    static CDeviceFileCri* spInstance;
     static const char* sNoDiscMessage;
     static const char* sReadErrorMessage;
-    static const char* sRetryMessage[2];
+    static const char* sRetryMessage;
 };

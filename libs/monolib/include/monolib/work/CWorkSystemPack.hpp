@@ -26,7 +26,7 @@ public:
     static s32 getPackFileSize(const char* pName, const char* pPath);
     // name-guess: forwards to lookupFile() of the pack with that name.
     static bool findPackFile(const char* pName, const char* pPath, const char** outPkbPath,
-                             u32* outEntryId, u32* outIndex, u32* outFileId);
+                             u32* outSector, u32* outIndex, u32* outSectorCount);
     static bool findPackResource(const char* pPath, void** pOutData, u32* pOutSize);
     static void registerPackFile(const char* pName, int langOverride);
     static void registerArcFile(const char* pPath);
@@ -34,8 +34,8 @@ public:
     static bool hasPackFile(const char* pName);
     static bool arePacksLoaded();
     static bool areArcsReady();
-    static void SavePkhFilenamesArrayPtr(const char* const[]);
-    static void SaveStaticArcFilenameStringPtr(const char* const*);
+    static void SavePkhFilenamesArrayPtr(const char* const* pArray);
+    static void SaveStaticArcFilenameStringPtr(const char* const* pFilenameStr);
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
     virtual void wkUpdate();
@@ -44,5 +44,11 @@ public:
 
     PackItemList mPackList; // 0x1C4
     ArcItemList mArcList;   // 0x1E4
-    u32 pad_204;            // 0x204 - name-guess: retail sizeof(CWorkSystemPack) == 0x208
+    u32 pad_204;            // 0x204
+
+private:
+    static CWorkSystemPack* spInstance;
+    // Lists of the files that are always registered, ended by null.
+    static const char* const* spPkhFilenames;
+    static const char* const* spStaticArcFilenames;
 };

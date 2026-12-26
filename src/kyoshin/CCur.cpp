@@ -12,7 +12,7 @@ const char* sCurPaneNameTable[4] = {
 
 // CBaseCur constructor
 CBaseCur::CBaseCur(nw4r::lyt::ArcResourceAccessor* arcResAcc)
-    : mArcResAcc(arcResAcc), mpLayout(nullptr), mpAnimTrans0(nullptr), mpAnimTrans1(nullptr), mActive(0), mVisible(0) {
+    : mArcResAcc(arcResAcc), mpLayout(nullptr), mpAnimLoop(nullptr), mpAnimOn(nullptr), mActive(0), mVisible(0) {
 }
 
 CBaseCur::~CBaseCur() {}
@@ -24,7 +24,7 @@ void CBaseCur::Update() {
     }
     switch (mActive) {
     case 0:
-        advanceAnimTransform(mpAnimTrans0, 1.0f);
+        advanceAnimTransform(mpAnimLoop, 1.0f);
         break;
     case 1:
         checkDeactivate();
@@ -43,8 +43,8 @@ void CBaseCur::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 // CBaseCur::cleanup: deinitialize cursor
 void CBaseCur::cleanup() {
     mVisible = 0;
-    mpAnimTrans0 = nullptr;
-    mpAnimTrans1 = nullptr;
+    mpAnimLoop = nullptr;
+    mpAnimOn = nullptr;
     if (mpLayout != nullptr) {
         delete mpLayout;
         mpLayout = nullptr;
@@ -69,7 +69,7 @@ void CBaseCur::SetActive() {
 
 // CBaseCur::checkDeactivate: check anim finish and deactivate
 void CBaseCur::checkDeactivate() {
-    if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
+    if (advanceAnimTransform(mpAnimOn, 1.0f) != 0) {
         mActive = 0;
         DeactivateTail();
     }
@@ -77,19 +77,19 @@ void CBaseCur::checkDeactivate() {
 
 // Goes back to the looping animation.
 void CBaseCur::DeactivateTail() {
-    mpLayout->UnbindAnimation(mpAnimTrans1);
-    mpLayout->BindAnimation(mpAnimTrans0);
-    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
-    mpAnimTrans0->SetFrame(0.0f);
+    mpLayout->UnbindAnimation(mpAnimOn);
+    mpLayout->BindAnimation(mpAnimLoop);
+    mpLayout->SetAnimationEnable(mpAnimLoop, true);
+    mpAnimLoop->SetFrame(0.0f);
     mpLayout->Animate(0);
 }
 
 // Plays the animation of a confirmed choice.
 void CBaseCur::ActivateTail() {
-    mpLayout->UnbindAnimation(mpAnimTrans0);
-    mpLayout->BindAnimation(mpAnimTrans1);
-    mpLayout->SetAnimationEnable(mpAnimTrans1, true);
-    mpAnimTrans1->SetFrame(0.0f);
+    mpLayout->UnbindAnimation(mpAnimLoop);
+    mpLayout->BindAnimation(mpAnimOn);
+    mpLayout->SetAnimationEnable(mpAnimOn, true);
+    mpAnimOn->SetFrame(0.0f);
     mpLayout->Animate(0);
 }
 
@@ -100,8 +100,8 @@ CCur08::~CCur08() {}
 
 void CCur08::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs08.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs08_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs08_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs08_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs08_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -115,8 +115,8 @@ CCur07::~CCur07() {}
 // CCur07::initLayout: load layout curs07 and two anim transforms
 void CCur07::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs07.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs07_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs07_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs07_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs07_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -130,7 +130,7 @@ CCur09::~CCur09() {}
 // CCur09::initLayout: load layout curs09 and one anim transform
 void CCur09::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs09.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs09_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs09_roop.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -150,8 +150,8 @@ CCur11::~CCur11() {}
 // CCur11::initLayout: load layout curs11 and two anim transforms
 void CCur11::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs11.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs11_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs11_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs11_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs11_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -172,8 +172,8 @@ CCur14::~CCur14() {}
 // CCur14::initLayout: load layout curs14 and two anim transforms
 void CCur14::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs14.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs14_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs14_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs14_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs14_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -187,8 +187,8 @@ CCur15::~CCur15() {}
 // CCur15::initLayout: load layout curs15 and two anim transforms
 void CCur15::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs15.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs15_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs15_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs15_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs15_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -202,8 +202,8 @@ CCur16::~CCur16() {}
 // CCur16::initLayout: load layout curs16 and two anim transforms
 void CCur16::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs16.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs16_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs16_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs16_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs16_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -215,8 +215,8 @@ CCur17::~CCur17() {}
 
 void CCur17::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs17.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs17_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs17_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs17_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs17_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -230,8 +230,8 @@ CCur18::~CCur18() {}
 // CCur18::initLayout: load layout curs18 and two anim transforms
 void CCur18::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs18.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs18_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs18_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs18_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs18_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -243,8 +243,8 @@ CCur21::~CCur21() {}
 
 void CCur21::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs21.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs21_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs21_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs21_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs21_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -258,8 +258,8 @@ CCur22::~CCur22() {}
 // CCur22::initLayout: load layout curs22 and two anim transforms
 void CCur22::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs22.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs22_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs22_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs22_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf00_reg00_curs22_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }
@@ -299,8 +299,8 @@ CSubCur::~CSubCur() {}
 // CSubCur::initLayout: load layout subcur and two anim transforms
 void CSubCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf01_main22_subcursor.brlyt");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf01_main22_subcursor_roop.brlan");
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf01_main22_subcursor_on.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf01_main22_subcursor_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimOn, mArcResAcc, "mf01_main22_subcursor_on.brlan");
     mpLayout->UnbindAllAnimation();
     DeactivateTail();
 }

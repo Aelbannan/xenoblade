@@ -19,34 +19,33 @@ public:
     /* 0x14 */ CFileHandle* mFileHandle;
     /* 0x18 */ nw4r::lyt::ArcResourceAccessor* mAccessor;
     /* 0x1C */ nw4r::lyt::Layout* mLayout;
-    /* 0x20 */ nw4r::lyt::AnimTransform* mAnimTrans0;
-    /* 0x24 */ nw4r::lyt::AnimTransform* mAnimTrans1;
+    /* 0x20 */ nw4r::lyt::AnimTransform* mAnimIn;
+    /* 0x24 */ nw4r::lyt::AnimTransform* mAnimLoop;
     /* 0x28 */ bool mIsLoaded;   // set once the layout was built from the archive
-    /* 0x29 */ bool mDrawEnabled;   // draw gate (nonzero = draw allowed)
-    /* 0x2A */ u8 mAnimStep;   // animation state machine step (0 idle, 1..3)
+    /* 0x29 */ bool mDrawEnabled;   // cleared while the save menu is open
+    /* 0x2A */ u8 mAnimStep;   // an AnimStep
     /* 0x2B */ bool mIsReady;
-    /* 0x2C */ bool mAnimSettled;  // clear while an animation runs, set when done
+    /* 0x2C */ bool mIdle;  // neither fading in nor out
     /* 0x2D */ u8 mLayoutNo; // which layout: 0 = mf00_load00, 1 = mf00_load01 (gem crafting)
 
     enum AnimStep {
         ANIM_STEP_IDLE = 0,
         ANIM_STEP_FADE_IN = 1,
-        ANIM_STEP_FADE_HOLD = 2,
-        ANIM_STEP_RETRY = 3
+        ANIM_STEP_LOOP = 2,
+        ANIM_STEP_FADE_OUT = 3
     };
 
-    void beginFileRequest();
-    void updateLayout();
-    void drawIfVisible(nw4r::lyt::DrawInfo* drawInfo);
-    void teardownLayout();
-    // int, since the callers test the whole word.
+    void load();
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void term();
     bool isLoadReady();
     bool isLoaded();
-    bool isAnimSettled();
-    void startFadeInStep();
-    void startRetryStep();
-    void advanceFadeHold();
-    void finishRetryIdle();
-    void markFileArrived();
+    bool isIdle();
+    void fadeIn();
+    void fadeOut();
+    void stepFadeIn();
+    void stepFadeOut();
+    void markReady();
 };
 

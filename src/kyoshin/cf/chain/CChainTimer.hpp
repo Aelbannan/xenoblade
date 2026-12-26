@@ -22,10 +22,10 @@ namespace cf {
         virtual ~CChainTimer(){}
     };
 
-    // One turn given to another party member while time stands still
-    // (CBattleManager::mChainState). Not a chain attack, but it shares its parts.
-    // name-guess: the members are named by use. Size 0xA4.
-    class CChainState {
+    // The warning of a vision: the player tells another party member what will happen, who gets one turn while time
+    // stands still (CBattleManager::mVisionTell). Not a chain attack, but it shares its parts. Size 0xA4.
+    // name-guess: the class after its voice, CVS_THREAD_VISION_TELL; the members are named by use.
+    class CVisionTell {
     public:
         // name-guess: values of mState.
         enum State {
@@ -35,18 +35,18 @@ namespace cf {
             STATE_END = 3
         };
 
-        CChainState();
+        CVisionTell();
 
         void reset();
         void update();
         void raiseDamage(CfObjectActor* obj);
         void advance();
-        void setActive(int val);
-        int start(CfObjectActor* caller, CfObjectActor* actor, u32 actorId);
-        bool isArtsBlocked(CfObjectActor* obj, int flag, int cnt) const;
+        void setActive(int active);
+        int start(CfObjectActor* caller, CfObjectActor* actor, u32 targetId);
+        bool isArtsBlocked(CfObjectActor* obj, int isTalent, int slot) const;
         bool canStart(CfObjectActor* obj);
         bool isUsable(CfObjectActor* obj);
-        bool hasUsableArts(CfObjectActor* obj, int flag);
+        bool hasUsableArts(CfObjectActor* obj, int needTp);
 
         // name-guess: whether such a turn is running.
         bool isRunning() const { return mState != 0; }

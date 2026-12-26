@@ -629,7 +629,7 @@ void CTalkWindow::driveTalkMessage() {
     } else {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int confirm;
-        // Co-op (Classic) vs single-player (Wiimote) confirm-press bits.
+        // A, of the Classic Controller or of the Wii Remote.
         if (cf::CfGameManager::isClassicController(-1))
             confirm = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
         else

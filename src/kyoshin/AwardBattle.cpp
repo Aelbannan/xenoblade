@@ -65,7 +65,7 @@ void raiseAward(u32 id) {
 // ---------------------------------------------------------------------------
 void pollAwardBattleEnd() {
     if (sSysWinLogBattleActive != 0) {
-        s32 count = cf::CBattleManager::getInstance()->mActorList3.size();
+        s32 count = cf::CBattleManager::getInstance()->mEnemyActors.size();
         if (count <= 0) {
             if (sSysWinLogSequenceShown == 0) {
                 raiseAward(0xC);
@@ -206,7 +206,7 @@ void advanceAwardOwnerLadder(cf::CfObjectActor* owner) {
         raiseAward(0x3e);
     }
     if (owner == cf::CfGameManager::getPlayer(0) ||
-        (owner->trailer.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_BY_CHAIN)) {
+        (owner->mCurrentAction.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_VISION_TELL)) {
         u16 pcId = owner->mDataIndex;
         int basePcId = (pcId == cf::CHARA_FIORA_MECHON) ? cf::CHARA_FIORA : pcId;
         if (basePcId == cf::CHARA_SHULK) {
@@ -280,7 +280,7 @@ void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* move
         }
 
         if (owner == cf::CfGameManager::getPlayer(0) ||
-            (owner->trailer.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_BY_CHAIN)) {
+            (owner->mCurrentAction.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_VISION_TELL)) {
             if (move->mFlags[1].flags & cf::CActorMove::MOVE_FIRST_STRIKE) {
                 u32 count = addAwardProgress(0x38, 1);
                 if (count >= 1) {

@@ -76,7 +76,6 @@ class CScnFogMan;
 class CScnIdMan;
 class CScnTexWorkMan;
 
-// Returns a scene item to its scene's item pool (null items count as released).
 class CScnItem;
 
 class CScn : public CTTask<CScn>, public IWorkEvent{
@@ -100,7 +99,8 @@ public:
     u32 getBaseHandle();
     u32 getAllocHandle();
     u32 getGroupHandle();
-    // name-guess: releaseItem, setCurrentScene, getCurrentScene. The item may be null, the scene is null between frames.
+    // name-guess: these three. releaseItem gives an item back to the item pool of its scene; true for null.
+    // There is no current scene between frames.
     static bool releaseItem(CScnItem* item);
     static void setCurrentScene(CScn* scene);
     static CScn* getCurrentScene();
@@ -150,7 +150,7 @@ public:
     //0x054: vtable 2 (IWorkEvent)
     CScn* mParentScene; //0x058 (name-guess)
     CScnVirtualLight* mVirtualLight; //0x05C
-    CScnItemPool* mItemPool; //0x060 (CScnIdMan reads sub-pool 5)
+    CScnItemPool* mItemPool; //0x060
     CScnLightMan* mLightMan; //0x064
     CScnCameraMan* mCamWork; //0x068
     CScnTexWorkMan* mTexWorkMan; //0x06C texture-work manager (released by Term)

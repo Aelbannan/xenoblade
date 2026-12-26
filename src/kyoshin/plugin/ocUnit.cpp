@@ -74,11 +74,13 @@ bool isTalkBlocked(cf::CfObject* obj) {
             if (!allowed) {
                 talkable = 0;
             }
-            s32 prevMode1Or2 = prevMoveMode == 1 || prevMoveMode == 2;
-            if (prevMode1Or2 != 0 && (moveMode == 4 || moveMode == 5 || (talkable != 0 && moveMode == 3))) {
+            s32 prevWalked = prevMoveMode == cf::CfObjectMove::MOVE_MODE_WALK || prevMoveMode == cf::CfObjectMove::MOVE_MODE_WALK_AND_STAND;
+            if (prevWalked != 0 && (moveMode == cf::CfObjectMove::MOVE_MODE_LOOP_MOTION || moveMode == cf::CfObjectMove::MOVE_MODE_CORP_MOTION ||
+                                    (talkable != 0 && moveMode == cf::CfObjectMove::MOVE_MODE_POINTS))) {
                 return true;
             }
-            if (prevMode1Or2 != 0 || (prevMoveMode == 3 && (moveMode == 1 || moveMode == 2))) {
+            if (prevWalked != 0 || (prevMoveMode == cf::CfObjectMove::MOVE_MODE_POINTS &&
+                                    (moveMode == cf::CfObjectMove::MOVE_MODE_WALK || moveMode == cf::CfObjectMove::MOVE_MODE_WALK_AND_STAND))) {
                 result = false;
             }
         }
@@ -331,13 +333,16 @@ int dispWeapon(VMThread* pThread, int handle) {
 }
 
 // name-guess: the move modes by the number that scripts use.
-static const u32 sNpcActionEventArgs[6] = { 0, 2, 3, 1, 4, 5 };
+static const u32 sNpcMoveModes[6] = {
+    cf::CfObjectMove::MOVE_MODE_STAND, cf::CfObjectMove::MOVE_MODE_WALK_AND_STAND, cf::CfObjectMove::MOVE_MODE_POINTS,
+    cf::CfObjectMove::MOVE_MODE_WALK, cf::CfObjectMove::MOVE_MODE_LOOP_MOTION, cf::CfObjectMove::MOVE_MODE_CORP_MOTION
+};
 
 int moveMode(VMThread* pThread, int handle) {
     int index = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     cf::CfObject* obj = getOCObject(handle);
     u32 args[6];
-    const u32* src = sNpcActionEventArgs;
+    const u32* src = sNpcMoveModes;
     args[0] = *src++;
     args[1] = *src++;
     args[2] = *src++;

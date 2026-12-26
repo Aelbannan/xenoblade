@@ -142,6 +142,13 @@ public:
         mRing[mRing.mCurrent].template get<u32>() = value;
     }
 
+    template <typename V>
+    void enqueue(u32 msg, V* pValue){
+        enqueue(msg);
+        mRing[mRing.mCurrent].type = CMsgParamEntry::TYPE_U32;
+        mRing[mRing.mCurrent].template get<V*>() = pValue;
+    }
+
     CMsgParamEntry& last(){
         return mRing[mRing.mCurrent];
     }

@@ -43,8 +43,8 @@ public:
     void pageDown();
     void beginScrollSetup();
     void confirmSelection();
-    void handleLeft();
-    void handleRightAccept(int accept);
+    void confirm();
+    void cancel(int closeMainMenu);
     void openConfigDialog();
     int getNavCode();
     void stepOpenA();
@@ -72,8 +72,8 @@ public:
     CFileHandle* mFileHandle;                      // 0x14
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x18
     nw4r::lyt::Layout* mLayout;                    // 0x1C
-    nw4r::lyt::AnimTransform* mAnimTransA;         // 0x20
-    nw4r::lyt::AnimTransform* mAnimTransB;         // 0x24
+    nw4r::lyt::AnimTransform* mAnimIn;         // 0x20
+    nw4r::lyt::AnimTransform* mAnimInfoIn;         // 0x24
     u8 mIsLoaded;                                  // 0x28 - layout loaded (gates tickState/draw)
     u8 mState;                                     // 0x29
     bool mIsReady;                                 // 0x2A - ready flag (isWindowReady)
@@ -85,7 +85,7 @@ public:
     u8 mConfirmGate;                               // 0x30
     s8 mDialogChoice;                              // 0x31 - dialog choice (0/1)
     u8 mSecondConfirm;                             // 0x32
-    u8 mDialogAccepted;                            // 0x33 - dialog accepted via right/accept // name-guess
+    u8 mDialogCancelled;                            // 0x33 - the question was closed with the cancel button
     u8 mKind;                                      // 0x34 - window kind (ctor arg)
     CScrollBar mScrollBar;                         // 0x38
     CCur18 mListCur;                               // 0x78 - on the options; name-guess

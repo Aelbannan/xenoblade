@@ -11,26 +11,27 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene (CScn)
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CfRes.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 
-// Per-character body variant used in co-op mode (indexed by character id).
-static const u32 sCoopVariant[12] = {0, 2, 3, 2, 2, 2, 3, 2, 4};
+// The outfits of an event that does not show the equipment (usesFixedOutfits), by character. name-guess
+static const u32 sFixedOutfits[12] = {0, 2, 3, 2, 2, 2, 3, 2, 4};
 
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
 
-// Packed resource token: kind:5 | chara:7 | variant:10 | slot:10.
-static inline u32 packToken(u32 kind, u32 chara, u32 variant, u32 slot) {
-    return (kind << 27) | (chara << 20) | (variant << 10) | slot;
+// Resource token of a part of a character, see packPcToken.
+static inline u32 packToken(u32 kind, u32 charaId, u32 variant, u32 part) {
+    return (kind << 27) | (charaId << 20) | (variant << 10) | part;
 }
 
 typedef void (cf::CREvtObj::*CREvtObjCallback)();
 
 namespace cf {
 
-CREvtModelPc::CREvtModelPc(CREvtModelParam* pData) : CREvtModel(pData, 2) {
+CREvtModelPc::CREvtModelPc(CREvtModelParam* pData) : CREvtModel(pData, MODEL_PC) {
     mSpeed = 0.0f;
     mLoaded = 0;
     mLoadStep = -1;
@@ -39,10 +40,10 @@ CREvtModelPc::CREvtModelPc(CREvtModelParam* pData) : CREvtModel(pData, 2) {
         mResIds[i] = 0;
         mFileReq[i] = nullptr;
         mFileData[i] = nullptr;
-        mStatus[i] = 0;
+        mFileState[i] = FILE_MEM_NONE;
     }
 
-    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepProbe);
+    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepWaitForLoad);
     insertIntoModelList();
 
     u32 loadStep = mParam->mLoadStep;
@@ -84,14 +85,14 @@ int CREvtModelPc::reset() {
     CREvtModel::reset();
 
     for (u32 i = 0; i < 6; i++) {
-        if (mStatus[i] == 3) {
+        if (mFileState[i] == FILE_MEM_HEAP) {
             if (mFileData[i] != nullptr) {
                 if (mFileData[i] != nullptr) {
                     mtl::MemManager::deallocate(mFileData[i]);
                     mFileData[i] = nullptr;
                 }
             }
-        } else if (mStatus[i] == 2) {
+        } else if (mFileState[i] == FILE_MEM_PRELOAD) {
             if (mFileData[i] != nullptr) {
                 KyoshinHeap::freePreload(mFileData[i], 0);
             }
@@ -114,7 +115,7 @@ void CREvtModelPc::unload() {
     }
 
     for (int i = 0; i < 6; i++) {
-        if (mStatus[i] == 1) {
+        if (mFileState[i] == FILE_MEM_EVENT) {
             return;
         }
     }
@@ -127,33 +128,33 @@ void CREvtModelPc::unload() {
     CREvtModel::unload();
 
     for (u32 i = 0; i < 6; i++) {
-        if (mStatus[i] == 3) {
+        if (mFileState[i] == FILE_MEM_HEAP) {
             if (mFileData[i] != nullptr) {
                 if (mFileData[i] != nullptr) {
                     mtl::MemManager::deallocate(mFileData[i]);
                     mFileData[i] = nullptr;
                 }
             }
-        } else if (mStatus[i] == 2) {
+        } else if (mFileState[i] == FILE_MEM_PRELOAD) {
             if (mFileData[i] != nullptr) {
                 KyoshinHeap::freePreload(mFileData[i], 0);
             }
         }
     }
 
-    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepProbe);
+    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepWaitForLoad);
     mFlags = (mFlags | FLAG_READY | FLAG_WAITS) & ~(FLAG_LOAD_STARTED | FLAG_LOADED);
 
     for (int i = 0; i < 6; i++) {
         mResIds[i] = 0;
         mFileReq[i] = nullptr;
         mFileData[i] = nullptr;
-        mStatus[i] = 0;
+        mFileState[i] = FILE_MEM_NONE;
     }
     mLoaded = 0;
 }
 
-void CREvtModelPc::stepProbe() {
+void CREvtModelPc::stepWaitForLoad() {
     mLoadStep = -1;
 
     if (isLoadDue(&mLoadStep)) {
@@ -165,111 +166,111 @@ void CREvtModelPc::stepProbe() {
 }
 
 void CREvtModelPc::stepLoad() {
-    u32 decA, decB, decC, decD;
-    u32 objA, objB, objC, objD;
-    int typeOut;
+    u32 kind, charaId, variant, part;
+    u32 pcKind, pcCharaId, pcVariant, pcPart;
+    int fileState;
 
     mFlags |= FLAG_LOAD_STARTED;
-    unpackToken(mParam->mResId, &decA, &decB, &decC, &decD);
+    unpackToken(mParam->mResId, &kind, &charaId, &variant, &part);
 
-    // Characters 3 and 8 share a model: force a fresh load when the other one
-    // is already on the field.
-    int forceLoad = 0;
-    if (decB == 3 || decB == 8) {
-        forceLoad = checkRunGate();
-        if (forceLoad == 0) {
+    // Fiora before and after: when the other one is there, too, the event reads its own files.
+    int needsFiles = 0;
+    if (charaId == CHARA_FIORA || charaId == CHARA_FIORA_MECHON) {
+        needsFiles = needsOwnFiles();
+        if (needsFiles == 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
                  it != cf::CfGameManager::getPcList()->end(); it++) {
                 u16 id = static_cast<cf::CfObjectActor*>(*it)->mDataIndex;
-                if ((id == 8 && decB == 3) || (id == 3 && decB == 8)) {
-                    forceLoad = 1;
+                if ((id == CHARA_FIORA_MECHON && charaId == CHARA_FIORA) ||
+                    (id == CHARA_FIORA && charaId == CHARA_FIORA_MECHON)) {
+                    needsFiles = 1;
                     break;
                 }
             }
         }
     }
 
-    if (decB <= 10) {
-        // Find the live party character this model mirrors.
-        cf::CfObjectActor* live = nullptr;
+    if (charaId <= 10) {
+        // The same character in the party.
+        cf::CfObjectActor* pc = nullptr;
         for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
              it != cf::CfGameManager::getPcList()->end(); it++) {
-            unpackToken((*it)->mResToken, &objA, &objB, &objC, &objD);
-            if (decB == objB && decC == 1) {
-                live = static_cast<cf::CfObjectActor*>(*it);
+            unpackToken((*it)->mResToken, &pcKind, &pcCharaId, &pcVariant, &pcPart);
+            if (charaId == pcCharaId && variant == 1) {
+                pc = static_cast<cf::CfObjectActor*>(*it);
                 break;
             }
         }
 
-        int haveTokens = 0;
-        if (mParam->mSuffix[0] != 0 && !CTaskREvtSequence::usesFixedOutfits()) {
-            mResIds[0] = evtLookupCmdWord(mParam->mSuffix, decB, 1);
-            mResIds[1] = evtLookupCmdWord(mParam->mSuffix, decB, 2);
-            mResIds[2] = evtLookupCmdWord(mParam->mSuffix, decB, 3);
-            mResIds[3] = evtLookupCmdWord(mParam->mSuffix, decB, 4);
-            mResIds[4] = evtLookupCmdWord(mParam->mSuffix, decB, 5);
+        int hasOutfit = 0;
+        if (mParam->mOutfitEvent[0] != 0 && !CTaskREvtSequence::usesFixedOutfits()) {
+            mResIds[0] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, 1);
+            mResIds[1] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, 2);
+            mResIds[2] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, 3);
+            mResIds[3] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, 4);
+            mResIds[4] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, 5);
             if (mResIds[0] != 0 && mResIds[1] != 0 && mResIds[2] != 0 &&
                 mResIds[3] != 0 && mResIds[4] != 0) {
-                haveTokens = 1;
+                hasOutfit = 1;
             }
         }
 
-        int skipLoad = 0;
-        if (!haveTokens) {
-            if (live != nullptr && !CTaskREvtSequence::usesFixedOutfits()) {
-                mResIds[0] = live->getResId(1);
-                mResIds[1] = live->getResId(2);
-                mResIds[2] = live->getResId(3);
-                mResIds[3] = live->getResId(4);
-                mResIds[4] = live->getResId(5);
-            } else if (decC == 1 && !CTaskREvtSequence::usesFixedOutfits()) {
-                if (forceLoad == 0) {
-                    cf::CfGameManager::requestCharResources(decB, 0);
-                    skipLoad = 1;
+        int isRequested = 0;
+        if (!hasOutfit) {
+            if (pc != nullptr && !CTaskREvtSequence::usesFixedOutfits()) {
+                mResIds[0] = pc->getResId(1);
+                mResIds[1] = pc->getResId(2);
+                mResIds[2] = pc->getResId(3);
+                mResIds[3] = pc->getResId(4);
+                mResIds[4] = pc->getResId(5);
+            } else if (variant == 1 && !CTaskREvtSequence::usesFixedOutfits()) {
+                if (needsFiles == 0) {
+                    cf::CfGameManager::requestCharResources(charaId, 0);
+                    isRequested = 1;
                 }
-                mResIds[0] = cf::CfGameManager::getCharSlotRes(decB, 0);
-                mResIds[1] = cf::CfGameManager::getCharSlotRes(decB, 1);
-                mResIds[2] = cf::CfGameManager::getCharSlotRes(decB, 2);
-                mResIds[3] = cf::CfGameManager::getCharSlotRes(decB, 3);
-                mResIds[4] = cf::CfGameManager::getCharSlotRes(decB, 4);
+                mResIds[0] = cf::CfGameManager::getCharSlotRes(charaId, 0);
+                mResIds[1] = cf::CfGameManager::getCharSlotRes(charaId, 1);
+                mResIds[2] = cf::CfGameManager::getCharSlotRes(charaId, 2);
+                mResIds[3] = cf::CfGameManager::getCharSlotRes(charaId, 3);
+                mResIds[4] = cf::CfGameManager::getCharSlotRes(charaId, 4);
             } else {
-                u32 idx0 = decC;
+                u32 outfit = variant;
                 if (CTaskREvtSequence::usesFixedOutfits()) {
-                    idx0 = sCoopVariant[decB];
+                    outfit = sFixedOutfits[charaId];
                 }
-                u32 idx1 = idx0;
-                u32 idx2 = idx0;
-                if (decB == 8 && idx0 == 1) {
-                    idx2 = 4;
-                    idx0 = 4;
-                    idx1 = 4;
+                u32 outfit1 = outfit;
+                u32 outfit3 = outfit;
+                if (charaId == CHARA_FIORA_MECHON && outfit == 1) {
+                    outfit3 = 4;
+                    outfit = 4;
+                    outfit1 = 4;
                 }
                 if (CTaskREvtSequence::usesFixedOutfits()) {
-                    if (decB == 1 && idx0 == 2) idx1 = 1;
-                    if (decB == 2 && idx0 == 3) idx1 = 1;
-                    if (decB == 5 && idx0 == 2) idx1 = 1;
-                    if (decB == 6 && idx0 == 3) idx2 = 1;
+                    if (charaId == CHARA_SHULK && outfit == 2) outfit1 = 1;
+                    if (charaId == CHARA_REYN && outfit == 3) outfit1 = 1;
+                    if (charaId == CHARA_SHARLA && outfit == 2) outfit1 = 1;
+                    if (charaId == CHARA_RIKI && outfit == 3) outfit3 = 1;
                 }
-                mResIds[0] = packToken(decA, decB, idx1, 1);
-                mResIds[1] = packToken(decA, decB, idx0, 2);
-                mResIds[2] = packToken(decA, decB, idx2, 3);
-                mResIds[3] = packToken(decA, decB, idx0, 4);
-                mResIds[4] = packToken(decA, decB, idx0, 5);
+                mResIds[0] = packToken(kind, charaId, outfit1, 1);
+                mResIds[1] = packToken(kind, charaId, outfit, 2);
+                mResIds[2] = packToken(kind, charaId, outfit3, 3);
+                mResIds[3] = packToken(kind, charaId, outfit, 4);
+                mResIds[4] = packToken(kind, charaId, outfit, 5);
             }
         }
 
-        if (!skipLoad) {
+        if (!isRequested) {
             for (u32 i = 0; i <= 4; i++) {
                 if (mResIds[i] == 0) {
                     continue;
                 }
 
                 ml::FixStr<32> name = formatResToken(mResIds[i])->c_str(); // not used, but retail makes the copy
-                CfRes::tryResolveToken(mResIds[i], &typeOut);
-                if (forceLoad != 0) {
-                    typeOut = -1;
+                CfRes::tryResolveToken(mResIds[i], &fileState);
+                if (needsFiles != 0) {
+                    fileState = -1;
                 }
-                if (typeOut != -1) {
+                if (fileState != -1) {
                     continue;
                 }
 
@@ -278,11 +279,11 @@ void CREvtModelPc::stepLoad() {
                 u32 size = CDeviceFile::getFileSize(path.c_str(), 1);
                 void* mem = CREvtMem::alloc(size, 0x20, 0);
                 if (mem != nullptr) {
-                    mStatus[i] = 1;
+                    mFileState[i] = FILE_MEM_EVENT;
                 } else {
                     mem = KyoshinHeap::allocPreload(size, 1) != nullptr ? KyoshinHeap::allocPreload(size, 0) : nullptr;
                     if (mem != nullptr) {
-                        mStatus[i] = 2;
+                        mFileState[i] = FILE_MEM_PRELOAD;
                     }
                 }
 
@@ -291,37 +292,37 @@ void CREvtModelPc::stepLoad() {
                 } else {
                     mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
                     mtl::ALLOC_HANDLE fallback = gmScene->getBaseHandle();
-                    if (mParam->mFlags & CREvtModelParam::FLAG_ARCHIVE_READ) {
+                    if (mParam->mFlags & CREvtModelParam::FLAG_SCENE_HEAP) {
                         heap = gmScene->getBaseHandle();
                         fallback = mtl::MemManager::getHandleMEM2();
                     }
                     mFileReq[i] = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
                     CDeviceFile::addHandleFallback(mFileReq[i], fallback);
-                    if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
+                    if (mParam->mFlags & CREvtModelParam::FLAG_TAIL_ALLOC) {
                         CDeviceFile::setHandleTailAlloc(mFileReq[i]);
                     }
                     if (CTaskREvtSequence::usesOptimalAlloc()) {
                         CDeviceFile::setHandleOptimalAlloc(mFileReq[i]);
                     }
-                    mStatus[i] = 3;
+                    mFileState[i] = FILE_MEM_HEAP;
                 }
             }
         }
     }
 
-    // No body token: load the plain character model.
+    // No outfit: one model for the whole character.
     if (mResIds[0] == 0) {
-        mResIds[0] = packToken10(decB, decC, decD);
+        mResIds[0] = packPcToken(charaId, variant, part);
         ml::FixStr<64> path0(true);
         formatToken(path0, mResIds[0], 1, 1);
         u32 size = CDeviceFile::getFileSize(path0.c_str(), 1);
         void* mem = CREvtMem::alloc(size, 0x20, 0);
         if (mem != nullptr) {
-            mStatus[0] = 1;
+            mFileState[0] = FILE_MEM_EVENT;
         } else {
             mem = KyoshinHeap::allocPreload(size, 1) != nullptr ? KyoshinHeap::allocPreload(size, 0) : nullptr;
             if (mem != nullptr) {
-                mStatus[0] = 2;
+                mFileState[0] = FILE_MEM_PRELOAD;
             }
         }
 
@@ -330,35 +331,35 @@ void CREvtModelPc::stepLoad() {
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE fallback = gmScene->getBaseHandle();
-            if (mParam->mFlags & CREvtModelParam::FLAG_ARCHIVE_READ) {
+            if (mParam->mFlags & CREvtModelParam::FLAG_SCENE_HEAP) {
                 heap = gmScene->getBaseHandle();
                 fallback = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[0] = CDeviceFile::readFile(heap, path0.c_str(), this, 0, 0);
             CDeviceFile::addHandleFallback(mFileReq[0], fallback);
-            if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
+            if (mParam->mFlags & CREvtModelParam::FLAG_TAIL_ALLOC) {
                 CDeviceFile::setHandleTailAlloc(mFileReq[0]);
             }
             if (CTaskREvtSequence::usesOptimalAlloc()) {
                 CDeviceFile::setHandleOptimalAlloc(mFileReq[0]);
             }
-            mStatus[0] = 3;
+            mFileState[0] = FILE_MEM_HEAP;
         }
     }
 
-    // Special id 9 also loads the extra slot 5.
-    if (decD == 9) {
-        mResIds[5] = packToken10(decB, 1, decD);
+    // With part 9 goes a sixth file, which createModel couples to the model.
+    if (part == 9) {
+        mResIds[5] = packPcToken(charaId, 1, part);
         ml::FixStr<64> path5(true);
         formatToken(path5, mResIds[5], 1, 1);
         u32 size = CDeviceFile::getFileSize(path5.c_str(), 1);
         void* mem = CREvtMem::alloc(size, 0x20, 0);
         if (mem != nullptr) {
-            mStatus[5] = 1;
+            mFileState[5] = FILE_MEM_EVENT;
         } else {
             mem = KyoshinHeap::allocPreload(size, 0);
             if (mem != nullptr) {
-                mStatus[5] = 2;
+                mFileState[5] = FILE_MEM_PRELOAD;
             }
         }
 
@@ -367,19 +368,19 @@ void CREvtModelPc::stepLoad() {
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE fallback = gmScene->getBaseHandle();
-            if (mParam->mFlags & CREvtModelParam::FLAG_ARCHIVE_READ) {
+            if (mParam->mFlags & CREvtModelParam::FLAG_SCENE_HEAP) {
                 heap = gmScene->getBaseHandle();
                 fallback = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[5] = CDeviceFile::readFile(heap, path5.c_str(), this, 0, 0);
             CDeviceFile::addHandleFallback(mFileReq[5], fallback);
-            if (mParam->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
+            if (mParam->mFlags & CREvtModelParam::FLAG_TAIL_ALLOC) {
                 CDeviceFile::setHandleTailAlloc(mFileReq[5]);
             }
             if (CTaskREvtSequence::usesOptimalAlloc()) {
                 CDeviceFile::setHandleOptimalAlloc(mFileReq[5]);
             }
-            mStatus[5] = 3;
+            mFileState[5] = FILE_MEM_HEAP;
         }
     }
 
@@ -493,16 +494,16 @@ void CREvtModelPc::load() {
 }
 
 int CREvtModelPc::getLoadFileCount() {
-    u32 entryId, number1, number2, number3;
-    unpackToken(mParam->mResId, &entryId, &number1, &number2, &number3);
+    u32 kind, charaId, variant, part;
+    unpackToken(mParam->mResId, &kind, &charaId, &variant, &part);
 
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
          it != cf::CfGameManager::getPcList()->end(); it++) {
-        u32 objEntryId, objNumber1, objNumber2, objNumber3;
-        unpackToken((*it)->mResToken, &objEntryId, &objNumber1, &objNumber2, &objNumber3);
+        u32 pcKind, pcCharaId, pcVariant, pcPart;
+        unpackToken((*it)->mResToken, &pcKind, &pcCharaId, &pcVariant, &pcPart);
 
-        // Already loaded if a live character object matches this request.
-        if (number1 == objNumber1 && number2 == 1) {
+        // One file when the character is in the party in its usual form.
+        if (charaId == pcCharaId && variant == 1) {
             return 1;
         }
     }

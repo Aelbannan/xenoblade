@@ -18,21 +18,21 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 
-MPFDrawSlot* MpfMapPart::spInstance;
+MPFDrawSlot* MpfMapPart::spSharedBuffer;
 
 // Attaches a map part file and adds its draw callback to the scene.
-int MpfMapPart::initMpfSystem(MpfFileHeader* desc, CScn* cscn, CView* view) {
+int MpfMapPart::attach(MpfFileHeader* desc, CScn* cscn, CView* view) {
     clear();
-    if (mSub.tryAttach(
+    if (mDrawState.tryAttach(
             desc, &mResFile, cscn, view)) {
         mDesc = desc;
         mFlags = FLAG_LOADED | FLAG_VISIBLE | FLAG_PAINT_MODE;
-        allocMpfBuffer(0x96000, 0x64000);
-        mSub.setLayerScale(4.0);
+        allocBuffer(0x96000, 0x64000);
+        mDrawState.setLayerScale(4.0);
         u32 size;
         nw4r::g3d::ScnProc* proc = nw4r::g3d::ScnProc::Construct(
             getScnAllocP(cscn), &size,
-            &MpfMapPart::initMpfDrawBuffer, true, true, 0);
+            &MpfMapPart::drawCallback, true, true, 0);
         mScnProc = proc;
         proc->SetUserData(this);
         nw4r::g3d::ScnObj* procCopy = mScnProc;
@@ -44,18 +44,18 @@ int MpfMapPart::initMpfSystem(MpfFileHeader* desc, CScn* cscn, CView* view) {
 }
 
 // Moves the swinging parts while the map is visible.
-void MpfMapPart::checkMpfFlags(ml::CMat34* viewMtx) {
+void MpfMapPart::update(ml::CMat34* viewMtx) {
     u32 flags = mFlags;
     if ((flags & FLAG_LOADED) == 0) return;
     if ((flags & FLAG_VISIBLE) == 0) return;
-    mSub.update();
+    mDrawState.update();
 }
 
-// Lays the draw buffer out: `sizeA` bytes of slots, with the mark lists at their end, and `sizeB` bytes of
+// Lays the draw buffer out: `slotSize` bytes of slots, with the mark lists at their end, and `listSize` bytes of
 // display lists.
-void MpfMapPart::allocMpfBuffer(u32 sizeA, u32 sizeB) {
-    if (spInstance) {
-        mSlots = spInstance;
+void MpfMapPart::allocBuffer(u32 slotSize, u32 listSize) {
+    if (spSharedBuffer) {
+        mSlots = spSharedBuffer;
     } else {
         if (mSlots) {
             if (mSlots) {
@@ -64,7 +64,7 @@ void MpfMapPart::allocMpfBuffer(u32 sizeA, u32 sizeB) {
             }
         }
         mSlots = (MPFDrawSlot*)::operator new[](
-            sizeA + sizeB, mtl::MemManager::getHandleMEM1(), 0x20);
+            slotSize + listSize, mtl::MemManager::getHandleMEM1(), 0x20);
     }
     if (!mSlots) {
         clear();
@@ -73,34 +73,34 @@ void MpfMapPart::allocMpfBuffer(u32 sizeA, u32 sizeB) {
         memset(mSlots, 0, offsetof(MPFDrawSlot, probes));
         // One list of 256 words for every layer and one for its fading elements, and the size word.
         u32 markSize = ((mDesc->layerCount << 8) + 1) << 2;
-        mSlots->size = sizeA - markSize;
-        mMarks = (u32*)((u8*)mSlots + (sizeA - markSize));
+        mSlots->size = slotSize - markSize;
+        mMarks = (u32*)((u8*)mSlots + (slotSize - markSize));
         mMarks[0] = 0x80;
-        mDrawCfg = (u8*)mSlots + sizeA;
-        mSub.buildDisplayList(mDesc, (MPFDrawCfg*)mDrawCfg, sizeB);
+        mDrawCfg = (u8*)mSlots + slotSize;
+        mDrawState.buildDisplayList(mDesc, (MPFDrawCfg*)mDrawCfg, listSize);
     }
 }
 
 void MpfMapPart::setTimeScale(float value) {
-    mSub.mTimeScale = value;
+    mDrawState.mTimeScale = value;
 }
 
 void MpfMapPart::setColorMode(int mode) {
-    mSub.setColorMode(mode);
+    mDrawState.setColorMode(mode);
 }
 
 void MpfMapPart::showPart(int index) {
-    mSub.clearFlag(index);
+    mDrawState.clearFlag(index);
 }
 
 void MpfMapPart::hidePart(int index) {
-    mSub.setFlag(index);
+    mDrawState.setFlag(index);
 }
 
-void MpfMapPart::resetMpfInstance(void) { clear(); }
+void MpfMapPart::detach() { clear(); }
 
 void MpfMapPart::markDirty() {
-    mSub.markDirty();
+    mDrawState.markDirty();
 }
 
 void MpfMapPart::clear() {
@@ -110,7 +110,7 @@ void MpfMapPart::clear() {
         mResFile.Terminate();
     }
     mFlags = 0;
-    if (spInstance == nullptr) {
+    if (spSharedBuffer == nullptr) {
         if (mSlots) {
             if (mSlots) {
                 operator delete(mSlots);
@@ -120,7 +120,7 @@ void MpfMapPart::clear() {
     }
     mSlots = nullptr;
     if (mScnProc != nullptr) {
-        nw4r::g3d::ScnGroup* group = getScnGroupChild(mSub.mCamera, 8);
+        nw4r::g3d::ScnGroup* group = getScnGroupChild(mDrawState.mCamera, 8);
         if (group->Size() != 0) {
             group->Remove(mScnProc);
             mScnProc->Destroy();
@@ -130,7 +130,7 @@ void MpfMapPart::clear() {
 }
 
 // Draw callback of the scene node.
-void MpfMapPart::initMpfDrawBuffer(
+void MpfMapPart::drawCallback(
     nw4r::g3d::ScnProc* proc, bool opa) {
     CView* view;
     CScnItemCamera* cam;
@@ -138,12 +138,12 @@ void MpfMapPart::initMpfDrawBuffer(
         (MpfMapPart*)proc->GetUserData();
     if ((part->mFlags & FLAG_LOADED) == 0) return;
     if ((part->mFlags & FLAG_VISIBLE) == 0) return;
-    if (getScnRootPtr(part->mSub.mCamera)->mInBloomPass != 0) return;
+    if (getScnRootPtr(part->mDrawState.mCamera)->mInBloomPass != 0) return;
     view = CView::getCurrentView();
     cam = CScn::getCurrentScene()->findViewCamera(view);
-    sMpfsysDrawState = &part->mSub;
+    sMpfsysDrawState = &part->mDrawState;
     if (opa) {
-        part->mSub.submitDraw(
+        part->mDrawState.submitDraw(
             part->mDesc,
             part->mSlots, part->mDrawCfg, (part->mFlags >> 4) & 1);
         f32 f = cam->mFovY;
@@ -161,20 +161,20 @@ void MpfMapPart::initMpfDrawBuffer(
 }
 
 // Creates the draw buffer that all maps share.
-void MpfMapPart::createMpfInstance() {
-    if (spInstance) {
-        if (spInstance) {
-            operator delete(spInstance);
-            spInstance = nullptr;
+void MpfMapPart::createSharedBuffer() {
+    if (spSharedBuffer) {
+        if (spSharedBuffer) {
+            operator delete(spSharedBuffer);
+            spSharedBuffer = nullptr;
         }
     }
-    spInstance = (MPFDrawSlot*)::operator new[](
+    spSharedBuffer = (MPFDrawSlot*)::operator new[](
         0xFA000, mtl::MemManager::getHandleMEM1(), 0x20);
 }
 
-void MpfMapPart::destroyMpfInstance() {
-    if (spInstance) {
-        delete spInstance;
+void MpfMapPart::destroySharedBuffer() {
+    if (spSharedBuffer) {
+        delete spSharedBuffer;
     }
-    spInstance = nullptr;
+    spSharedBuffer = nullptr;
 }

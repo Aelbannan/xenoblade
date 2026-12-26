@@ -27,7 +27,7 @@ static const CPartyStateFiveFloats sPartyPanePositions = { { 0.0f, 17.0f, 34.0f,
 // The layout is loaded later.
 CPartyState::CPartyState()
     : mFileHandle(nullptr), mArcResAcc(nullptr), mLayout(nullptr),
-      mAnimTrans1(nullptr), mAnimTrans0(nullptr),
+      mAnimIn(nullptr), mAnimInfoIn(nullptr),
       mPanelActive(0), mPanelState(STATE_CLOSED), mIsPartySettled(false), mIsPartyIdle(true), mCur22(nullptr) {
     mPartySelectIndex = 0;
     mHighlightIndex = -1;
@@ -312,16 +312,16 @@ void CPartyState::confirmSelect() {
 
 // When the page has come in, starts the animation of the members.
 void CPartyState::stepOpenAnim() {
-    if (advanceAnimTransform(mAnimTrans1, 1.0f) != 0) {
-        mLayout->SetAnimationEnable(mAnimTrans1, false);
-        mLayout->SetAnimationEnable(mAnimTrans0, true);
+    if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
+        mLayout->SetAnimationEnable(mAnimIn, false);
+        mLayout->SetAnimationEnable(mAnimInfoIn, true);
         mPanelState = STATE_OPENING_MEMBERS;
     }
 }
 
 // When the members have come in, shows the cursor.
 void CPartyState::finishIntroAnim() {
-    if (advanceAnimTransform(mAnimTrans0, 1.0f) != 0) {
+    if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mPanelState = STATE_OPEN;
         mIsPartyIdle = true;
         mCur22.SetVisible(1);
@@ -331,16 +331,16 @@ void CPartyState::finishIntroAnim() {
 
 // When the members have gone out, starts the way out of the page.
 void CPartyState::stepCloseAnim() {
-    if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
-        mLayout->SetAnimationEnable(mAnimTrans0, false);
-        mLayout->SetAnimationEnable(mAnimTrans1, true);
+    if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
+        mLayout->SetAnimationEnable(mAnimInfoIn, false);
+        mLayout->SetAnimationEnable(mAnimIn, true);
         mPanelState = STATE_CLOSING;
     }
 }
 
 // The page is closed.
 void CPartyState::finishClose() {
-    if (AnimRewindFrame(mAnimTrans1, 1.0f) != 0) {
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mIsPartyIdle = true;
         mPanelState = STATE_CLOSED;
         mCur22.HighlightPane(0xFF);
@@ -596,8 +596,8 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(fileData, "arc");
         buildLayout(&mLayout, mArcResAcc, "mf02_pt00.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans1, mArcResAcc, "mf02_pt00_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans0, mArcResAcc, "mf02_pt00_info_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResAcc, "mf02_pt00_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimInfoIn, mArcResAcc, "mf02_pt00_info_in.brlan");
 
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
@@ -623,8 +623,8 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
                 setLayoutTextBoxFont(mLayout, paneName, battleFont02);
             }
         }
-        mLayout->SetAnimationEnable(mAnimTrans0, false);
-        mLayout->SetAnimationEnable(mAnimTrans1, true);
+        mLayout->SetAnimationEnable(mAnimInfoIn, false);
+        mLayout->SetAnimationEnable(mAnimIn, true);
         mLayout->Animate(0);
 
         char* firstLabel = BdatTouchStringCell("MNU_party", "name", 2);

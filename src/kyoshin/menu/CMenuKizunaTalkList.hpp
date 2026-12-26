@@ -8,8 +8,6 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CKizunaTalkList.hpp"
 
-struct CPad;
-
 // The list of the affinity talks.
 class CMenuKizunaTalkList : public IUICf, public IScnRender {
 public:

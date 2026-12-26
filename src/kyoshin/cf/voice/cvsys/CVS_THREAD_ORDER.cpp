@@ -35,7 +35,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     mState = static_cast<State>(
         &CVS_THREAD_ORDER::dispatchOrderThreadPlayback);
 
-    if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) {
+    if (cf::CBattleManager::getInstance()->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) {
         // Battle is active: jump straight to playback.
         EndThread();
         return;
@@ -64,7 +64,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     if (isThreadVoiceActive()) {
         return;
     }
-    if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) {
+    if (cf::CBattleManager::getInstance()->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) {
         EndThread();
         return;
     }

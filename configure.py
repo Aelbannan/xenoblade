@@ -530,7 +530,7 @@ config.libs = [
             Object(Matching, "kyoshin/cfsys/CfObjectImplMove.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplEne.cpp"),
             Object(Matching, "kyoshin/cf/CtrlAct.cpp"),
-            Object(Matching, "kyoshin/cf/CBattleManager.cpp", extra_cflags=["-inline noauto"]),  # inlining would swallow handleMoveType45, which retail calls
+            Object(Matching, "kyoshin/cf/CBattleManager.cpp", extra_cflags=["-inline noauto"]),  # inlining would swallow workOutAura, which retail calls
             Object(Matching, "kyoshin/cf/CVisionSub.cpp"),
             Object(Matching, "kyoshin/cf/CfObjectEnumList.cpp"),
             Object(Matching, "kyoshin/cf/CfObjectSelectorObj.cpp"),
@@ -1976,7 +1976,6 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp"),
             Object(Matching, "monolib/src/scn/CScnEnvLgtCtrl.cpp"),
             Object(Matching, "monolib/src/scn/CScnEnvLgtWork.cpp"),
-            Object(NonMatching, "monolib/src/effect/Unknown1.cpp"),
             Object(Matching, "monolib/src/effect/EffCtl.cpp"),
             Object(Matching, "monolib/src/effect/CEffectObj.cpp"),
             Object(Matching, "monolib/src/effect/EffectRoot.cpp"),

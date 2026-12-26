@@ -66,24 +66,24 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | all: functions | bytes | project: functions | bytes | nw4r: functions | bytes |
 |---|---|---|---|---|---|---|
-| accepted | 14751 | 3770572 | 12872 | 3395948 | 1879 | 374624 |
-| **clean** | 13424 | 3428728 | 11851 | 3129820 | 1573 | 298908 |
-| accepted but dirty | 712 | 296840 | 466 | 224388 | 246 | 72452 |
-| accepted, written by the compiler | 615 | 45004 | 555 | 41740 | 60 | 3264 |
+| accepted | 14785 | 3773068 | 12899 | 3396524 | 1886 | 376544 |
+| **clean** | 13449 | 3429584 | 11870 | 3130248 | 1579 | 299336 |
+| accepted but dirty | 714 | 298368 | 467 | 224424 | 247 | 73944 |
+| accepted, written by the compiler | 622 | 45116 | 562 | 41852 | 60 | 3264 |
 | accepted, body unlocated | 0 | 0 | 0 | 0 | 0 | 0 |
 
-- Clean TUs (every target clean): **327** / 718; 457 when the functions the compiler wrote are left aside
-- Accepted functions of other libraries, not judged: `libs/CriWare` 1551 (369892 bytes), `libs/NdevExi2A` 15 (2752 bytes), `libs/PowerPC_EABI_Support` 320 (94824 bytes), `libs/RVL_SDK` 2647 (691352 bytes)
+- Clean TUs (every target clean): **329** / 718; 465 when the functions the compiler wrote are left aside
+- Accepted functions of other libraries, not judged: `libs/CriWare` 1553 (370828 bytes), `libs/NdevExi2A` 15 (2752 bytes), `libs/PowerPC_EABI_Support` 322 (102856 bytes), `libs/RVL_SDK` 2647 (691352 bytes)
 
 | where the accepted functions were found | project | nw4r |
 |---|---|---|
-| in the file `targets.json` names | 10938 | 1638 |
-| in a header (inline member, template) | 1379 | 114 |
+| in the file `targets.json` names | 10956 | 1641 |
+| in a header (inline member, template) | 1381 | 118 |
 | written by a macro of a header (type information of nw4r) | 0 | 67 |
 | in another source file than `targets.json` names | 0 | 0 |
 | no body: adjusts `this` for a second base (`@84@...`) | 350 | 19 |
 | no body: constructs the globals of a file (`__sinit_`) | 102 | 17 |
-| no body: constructor, destructor or assignment the class does not declare | 103 | 23 |
+| no body: constructor, destructor or assignment the class does not declare | 110 | 23 |
 | no body: destroys a static array at exit (`__arraydtor`) | 0 | 1 |
 | not found | 0 | 0 |
 
@@ -91,13 +91,13 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 460 |
+| void* | 461 |
 | c-ptr-cast | 106 |
 | c-prim-ptr | 65 |
 | reint-cast | 46 |
 | ptr-to-int | 23 |
+| asm | 22 |
 | const-cast | 22 |
-| asm | 21 |
 | goto | 10 |
 | ptr-pun | 8 |
 | ptr-arith | 5 |

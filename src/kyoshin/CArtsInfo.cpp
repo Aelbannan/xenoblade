@@ -26,8 +26,6 @@ CColorS10 sArtsNextValueWhite(0);
 CColorS10 sArtsChangedValueBlack(0xff, 0xff, 0xfa, 0);
 CColorS10 sArtsChangedValueWhite(0x25, 0x8a, 0xce, 0);
 
-// Table that GetGemSkillValue reads the limit of a skill from.
-
 CArtsInfo::CArtsInfo()
     : mArcFile(nullptr),
       mBdatFile(nullptr),
@@ -228,11 +226,11 @@ void CArtsInfo::SetLevel(u8 val) { mLevel = val; }
 
 void CArtsInfo::SetNeedAp(u16 val) { mNeedAp = val; }
 
-void CArtsInfo::RefreshIfReady() {
-    BindAllPanes();
+void CArtsInfo::Refresh() {
+    ClearTexts();
 
     if (mCharId != 0 && mArtsId != 0) {
-        RefreshLayout();
+        ShowArt();
     }
 }
 
@@ -248,13 +246,13 @@ void CArtsInfo::CursorNext() {
     UpdateCursor();
 }
 
-// Whether the cursor is on the first button.
-bool CArtsInfo::IsCursorZero() {
+// Whether the level-up question is answered with yes.
+bool CArtsInfo::IsCursorOnYes() {
     return mCursorIndex == 0;
 }
 
 bool CArtsInfo::IsLevelUpOpen() {
-    return mState >= 6;
+    return mState >= ARTS_INFO_STATE_LVUP_OUT;
 }
 
 void CArtsInfo::TickOpenAnim() {
@@ -357,8 +355,8 @@ void CArtsInfo::TickLvupApply() {
     mpLayout->SetAnimationEnable(mAnimLvupOut, true);
 }
 
-// Gives every pane that moves its in and level-up animations.
-void CArtsInfo::BindAllPanes() {
+// Empties every text of both windows and gives the values of the second one their own colour.
+void CArtsInfo::ClearTexts() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para00", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para01_00", "", nullptr);
@@ -422,33 +420,33 @@ void CArtsInfo::BindAllPanes() {
 }
 
 // Shows the art: name with level, AP, text and the rows of its up to ten tags.
-void CArtsInfo::RefreshLayout() {
-    char* str1 = BdatGetStrByTableKey("MNU_battle", "name", 0x18);
+void CArtsInfo::ShowArt() {
+    char* apText = BdatGetStrByTableKey("MNU_battle", "name", 0x18);
     char buf[32];
-    sprintf(buf, "%d%s", mNeedAp, str1);
+    sprintf(buf, "%d%s", mNeedAp, apText);
     LayoutSetTextBoxText(mpLayout, "txt_ap", buf, nullptr);
 
-    char* str2 = BdatGetStrByTableKey("pc_arts", "name", mArtsId);
-    char* str3 = nullptr;
+    char* name = BdatGetStrByTableKey("pc_arts", "name", mArtsId);
+    char* level = nullptr;
     if (mLevel != 0) {
-        str3 = BdatGetStrByTableKey("MNU_battle", "name", mLevel + 0x1e);
+        level = BdatGetStrByTableKey("MNU_battle", "name", mLevel + 0x1e);
     }
-    sprintf(buf, "%s%s", str2, str3);
+    sprintf(buf, "%s%s", name, level);
     LayoutSetTextBoxText(mpLayout, "txt_tit", buf, nullptr);
 
-    char* str4 = nullptr;
+    char* nextLevel = nullptr;
     if (mLevel < 0xA) {
         if (mLevel != 0) {
-            str4 = BdatGetStrByTableKey("MNU_battle", "name", mLevel + 0x1f);
+            nextLevel = BdatGetStrByTableKey("MNU_battle", "name", mLevel + 0x1f);
         }
-        sprintf(buf, "%s%s", str2, str4);
+        sprintf(buf, "%s%s", name, nextLevel);
         LayoutSetTextBoxText(mpNextLayout, "txt_tit", buf, nullptr);
     }
 
-    char* s = BdatGetStrDirect(mArtsBdat, "msg", mArtsId);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para00", s, nullptr);
+    char* text = BdatGetStrDirect(mArtsBdat, "msg", mArtsId);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para00", text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para00", s, nullptr);
+        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para00", text, nullptr);
     }
 
     u8 trgA = BdatGetU8Direct(mArtsBdat, "trgA", mArtsId);
@@ -476,9 +474,9 @@ void CArtsInfo::RefreshLayout() {
     u8 n = 2;
     for (u8 i = 1; i <= 10; i++) {
         sprintf(buf, "tag%d", i);
-        u8 f = BdatGetU8Direct(mArtsBdat, buf, mArtsId);
-        if (f != 0) {
-            UpdateArtsRow(f, n++);
+        u8 tag = BdatGetU8Direct(mArtsBdat, buf, mArtsId);
+        if (tag != 0) {
+            ShowTag(tag, n++);
         }
     }
 }
@@ -521,7 +519,7 @@ int CArtsInfo::GetGemSkillValue(int skillId) {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 ids[6] = {obj->equip.items[5], obj->equip.items[0], obj->equip.items[1],
                   obj->equip.items[2], obj->equip.items[3], obj->equip.items[4]};
-    u8 kinds[6] = {2, 4, 5, 6, 7, 8};
+    u8 kinds[6] = {ITEM_KIND_WEAPON, ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG};
     int result = 0;
 
     for (u8 i = 0; i < 6; i++) {
@@ -572,14 +570,14 @@ u32 CArtsInfo::GetSkill2D() {
 }
 
 // rate1 of an art (this one when artsId is 0) at the given level.
-int CArtsInfo::GetRate1(u8 level, u8 artsId) {
+int CArtsInfo::GetRateLow(u8 level, u8 artsId) {
     u16 rate = BdatGetU16ByTableKey("pc_arts", "rate1", (artsId != 0) ? artsId : mArtsId);
     u8 grow = BdatGetU8ByTableKey("pc_arts", "grow_powl", (artsId != 0) ? artsId : mArtsId);
     return rate + grow * (level - 1);
 }
 
 // rate2 of an art (this one when artsId is 0) at the given level.
-int CArtsInfo::GetRate2(u8 level, u8 artsId) {
+int CArtsInfo::GetRateHigh(u8 level, u8 artsId) {
     u16 rate = BdatGetU16ByTableKey("pc_arts", "rate2", (artsId != 0) ? artsId : mArtsId);
     u8 grow = BdatGetU8ByTableKey("pc_arts", "grow_powh", (artsId != 0) ? artsId : mArtsId);
     return rate + grow * (level - 1);
@@ -591,17 +589,17 @@ int CArtsInfo::CalcWeaponDmgLow() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
-        CItemData* e = CItemBlock::getKindItem(ITEM_KIND_WEAPON, weapon);
-        if (e != nullptr) {
-            if (e->mBits != 0) {
-                u16 id = BdatGetItemId(e->mBits >> 20);
-                u16 hp = BdatGetU16Direct(::cf::CfBdat::spItmWpnListFileData, "dmg_low", id);
-                u8 b = BdatGetU8Direct(::cf::CfBdat::spItmWpnListFileData, "flag", id);
-                if ((b & 4) != 0) {
-                    hp = 1.4f * (hp * (u16)obj->getTableLevel());
-                    if (hp >= 999) hp = 999;  // unsigned cmpli, clamp 999
+        CItemData* data = CItemBlock::getKindItem(ITEM_KIND_WEAPON, weapon);
+        if (data != nullptr) {
+            if (data->mBits != 0) {
+                u16 id = BdatGetItemId(data->mBits >> 20);
+                u16 damage = BdatGetU16Direct(::cf::CfBdat::spItmWpnListFileData, "dmg_low", id);
+                u8 flag = BdatGetU8Direct(::cf::CfBdat::spItmWpnListFileData, "flag", id);
+                if ((flag & 4) != 0) {
+                    damage = 1.4f * (damage * (u16)obj->getTableLevel());
+                    if (damage >= 999) damage = 999;
                 }
-                return (int)(0.01f * (hp * (GetGemSkillValue(0x52) + (int)GetSkill2D() + 100))) & 0xffff;
+                return (int)(0.01f * (damage * (GetGemSkillValue(0x52) + (int)GetSkill2D() + 100))) & 0xffff;
             }
         }
     }
@@ -609,21 +607,21 @@ int CArtsInfo::CalcWeaponDmgLow() {
 }
 
 // Highest weapon damage, with the gem skill 0x53 instead.
-int CArtsInfo::CalcWeaponDmgHi() {
+int CArtsInfo::CalcWeaponDmgHigh() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
-        CItemData* e = CItemBlock::getKindItem(ITEM_KIND_WEAPON, weapon);
-        if (e != nullptr) {
-            if (e->mBits != 0) {
-                u16 id = BdatGetItemId(e->mBits >> 20);
-                u16 hp = BdatGetU16Direct(::cf::CfBdat::spItmWpnListFileData, "dmg_hi", id);
-                u8 b = BdatGetU8Direct(::cf::CfBdat::spItmWpnListFileData, "flag", id);
-                if ((b & 4) != 0) {
-                    hp = 1.5f * (hp * (u16)obj->getTableLevel());
-                    if (hp >= 999) hp = 999;
+        CItemData* data = CItemBlock::getKindItem(ITEM_KIND_WEAPON, weapon);
+        if (data != nullptr) {
+            if (data->mBits != 0) {
+                u16 id = BdatGetItemId(data->mBits >> 20);
+                u16 damage = BdatGetU16Direct(::cf::CfBdat::spItmWpnListFileData, "dmg_hi", id);
+                u8 flag = BdatGetU8Direct(::cf::CfBdat::spItmWpnListFileData, "flag", id);
+                if ((flag & 4) != 0) {
+                    damage = 1.5f * (damage * (u16)obj->getTableLevel());
+                    if (damage >= 999) damage = 999;
                 }
-                return (int)(0.01f * (hp * (GetGemSkillValue(0x53) + (int)GetSkill2D() + 100))) & 0xffff;
+                return (int)(0.01f * (damage * (GetGemSkillValue(0x53) + (int)GetSkill2D() + 100))) & 0xffff;
             }
         }
     }
@@ -653,8 +651,7 @@ char* CArtsInfo::GetTagSuffix(u32 tag) {
 // Shows one tag of the art, on the second window as well while the art can still rise. Column tagCALC selects how the
 // value is worked out; FmtRowStrDamage also serves 0x29-0x2B with the arts that follow. The rows are named after the
 // column or stat they show (guesses); a row with a number does the same as another one or shows a constant.
-
-void CArtsInfo::UpdateArtsRow(u8 tag, u8 row) {
+void CArtsInfo::ShowTag(u8 tag, u8 row) {
     char* s = BdatGetStrDirect(mTagBdat, "tagStr", tag);
     char buf[32];
     sprintf(buf, "txt_para%02d", row + 2);
@@ -725,7 +722,7 @@ void CArtsInfo::FmtRowCast(u8 tag, int row) {
     char text[32];
     sprintf(text, "%s%.1f%s", prefix, f, suffix);
     SjisDotToCommaEU(text);
-    DotToCommaDE(tag, text);
+    DotToCommaIT(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
@@ -748,7 +745,7 @@ void CArtsInfo::FmtRowRecast(u8 tag, int row) {
     char text[32];
     sprintf(text, "%s%.1f%s", prefix, cur, suffix);
     SjisDotToCommaEU(text);
-    DotToCommaDE(tag, text);
+    DotToCommaIT(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
@@ -757,7 +754,7 @@ void CArtsInfo::FmtRowRecast(u8 tag, int row) {
         char nextText[32];
         sprintf(nextText, "%s%.1f%s", prefix, nxt, suffix);
         SjisDotToCommaEU(nextText);
-        DotToCommaDE(tag, nextText);
+        DotToCommaIT(tag, nextText);
         LayoutSetTextBoxText(mpNextLayout, paneName, nextText, nullptr);
         if (fv != nxt) {
             PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
@@ -809,7 +806,7 @@ void CArtsInfo::FmtRowStTime(u8 tag, int row) {
     char text[32];
     sprintf(text, "%s%.1f%s", prefix, cur, suffix);
     SjisDotToCommaEU(text);
-    DotToCommaDE(tag, text);
+    DotToCommaIT(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
@@ -817,7 +814,7 @@ void CArtsInfo::FmtRowStTime(u8 tag, int row) {
         float nxt = baseTime + growTime * (float)(int)mLevel;
         sprintf(text, "%s%.1f%s", prefix, nxt, suffix);
         SjisDotToCommaEU(text);
-        DotToCommaDE(tag, text);
+        DotToCommaIT(tag, text);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
@@ -833,10 +830,10 @@ void CArtsInfo::FmtRowStrDamage(u8 tag, int row, u8 artsId) {
     GetTagPrefix(tag);
     GetTagSuffix(tag);
     int stat = GetStr();
-    int rateLow = GetRate1(mLevel, artsId);
-    int rateHigh = GetRate2(mLevel, artsId);
+    int rateLow = GetRateLow(mLevel, artsId);
+    int rateHigh = GetRateHigh(mLevel, artsId);
     int weaponLow = CalcWeaponDmgLow();
-    int weaponHigh = CalcWeaponDmgHi();
+    int weaponHigh = CalcWeaponDmgHigh();
     if (weaponLow > weaponHigh) weaponLow = weaponHigh;
     int damageLow = RoundHalfAway0(0.01f * (rateLow * (weaponLow + stat)));
     int damageHigh = RoundHalfAway0(0.01f * (rateHigh * (weaponHigh + stat)));
@@ -848,8 +845,8 @@ void CArtsInfo::FmtRowStrDamage(u8 tag, int row, u8 artsId) {
     sprintf(paneName, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        int nextRateLow = GetRate1(mLevel + 1, artsId);
-        int nextRateHigh = GetRate2(mLevel + 1, artsId);
+        int nextRateLow = GetRateLow(mLevel + 1, artsId);
+        int nextRateHigh = GetRateHigh(mLevel + 1, artsId);
         nextDamageLow = RoundHalfAway0(0.01f * (nextRateLow * (weaponLow + stat)));
         nextDamageHigh = RoundHalfAway0(0.01f * (nextRateHigh * (weaponHigh + stat)));
         char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
@@ -866,10 +863,10 @@ void CArtsInfo::FmtRowEthDamage(u8 tag, int row) {
     GetTagPrefix(tag);
     GetTagSuffix(tag);
     int stat = GetEther();
-    int rateLow = GetRate1(mLevel, 0);
-    int rateHigh = GetRate2(mLevel, 0);
+    int rateLow = GetRateLow(mLevel, 0);
+    int rateHigh = GetRateHigh(mLevel, 0);
     int weaponLow = CalcWeaponDmgLow();
-    int weaponHigh = CalcWeaponDmgHi();
+    int weaponHigh = CalcWeaponDmgHigh();
     if (weaponLow > weaponHigh) weaponLow = weaponHigh;
     int damageLow = RoundHalfAway0(0.01f * (rateLow * (weaponLow + stat)));
     int damageHigh = RoundHalfAway0(0.01f * (rateHigh * (weaponHigh + stat)));
@@ -881,8 +878,8 @@ void CArtsInfo::FmtRowEthDamage(u8 tag, int row) {
     sprintf(paneName, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        int nextRateLow = GetRate1(mLevel + 1, 0);
-        int nextRateHigh = GetRate2(mLevel + 1, 0);
+        int nextRateLow = GetRateLow(mLevel + 1, 0);
+        int nextRateHigh = GetRateHigh(mLevel + 1, 0);
         damageLow = RoundHalfAway0(0.01f * (nextRateLow * (weaponLow + stat)));
         damageHigh = RoundHalfAway0(0.01f * (nextRateHigh * (weaponHigh + stat)));
         char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
@@ -898,10 +895,10 @@ void CArtsInfo::FmtRowStrDamageOverTime(u8 tag, int row) {
     GetTagPrefix(tag);
     GetTagSuffix(tag);
     int stat = GetStr();
-    int rateLow = GetRate1(mLevel, 0);
-    int rateHigh = GetRate2(mLevel, 0);
+    int rateLow = GetRateLow(mLevel, 0);
+    int rateHigh = GetRateHigh(mLevel, 0);
     int weaponLow = CalcWeaponDmgLow();
-    int weaponHigh = CalcWeaponDmgHi();
+    int weaponHigh = CalcWeaponDmgHigh();
     if (weaponLow > weaponHigh) weaponLow = weaponHigh;
     int attackLow = weaponLow + stat;
     int damageLow = RoundHalfAway0(0.01f * (rateLow * attackLow));
@@ -924,8 +921,8 @@ void CArtsInfo::FmtRowStrDamageOverTime(u8 tag, int row) {
     sprintf(paneName, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        int nextRateLow = GetRate1(mLevel + 1, 0);
-        int nextRateHigh = GetRate2(mLevel + 1, 0);
+        int nextRateLow = GetRateLow(mLevel + 1, 0);
+        int nextRateHigh = GetRateHigh(mLevel + 1, 0);
         int nextDamageLow = RoundHalfAway0(0.01f * (nextRateLow * attackLow));
         int nextDamageHigh = RoundHalfAway0(0.01f * (nextRateHigh * attackHigh));
         nextDamageLow = RoundHalfAway0(0.01f * (nextDamageLow * effectRate));
@@ -949,10 +946,10 @@ void CArtsInfo::FmtRowEthDamageOverTime(u8 tag, int row) {
     GetTagPrefix(tag);
     GetTagSuffix(tag);
     int stat = GetEther();
-    int rateLow = GetRate1(mLevel, 0);
-    int rateHigh = GetRate2(mLevel, 0);
+    int rateLow = GetRateLow(mLevel, 0);
+    int rateHigh = GetRateHigh(mLevel, 0);
     int weaponLow = CalcWeaponDmgLow();
-    int weaponHigh = CalcWeaponDmgHi();
+    int weaponHigh = CalcWeaponDmgHigh();
     if (weaponLow > weaponHigh) weaponLow = weaponHigh;
     int damageLow = RoundHalfAway0(0.01f * (rateLow * (weaponLow + stat)));
     int hitHigh = RoundHalfAway0(0.01f * (rateHigh * (weaponHigh + stat)));
@@ -992,8 +989,8 @@ void CArtsInfo::FmtRowEthDamageOverTime(u8 tag, int row) {
     sprintf(paneName, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        int nextRateLow = GetRate1(mLevel + 1, 0);
-        int nextRateHigh = GetRate2(mLevel + 1, 0);
+        int nextRateLow = GetRateLow(mLevel + 1, 0);
+        int nextRateHigh = GetRateHigh(mLevel + 1, 0);
         damageLow = RoundHalfAway0(0.01f * (nextRateLow * (weaponLow + stat)));
         int nextHitHigh = RoundHalfAway0(0.01f * (nextRateHigh * (weaponHigh + stat)));
         damageLow = RoundHalfAway0(0.01f * (damageLow * effectRate));
@@ -1048,8 +1045,8 @@ void CArtsInfo::FmtRowEthRates(u8 tag, int row) {
     GetTagPrefix(tag);
     GetTagSuffix(tag);
     int stat = GetEther();
-    int rateLow = GetRate1(mLevel, 0);
-    int rateHigh = GetRate2(mLevel, 0);
+    int rateLow = GetRateLow(mLevel, 0);
+    int rateHigh = GetRateHigh(mLevel, 0);
     int valueLow = RoundHalfAway0(0.01f * (rateLow * stat));
     int valueHigh = RoundHalfAway0(0.01f * (rateHigh * stat));
     char* separator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
@@ -1060,8 +1057,8 @@ void CArtsInfo::FmtRowEthRates(u8 tag, int row) {
     sprintf(paneName, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        int nextRateLow = GetRate1(mLevel + 1, 0);
-        int nextRateHigh = GetRate2(mLevel + 1, 0);
+        int nextRateLow = GetRateLow(mLevel + 1, 0);
+        int nextRateHigh = GetRateHigh(mLevel + 1, 0);
         int nextValueLow = RoundHalfAway0(0.01f * (nextRateLow * stat));
         int nextValueHigh = RoundHalfAway0(0.01f * (nextRateHigh * stat));
         char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
@@ -1106,8 +1103,8 @@ void CArtsInfo::FmtRowMaxHpRates(u8 tag, int row) {
     GetTagPrefix(tag);
     GetTagSuffix(tag);
     int maxHp = GetMaxHp();
-    int rateLow = GetRate1(mLevel, 0);
-    int rateHigh = GetRate2(mLevel, 0);
+    int rateLow = GetRateLow(mLevel, 0);
+    int rateHigh = GetRateHigh(mLevel, 0);
     int hpUnits = RoundHalfAway0(0.01f * (maxHp * 100));
     int valueLow = RoundHalfAway0(0.01f * (hpUnits * rateLow));
     int valueHigh = RoundHalfAway0(0.01f * (hpUnits * rateHigh));
@@ -1119,8 +1116,8 @@ void CArtsInfo::FmtRowMaxHpRates(u8 tag, int row) {
     sprintf(paneName, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        int nextRateLow = GetRate1(mLevel + 1, 0);
-        int nextRateHigh = GetRate2(mLevel + 1, 0);
+        int nextRateLow = GetRateLow(mLevel + 1, 0);
+        int nextRateHigh = GetRateHigh(mLevel + 1, 0);
         int nextValueLow = RoundHalfAway0(0.01f * (hpUnits * nextRateLow));
         int nextValueHigh = RoundHalfAway0(0.01f * (hpUnits * nextRateHigh));
         char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
@@ -1138,8 +1135,8 @@ void CArtsInfo::FmtRowRates(u8 tag, int row) {
     u32 nextRateHigh;
     GetTagPrefix(tag);
     GetTagSuffix(tag);
-    u32 rateLow = GetRate1(mLevel, 0);
-    u32 rateHigh = GetRate2(mLevel, 0);
+    u32 rateLow = GetRateLow(mLevel, 0);
+    u32 rateHigh = GetRateHigh(mLevel, 0);
     char* separator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
     char text[32];
     sprintf(text, "%d%s%d", rateLow, separator, rateHigh);
@@ -1148,8 +1145,8 @@ void CArtsInfo::FmtRowRates(u8 tag, int row) {
     sprintf(paneName, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        nextRateLow = GetRate1(mLevel + 1, 0);
-        nextRateHigh = GetRate2(mLevel + 1, 0);
+        nextRateLow = GetRateLow(mLevel + 1, 0);
+        nextRateHigh = GetRateHigh(mLevel + 1, 0);
         char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", nextRateLow, nextSeparator, nextRateHigh);
         sprintf(paneName, "txt_value%02d_02", line);
@@ -1238,7 +1235,7 @@ void CArtsInfo::FmtRowStValTenths(u8 tag, int row) {
     char text[32];
     sprintf(text, "%s%.1f%s", prefix, cur, suffix);
     SjisDotToCommaEU(text);
-    DotToCommaDE(tag, text);
+    DotToCommaIT(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
@@ -1246,7 +1243,7 @@ void CArtsInfo::FmtRowStValTenths(u8 tag, int row) {
         float nxt = fa + 0.1f * (fb * (float)(int)mLevel);
         sprintf(text, "%s%.1f%s", prefix, nxt, suffix);
         SjisDotToCommaEU(text);
-        DotToCommaDE(tag, text);
+        DotToCommaIT(tag, text);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
@@ -1323,9 +1320,9 @@ void CArtsInfo::FmtRow15(u8 tag, int row) {
 void CArtsInfo::FmtRowEthTimes2(u8 tag, int row) {
     char* prefix = GetTagPrefix(tag);
     char* suffix = GetTagSuffix(tag);
-    int id = GetEther();
+    int ether = GetEther();
     char text[32];
-    sprintf(text, "%s%d%s", prefix, id * 2, suffix);
+    sprintf(text, "%s%d%s", prefix, ether * 2, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
@@ -1361,7 +1358,7 @@ void CArtsInfo::FmtRowSpVal1Tenths(u8 tag, int row) {
     char text[32];
     sprintf(text, "%s%.1f%s", prefix, d, suffix);
     SjisDotToCommaEU(text);
-    DotToCommaDE(tag, text);
+    DotToCommaIT(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
@@ -1389,7 +1386,7 @@ void CArtsInfo::FmtRow1A(u8 tag, int row) {
     char text[32];
     sprintf(text, "%s%.1f%s", prefix, 5.0, suffix);
     SjisDotToCommaEU(text);
-    DotToCommaDE(tag, text);
+    DotToCommaIT(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
@@ -1456,7 +1453,7 @@ void CArtsInfo::FmtRow1F(u8 tag, int row) {
     char text[32];
     sprintf(text, "%s%.2f%s", prefix, 1.25, suffix);
     SjisDotToCommaEU(text);
-    DotToCommaDE(tag, text);
+    DotToCommaIT(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
@@ -1501,7 +1498,7 @@ void CArtsInfo::FmtRowOnePlusStVal(u8 tag, int row) {
     char text[32];
     sprintf(text, "%s%.1f%s", prefix, cur, suffix);
     SjisDotToCommaEU(text);
-    DotToCommaDE(tag, text);
+    DotToCommaIT(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
@@ -1509,7 +1506,7 @@ void CArtsInfo::FmtRowOnePlusStVal(u8 tag, int row) {
         float nxt = 1.0f + (0.1f * fa + fb * (float)(int)mLevel);
         sprintf(text, "%s%.1f%s", prefix, nxt, suffix);
         SjisDotToCommaEU(text);
-        DotToCommaDE(tag, text);
+        DotToCommaIT(tag, text);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
@@ -1584,7 +1581,7 @@ void CArtsInfo::FmtRow26(u8 tag, int row) {
     char text[32];
     sprintf(text, "%s%.1f%s", prefix, rate, suffix);
     SjisDotToCommaEU(text);
-    DotToCommaDE(tag, text);
+    DotToCommaIT(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
@@ -1626,7 +1623,7 @@ void CArtsInfo::FmtRowSpVal1Decimal(u8 tag, int row) {
     char text[32];
     sprintf(text, "%s%.1f%s", prefix, d, suffix);
     SjisDotToCommaEU(text);
-    DotToCommaDE(tag, text);
+    DotToCommaIT(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
@@ -1650,24 +1647,25 @@ void CArtsInfo::FmtRowSpVal2(u8 tag, int row) {
     }
 }
 
-// In German the value of a tag with text 0x4F gets a decimal comma. Skips the second byte of Shift-JIS characters.
-void CArtsInfo::DotToCommaDE(u32 tag, char* separator) {
+// In Italian the value of a tag whose prefix is text 0x4F gets a decimal comma; SjisDotToCommaEU leaves Italian out.
+// Skips the second byte of Shift-JIS characters.
+void CArtsInfo::DotToCommaIT(u32 tag, char* str) {
     if (CDeviceSC::getLanguage() != SC_LANG_IT) return;
 
     if (BdatGetU8Direct(mTagBdat, "tagFS", tag) != 0x4f) return;
 
-    int len = strlen(separator);
-    for (int i = 0; i < len; i++, separator++) {
-        if (*separator == '.') {
-            *separator = ',';
-        } else if ((0x81 <= *separator && *separator <= 0x9f) || (0xe0 <= *separator && *separator <= 0xef)) {
+    int len = strlen(str);
+    for (int i = 0; i < len; i++, str++) {
+        if (*str == '.') {
+            *str = ',';
+        } else if ((0x81 <= *str && *str <= 0x9f) || (0xe0 <= *str && *str <= 0xef)) {
             i++;
-            separator++;
+            str++;
         }
     }
 }
 
-void CArtsInfo::Refresh() {
+void CArtsInfo::OnFileLoaded() {
     if (mpLayout == nullptr || mArtsBdat == nullptr || mTagBdat == nullptr) {
         return;
     }
@@ -1787,8 +1785,8 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
 
         mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();
-        BindAllPanes();
-        Refresh();
+        ClearTexts();
+        OnFileLoaded();
         mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
@@ -1799,7 +1797,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         CBdat::setBdatEntry(2, data);
         mArtsBdat = CBdat::getInstance()->getFP("MNU_arts");
         mTagBdat = CBdat::getInstance()->getFP("MNU_arts_tag");
-        Refresh();
+        OnFileLoaded();
         mBdatFile = nullptr;
         return true;
     }

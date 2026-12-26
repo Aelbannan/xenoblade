@@ -382,7 +382,6 @@ inline int vmCodeExec(VMThread* pThread){
     int pc = pThread->reg.pc;
     u8 code = pThread->codeData[pc];
     //Call the corresponding opcode handler function
-    //Retail references the handler table through the raw label symbol
     OpcodeFunc func = vmcOpcodeFuncs[code];
     int result = func(pThread, code);
 
@@ -431,7 +430,6 @@ inline void vmThreadExec(VMThread* pThread){
         int pc = pThread->reg.pc;
         u8 code = pThread->codeData[pc];
         //Call the corresponding opcode handler function
-        //Retail references the handler table through the raw label symbol
         result = vmcOpcodeFuncs[code](pThread, code);
 
         if (result == VMC_RESULT_1) {
@@ -1258,7 +1256,7 @@ int vmc_st_const(VMThread* pThread, u8 code){
 
 int vmc_ld_arg_const(VMThread* pThread, u8 code){
     int offset = code - VMC_OP_LD_ARG_0 + 4;
-    offset = -offset; //Won't match unless it's like this for some dumb reason
+    offset = -offset;
     vmPush(pThread, &pThread->stack[pThread->reg.fp + offset]);
 
     incrementPc(pThread, code);
@@ -1267,7 +1265,7 @@ int vmc_ld_arg_const(VMThread* pThread, u8 code){
 
 int vmc_st_arg_const(VMThread* pThread, u8 code){
     int offset = code - VMC_OP_ST_ARG_0 + 4;
-    offset = -offset; //Won't match unless it's like this for some dumb reason
+    offset = -offset;
     copyArg(&pThread->stack[pThread->reg.fp + offset], vmStackPrevGet(pThread));
 
     incrementPc(pThread, code);
@@ -1534,9 +1532,6 @@ inline BOOL vmc_op_nil(int code, VMArg* pArg1, VMArg* pArg2, VMArg* pResult){
             return FALSE;
     }
 
-    //if(!result) pResult->type = VM_TYPE_FALSE;
-    //else pResult->type = VM_TYPE_TRUE;
-    //TODO: please say i dont have to do this, if i do i'll be angy
     pResult->type = !result + VM_TYPE_TRUE;
 
     return TRUE;
@@ -1732,9 +1727,6 @@ inline BOOL vmc_op_string(int code, VMArg* pArg1, VMArg* pArg2, VMArg* pResult){
             return FALSE;
     }
 
-    //if(!result) pResult->type = VM_TYPE_FALSE;
-    //else pResult->type = VM_TYPE_TRUE;
-    //TODO: please say i dont have to do this, if i do i'll be angy
     pResult->type = !result + VM_TYPE_TRUE;
 
     return TRUE;

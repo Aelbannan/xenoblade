@@ -18,7 +18,7 @@ class CScn;
 class CScnNw4r;
 class CView;
 class CfCamEventManager;
-class CtrlWork;
+class CMapSounds;
 struct CfResBuffer;
 struct CfSpawnRecord;
 
@@ -110,17 +110,17 @@ namespace cf{
         s16 mEventArg; // name-guess: second argument of startEvent; never read
         s32 mBattleUiFrames; // frames the battle screen has been idle (restoreBattleUi)
         cf::CfObjectMap* mMap;
-        mtl::fixed_array<CfObjectMove*, 3> mPlayers; // the leader first
+        mtl::fixed_array<CfObjectMove*, 3> mPlayers; // the characters of the party that are on the map, the leader first
         CfMapEffectManager* mMapEffects;
         CfMapObjList* mMapObjList;
-        CtrlWork* mCtrlWork;
+        CMapSounds* mMapSounds;
         CfResBuffer* mResBuffer;
         CfCam* mCamera;
         CfCamEventManager* mCamEvents;
 
     static void clearBgmEntries();
     // mode: 0 or 1.
-    static void resetGameFlags(int mode);
+    static void resetBgmState(int mode);
     static void enableGameFlag(u32 flags);
     static void setBgmEntry(u32 slot, u32 dayBgm, u32 nightBgm, float fadeTime, u8 fadeOld);
     static void setFieldBgm(u32 dayBgm, u32 nightBgm, u8 fadeOld, float fadeTime);
@@ -131,10 +131,10 @@ namespace cf{
     void resetManagerState();
     void createSubsystems(CScn* scene);
     int runFrame();
-    static bool isGameFlagEnabled();
+    static bool isFieldReady();
     static bool isGameFlagMaskSet(u32 mask);
     static void checkPauseButton();
-    void updateCameraState();
+    void updateLeaderInside();
     static void updateWeather();
     void updateFieldBgm();
     static void disableGameFlag(u32 flags);
@@ -158,10 +158,8 @@ namespace cf{
     static void checkCharItems(u16 dataId);
     static void checkAllItems();
     static void setParty(const s16* list, s32 mode);
-    static void copyCharParam(u32 charId, u32 itemId);
-    u16 getItemId();
-    void linkItemNode();
-    void checkFlagEquality();
+    // Copies the state of one character to another one.
+    static void copyCharParam(u32 fromId, u32 toId);
     static bool isInBattle();
     static void togglePauseFlag(u32 mask, bool enable);
     static u16 getLastLandmarkId();
@@ -176,8 +174,8 @@ namespace cf{
     static bool cancelSceneCommand(u32 command);
     static bool hasSceneCommand(u32 command);
     static void stubEmptyC(int flag);
-    // The body is empty.
-    static void stubEmptyD(int flag, int enable);
+    // The body is empty. name-guess: the setter of testDebugFlag.
+    static void setDebugFlag(int mask, int enable);
     static void stubEmptyE(u32 mask);
     // Always 0. The callers pass a mask (8, 0x800) and print debug text when it is set. name-guess
     static u32 testDebugFlag(u32 mask);
@@ -225,7 +223,7 @@ namespace cf{
     static bool isCameraKeyMoving();
     static void setCameraMode(u32 mode);
     static CfCam* getCamera();
-    static CfCam* getActiveCameraObject();
+    static CfCam* getFollowCamera();
     static void addPopId(int popId);
     static void setPopSheet(const char* name);
     static void setMapPopSheet(u32 mapId, u32 areaId);
@@ -239,7 +237,7 @@ namespace cf{
     static void addAffinity(s32 charA, s32 charB, s32 amount);
     static u32 isAwardEarned(u32 awardId);
     static void setAwardEarned(u32 awardId, bool earned);
-    static bool isAllEventsDone();
+    static bool isApplyingSave();
     static u32 getAwardCount(u32 awardId);
     static void setAwardCount(u32 awardId, u32 count);
     static void queueAward(u32 awardId);
@@ -258,8 +256,6 @@ namespace cf{
     static bool isPlayerReadyForEvent(int playerIndex, bool requireFlag);
     static bool isLeaderFree(int);
     static bool isPlayerFree(int playerIndex);
-    bool isStateFlag20Set();
-    s32 getStateTimer532();
     static void getMapAndArea(u16* mapId, u16* areaId);
     static void tick();
     void requestMap(u32 mapId, u32 areaId);
@@ -293,13 +289,13 @@ namespace cf{
     static void warpToLandmark(u16 landmarkId, u32 restart);
     static void beginGameOver(u32 faint);
     static void cancelGameOver();
-    static void commitArtsStatus(u32 mask);
+    static void refillHp(u32 mask);
     static bool isEventResReady();
-    static bool isFieldBlockedByFlag();
+    static bool isEventScriptRunning();
     static bool isEventActive();
     static void stopAreaScript();
     static void requestEventFile(u32 mapId, u32 areaId, u32 eventId, bool isEvent);
-    static void resetBattlePresentation();
+    static void continueSavedGame();
     static void setTimeStop(bool enable);
 
     void queuePartyRebuild();
@@ -310,7 +306,7 @@ namespace cf{
     static bool isFadeInDone();
     static bool isFadeOutDone();
     static void markMapDirty();
-    static void setPartyPointsEnabled(u32 enable);
+    static void setPartyVisible(u32 enable);
     static void setEventRunning(int running);
     static void startEvent(u32 eventId, u32 second);
     static void endEvent(int mode);
@@ -333,7 +329,7 @@ namespace cf{
     static BdatHeader* getFldMapList();
     static BdatHeader* getCurRouteList();
     static BdatHeader* getWeaponList();
-    static int getCurRouteCount();
+    static int getCurRouteEndRow();
     static float getPlayRate();
     static void setClockHour(u16 hour);
     static void setClockMinute(u16 minute);
@@ -344,7 +340,7 @@ namespace cf{
     static int getClockSecond();
     static void setTimeSpeed(int speed);
     static u32 getTimeSpeed();
-    static u32 getEventFrameCount();
+    static u32 getSceneFrameCount();
     static u32 getTimeOfDay();
     static void disableButtons(float time);
     static bool isEventSkipOn();

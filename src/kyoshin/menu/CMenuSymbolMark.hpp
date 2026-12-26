@@ -21,31 +21,46 @@ class CfObjectPoint;
 
 struct SymbolMarkEntry {
     SymbolMarkEntry() {
-        kindId = 0;
-        nameId = 0;
+        icon = 0;
+        targetId = 0;
         layout = nullptr;
         visible = false;
         trackObject = false;
         scaleByDistance = false;
         pos = ml::CVec3();
-        posSample = nullptr;
+        anchorMtx = nullptr;
     }
 
     // Releases the mark; the layout and its texture stay for the next one.
     void clear();
 
-    u32 kindId;                 // 0x00 row of SYS_iconlist (icon texture)
-    u32 nameId;                 // 0x04 object handle, landmark id or marker row the mark stands for
+    u32 icon;                 // 0x00 a CMenuSymbolMark::Icon
+    u32 targetId;                 // 0x04 object handle, row of the enemy or row of the marker
     nw4r::lyt::Layout* layout;  // 0x08
     bool visible;               // 0x0C drawn by cbRenderBefore
-    bool trackObject;           // 0x0D nameId is an object handle: follow the object
+    bool trackObject;           // 0x0D targetId is an object handle: follow the object
     u8 scaleByDistance;         // 0x0E placed in the world and scaled, else slid along the screen
     ml::CVec3 pos;              // 0x10
-    ml::CMat34* posSample;      // 0x1C actor pose (getEffectPointMatrix), null: use pos
+    ml::CMat34* anchorMtx;      // 0x1C the point of the object above which it stands, null: use pos
 };
 
 class CMenuSymbolMark : public IUICf, public IWorkEvent, public IScnRender {
 public:
+    // Rows of SYS_iconlist, after what they are used for. name-guess
+    enum Icon {
+        ICON_STORY_QUEST = 5,
+        ICON_STORY_TARGET = 7,
+        ICON_QUEST = 9,
+        ICON_NEW_QUEST = 10, // one that can be taken
+        ICON_SHOP = 12,
+        ICON_MAP = 15,
+        ICON_TARGET = 16,
+        ICON_POINT_10 = 21, // CfObjectPoint::CF_OBJECT_POINT_KIND_10, and so on
+        ICON_POINT_11 = 22,
+        ICON_POINT_SYMBOL_MARK = 23,
+        ICON_POINT_15 = 24
+    };
+
     CMenuSymbolMark(CScn* scn);
     virtual ~CMenuSymbolMark();
 
@@ -58,25 +73,25 @@ public:
 
     static CMenuSymbolMark* sInstance;
 
-    void rebuildMarkerRows();
-    void rebuildIdsA();
-    void rebuildIdsB();
-    void addTouchMark();
+    void collectMarkerRows();
+    void collectNpcs();
+    void collectPoints();
+    void addStoryTargetMark();
     void addStoryNpcMark(u16 marker);
-    void addStoryMark(cf::CfObject* object, bool raised);
+    void addStoryMark(cf::CfObject* object, bool trackObject);
     void refresh();
     void addPointMarks();
     void addMarkerRowMarks();
     void addQuestGiverMarks();
-    void store(u32 id, const ml::CVec3& pos, ml::CMat34* posSample, bool trackObject, bool raised);
-    void place(SymbolMarkEntry* entry, const ml::CVec3& worldIn, ml::CMat34* posSrc, bool raised);
+    void store(u32 icon, const ml::CVec3& pos, ml::CMat34* anchorMtx, bool trackObject, bool raised);
+    void place(SymbolMarkEntry* entry, const ml::CVec3& worldIn, ml::CMat34* anchorMtx, bool raised);
 
 private:
     // False when a mark already stands for this id.
-    bool isNewMark(u32 nameId) {
+    bool isNewMark(u32 targetId) {
         for (u8 i = 0; i < mEntryCount; i++) {
             SymbolMarkEntry& entry = mEntries[i];
-            if (entry.nameId == nameId) {
+            if (entry.targetId == targetId) {
                 return false;
             }
         }
@@ -84,19 +99,19 @@ private:
     }
 
     // Stores the mark only while the player is within 30 units.
-    void storeNear(u32 id, const ml::CVec3& pos, ml::CMat34* posSample, bool trackObject);
+    void storeNear(u32 icon, const ml::CVec3& pos, ml::CMat34* anchorMtx, bool trackObject);
 
     // The same for a place that is no object and has no matrix. Two steps, each fills in one argument: inferred
     // from the inline depth of the four calls in addMarkerRowMarks. What each step fills in is a guess.
-    void storeNear(u32 id, const ml::CVec3& pos, bool trackObject) {
-        storeNear(id, pos, nullptr, trackObject);
+    void storeNear(u32 icon, const ml::CVec3& pos, bool trackObject) {
+        storeNear(icon, pos, nullptr, trackObject);
     }
-    void storeNear(u32 id, const ml::CVec3& pos) {
-        storeNear(id, pos, false);
+    void storeNear(u32 icon, const ml::CVec3& pos) {
+        storeNear(icon, pos, false);
     }
 
     // The objects of the two id lists; null when the object is gone.
-    cf::CfObject* getCharacter(u32 i) const;
+    cf::CfObject* getNpc(u32 i) const;
     cf::CfObject* getPoint(u32 i) const;
 
     // Is the point inside the camera's view cone?
@@ -131,11 +146,11 @@ private:
     u32 mMarkerRows[0x80]; // 0x298 rows of mMarkerFP whose conditions hold
     u32 mMarkerRowCount; // 0x498
     float mMarkerTimer; // 0x49C frames since the last rebuild
-    u32 mArray4A0[0x80]; // 0x4A0 handles of the getNpcObjList objects
-    u32 mIdsACount; // 0x6A0 (entries used in mArray4A0)
-    float mIdsATimer; // 0x6A4 frames since the last rebuild
-    u32 mArray6A8[0x80]; // 0x6A8 handles of the getAreaObjList points in view
-    u32 mIdsBCount; // 0x8A8 (entries used in mArray6A8)
-    float mIdsBTimer; // 0x8AC frames since the last rebuild
-    CArrow3D* mRenderItem; // 0x8B0
+    u32 mNpcIds[0x80]; // 0x4A0 handles of the people
+    u32 mNpcCount; // 0x6A0 (entries used in mNpcIds)
+    float mNpcTimer; // 0x6A4 frames since the last rebuild
+    u32 mPointIds[0x80]; // 0x6A8 handles of the points and areas in view
+    u32 mPointCount; // 0x8A8 (entries used in mPointIds)
+    float mPointTimer; // 0x8AC frames since the last rebuild
+    CArrow3D* mArrow; // 0x8B0
 };

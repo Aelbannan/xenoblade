@@ -24,45 +24,45 @@ public:
     virtual ~CMCCrystalList();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    void crystalListLoadFiles();
-    void crystalListDispatch();
-    void crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo);
-    void crystalListTerm(); // name-guess
-    bool crystalListIsReady();
-    u32 crystalListIsIdle();
-    void crystalListOpen();
-    void crystalListPlayBlIn();
-    void crystalListPlayBlOut();
-    void crystalListPlayDrop();
-    void crystalListClose();
-    void crystalListSetSlot(u32 idx, u32 id, u16 countArg); // name-guess: shows one skill
-    void crystalListClearSlots(u32 keepRows);
-    nw4r::math::VEC3 crystalListAlignSlot(u8 idx);
-    void crystalListUpdateSlot(u32 idx, u32 val, u8 kind);
-    void crystalListRewindDrop();
-    void crystalListEndBlIn();
-    void crystalListStepIn();
-    void crystalListStepInfoIn();
-    void crystalListPollSlots();
-    void crystalListStepInfoOut();
-    void crystalListStepOut();
-    void crystalListStepBlIn();
-    void crystalListStepBlOut();
-    void crystalListStepDrop();
-    void crystalListStepSlot(u32 idx);
-    void crystalListEnableInAnim();
-    void crystalListEnableInfoAnim();
-    void crystalListEnableBlAnim();
-    void crystalListEnableDropAnim();
-    void crystalListDisableAnims();
+    void loadFiles();
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void term(); // name-guess
+    bool isReady();
+    u32 isIdle();
+    void open();
+    void playBlIn();
+    void playBlOut();
+    void playDrop();
+    void close();
+    void setSlot(u32 idx, u32 skillId, u16 value); // name-guess: shows one skill
+    void clearSlots(u32 keepHeat);
+    nw4r::math::VEC3 getSlotPos(u8 idx);
+    void showHeat(u32 idx, u32 value, u8 heat);
+    void resetDrop();
+    void finishBlIn();
+    void stepIn();
+    void stepInfoIn();
+    void stepSlots();
+    void stepInfoOut();
+    void stepOut();
+    void stepBlIn();
+    void stepBlOut();
+    void stepDrop();
+    void stepSlot(u32 idx);
+    void enableInAnim();
+    void enableInfoAnim();
+    void enableBlAnim();
+    void enableDropAnim();
+    void enableHeatAnim();
 
     /* 0x00 */
-    /* 0x04 */ CLayoutRegion mMemRegion1;
-    /* 0x14 */ CLayoutRegion mMemRegion2; // icon archive
-    /* 0x24 */ CFileHandle* mFileHandle1; // menu/jp/MCCrystalList.arc
-    /* 0x28 */ CFileHandle* mFileHandle2; // menu/jp/tpl/CrystalIcon.arc
+    /* 0x04 */ CLayoutRegion mMemRegion;
+    /* 0x14 */ CLayoutRegion mIconMemRegion; // icon archive
+    /* 0x24 */ CFileHandle* mArcFile; // menu/jp/MCCrystalList.arc
+    /* 0x28 */ CFileHandle* mIconFile; // menu/jp/tpl/CrystalIcon.arc
     /* 0x2C */ nw4r::lyt::ArcResourceAccessor* mArcResAccessor;
-    /* 0x30 */ nw4r::lyt::ArcResourceAccessor* mArcResAccessor2;
+    /* 0x30 */ nw4r::lyt::ArcResourceAccessor* mIconArcResAccessor;
     /* 0x34 */ nw4r::lyt::Layout* mLayout;
     /* 0x38 */ nw4r::lyt::AnimTransform* mAnimIn; // "_in"
     /* 0x3C */ nw4r::lyt::AnimTransform* mAnimInfoIn; // "_info_in"
@@ -71,7 +71,7 @@ public:
     /* 0x48 */ nw4r::lyt::AnimResource* mAnimHeat; // "_heat", bound to the root pane
     /* 0x4C */ u8 mLoaded;
     /* 0x4D */ u8 mState; // a State
-    /* 0x4E */ u8 mSlotStates[8]; // 1 while "_heat" plays on the slot
+    /* 0x4E */ u8 mHeatPlaying[8]; // 1 while "_heat" plays on the slot
     /* 0x56 */ bool mReady;
     /* 0x57 */ u8 mIdle; // no animation runs
 

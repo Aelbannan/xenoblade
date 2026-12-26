@@ -7,7 +7,7 @@
 // LOD fade / colour-factor state setters.
 void setLodFadeAlpha(s32 value);
 void scaleLodFadeAlpha(f32 scale);
-void setLodColorFactor(s32 value);
+void setLodElementAlpha(s32 value);
 
 // LOD material/vertex-format state setters.
 struct LodTexSel;
@@ -16,13 +16,13 @@ class LODElemDraw;
 // GX state of the draw code (name-guess). Most of them are entries of the tables in
 // LODGXState.cpp, which a LodStateRec or LodTexSel indexes.
 struct LODGXState {
-    static void setColorChanRegReg1();
-    static void setColorChanRegReg2();
-    static void setColorChanRegVtx1();
-    static void setColorChanRegVtx2();
-    static void setColorChanRegReg3();
-    static void setColorChanRegVtx3();
-    static void setColorChanDisable();
+    static void setColorChanMap();
+    static void setColorChanMapAmbient();
+    static void setColorChanMapVtx();
+    static void setColorChanMapAmbientVtx();
+    static void setColorChanIndoor();
+    static void setColorChanIndoorVtx();
+    static void setColorChanUnlit();
     static void setAlphaChanVtx();
     static void setAlphaChanReg();
     static u32 tevStageTexRasc(GXTevStageID stage, GXTevRegID out, GXTevScale scale, GXTevKColorSel sel);
@@ -59,26 +59,26 @@ struct LODGXState {
     static void setBlendModeNone();
     static void setBlendModeBlend();
     static void setBlendModeAdd();
-    static void setBlendModeReplace();
+    static void setBlendModeMultiply();
     static void setBlendModeSubtract();
-    static void setTexGenMtx2x4Field(GXTexCoordID coord, const LodTexSel* sel);
-    static void setTexGenMtx3x4Nrm(GXTexCoordID coord, const LodTexSel* sel);
-    static void setTexGenMtx3x4Pos(GXTexCoordID coord, const LodTexSel* sel);
-    static void loadTexMtxAndSetGen(GXTexCoordID coord, const LodTexSel* sel);
-    static void loadTexMtxImmPos(const Mtx mtx);
-    static void loadTexMtxConcat(const Mtx mtx);
-    static void setAmbColorScaled1(GXColor* color);
-    static void setAmbColorDirect(GXColor* color);
-    static void setAmbColorScaled2(GXColor* color);
-    static void setAmbColorScaledAlpha1(GXColor* color);
-    static void setAmbColorAlphaSimple(GXColor* color);
-    static void setAmbColorScaledAlpha2(GXColor* color);
-    static void setAmbColorWithAlpha1(GXColor* color);
-    static void setAmbColorWithAlpha0(GXColor* color);
-    static void setAmbColorWithAlpha2(GXColor* color);
-    static void setAmbColorComposite1(GXColor* color);
-    static void setAmbColorComposite2(GXColor* color);
-    static void setAmbColorComposite3(GXColor* color);
+    static void setTexGenTexCoord(GXTexCoordID coord, const LodTexSel* sel);
+    static void setTexGenEnvMap(GXTexCoordID coord, const LodTexSel* sel);
+    static void setTexGenProjected(GXTexCoordID coord, const LodTexSel* sel);
+    static void setTexGenAnimated(GXTexCoordID coord, const LodTexSel* sel);
+    static void loadEnvMapTexMtx(const Mtx mtx);
+    static void loadProjectedTexMtx(const Mtx mtx);
+    static void setAmbColorMap(GXColor* color);
+    static void setAmbColorPlain(GXColor* color);
+    static void setAmbColorIndoor(GXColor* color);
+    static void setAmbColorMapDark(GXColor* color);
+    static void setAmbColorPlainDark(GXColor* color);
+    static void setAmbColorIndoorDark(GXColor* color);
+    static void setAmbColorMapAlpha(GXColor* color);
+    static void setAmbColorPlainAlpha(GXColor* color);
+    static void setAmbColorIndoorAlpha(GXColor* color);
+    static void setAmbColorMapAlphaDark(GXColor* color);
+    static void setAmbColorPlainAlphaDark(GXColor* color);
+    static void setAmbColorIndoorAlphaDark(GXColor* color);
     static void setTevSwapRedAlpha();
     static void setTevSwapIdentity();
     static void setCurrentMtxCached(s32 mtx);

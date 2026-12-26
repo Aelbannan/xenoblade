@@ -5,28 +5,28 @@
 
 namespace cf {
 
-// Voice thread for the lines about a change of HP.
+// Voice thread for the lines when a party member is low on HP.
 class CVS_THREAD_HP : public CVS_THREAD {
 public:
     CVS_THREAD_HP(cf::CfObjectActor* handle, int voiceId)
-        : mVoiceHandle(handle), mVoiceId(voiceId) {}
+        : mSpeaker(handle), mVoiceId(voiceId) {}
 
     static CVS_THREAD_HP* create(cf::CfObjectActor* handle, int change);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
-    // Voice-event state handlers installed into the inherited state member.
-    void advancePlay();
-    void playChange();
-    void notifyComplete();
+    // The steps, values of mState. name-guess
+    void speak();
+    void answer();
+    void waitEnd();
 
-    cf::CfObjectActor* mVoiceHandle;  // 0x20: voice handle (actor whose voice plays; cleared on detach)
-    int mVoiceId;                     // 0x24: voice ID for HP-change playback
+    cf::CfObjectActor* mSpeaker;  // 0x20
+    int mVoiceId;  // 0x24 the line of mSpeaker
 };
 
 } // namespace cf
 
-// Both play a line directly and always return null, so the callers have no thread to add.
-cf::CVS_THREAD* playPlayerHpVoice(cf::CfObjectActor* handle);
-cf::CVS_THREAD* playHpVoice(cf::CfObjectActor* handle);
+// These play a line without a thread and always return nullptr. name-guess
+cf::CVS_THREAD* playJumpVoice(cf::CfObjectActor* handle);
+cf::CVS_THREAD* playLevelUpVoice(cf::CfObjectActor* handle);

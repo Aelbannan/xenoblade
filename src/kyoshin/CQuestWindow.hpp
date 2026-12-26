@@ -50,7 +50,7 @@ public:
     s32 mCursorIndex;                        // 0xC0 cursor selection index (signed; -1 hides cursor)
     u32 mForce;                            // 0xC4 bdat 'force' (0=two-choice, else single-choice; name-guess)
     u8  mReportOnly;                         // 0xC8 report-only flag (ctor arg3; name-guess)
-    u32 mCloseEffectIndex;                 // 0xCC effect-table index bound on close (CTaskGameEff::bindIndexedEffect; name-guess)
+    u32 mCloseEffectIndex;                 // 0xCC effect-table index bound on close (CTaskGameEff::createCasterEffect; name-guess)
     BdatHeader* mQuestFileDataPtr;                   // 0xD0 quest-name bdat file ptr (getFP; name-guess)
     u16 mRewardItemIds[3];                   // 0xD4 reward item ids (name-guess)
     u8  mRewardItemCount;                    // 0xDA reward item count/index (name-guess)
@@ -74,9 +74,9 @@ public:
     void close();
     void placeQuestCursor();
     void refreshQuestContent();
-    void installMoveHook();
+    void waitUntilReady();
 
-    static bool isOpen();
+    static bool hasRewards();
     static CQuestWindow* create(CProcess* parent, CScn* scene, u32 id, u32 flag);
 };
 
@@ -91,6 +91,6 @@ struct CTagProcessor;
 
 extern CQuestWindow* spQuestWindow;
 
-u32 getQuestWindow();
+u32 getQuestWindowCount();
 bool hasQuestWindow();
 void resetQuestWindow();

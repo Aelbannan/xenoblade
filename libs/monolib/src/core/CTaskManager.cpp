@@ -33,8 +33,7 @@ void CTaskManager::Create() {
     Start();
 }
 
-// Inline: retail inlines Start into Create/Reset (both 0x23C bodies contain
-// the full registration sequence) and emits no copy of its own.
+// Registers the root processes. Retail has no copy of its own.
 inline void CTaskManager::Start() {
     //All register with NULL parent because they are root-level processes
     spRootProcRealTime = new (CWorkThreadSystem::getWorkMem()) CRootProc();

@@ -42,10 +42,10 @@ public:
     void SetArtsId(u8 val);
     void SetLevel(u8 val);
     void SetNeedAp(u16 val); // name-guess
-    void RefreshIfReady();
+    void Refresh();
     void CursorPrev();
     void CursorNext();
-    bool IsCursorZero();
+    bool IsCursorOnYes();
     bool IsLevelUpOpen();
     void TickOpenAnim();
     void TickInfoOpenAnim();
@@ -57,8 +57,8 @@ public:
     void TickLvupCancel();
     void TickLvupReturn();
     void TickLvupApply();
-    void BindAllPanes();
-    void RefreshLayout();
+    void ClearTexts();
+    void ShowArt();
     void UpdateCursor();
     int GetStr(); // name-guess
     int GetEther(); // name-guess
@@ -66,13 +66,13 @@ public:
     int GetGemSkillValue(int skillId); // name-guess
     int GetSkill5C();
     u32 GetSkill2D();
-    int GetRate1(u8 level, u8 artsId); // name-guess
-    int GetRate2(u8 level, u8 artsId); // name-guess
+    int GetRateLow(u8 level, u8 artsId); // name-guess
+    int GetRateHigh(u8 level, u8 artsId); // name-guess
     int CalcWeaponDmgLow(); // name-guess
-    int CalcWeaponDmgHi(); // name-guess
+    int CalcWeaponDmgHigh(); // name-guess
     char* GetTagPrefix(u32 tag); // name-guess
     char* GetTagSuffix(u32 tag); // name-guess
-    void UpdateArtsRow(u8 tag, u8 row);
+    void ShowTag(u8 tag, u8 row);
     void FmtRowCast(u8 tag, int row);
     void FmtRowRecast(u8 tag, int row);
     void FmtRowTp(u8 tag, int row);
@@ -114,8 +114,8 @@ public:
     void FmtRowStValFrom5(u8 tag, int row);
     void FmtRowSpVal1Decimal(u8 tag, int row);
     void FmtRowSpVal2(u8 tag, int row);
-    void DotToCommaDE(u32 tag, char* str);
-    void Refresh();
+    void DotToCommaIT(u32 tag, char* str);
+    void OnFileLoaded();
 
     /* 0x04 */ CLayoutRegion mMemRegion;
     /* 0x14 */ CFileHandle* mArcFile;                       // menu/jp/ArtsInfo.arc

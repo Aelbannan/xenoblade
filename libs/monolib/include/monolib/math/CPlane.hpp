@@ -33,7 +33,7 @@ namespace ml {
         }
 
         CVec3 mNormal; //0x0
-        float mDist; //0x4
+        float mDist; //0xC
     };
 
 } //namespace ml

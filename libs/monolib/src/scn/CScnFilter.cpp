@@ -5,18 +5,17 @@
 #include "libs/monolib/src/scn/CScnFrame.hpp"
 
 CScnFilter::CScnFilter() {
-    mEnabled = 0;
+    mPriority = 0;
     mDuration = 0;
     mElapsed = 0.0f;
     mEndCallback = nullptr;
-    mFlags.set(3);
+    mFlags.set(FLAG_UPDATE | FLAG_DRAW);
 }
 
 CScnFilter::~CScnFilter() {
 }
 
-// Callback object invoked through vtable slot 0x0C when intensity overflows.
-// The slot-2 virtual takes (scene, filter).
+// Told when the time of a filter is over.
 struct CScnFilterCallback {
     virtual void unk_04();
     virtual void onFilterEnd(CScn* scene, CScnFilter* filter);
@@ -38,7 +37,8 @@ void CScnFilter::updateTime(CScn* scene) {
         if (mEndCallback != nullptr) {
             mEndCallback->onFilterEnd(scene, this);
         }
-    }}
+    }
+}
 
 static bool isTimeOver(CScnFilter* filter) {
     u32 limit = filter->mDuration;

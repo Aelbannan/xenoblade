@@ -4,9 +4,10 @@
 
 class CView;
 
-void initTextState(CView* view);
-void resetTextState(const u8* messages);
-void seekTextIndex(int index);
-void drawStagedText();
-void releaseTextState();
-void drawTextOrtho(const wchar_t* text, f32 x, f32 y);
+// The subtitles of the cutscenes. name-guess: the names.
+void initSubtitles(CView* view);
+void setSubtitles(const u8* messages);
+void seekSubtitle(int frame);
+void drawSubtitle();
+void releaseSubtitles();
+void drawSubtitleText(const wchar_t* text, f32 x, f32 y);

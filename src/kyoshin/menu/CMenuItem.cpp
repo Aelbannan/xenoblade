@@ -44,13 +44,13 @@ void CMenuItem::Init() {
 
     mItemBoxGrid = CItemBoxGrid(mItemCategory == 0 ? CItemBoxGrid::ITEM_GRID_SINGLE : CItemBoxGrid::ITEM_GRID_MULTI, 0, mScene, mLoadBdatFiles);
 
-    mItemBoxGrid.ClearListSlots();
+    mItemBoxGrid.ClearTabs();
 
     if (mItemCategory == 0) {
-        // The order of the item categories.
-        mItemBoxGrid.PushAllToList();
+        // All item categories.
+        mItemBoxGrid.AddAllTabs();
     } else {
-        mItemBoxGrid.PushToList(mItemCategory);
+        mItemBoxGrid.AddTab(mItemCategory);
     }
     mItemBoxGrid.LoadItemBoxFiles();
 
@@ -78,15 +78,15 @@ void CMenuItem::Move() {
         return;
 
     CPad* pad = cf::CfGameManager::getCurrentPad();
-    u32 pressed;
+    u32 leave;
     if (cf::CfGameManager::isClassicController(-1)) {
-        pressed = (pad->mPressedButtonFlags >> 23) & 1;
+        leave = (pad->mPressedButtonFlags >> 23) & 1;
     } else {
-        pressed = (pad->mPressedButtonFlags >> 10) & 1;
+        leave = (pad->mPressedButtonFlags >> 10) & 1;
     }
-    if (pressed != 0) {
-        // Close a pending item-box interaction, then mark the menu done.
-        if (!mItemBoxGrid.IsSubWinActive()) {
+    if (leave != 0) {
+        // Leaves the main menu too, unless a window is open on top of the items.
+        if (!mItemBoxGrid.IsWindowOpen()) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != nullptr) {
                 mainMenu->requestClose();
@@ -104,13 +104,13 @@ void CMenuItem::Move() {
         if (mBgTex.isLoaded() && mTitleAHelp.isInitialized() &&
             mItemBoxGrid.IsItemBoxReady()) {
             mTitleAHelp.beginOpen();
-            mItemBoxGrid.InitItemDisplay();
+            mItemBoxGrid.Open();
             mState = MENU_ITEM_STATE_OPENING;
             playUISound(0x6d);
         }
         break;
     case MENU_ITEM_STATE_OPENING:
-        // Advance to phase 2 once the title bar is idle and the grid ready.
+        // Input starts when the title bar and the items stand still.
         if (mTitleAHelp.isIdle() && mItemBoxGrid.IsIdle()) {
             mState = MENU_ITEM_STATE_INPUT;
         }
@@ -163,7 +163,7 @@ bool CMenuItem::isCreated() { return sInstance != nullptr; }
 // Input while the menu is open.
 void CMenuItem::HandleInput() {
     // Help bar follows the grid's current mode.
-    u8 mode = mItemBoxGrid.GetPromptState();
+    u8 mode = mItemBoxGrid.GetHelpRow();
     mTitleAHelp.layoutHelpRow(mode);
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -196,7 +196,7 @@ void CMenuItem::HandleInput() {
     if (confirm) {
         mItemBoxGrid.HandleConfirmBtn();
     } else if (cancel) {
-        if (mItemBoxGrid.IsItemBoxActive()) {
+        if (mItemBoxGrid.IsCovered()) {
             mItemBoxGrid.HandleCancelBtn(0);
         } else {
             // Nothing is open on top of the item box: close the menu.
@@ -213,7 +213,7 @@ void CMenuItem::HandleInput() {
     } else if (right != 0) {
         mItemBoxGrid.GridMoveCursorRight();
     } else if (sort) {
-        mItemBoxGrid.OpenSortMenu();
+        mItemBoxGrid.ToggleSortMenu();
     } else if (detail) {
         mItemBoxGrid.ShowSlotHelp();
     } else if (tabs) {

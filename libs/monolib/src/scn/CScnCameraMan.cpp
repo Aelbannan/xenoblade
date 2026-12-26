@@ -66,17 +66,12 @@ bool CScnCameraMan::syncCameraToView() {
     return true;
 }
 
-// Looks up the camera item whose camera id equals the current camera id and
-// refreshes it through its vtable+0x14 slot.
 void CScnCameraMan::refreshCurrentCamera() {
     findItem(mCamId)->apply();
 }
 
-// Returns the CView work thread registered in mViews[id]. A negative id
-// falls back to the current camera id (sign-extended from s16, matching
-// retail's extsh). If the slot is unregistered (0xFFFFFFFF), walks the
-// camera list until a registered view is found and resolves its work
-// thread. The thread must be in the CView range; otherwise NULL.
+// Returns the view that shows camera `id`, a negative id being the current camera, or null when it
+// has none. The loop tests the same view for every camera.
 CWorkThread* CScnCameraMan::getViewThread(s32 id) {
     if (id < 0) {
         id = (s16)mCamId;
@@ -169,17 +164,17 @@ bool CScnCameraMan::WorkEvent1(CToken* token, const char* cmd) {
     if (cmd == sCamSetCmdKey) {
         CScnItemCamera* item = findItem(mCamId);
         if (item != nullptr) {
-            // Slot 2: rotation in degrees.
+            // Parameter 2: rotation about x, y and z in degrees.
             ml::CVec3 rot;
-            ml::CVec3 dir = *token->getVec3Param(2) * 0.017453289f;
-            ml::CCamUtil::getXYZ2ZXY(rot, dir);
+            ml::CVec3 angles = *token->getVec3Param(2) * 0.017453289f;
+            ml::CCamUtil::getXYZ2ZXY(rot, angles);
             item->mTransform.setRot(rot);
 
             item->setFovY(token->getFloatParam(3));
 
             item->setNearFar(token->getFloatParam(4), token->getFloatParam(5));
 
-            // Slot 1 holds the new position; slot 6 the camera distance.
+            // Parameter 1: position, 6: distance.
             item->placeAt(token->getVec3Param(1));
             item->setDist(token->getFloatParam(6));
             return true;

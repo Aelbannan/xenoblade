@@ -52,7 +52,7 @@ struct EvtSeqStepData {
 struct EvtSeqInfo : CREvtRecord {
     u32 mStepCount;    // 0x08
     u8 gap0C[0x4];     // 0x0C
-    f32 mShadowValue;  // 0x10: for setMaruShadowLift, 0 leaves it alone
+    f32 mShadowLift;  // 0x10: for setMaruShadowLift, 0 leaves it alone
 };
 
 // Record of kind 2: one step (cut) of the sequence.
@@ -63,7 +63,7 @@ struct EvtSeqStep : CREvtRecord {
     u32 mFileOffset;   // 0x14: of the step data
     u8 gap18[0x20];    // 0x18-0x37
     u32 mFlags;        // 0x38
-    f32 mShadowValue;  // 0x3C: as in EvtSeqInfo
+    f32 mShadowLift;  // 0x3C: as in EvtSeqInfo
 
     enum Flags {
         FLAG_ROOF_ON = 0x1,        // sets the "under a roof" flag of the scene's light control
@@ -91,10 +91,10 @@ struct EvtSeqSoundEvent : CREvtRecord {
     u8 mKind;             // 0x0A: EntryType
     u8 gap0B;             // 0x0B
     s16 mFadeFrames;      // 0x0C: negative = one second
-    u16 mCondition;       // 0x0E: BGM_RESTART: 0 always, 1 not at night, 2 only at night
+    u16 mCondition;       // 0x0E: of BGM_PLAY: 0 always, 1 not at night, 2 only at night
     union {
-        s8 mVolume;       // 0x10: percent (SLOT_VOLUME)
-        char mBgmName[1]; // 0x10: BGM name, NUL-terminated (BGM_SET, BGM_RESTART)
+        s8 mVolume;       // 0x10: percent (BGM_VOLUME)
+        char mBgmName[1]; // 0x10: name of the BGM (SUB_BGM_PLAY, BGM_PLAY)
     };
 
     f32 GetFadeSec() const {
@@ -102,12 +102,12 @@ struct EvtSeqSoundEvent : CREvtRecord {
     }
 
     enum EntryType {
-        EVT_SEQ_ENTRY_TYPE_BGM_SET = 1,
-        EVT_SEQ_ENTRY_TYPE_BGM_RESTART = 2,
+        EVT_SEQ_ENTRY_TYPE_SUB_BGM_PLAY = 1,
+        EVT_SEQ_ENTRY_TYPE_BGM_PLAY = 2,
         EVT_SEQ_ENTRY_TYPE_BGM_STOP = 3,
-        EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_SET = 4,
-        EVT_SEQ_ENTRY_TYPE_SLOT_VOLUME = 5,
-        EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_6 = 6,
+        EVT_SEQ_ENTRY_TYPE_KEEP_EVENT_BGM = 4, // the BGM of the event goes on after it
+        EVT_SEQ_ENTRY_TYPE_BGM_VOLUME = 5,
+        EVT_SEQ_ENTRY_TYPE_HOLD_FIELD_BGM = 6, // MenuSndFlags::EVENT_BGM is set during the event
         EVT_SEQ_ENTRY_TYPE_RESTRICT = 7
     };
 };
@@ -312,7 +312,7 @@ public:
     static bool isStarted();
     static void* getResource(int idx);
     // Bdat / data loading
-    static IEffectAct* findEventByName(u32 nameId);
+    static IEffectAct* findEffectAct(u32 nameId);
     static int getStepFrame();
     static u32 getStepLength();
     static int getFrame();
@@ -368,7 +368,7 @@ public:
     EvtSeqStepData* mStepData;        // 0x120 data of the current step
     const u8* mStepSource;            // 0x124 compressed data still to be read
     u32 mChunkSize;                   // 0x128
-    f32 mOldShadowValue;              // 0x12C getMaruShadowLift() before the event
+    f32 mOldShadowLift;              // 0x12C getMaruShadowLift() before the event
     u32 mChunkIndex;                  // 0x130 chunk that was filled last, 0 or 1
     u16 mOldWeatherArea;              // 0x134 weather area before the event
     u8 gap136[0x02];                  // 0x136-0x137

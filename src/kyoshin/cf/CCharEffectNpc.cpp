@@ -7,7 +7,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-// name-guess: per-slot manager resource ids.
+// name-guess: default effect of each slot, 0 = none; all are effects of the character.
 static const u16 sNpcEffectIds[44] = {
     0x007B, 0x0051, 0x0065, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
     0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
@@ -19,7 +19,7 @@ static const u16 sNpcEffectIds[44] = {
 
 namespace cf {
 
-CfObjectEff* CCharEffectNpc::getObj(u32 idx, s32 id) {
+CfObjectEff* CCharEffectNpc::createEffect(u32 idx, s32 id) {
     CfObjectEff* obj = nullptr;
     if (id < 0) {
         u16 entry = sNpcEffectIds[idx];

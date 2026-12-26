@@ -11,7 +11,7 @@ using namespace ml;
 #include <revolution/GX.h>
 class CDesktop;
 int CDeviceGX::gxHeapSize = 0x00200000;
-const char* CDeviceGX::someString = "GPCost";
+const char* CDeviceGX::sGpCostName = "GPCost";
 
 // Static members are declared once in CDeviceGX.hpp and defined here.
 
@@ -64,10 +64,9 @@ bool CDeviceGX::devicesInitialized(){
 }
 
 void CDeviceGX::updateVerticalFilter(EVerticalFilter filter){
-    //Default to filter 0
     spInstance->mFilter = filter;
     
-    //The game only ever calls this function with VFILTER_0, so these other filters go unused.
+    //The game only asks for filter 0; the others are not used.
     if(spInstance->mFilter == VFILTER_1){
         spInstance->mVFilter[0] = 0;
         spInstance->mVFilter[1] = 3;
@@ -145,15 +144,15 @@ void CDeviceGX::drawFrame(){
         cacheInstance->resetGXStateA();
 
         if(spInstance->mClearEfb == 0){
-            CDrawGX something;
-            something.setCol(*cacheInstance->getClearColor());
+            CDrawGX draw;
+            draw.setCol(*cacheInstance->getClearColor());
             s16 efbHeight = CDeviceVI::getRenderModeObj()->efbHeight;
             s16 fbWidth = CDeviceVI::getRenderModeObj()->fbWidth;
             CRect16 rect = CRect16(0,0,fbWidth,efbHeight);
-            something.renderRect(rect);
+            draw.renderRect(rect);
         }
     }else{
-        CStopwatchUtil::entry(someString);
+        CStopwatchUtil::entry(sGpCostName);
     }
 }
 
@@ -170,9 +169,9 @@ void CDeviceGX::copyEfbToXfb(void* pDestFrameBuffer){
 }
 
 void CDeviceGX::calculateCost(){
-    CStopwatchUtil::updateCostTime(someString);
+    CStopwatchUtil::updateCostTime(sGpCostName);
     f32 visPerFrame = (f32)CDeviceVI::getVisPerFrame();
-    f32 costTime = CStopwatchUtil::getCostTime(someString);
+    f32 costTime = CStopwatchUtil::getCostTime(sGpCostName);
     sCostTime = costTime / visPerFrame;
 }
 
@@ -249,7 +248,7 @@ bool CDeviceGX::wkStandbyLogout(){
 
 void CDeviceGX::drawSyncCallback(u16 token){
     if(token == token1){
-        CStopwatchUtil::entry(someString);
+        CStopwatchUtil::entry(sGpCostName);
     }else if(token == token2){
         calculateCost();
     }

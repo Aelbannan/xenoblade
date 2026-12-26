@@ -6,7 +6,10 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 
+// Bits of mStateFlags. name-guess
 enum {
+    kItemFlagLoseA = 0x1,   // A_Lost: the item is used up; the next two bits stand for B and C
+    kItemFlagEffect = 0x8,  // the effect has started
     kItemFlagWork = 0x10,   // the conditions hold: show the marker
     kItemFlagBusy = 0x20,   // a message of this item is on screen
 };
@@ -43,7 +46,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
         sGimmickBdatColumnNames[0][0] = sGimmickBdatColumnNames[1][0] = 'A' + i;
         this->mItemIds[i] = getBdatStringColumnValue(bdat, sGimmickBdatColumnNames[0], rowId).h;
         if (getBdatStringColumnValue(bdat, sGimmickBdatColumnNames[1], rowId).b != 0) {
-            this->mStateFlags |= (1u << i);
+            this->mStateFlags |= kItemFlagLoseA << i;
         }
     }
 
@@ -81,21 +84,20 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
 
 cf::CfGimmickItem::~CfGimmickItem() {
     releaseEffectObj();
-    this->mMarker.UnregisterSpawnedObject();
+    this->mMarker.remove();
 }
 
 void cf::CfGimmickItem::update() {
-    // Dispatch the current state through the 12-byte PTMF table.
     (this->*sStateFuncs[mState])();
 
     if (mStateFlags & kItemFlagWork) {
         if (mRectype & RECT_TOUCH) {
-            mMarker.UpdateProximity(&mPos, mMsgId,
+            mMarker.updateNearPlayer(&mPos, mMsgId,
                           5.0f, 0, 0);
         }
         mStateFlags &= ~kItemFlagWork;
     } else {
-        mMarker.UnregisterSpawnedObject();
+        mMarker.remove();
     }
 }
 
@@ -121,7 +123,7 @@ void cf::CfGimmickItem::waitUse() {
     int ok = 0;
     for (int i = 0; i < 3; ++i) {
         if (mItemIds[i] != 0) {
-            if (CItemBlock::findItemByFamily(mItemIds[i]) == nullptr) {
+            if (CItemBlock::findItem(mItemIds[i]) == nullptr) {
                 ok = 0;
                 break;
             }
@@ -156,7 +158,7 @@ inline bool cf::CfGimmickItem::showMessage(u16 id) {
     return false;
 }
 
-// State 1: posts the message of the item and waits until it has been read.
+// State 1: an item is missing. Posts MSG1 and waits until it has been read.
 void cf::CfGimmickItem::showFailMessage() {
     CfGimmick::freezeActors();
     if (mMsgId == 0 || !showMessage(mMsgId)) {
@@ -168,25 +170,25 @@ void cf::CfGimmickItem::runEffect() {
     CfGimmick::freezeActors();
 
     // Once: LOD model, sound, effect and camera event.
-    if ((mStateFlags & 8) == 0) {
-        u8 fc;
+    if ((mStateFlags & kItemFlagEffect) == 0) {
+        u8 ct;
         u8 lod;
-        if ((lod = mLod[0]) != 0 && (fc = mCt) != 0) {
-            if ((fc & LOD_JUMP) != 0) {
-                if ((fc & LOD_PLAY_BACK) != 0) {
+        if ((lod = mLod[0]) != 0 && (ct = mCt) != 0) {
+            if ((ct & LOD_JUMP) != 0) {
+                if ((ct & LOD_PLAY_BACK) != 0) {
                     CTaskLOD::setLODFrame(lod, 0.0f);
                 } else {
                     CTaskLOD::setLODLastFrame(lod);
                 }
                 CTaskLOD::setLODPlaying(lod, 0);
-            } else if ((fc & LOD_PLAY) != 0) {
+            } else if ((ct & LOD_PLAY) != 0) {
                 CTaskLOD::setLODReverse(lod, 0);
                 CTaskLOD::setLODPlaying(lod, 1);
-            } else if ((fc & LOD_PLAY_BACK) != 0) {
+            } else if ((ct & LOD_PLAY_BACK) != 0) {
                 CTaskLOD::setLODReverse(lod, 1);
                 CTaskLOD::setLODPlaying(lod, 1);
             }
-            if ((fc & LOD_NO_LOOP) != 0) {
+            if ((ct & LOD_NO_LOOP) != 0) {
                 CTaskLOD::setLODLoop(lod, 0);
             } else {
                 CTaskLOD::setLODLoop(lod, 1);
@@ -194,7 +196,7 @@ void cf::CfGimmickItem::runEffect() {
             CTaskLOD::setLODGroup(lod, mLodSub);
         }
 
-        mStateFlags |= 8;
+        mStateFlags |= kItemFlagEffect;
         if (mFinishSe != 0) {
             CfGimmick::playSoundAtPos(mFinishSe, &mPos);
         }
@@ -217,7 +219,7 @@ void cf::CfGimmickItem::runEffect() {
     if (mTimer < mTime) {
         mTimer++;
     } else if (mMsgId2 == 0 || !showMessage(mMsgId2)) {
-        mStateFlags &= ~8;
+        mStateFlags &= ~kItemFlagEffect;
         mTimer = 0;
         mState = STATE_FINISH_USE;
     }
@@ -225,8 +227,8 @@ void cf::CfGimmickItem::runEffect() {
 
 void cf::CfGimmickItem::finishUse() {
     for (int i = 0; i < 3; ++i) {
-        if (mItemIds[i] != 0 && (mStateFlags & (1 << i))) {
-            CItemBlock::consumeFamily(mItemIds[i], 1);
+        if (mItemIds[i] != 0 && (mStateFlags & (kItemFlagLoseA << i))) {
+            CItemBlock::removeItem(mItemIds[i], 1);
         }
     }
 

@@ -130,7 +130,7 @@ void CScheduleItem::StepSlots(f32 delta) {
     }
 }
 
-void CScheduleItem::ReleaseObjects() {
+void CScheduleItem::UpdateNodes() {
     if (mCount == 0) {
         return;
     }
@@ -148,7 +148,7 @@ void CScheduleItem::ReleaseObjects() {
     }
 }
 
-void CScheduleItem::FeedDistance(f32 delta, CSchedule* sched) {
+void CScheduleItem::AddToDrawList(f32 delta, CSchedule* sched) {
     if (mCount == 0) {
         return;
     }

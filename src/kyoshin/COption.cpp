@@ -20,7 +20,7 @@ static u16 sOptionHeadMsg[22] = {
     0x91, 0x8A, 0x3D, 0x3E, 0x3F, 0x42, 0x73, 0x76, 0x46, 0x47, 0x4A,
     0x4B, 0x4C, 0x52, 0x56, 0x79, 0x5A, 0x5D, 0x61, 0x86, 0x64, 0,
 };
-static u16 sOptionBtnMsg[21][6] = {
+static u16 sOptionChoiceMsg[21][6] = {
     {0x92, 0x93, 0, 0, 0, 0},       {0x8B, 0x8C, 0x8D, 0x8E, 0x8F, 0},
     {0x41, 0x40, 0, 0, 0, 0},       {0x41, 0x40, 0, 0, 0, 0},
     {0x41, 0x40, 0, 0, 0, 0},       {0x43, 0x44, 0, 0, 0, 0},
@@ -33,8 +33,8 @@ static u16 sOptionBtnMsg[21][6] = {
     {0x62, 0x63, 0, 0, 0, 0},       {0x88, 0x87, 0, 0, 0, 0},
     {0x65, 0x66, 0, 0, 0, 0},
 };
-// Number of choices of each row (the frame-rate row holds its top value).
-static u8 sOptionCellMax[21] = {
+// Number of choices of each row (the row of the brightness holds its highest value).
+static u8 sOptionChoiceCounts[21] = {
     2, 16, 2, 2, 2, 2, 2, 2, 2, 2, 5, 5, 5, 3, 2, 2, 2, 2, 2, 2, 2,
 };
 // Rows whose "pic_bcln" separator bar is shown.
@@ -44,7 +44,7 @@ static bool sOptionBclnVisible[21] = {
 
 // Working copy of the game configuration that the option rows edit.
 CGameOption gOptionConfigEdit;
-// Voice-language value last pushed to the game objects.
+// The voice language after its last change.
 u8 gOptionVoiceLanguage;
 
 CCur19::CCur19(nw4r::lyt::ArcResourceAccessor* accessor) : CBaseCur(accessor) {}
@@ -61,13 +61,13 @@ void CCur19::initLayout() {
     mpLayout->GetRootPane()->FindPaneByName("pic_arw00_r01", true)->SetVisible(false);
 }
 
-void CCur19::showPaneA() {
+void CCur19::showLeftArrow() {
     mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("pic_arw00_r01", true)->SetVisible(false);
     SetActive();
 }
 
-void CCur19::showPaneB() {
+void CCur19::showRightArrow() {
     mpLayout->GetRootPane()->FindPaneByName("pic_arw00_l01", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("pic_arw00_r01", true)->SetVisible(true);
     SetActive();
@@ -84,15 +84,15 @@ void CCur19::checkDeactivate() {
 
 COption::COption(u8 kind)
     : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr),
-      mAnimIn(nullptr), mAnimInfoIn(nullptr), mIsLoaded(0), mState(OPTION_STATE_IDLE),
-      mIsReady(false), mLiveFlag(1), mRowTop(0), mRow(0), mIsEditing(0),
-      mSavedCellValue(0), mConfirmGate(0), mDialogChoice(0), mSecondConfirm(0),
-      mDialogCancelled(0), mKind(kind), mScrollBar(0), mSysWin(0), mSyncState(0),
+      mAnimIn(nullptr), mAnimInfoIn(nullptr), mIsLoaded(false), mState(OPTION_STATE_CLOSED),
+      mIsReady(false), mIsIdle(true), mCursorRow(0), mTopRow(0), mIsEditing(false),
+      mSavedSetting(0), mIsFinished(false), mDialogChoice(0), mCloseMainMenu(false),
+      mDialogCancelled(false), mKind(kind), mScrollBar(0), mSysWin(0), mSyncState(0),
       field_0x100(0) {}
 
 COption::~COption() {}
 
-void COption::rebuildWidgets() {
+void COption::load() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), "menu/jp/Option.arc", this, 0, 0);
     mScrollBar = CScrollBar(1);
     mScrollBar.loadLayoutArc();
@@ -101,32 +101,32 @@ void COption::rebuildWidgets() {
     mIsReady = false;
 }
 
-void COption::tickState() {
-    if (mIsLoaded == 0) return;
+void COption::update() {
+    if (!mIsLoaded) return;
     switch (mState) {
-    case OPTION_STATE_OPEN_A:
-        stepOpenA();
+    case OPTION_STATE_IN:
+        stepIn();
         break;
-    case OPTION_STATE_OPEN_B:
-        stepOpenB();
+    case OPTION_STATE_INFO_IN:
+        stepInfoIn();
         break;
-    case OPTION_STATE_CLOSE_A:
-        stepCloseA();
+    case OPTION_STATE_INFO_OUT:
+        stepInfoOut();
         break;
-    case OPTION_STATE_CLOSE_B:
-        stepCloseB();
+    case OPTION_STATE_OUT:
+        stepOut();
         break;
-    case OPTION_STATE_CONFIRM_DIRTY:
-        stepConfirmDirty();
+    case OPTION_STATE_SAVE_DIALOG_IN:
+        stepSaveDialogIn();
         break;
-    case OPTION_STATE_SYNC_CONFIG:
-        tickConfigSync();
+    case OPTION_STATE_SAVE_DIALOG_OUT:
+        stepSaveDialogOut();
         break;
-    case OPTION_STATE_OPEN_CONFIG_DIALOG:
-        stepOpenConfigDialog();
+    case OPTION_STATE_RESET_DIALOG_IN:
+        stepResetDialogIn();
         break;
-    case OPTION_STATE_APPLY_CONFIG:
-        stepApplyConfig();
+    case OPTION_STATE_RESET_DIALOG_OUT:
+        stepResetDialogOut();
         break;
     }
     mLayout->Animate(0);
@@ -138,11 +138,11 @@ void COption::tickState() {
 }
 
 void COption::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mIsLoaded != 0) {
+    if (mIsLoaded) {
         drawLayout(mLayout, drawInfo, 0, 1);
         mScrollBar.draw(drawInfo);
         if (!mSysWin.isOpened()) {
-            if (mIsEditing == 0) {
+            if (!mIsEditing) {
                 mListCur.DrawLayout(drawInfo);
             } else {
                 mEditCur.DrawLayout(drawInfo);
@@ -155,7 +155,7 @@ void COption::draw(nw4r::lyt::DrawInfo* drawInfo) {
 
 void COption::teardown() {
     closeFileHandle(&mFileHandle);
-    mIsLoaded = 0;
+    mIsLoaded = false;
     if (mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -170,136 +170,136 @@ void COption::teardown() {
     mMemRegion.deleteRegion();
 }
 
-bool COption::isWindowReady() {
+bool COption::isReady() {
     if (!mScrollBar.isReady()) return false;
     if (!mSysWin.isReady()) return false;
     return mIsReady;
 }
 
-int COption::getLiveFlag() { return mLiveFlag; }
-int COption::getConfirmGate() { return mConfirmGate; }
-int COption::getSecondConfirm() { return mSecondConfirm; }
+bool COption::isIdle() { return mIsIdle; }
+bool COption::isFinished() { return mIsFinished; }
+bool COption::isMainMenuClosing() { return mCloseMainMenu; }
 
 void COption::cursorUp() {
-    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
+    if ((mState == OPTION_STATE_OPEN || mState == OPTION_STATE_RESET_DIALOG) && !mIsFinished) {
         if (mSysWin.isOpened()) {
             if (mSysWin.isIdle()) {
                 mDialogChoice--;
                 if (mDialogChoice < 0) {
                     mDialogChoice = 1;
                 }
-                refreshCursorPanes();
+                placeCursor();
                 playUISound(1);
             }
-        } else if (mIsEditing == 0) {
-            mRowTop--;
-            if (mRowTop < 0) {
-                mRowTop = 0;
-                mRow--;
-                if (mRow < 0) {
-                    mRowTop = 6;
-                    mRow = 14;
+        } else if (!mIsEditing) {
+            mCursorRow--;
+            if (mCursorRow < 0) {
+                mCursorRow = 0;
+                mTopRow--;
+                if (mTopRow < 0) {
+                    mCursorRow = 6;
+                    mTopRow = 14;
                 }
             }
             refreshRows();
-            refreshCursorPanes();
-            mScrollBar.PlaceThumb(mRow);
+            placeCursor();
+            mScrollBar.PlaceThumb(mTopRow);
             playUISound(1);
         }
     }
 }
 
 void COption::cursorDown() {
-    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
+    if ((mState == OPTION_STATE_OPEN || mState == OPTION_STATE_RESET_DIALOG) && !mIsFinished) {
         if (mSysWin.isOpened()) {
             if (mSysWin.isIdle()) {
                 mDialogChoice++;
                 if (mDialogChoice >= 2) {
                     mDialogChoice = 0;
                 }
-                refreshCursorPanes();
+                placeCursor();
                 playUISound(1);
             }
-        } else if (mIsEditing == 0) {
-            mRowTop++;
-            if (mRowTop >= 7) {
-                mRowTop = 6;
-                mRow++;
-                if (mRow > 14) {
-                    mRowTop = 0;
-                    mRow = 0;
+        } else if (!mIsEditing) {
+            mCursorRow++;
+            if (mCursorRow >= 7) {
+                mCursorRow = 6;
+                mTopRow++;
+                if (mTopRow > 14) {
+                    mCursorRow = 0;
+                    mTopRow = 0;
                 }
             }
             refreshRows();
-            refreshCursorPanes();
-            mScrollBar.PlaceThumb(mRow);
+            placeCursor();
+            mScrollBar.PlaceThumb(mTopRow);
             playUISound(1);
         }
     }
 }
 
-void COption::pageUp() {
-    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
+void COption::cursorLeft() {
+    if ((mState == OPTION_STATE_OPEN || mState == OPTION_STATE_RESET_DIALOG) && !mIsFinished) {
         if (!mSysWin.isOpened()) {
-            if (mIsEditing != 0) {
-                configDecrement();
+            if (mIsEditing) {
+                previousChoice();
             } else {
-                mRow -= 7;
-                if (mRow < 0) {
-                    mRowTop = mRow + 6;
-                    mRow = 0;
-                    if (mRowTop < 0) {
-                        mRowTop = 0;
+                mTopRow -= 7;
+                if (mTopRow < 0) {
+                    mCursorRow = mTopRow + 6;
+                    mTopRow = 0;
+                    if (mCursorRow < 0) {
+                        mCursorRow = 0;
                     }
                 }
                 refreshRows();
-                refreshCursorPanes();
-                mScrollBar.PlaceThumb(mRow);
+                placeCursor();
+                mScrollBar.PlaceThumb(mTopRow);
             }
             playUISound(1);
         }
     }
 }
 
-void COption::pageDown() {
-    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
+void COption::cursorRight() {
+    if ((mState == OPTION_STATE_OPEN || mState == OPTION_STATE_RESET_DIALOG) && !mIsFinished) {
         if (!mSysWin.isOpened()) {
-            if (mIsEditing != 0) {
-                configIncrement();
+            if (mIsEditing) {
+                nextChoice();
             } else {
-                mRow += 7;
-                if (mRow > 14) {
-                    mRowTop = mRow - 14;
-                    mRow = 14;
-                    if (mRowTop >= 7) {
-                        mRowTop = 6;
+                mTopRow += 7;
+                if (mTopRow > 14) {
+                    mCursorRow = mTopRow - 14;
+                    mTopRow = 14;
+                    if (mCursorRow >= 7) {
+                        mCursorRow = 6;
                     }
                 }
                 refreshRows();
-                refreshCursorPanes();
-                mScrollBar.PlaceThumb(mRow);
+                placeCursor();
+                mScrollBar.PlaceThumb(mTopRow);
             }
             playUISound(1);
         }
     }
 }
 
-void COption::beginScrollSetup() {
-    if (mState == OPTION_STATE_IDLE) {
-        mState = OPTION_STATE_OPEN_A;
-        mLiveFlag = 0;
+void COption::open() {
+    if (mState == OPTION_STATE_CLOSED) {
+        mState = OPTION_STATE_IN;
+        mIsIdle = false;
         mScrollBar.UpdateThumb(7, 21);
         nw4r::math::VEC3 pos(176.0f, 150.0f, 0.0f);
         mScrollBar.setRootPaneTranslate(&pos);
-        mScrollBar.PlaceThumb(mRow);
+        mScrollBar.PlaceThumb(mTopRow);
         mScrollBar.requestScrollIn();
     }
 }
 
-void COption::confirmSelection() {
-    if (mState == OPTION_STATE_ACTIVE) {
-        mState = OPTION_STATE_CLOSE_A;
-        mLiveFlag = 0;
+void COption::close() {
+    if (mState == OPTION_STATE_OPEN) {
+        mState = OPTION_STATE_INFO_OUT;
+        mIsIdle = false;
         mScrollBar.requestScrollOut();
         mListCur.SetVisible(0);
         mEditCur.SetVisible(0);
@@ -307,16 +307,17 @@ void COption::confirmSelection() {
     }
 }
 
+// Answers the open dialog, or begins and ends the changing of a setting.
 void COption::confirm() {
-    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
+    if ((mState == OPTION_STATE_OPEN || mState == OPTION_STATE_RESET_DIALOG) && !mIsFinished) {
         if (mSysWin.isOpened()) {
             if (mSysWin.isIdle()) {
-                mState = mState == OPTION_STATE_ACTIVE ? OPTION_STATE_SYNC_CONFIG : OPTION_STATE_APPLY_CONFIG;
-                mLiveFlag = 0;
+                mState = mState == OPTION_STATE_OPEN ? OPTION_STATE_SAVE_DIALOG_OUT : OPTION_STATE_RESET_DIALOG_OUT;
+                mIsIdle = false;
                 mSysWin.close();
                 mListCur.SetVisible(1);
                 mDialogCur.SetVisible(0);
-                mDialogCancelled = 0;
+                mDialogCancelled = false;
                 if (mDialogChoice == 0) {
                     playUISound(3);
                 } else {
@@ -325,42 +326,43 @@ void COption::confirm() {
                 mSyncState = 0;
             }
         } else {
-            if (mIsEditing != 0) {
-                mIsEditing = 0;
-                refreshCursorPanes();
+            if (mIsEditing) {
+                mIsEditing = false;
+                placeCursor();
             } else {
-                mIsEditing = 1;
-                refreshCursorPanes();
-                mSavedCellValue = readCurrentConfigCell();
+                mIsEditing = true;
+                placeCursor();
+                mSavedSetting = getCurrentSetting();
             }
             playUISound(3);
         }
     }
 }
 
+// Leaves the changing of a setting, or the options. Asks first when settings have changed.
 void COption::cancel(int closeMainMenu) {
-    if ((mState == OPTION_STATE_ACTIVE || mState == OPTION_STATE_CONFIG_DIALOG) && mConfirmGate == 0) {
+    if ((mState == OPTION_STATE_OPEN || mState == OPTION_STATE_RESET_DIALOG) && !mIsFinished) {
         if (mSysWin.isOpened()) {
             if (mSysWin.isIdle() && closeMainMenu == 0) {
-                mState = mState == OPTION_STATE_ACTIVE ? OPTION_STATE_SYNC_CONFIG : OPTION_STATE_APPLY_CONFIG;
-                mLiveFlag = 0;
+                mState = mState == OPTION_STATE_OPEN ? OPTION_STATE_SAVE_DIALOG_OUT : OPTION_STATE_RESET_DIALOG_OUT;
+                mIsIdle = false;
                 mDialogChoice = 1;
                 mSysWin.close();
                 mListCur.SetVisible(1);
                 mDialogCur.SetVisible(0);
-                mDialogCancelled = 1;
+                mDialogCancelled = true;
                 mSyncState = 0;
                 playUISound(6);
             }
         } else {
-            if (mIsEditing != 0) {
+            if (mIsEditing) {
                 if (closeMainMenu != 0) return;
-                mIsEditing = 0;
-                refreshCursorPanes();
+                mIsEditing = false;
+                placeCursor();
             } else {
-                if (isConfigDirty()) {
-                    mState = OPTION_STATE_CONFIRM_DIRTY;
-                    mLiveFlag = 0;
+                if (isConfigChanged()) {
+                    mState = OPTION_STATE_SAVE_DIALOG_IN;
+                    mIsIdle = false;
                     mDialogChoice = 0;
                     char* title = BdatGetStrByTableKey("MNU_main", "name", mKind != 0 ? 112 : 103);
                     char* textA = BdatGetStrByTableKey("MNU_main", "name", 113);
@@ -370,10 +372,10 @@ void COption::cancel(int closeMainMenu) {
                     mSysWin.applyKind(0);
                     mSysWin.open();
                 } else {
-                    mConfirmGate = 1;
+                    mIsFinished = true;
                 }
                 if (closeMainMenu != 0) {
-                    mSecondConfirm = 1;
+                    mCloseMainMenu = true;
                 }
             }
             playUISound(6);
@@ -381,10 +383,11 @@ void COption::cancel(int closeMainMenu) {
     }
 }
 
-void COption::openConfigDialog() {
-    if (!mSysWin.isOpened() && mIsEditing == 0) {
-        mState = OPTION_STATE_OPEN_CONFIG_DIALOG;
-        mLiveFlag = 0;
+// Asks whether all settings go back to their first values.
+void COption::openResetDialog() {
+    if (!mSysWin.isOpened() && !mIsEditing) {
+        mState = OPTION_STATE_RESET_DIALOG_IN;
+        mIsIdle = false;
         mDialogChoice = 0;
         char* title = BdatGetStrByTableKey("MNU_main", "name", 109);
         char* textA = BdatGetStrByTableKey("MNU_main", "name", 110);
@@ -397,54 +400,57 @@ void COption::openConfigDialog() {
     }
 }
 
-int COption::getNavCode() {
+// Row of the help line for what can be done now.
+int COption::getHelpRow() {
     if (mSysWin.isOpened()) return 0;
-    if (mIsEditing != 0) return 0x6D;
-    return isConfigDirty() ? 0x6E : 0x6C;
+    if (mIsEditing) return 0x6D;
+    return isConfigChanged() ? 0x6E : 0x6C;
 }
 
-void COption::stepOpenA() {
+void COption::stepIn() {
     if (advanceAnimTransform(mAnimIn, 1.0f)) {
-        mState = OPTION_STATE_OPEN_B;
+        mState = OPTION_STATE_INFO_IN;
         bindInfoAnim();
     }
 }
 
-void COption::stepOpenB() {
+void COption::stepInfoIn() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f)) {
-        mState = OPTION_STATE_ACTIVE;
-        mLiveFlag = 1;
+        mState = OPTION_STATE_OPEN;
+        mIsIdle = true;
         mListCur.SetVisible(1);
         mEditCur.SetVisible(1);
-        refreshCursorPanes();
+        placeCursor();
     }
 }
 
-void COption::stepCloseA() {
+void COption::stepInfoOut() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f)) {
-        mState = OPTION_STATE_CLOSE_B;
-        bindOpenAnim();
+        mState = OPTION_STATE_OUT;
+        bindInAnim();
     }
 }
 
-void COption::stepCloseB() {
+void COption::stepOut() {
     if (AnimRewindFrame(mAnimIn, 1.0f)) {
-        mState = OPTION_STATE_IDLE;
-        mLiveFlag = 1;
+        mState = OPTION_STATE_CLOSED;
+        mIsIdle = true;
     }
 }
 
-void COption::stepConfirmDirty() {
+void COption::stepSaveDialogIn() {
     if (mSysWin.isIdle()) {
-        mState = OPTION_STATE_ACTIVE;
-        mLiveFlag = 1;
+        mState = OPTION_STATE_OPEN;
+        mIsIdle = true;
         mListCur.SetVisible(0);
         mDialogCur.SetVisible(1);
-        refreshCursorPanes();
+        placeCursor();
     }
 }
 
-void COption::tickConfigSync() {
+// After the question whether to save: takes the settings over. With another voice language the people and enemies load
+// their files again.
+void COption::stepSaveDialogOut() {
     if (mSyncState == 0) {
         if (mDialogChoice == 0) {
             u8 voiceLanguage = CGameOption::getInstance()->mVoiceLanguage;
@@ -471,29 +477,29 @@ void COption::tickConfigSync() {
         }
     } else if (mSyncState == 2) {
         if (mSysWin.isIdle()) {
-            mState = OPTION_STATE_ACTIVE;
-            mLiveFlag = 1;
-            if (mDialogCancelled == 0) {
-                mConfirmGate = 1;
+            mState = OPTION_STATE_OPEN;
+            mIsIdle = true;
+            if (!mDialogCancelled) {
+                mIsFinished = true;
             }
         }
     }
 }
 
-void COption::stepOpenConfigDialog() {
+void COption::stepResetDialogIn() {
     if (mSysWin.isIdle()) {
-        mState = OPTION_STATE_CONFIG_DIALOG;
-        mLiveFlag = 1;
+        mState = OPTION_STATE_RESET_DIALOG;
+        mIsIdle = true;
         mListCur.SetVisible(0);
         mDialogCur.SetVisible(1);
-        refreshCursorPanes();
+        placeCursor();
     }
 }
 
-void COption::stepApplyConfig() {
+void COption::stepResetDialogOut() {
     if (mSysWin.isIdle()) {
-        mState = OPTION_STATE_ACTIVE;
-        mLiveFlag = 1;
+        mState = OPTION_STATE_OPEN;
+        mIsIdle = true;
         if (mDialogChoice == 0) {
             gOptionConfigEdit.init();
             refreshRows();
@@ -501,10 +507,10 @@ void COption::stepApplyConfig() {
     }
 }
 
-void COption::syncConfigAndRefresh() {
+void COption::loadConfig() {
     if (mArcAccessor != nullptr) {
         mIsReady = true;
-        mIsLoaded = 1;
+        mIsLoaded = true;
         memcpy(&gOptionConfigEdit, CGameOption::getInstance(), sizeof(CGameOption));
         refreshRows();
     }
@@ -512,7 +518,7 @@ void COption::syncConfigAndRefresh() {
 
 void COption::refreshRows() {
     for (u8 i = 0; i < 7; i++) {
-        u8 row = i + mRow;
+        u8 row = i + mTopRow;
         char name[32];
         sprintf(name, "pic_cat%02d", i + 1);
         nw4r::lyt::Pane* catPane = mLayout->GetRootPane()->FindPaneByName(name, true);
@@ -527,18 +533,18 @@ void COption::refreshRows() {
         u16 headMsg = sOptionHeadMsg[row];
         sprintf(name, "txt_head%02d", i + 1);
         LayoutSetTextBoxFmtValue(mLayout, name, BdatGetStrByTableKey("MNU_main", "name", headMsg), nullptr);
-        u16 btnMsg = sOptionBtnMsg[row][readConfigCell(row)];
+        u16 choiceMsg = sOptionChoiceMsg[row][getSetting(row)];
         sprintf(name, "txt_btn%02d", i + 1);
-        LayoutSetTextBoxFmtValue(mLayout, name, BdatGetStrByTableKey("MNU_main", "name", btnMsg), nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, name, BdatGetStrByTableKey("MNU_main", "name", choiceMsg), nullptr);
         bool bcln = sOptionBclnVisible[row];
         sprintf(name, "pic_bcln%02d", i + 1);
         mLayout->GetRootPane()->FindPaneByName(name, true)->SetVisible(bcln);
     }
-    char* help = BdatGetStrByTableKey("MNU_main", "help", sOptionHeadMsg[mRowTop + mRow]);
+    char* help = BdatGetStrByTableKey("MNU_main", "help", sOptionHeadMsg[mCursorRow + mTopRow]);
     LayoutSetTextBoxFmtValue(mLayout, "txt_comment", help, nullptr);
 }
 
-u16 COption::readConfigCell(u8 row) {
+u16 COption::getSetting(u8 row) {
     switch (row) {
     case OPTION_ROW_VOICE_LANGUAGE:
         return gOptionConfigEdit.mVoiceLanguage;
@@ -598,12 +604,12 @@ u16 COption::readConfigCell(u8 row) {
     return 0;
 }
 
-u16 COption::readCurrentConfigCell() {
-    return readConfigCell(mRowTop + mRow);
+u16 COption::getCurrentSetting() {
+    return getSetting(mCursorRow + mTopRow);
 }
 
-void COption::writeConfigCell(u8 value) {
-    switch (mRowTop + mRow) {
+void COption::setCurrentSetting(u8 value) {
+    switch (mCursorRow + mTopRow) {
     case OPTION_ROW_VOICE_LANGUAGE:
         gOptionConfigEdit.mVoiceLanguage = value;
         break;
@@ -670,11 +676,11 @@ void COption::writeConfigCell(u8 value) {
     }
 }
 
-int COption::getCellMax() { return sOptionCellMax[mRowTop + mRow]; }
+int COption::getChoiceCount() { return sOptionChoiceCounts[mCursorRow + mTopRow]; }
 
-void COption::configIncrement() {
-    u8 max = getCellMax();
-    switch (mRowTop + mRow) {
+void COption::nextChoice() {
+    u8 max = getChoiceCount();
+    switch (mCursorRow + mTopRow) {
     case OPTION_ROW_VOICE_LANGUAGE:
         if (++gOptionConfigEdit.mVoiceLanguage >= max) {
             gOptionConfigEdit.mVoiceLanguage = 0;
@@ -790,12 +796,12 @@ void COption::configIncrement() {
         break;
     }
     refreshRows();
-    mEditCur.showPaneB();
+    mEditCur.showRightArrow();
 }
 
-void COption::configDecrement() {
-    u8 max = getCellMax();
-    switch (mRowTop + mRow) {
+void COption::previousChoice() {
+    u8 max = getChoiceCount();
+    switch (mCursorRow + mTopRow) {
     case OPTION_ROW_VOICE_LANGUAGE:
         if (gOptionConfigEdit.mVoiceLanguage == 0) {
             gOptionConfigEdit.mVoiceLanguage = max - 1;
@@ -937,10 +943,10 @@ void COption::configDecrement() {
         break;
     }
     refreshRows();
-    mEditCur.showPaneA();
+    mEditCur.showLeftArrow();
 }
 
-void COption::bindOpenAnim() {
+void COption::bindInAnim() {
     mLayout->UnbindAllAnimation();
     mLayout->BindAnimation(mAnimIn);
     mLayout->SetAnimationEnable(mAnimIn, true);
@@ -954,20 +960,20 @@ void COption::bindInfoAnim() {
     mLayout->Animate(0);
 }
 
-void COption::refreshCursorPanes() {
+void COption::placeCursor() {
     if (mSysWin.isOpened()) {
         nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mDialogChoice);
         mDialogCur.setRootPaneTranslate(&pos);
-    } else if (mIsEditing != 0) {
+    } else if (mIsEditing) {
         char name[32];
-        sprintf(name, "nul_btn%02d", mRowTop + 1);
+        sprintf(name, "nul_btn%02d", mCursorRow + 1);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
         nw4r::lyt::Pane* scale = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, scale, mLayout->GetRootPane());
         mEditCur.setRootPaneTranslate(&pos);
     } else {
         char name[32];
-        sprintf(name, "txt_head%02d", mRowTop + 1);
+        sprintf(name, "txt_head%02d", mCursorRow + 1);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
         nw4r::lyt::Pane* scale = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, scale, mLayout->GetRootPane());
@@ -975,7 +981,7 @@ void COption::refreshCursorPanes() {
     }
 }
 
-bool COption::isConfigDirty() {
+bool COption::isConfigChanged() {
     CGameOption* current = CGameOption::getInstance();
     if (gOptionConfigEdit.mVoiceLanguage != current->mVoiceLanguage) return true;
     if (gOptionConfigEdit.mBrightness != current->mBrightness) return true;
@@ -1014,14 +1020,14 @@ bool COption::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane,
                             CDeviceFont::getFontInfo(1)->getFont());
-        bindOpenAnim();
+        bindInAnim();
         mListCur = CCur18(CUICfManager::getArcResourceAccessor());
         mListCur.initLayout();
         mEditCur = CCur19(mArcAccessor);
         mEditCur.initLayout();
         mDialogCur = CCur18(CUICfManager::getArcResourceAccessor());
         mDialogCur.initLayout();
-        syncConfigAndRefresh();
+        loadConfig();
         mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;

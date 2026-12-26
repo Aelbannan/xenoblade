@@ -28,13 +28,12 @@ public:
 
 private:
     // The steps of Move.
-    void advanceOptionPhase1();
-    void advanceOptionPhase2();
-    void handleOptionInput();
-    void flagOptionPhase1();
+    void beginOpen();
+    void waitOpen();
+    void handleInput();
+    void waitClose();
 
 public:
-
     CScn* mScene;  // 0x5C
     CBgTex mBgTex;                // 0x60
     CTitleAHelp mTitleAHelp;      // 0x80
@@ -43,10 +42,10 @@ public:
     u8 mOptionKind;                      // 0x1BD
 
     enum State {
-        MENU_OPTION_STATE_ADVANCE_PHASE1 = 0,
-        MENU_OPTION_STATE_ADVANCE_PHASE2 = 1,
+        MENU_OPTION_STATE_LOADING = 0,
+        MENU_OPTION_STATE_OPENING = 1,
         MENU_OPTION_STATE_INPUT = 2,
-        MENU_OPTION_STATE_FLAG_PHASE1 = 3,
+        MENU_OPTION_STATE_CLOSING = 3,
         MENU_OPTION_STATE_CLOSED = 4
     };
 };

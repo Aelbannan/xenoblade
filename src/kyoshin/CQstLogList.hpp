@@ -22,8 +22,8 @@ namespace nw4r { namespace math { struct VEC3; } }
 struct CQstLogListEntry {
     CQstLogListEntry(s8 filter = -1, u8 sortKind = 0, const char* text = nullptr);
 
-    s8 mFilter;       // 0x0 map id for kind 4 (QstData::Sort's filter), else -1
-    u8 mSortKind;     // 0x1 QstData::Sort's kind
+    s8 mFilter;       // 0x0 map id for QstData::SORT_MAP, else -1
+    u8 mSortKind;     // 0x1 a QstData::SortKind
     char mText[0x20]; // 0x2
 };
 
@@ -37,20 +37,20 @@ public:
     bool IsIdle();
     bool IsSortMenuOpen(); // name-guess
     bool IsReady();
-    void LoadArc();
-    void FrameUpdate();
+    void Load();
+    void Update();
     void Draw(nw4r::lyt::DrawInfo* drawInfo);
     void Teardown();
-    void BeginOpen();
-    void BeginClose(int flag);
+    void Open();
+    void Close(int hasSound);
     void ScrollUp();
     void ScrollDown();
     void PageUp();
     void PageDown();
-    void ToggleSort();
+    void ToggleSortMenu();
     void CloseSortMenu(int isSilent);
     void Confirm();
-    u32 GetSelectedQuestLo();
+    u32 GetSelectedQuestId();
     void StepIn();
     void StepInfoIn();
     void StepInfoOut();
@@ -58,7 +58,7 @@ public:
     void EnableInAnim();
     void EnableInfoAnim();
     void RefreshRows();
-    void DrawRow(BdatHeader* name, int questId, int index, int flag, u8 show, u8 state);
+    void DrawRow(BdatHeader* table, int questId, int index, int questState, u8 isRed, u8 genre);
     void ClearRows();
     void MoveCursor();
     void FillSortMenu();
@@ -73,7 +73,7 @@ public:
     CCur18 mCur18;                   // 0x28..0x3F
     CScrollBar mScrollBar;           // 0x40..0x7F - quest list scroll bar
     CSortMenu mSortMenu;             // 0x80..0x16F
-    u8 mLoaded; // 0x170 1 once the layout is built
+    bool mLoaded; // 0x170 1 once the layout is built
     s32 mState; // 0x174 State
     bool mReady; // 0x178
     bool mIdle; // 0x179 false while an animation runs or the chosen quest is shown
@@ -98,8 +98,8 @@ public:
 
 extern s32 sQuestCount; // quests of the sorted list. name-guess
 extern u32 sSortEntryCount; // rows of the sort menu
-// The quest under the cursor: its id, its table (gQuestBdatTables) and its flag. name-guess
+// The quest under the cursor: its id, the map whose table it is in (gQuestBdatTables) and its QUEST_STATE_. name-guess
 extern u32 sSelectedQuestId;
-extern u32 sSelectedQuestIndex;
-extern u32 sSelectedQuestResource;
+extern u32 sSelectedQuestMap;
+extern u32 sSelectedQuestState;
 extern u32 sQuestLogPaneColor; // colour of an ordinary row

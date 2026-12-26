@@ -31,13 +31,13 @@ CGameRestart* CGameRestart::spInstance;
 CGame::CGame(const char* pName, CWorkThread* pParent) :
     CProc(pName, pParent, MAX_CHILD),
     mView(nullptr),
-    mShutdownState(SHUTDOWN_STATE_0),
-    mSceneReqId(-1),
-    mSceneReqId2(-1),
-    mSceneReqFlag(0),
-    mSceneReqCaption(),
+    mShutdownState(SHUTDOWN_RUNNING),
+    mReqMapId(-1),
+    mReqMapSub(-1),
+    mReqScriptNameIndex(0),
+    mReqScriptName(),
     mTaskManUpdateCount(1),
-    mPrevBgmSpeed(1.0f),
+    mPrevVolume(1.0f),
     mPauseRefCount(0) {
     spInstance = this;
     CLibHbm::setHomeIgnored(1);
@@ -65,6 +65,7 @@ bool CGame::isEventReady() {
     return !isEventPending();
 }
 
+// Starts the game, or ends the running one and starts it again.
 void CGame::initGameState() {
     if (spInstance == nullptr) {
         GameMain();
@@ -86,24 +87,24 @@ void CGame::setTaskManagerUpdateCount(u32 count) {
 
 // Starts a requested mission, then steps the tasks, more than once a frame when asked.
 void CGame::wkUpdate() {
-    if (mSceneReqId >= 0 && CTaskGame::getInstance() != nullptr) {
-        if (mSceneReqCaption.size() == 0) {
-            CTaskGame::getInstance()->reqMission(mSceneReqId, mSceneReqId2, nullptr, mSceneReqFlag);
+    if (mReqMapId >= 0 && CTaskGame::getInstance() != nullptr) {
+        if (mReqScriptName.size() == 0) {
+            CTaskGame::getInstance()->reqMission(mReqMapId, mReqMapSub, nullptr, mReqScriptNameIndex);
         } else {
-            CTaskGame::getInstance()->reqMission(mSceneReqId, mSceneReqId2, mSceneReqCaption.c_str(), mSceneReqFlag);
+            CTaskGame::getInstance()->reqMission(mReqMapId, mReqMapSub, mReqScriptName.c_str(), mReqScriptNameIndex);
         }
 
-        mSceneReqId = -1;
-        mSceneReqId2 = -1;
-        mSceneReqCaption = "";
-        mSceneReqFlag = 0;
+        mReqMapId = -1;
+        mReqMapSub = -1;
+        mReqScriptName = "";
+        mReqScriptNameIndex = 0;
     }
 
     if (isExiting() && CTaskGame::getInstance() != nullptr) {
         // The result is not used.
         (void)CTaskGame::getInstance();
         if (!CTaskGame::isExiting()) {
-            CTaskGame::getInstance()->requestGameExit();
+            CTaskGame::getInstance()->endMission();
         }
     }
 
@@ -210,16 +211,16 @@ bool CGame::wkStandbyLogin() {
 
 // Ends the game task, waits for it, then releases the rest. True when all is gone.
 bool CGame::wkStandbyLogout() {
-    if (mShutdownState == SHUTDOWN_STATE_0) {
+    if (mShutdownState == SHUTDOWN_RUNNING) {
         CTaskGame::getInstance()->requestExit();
-        mShutdownState = SHUTDOWN_STATE_1;
+        mShutdownState = SHUTDOWN_WAIT_GAME;
     }
 
-    if (mShutdownState == SHUTDOWN_STATE_1) {
+    if (mShutdownState == SHUTDOWN_WAIT_GAME) {
         if (!CTaskGame::getInstance()->mFlags.test(CTaskGame::FLAG_FINISHED)) {
             return false;
         }
-        mShutdownState = SHUTDOWN_STATE_2;
+        mShutdownState = SHUTDOWN_WAIT_CHILDREN;
     }
 
     // All child work threads must have exited before freeing resources.
@@ -291,7 +292,7 @@ void CGame::OnPauseTrigger(bool paused) {
     if (cf::CfGameManager::isManagerInitialized()) {
         if (paused) {
             if (mPauseRefCount == 0) {
-                mPrevBgmSpeed = cf::CfSoundMan::getMasterVolume();
+                mPrevVolume = cf::CfSoundMan::getMasterVolume();
                 cf::CfSoundMan::setMasterVolume(0, 0);
                 setAutoSleep(1);
 
@@ -300,14 +301,14 @@ void CGame::OnPauseTrigger(bool paused) {
                     battleManager->mVision.setEffectsPaused(1);
                 }
 
-                CTaskGameEff::setEnabled(1);
+                CTaskGameEff::setStopped(1);
             }
 
             mPauseRefCount++;
         } else {
             // <=1 catches the last resume (count drops to 0 after decrement)
             if (mPauseRefCount <= 1) {
-                cf::CfSoundMan::setMasterVolume(mPrevBgmSpeed, 0);
+                cf::CfSoundMan::setMasterVolume(mPrevVolume, 0);
                 setAutoSleep(0);
 
                 if (cf::CBattleManager::getInstance() != nullptr) {
@@ -315,7 +316,7 @@ void CGame::OnPauseTrigger(bool paused) {
                     battleManager->mVision.setEffectsPaused(0);
                 }
 
-                CTaskGameEff::setEnabled(0);
+                CTaskGameEff::setStopped(0);
             }
 
             mPauseRefCount--;

@@ -9,7 +9,7 @@
 #include <revolution/GX.h>
 #include <revolution/os/OSFastCast.h>
 
-using LOD::LODChildLight;
+using LOD::LODLightGroup;
 using LOD::LODG3dMgr;
 
 // File memory that is kept over map changes.
@@ -21,38 +21,38 @@ void LOD::LODG3dMgr::setLightScale(s16 value) {
 
 void LOD::LODG3dMgr::initLightScales() {
     f32 one = 1.0f;
-    mStoredLightScale = one;
+    mLoadedLightScale = one;
     mLightScale = one;
-    mLastChildIdx = -1;
+    mLoadedGroup = -1;
 }
 
 // Loads the lights of a group, scaled for the element that is drawn. Does nothing
 // when the group and the scale are still the same.
-void LOD::LODG3dMgr::reloadChildGxLights(int childIdx) {
-    if (childIdx == -1) return;
-    LODChildLight* p = &mChildLights[childIdx];
-    if (p->mSlotCount == 0) return;
-    if (childIdx == mLastChildIdx) {
-        if (mStoredLightScale == mLightScale) return;
+void LOD::LODG3dMgr::loadLights(int group) {
+    if (group == -1) return;
+    LODLightGroup* lights = &mLightGroups[group];
+    if (lights->mLightCount == 0) return;
+    if (group == mLoadedGroup) {
+        if (mLoadedLightScale == mLightScale) return;
     } else {
         int i;
-        for (i = 0; i < p->mSlotCount; i++) {
-            if (!(p->mUsedMask & (1 << i))) {
-                GXLoadLightObjImm(&p->mLightObjs[i], (GXLightID)(1 << i));
+        for (i = 0; i < lights->mLightCount; i++) {
+            if (!(lights->mScaledMask & (1 << i))) {
+                GXLoadLightObjImm(&lights->mLightObjs[i], (GXLightID)(1 << i));
             }
         }
     }
     f32 scale = mLightScale;
-    mLastChildIdx = childIdx;
+    mLoadedGroup = group;
     f32 limit = 255.0f;
-    mStoredLightScale = scale;
+    mLoadedLightScale = scale;
     int i = 0;
     GXColor baseColor = {0, 0, 0, 255};
-    for (; i < p->mSlotCount; i++) {
-        if (p->mUsedMask & (1 << i)) {
-            f32 r = mLightScale * (limit * p->mSlotColors[i].r);
-            f32 g = mLightScale * (limit * p->mSlotColors[i].g);
-            f32 b = mLightScale * (limit * p->mSlotColors[i].b);
+    for (; i < lights->mLightCount; i++) {
+        if (lights->mScaledMask & (1 << i)) {
+            f32 r = mLightScale * (limit * lights->mLightColors[i].r);
+            f32 g = mLightScale * (limit * lights->mLightColors[i].g);
+            f32 b = mLightScale * (limit * lights->mLightColors[i].b);
             if (r > limit) r = limit;
             if (g > limit) g = limit;
             if (b > limit) b = limit;
@@ -60,8 +60,8 @@ void LOD::LODG3dMgr::reloadChildGxLights(int childIdx) {
             color.r = (u8)r;
             color.g = (u8)g;
             color.b = (u8)b;
-            GXInitLightColor(&p->mLightObjs[i], color);
-            GXLoadLightObjImm(&p->mLightObjs[i], (GXLightID)(1 << i));
+            GXInitLightColor(&lights->mLightObjs[i], color);
+            GXLoadLightObjImm(&lights->mLightObjs[i], (GXLightID)(1 << i));
         }
     }
 }
@@ -162,9 +162,9 @@ void LOD::LODMemMan::freePersistentBuffer() {
 }
 
 // Memory for the file: the persistent buffer when there is one.
-void LOD::LODMemMan::initElementBuffers(u32 handle, u32 size) {
-    if (mSecondaryData) {
-        DELETE_OBJ(mSecondaryData);
+void LOD::LODMemMan::allocFileBuffer(u32 handle, u32 size) {
+    if (mTables) {
+        DELETE_OBJ(mTables);
     }
     if (size != 0) {
         if (LodMemPersistentBuffer != nullptr) {
@@ -188,7 +188,7 @@ void LOD::LODMemMan::initElementBuffers(u32 handle, u32 size) {
 }
 
 // Releases everything.
-void LOD::LODMemMan::resetManagerState() {
+void LOD::LODMemMan::releaseAll() {
     if (LodMemPersistentBuffer == nullptr) {
         if (mData) {
             DELETE_OBJ(mData);
@@ -196,8 +196,8 @@ void LOD::LODMemMan::resetManagerState() {
     } else {
         mData = nullptr;
     }
-    if (mSecondaryData) {
-        DELETE_OBJ(mSecondaryData);
+    if (mTables) {
+        DELETE_OBJ(mTables);
     }
     if (mFile) {
         CDeviceFile::cancel(mFile);
@@ -209,29 +209,29 @@ void LOD::LODMemMan::resetManagerState() {
 }
 
 // Stops loading and releases the tables, but keeps the memory of the file.
-void LOD::LODMemMan::cancelFileAndRelease() {
+void LOD::LODMemMan::closeFile() {
     if (mFile) {
         CDeviceFile::cancel(mFile);
         mFile = nullptr;
     }
     mFlags &= ~(FLAG_LOADED | FLAG_LOAD | FLAG_READING | FLAG_READ_DONE);
-    if (mSecondaryData) {
-        DELETE_OBJ(mSecondaryData);
+    if (mTables) {
+        DELETE_OBJ(mTables);
     }
 }
 
-void LOD::LODMemMan::clearFlagAndResetName() {
+void LOD::LODMemMan::forgetFile() {
     mFlags &= ~FLAG_NAME_VALID;
     mName = "";
 }
 
 // One allocation for all tables that are made from the file.
-void LOD::LODMemMan::allocSecondaryBuffers(u32 elemCount, u32 typeCount, u32 animCount, u32 texNameCount,
+void LOD::LODMemMan::allocTables(u32 elemCount, u32 typeCount, u32 animCount, u32 texNameCount,
                                            LODElem** elems, LODElem*** chains, LODAnimElem** anims,
                                            nw4r::g3d::ResTexPlttInfo** texPlttInfos) {
     u32 elemSize = elemCount * sizeof(LODElem);
     u32 animSize = animCount * sizeof(LODAnimElem);
-    u8* old = mSecondaryData;
+    u8* old = mTables;
     u32 size;
     u32 chainOffset;
     u32 offset;
@@ -243,24 +243,24 @@ void LOD::LODMemMan::allocSecondaryBuffers(u32 elemCount, u32 typeCount, u32 ani
     if (old != nullptr) {
         if (old != nullptr) {
             mtl::MemManager::deallocate(old);
-            mSecondaryData = nullptr;
+            mTables = nullptr;
         }
     }
-    mSecondaryData = (u8*)mtl::MemManager::allocate_head(
+    mTables = (u8*)mtl::MemManager::allocate_head(
         mtl::MemManager::getHandleMEM1(), size, 0x20);
-    memset(mSecondaryData, 0, size);
-    *elems = (LODElem*)mSecondaryData;
+    memset(mTables, 0, size);
+    *elems = (LODElem*)mTables;
     offset = elemSize;
     if (animCount != 0) {
-        *anims = (LODAnimElem*)(mSecondaryData + elemSize);
+        *anims = (LODAnimElem*)(mTables + elemSize);
         offset += animSize;
     }
-    if (texNameCount != 0) *texPlttInfos = (nw4r::g3d::ResTexPlttInfo*)(mSecondaryData + offset);
-    *chains = (LODElem**)(mSecondaryData + chainOffset);
+    if (texNameCount != 0) *texPlttInfos = (nw4r::g3d::ResTexPlttInfo*)(mTables + offset);
+    *chains = (LODElem**)(mTables + chainOffset);
 }
 
 // The memory behind the file becomes the block pool.
-void LOD::LODMemMan::adjustBufferOffsets(int elemCount, int typeCount, int fileSize) {
+void LOD::LODMemMan::setupPool(int elemCount, int typeCount, int fileSize) {
     if (mData != nullptr) {
         int rem = mDataSize - fileSize;
         mPool = mData->getData<LODPoolBlock>(fileSize);
@@ -270,7 +270,7 @@ void LOD::LODMemMan::adjustBufferOffsets(int elemCount, int typeCount, int fileS
 }
 
 // A loaded block, or 0 while it is not there; then starts to load it.
-LODBlockHeader* LOD::LODMemMan::getOrCreatePoolData(int id) {
+LODBlockHeader* LOD::LODMemMan::requestBlock(int id) {
     LODPoolBlock* block = LOD::LODMemMan::findPoolBlockById(mPool, id);
     if (block != nullptr) {
         if (!(block->mFlags & LODPoolBlock::FLAG_LOADED)) return nullptr;
@@ -290,17 +290,17 @@ LODBlockHeader* LOD::LODMemMan::getOrCreatePoolData(int id) {
     return nullptr;
 }
 
-void LOD::LODMemMan::freeBlock(LOD::LODMemMan* manager, LODBlockHeader* data) {
-    LOD::LODMemMan::freePoolBlock(manager->mPool, data);
+void LOD::LODMemMan::freeBlock(LOD::LODMemMan* memMan, LODBlockHeader* data) {
+    LOD::LODMemMan::freePoolBlock(memMan->mPool, data);
 }
 
-void LOD::LODMemMan::setArchiveReadyFlag() {
+void LOD::LODMemMan::setFileGiven() {
     mFlags |= FLAG_GIVEN;
 }
 
 // Loads in steps: first the header of the file, then the rest, then blocks as they
 // are asked for.
-void LOD::LODMemMan::driveArchiveLoadState() {
+void LOD::LODMemMan::updateLoading() {
     u32 flags = mFlags;
     if (flags & 0x80000000u) return;
     if (flags & FLAG_GIVEN) return;
@@ -325,7 +325,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
         } else {
             mFlags = flags | FLAG_READING;
             LODFileHeader* file = mData;
-            if (file->mMagic == LODFileHeader::MAGIC && file->mVersion >= 0x3ED) {
+            if (file->mMagic == LODFileHeader::MAGIC && file->mVersion >= 1005) {
                 mFile = CDeviceFile::readCommonArchiveFile(
                     file->getData<void>(LODFileHeader::SIZE), mName.c_str(), this,
                     LODFileHeader::SIZE, file->mSize - LODFileHeader::SIZE);
@@ -335,8 +335,8 @@ void LOD::LODMemMan::driveArchiveLoadState() {
                     mFile = nullptr;
                 }
                 mFlags &= ~(FLAG_LOADED | FLAG_LOAD | FLAG_READING | FLAG_READ_DONE);
-                if (mSecondaryData) {
-                    DELETE_OBJ(mSecondaryData);
+                if (mTables) {
+                    DELETE_OBJ(mTables);
                 }
             }
         }

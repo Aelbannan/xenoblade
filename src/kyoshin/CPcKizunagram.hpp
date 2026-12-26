@@ -22,7 +22,7 @@ public:
     void initLayout();
     void update();
     void destroyLayout();
-    void advanceSwapAnim();
+    void stepOnAnim();
     void setPos(nw4r::math::VEC3 pos);
 
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x04
@@ -32,7 +32,7 @@ public:
     // mState, after the animation that runs (name-guess)
     enum State {
         STATE_LOOP = 0,
-        STATE_SWAP = 1
+        STATE_ON = 1
     };
 
     u8 mState;                                // 0x14 a State
@@ -52,45 +52,45 @@ public:
     nw4r::lyt::ArcResourceAccessor* mArcRes;  // 0x18
     nw4r::lyt::Layout* mLayout;               // 0x1C
     nw4r::lyt::AnimTransform* mAnimTransform; // 0x20
-    u8 mActive;                               // 0x24 - active flag
+    u8 mActive;                               // 0x24 the layout is there; cleared by term
     // mState (name-guess)
     enum State {
-        STATE_HIDDEN = 0,
+        STATE_CLOSED = 0,
         STATE_OPENING = 1,
         STATE_OPEN = 2,
         STATE_CLOSING = 3
     };
 
     u8 mState;                                // 0x25 a State
-    bool mIsHidden;                           // 0x26 - set externally to hide/show
-    bool mIsOpen;                             // 0x27 - true when in stable visible state (state 2)
+    bool mIsReady;                            // 0x26 the layout is there
+    bool mIsIdle;                             // 0x27 no opening or closing runs
     s8 mCursorRow; // 0x28 row of JNL_PCrelatelist under the cursor, from 0
     CPcKizunaCur mKizunaCur;                  // 0x2C
-    // mPulseState (name-guess)
-    enum PulseState {
-        PULSE_STATE_RISE = 0,
-        PULSE_STATE_FALL = 1
+    // mBlinkState (name-guess)
+    enum BlinkState {
+        BLINK_STATE_DIM = 0,
+        BLINK_STATE_LIT = 1
     };
 
-    u8 mPulseState;                           // 0x44 a PulseState
-    f32 mPulseFrame;                          // 0x48 frames in that state
-    bool isHidden();
-    void updateMainState();
+    u8 mBlinkState;                           // 0x44 a BlinkState
+    f32 mBlinkFrame;                          // 0x48 frames in that state
+    bool isReady();
+    void update();
     void term();
-    bool isOpen();
-    void beginFileRead();
+    bool isIdle();
+    void load();
     void refreshRows();
     void stepRow(u32 isBack);
     void placeCursor();
     void finishOpening();
-    void tickPulse();
+    void updateBlink();
     void finishClosing();
-    void pulseRise();
-    void pulseFall();
-    void updateMoodIcons(u32 value);
-    int checkMappedRowValid(BdatHeader* table, int val);
-    int checkRowHighlight(BdatHeader* table, int id);
-    int checkRowAvailable(BdatHeader* table, int id);
+    void stepBlinkDim();
+    void stepBlinkLit();
+    void setLinePictures(u32 frame);
+    int isPcAvailable(BdatHeader* table, int pcId);
+    int isRowGone(BdatHeader* table, int id);
+    int isRowAvailable(BdatHeader* table, int id);
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void open();
     void close();
@@ -99,7 +99,7 @@ public:
     void cursorPageUp();
     void cursorPageDown();
 
-    void buildRowLookup();
+    void refreshLines();
 };
 
 // One slot, packed by CPcKizunaCompact::pack.

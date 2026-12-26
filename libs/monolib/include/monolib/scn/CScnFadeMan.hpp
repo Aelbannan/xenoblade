@@ -26,6 +26,6 @@ public:
     ml::CCol4 mCurrentColor;  //0x8
     ml::CCol4 mStartColor;    //0x18
     ml::CCol4 mDestColor;     //0x28
-    s32 mCurrentFrame;        //0x38
-    s32 mFrameCount;          //0x3c
+    s32 mTimeLeft;        //0x38 in 1/256 frames
+    s32 mLength;          //0x3c in 1/256 frames
 };

@@ -12,7 +12,7 @@
 // The field BGM and the event or battle BGM asked for last.
 ml::FixStr<0x20> sMenuSndBgmName("");
 ml::FixStr<0x20> sMenuSndSubBgmName("");
-MenuSndFlags gEventWindowFlags;
+MenuSndFlags gMenuSndFlags;
 // The names of the volumes are guesses.
 float sMenuSndDuckStep = 0.0f;    // change of the duck volume per frame
 
@@ -22,8 +22,7 @@ float sMenuSndSeOptionVol = 1.0f;  // from the option menu
 float sMenuSndDuckVol = 1.0f;      // lowers the BGM while something else is heard
 float sMenuSndDuckMin = 0.2f;      // lowest duck volume
 
-// Slots 0 and 1 hold the BGM, 2..4 the sound effects.
-static inline bool isBgmSlot(s32 index) { return 0 <= index && index <= 1; }
+static inline bool isBgmSlot(s32 index) { return MenuSndManager::SLOT_BGM <= index && index <= MenuSndManager::SLOT_SUB_BGM; }
 
 static inline bool isVoiceValid(u32 handle) { return handle != 0xFFFFFFFF; }
 
@@ -103,7 +102,7 @@ s32 SoundSlot::play(SoundPlayParams* params, s32 fadeOld) {
             // The sound is already playing: resume it and fade to the new volume.
             live.resume();
             live.touch();
-            CLibCri::fadeStreamVolume(live.handle, vol, fadeTime, 0);
+            CLibCri::fadeStreamVolume(live.handle, vol, fadeTime, FADE_ACTION_NONE);
             live.volume = params->volume;
             live.groupVolume = params->groupVolume;
             return live.handle;
@@ -113,21 +112,21 @@ s32 SoundSlot::play(SoundPlayParams* params, s32 fadeOld) {
             SoundEntry voice = backup;
             backup.reset();
             if (fadeTime && fadeOld) {
-                fadeOut(fadeTime, 2);
+                fadeOut(fadeTime, FADE_ACTION_STOP);
             } else {
-                fadeOut(0.0f, 2);
+                fadeOut(0.0f, FADE_ACTION_STOP);
             }
             live = voice;
             live.touch();
-            CLibCri::fadeStreamVolume(live.handle, vol, fadeTime, 0);
+            CLibCri::fadeStreamVolume(live.handle, vol, fadeTime, FADE_ACTION_NONE);
             live.volume = params->volume;
             live.groupVolume = params->groupVolume;
             return live.handle;
         }
         if (fadeTime && fadeOld) {
-            fadeOut(fadeTime, 2);
+            fadeOut(fadeTime, FADE_ACTION_STOP);
         } else {
-            fadeOut(0.0f, 2);
+            fadeOut(0.0f, FADE_ACTION_STOP);
         }
     }
 
@@ -140,11 +139,11 @@ s32 SoundSlot::play(SoundPlayParams* params, s32 fadeOld) {
         live.priority = priority;
         live.field_0x56 = param16;
         live.field_0x48 = 0.0f;
-        live.status = 0;
+        live.status = SoundEntry::STATUS_STARTED;
         bool fade = fadeTime > 0.0f;
         if (fade && vol > 0.0f) {
             CLibCri::setStreamVolume(live.handle, 0.0f);
-            CLibCri::fadeStreamVolume(live.handle, vol, fadeTime, 0);
+            CLibCri::fadeStreamVolume(live.handle, vol, fadeTime, FADE_ACTION_NONE);
             live.touch();
         } else {
             CLibCri::setStreamVolume(live.handle, vol);
@@ -163,17 +162,17 @@ void SoundSlot::fadeOut(float fadeTime, u32 action) {
     if (handle != -1) {
         backup.reset();
         live.volume = 0.0f;
-        if (fadeTime <= 0.0f && action != 1) {
+        if (fadeTime <= 0.0f && action != FADE_ACTION_PAUSE) {
             CLibCri::stopStream(handle);
             live.reset();
         } else {
             CLibCri::fadeStreamVolume(handle, 0.0f, fadeTime, action);
-            if (action == 2) {
+            if (action == FADE_ACTION_STOP) {
                 backup.stop();
                 backup = live;
                 live.reset();
-            } else if (action == 1) {
-                live.status = 4;
+            } else if (action == FADE_ACTION_PAUSE) {
+                live.status = SoundEntry::STATUS_FADING_TO_PAUSE;
             }
         }
     }
@@ -185,8 +184,8 @@ void SoundSlot::setVolume(u32 action, float volume, float groupVolume, float fad
     u16 status = live.status;
     float prod = volume * groupVolume;
     s32 h = live.handle;
-    if (status == 4) return;
-    if (fadeTime <= 0.0f || status == 5) {
+    if (status == SoundEntry::STATUS_FADING_TO_PAUSE) return;
+    if (fadeTime <= 0.0f || status == SoundEntry::STATUS_PAUSED) {
         CLibCri::setStreamVolume(h, prod);
         live.volume = volume;
         live.groupVolume = groupVolume;
@@ -195,7 +194,7 @@ void SoundSlot::setVolume(u32 action, float volume, float groupVolume, float fad
     CLibCri::fadeStreamVolume(h, prod, fadeTime, action);
     live.volume = volume;
     live.groupVolume = groupVolume;
-    if (action == 2) {
+    if (action == FADE_ACTION_STOP) {
         live.reset();
     }
 }
@@ -204,11 +203,11 @@ MenuSndManager::MenuSndManager() {
     sMenuSndBgmVol = 1.0f;
     sMenuSndBgmName.clear();
     sMenuSndSubBgmName.clear();
-    gEventWindowFlags.clearAll();
+    gMenuSndFlags.clearAll();
     sMenuSndDuckVol = 1.0f;
     sMenuSndDuckStep = 0.0f;
     sMenuSndDuckMin = 0.3f;
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < SLOT_NUM; i++) {
         mSlots[i].reset();
     }
 }
@@ -218,8 +217,8 @@ MenuSndManager::~MenuSndManager() {
 }
 
 void MenuSndManager::stopAllSlots() {
-    for (u32 i = 0; i < 5; i++) {
-        mSlots[i].fadeOut(0.0f, 2);
+    for (u32 i = 0; i < SLOT_NUM; i++) {
+        mSlots[i].fadeOut(0.0f, SoundSlot::FADE_ACTION_STOP);
     }
 }
 
@@ -234,7 +233,7 @@ s32 MenuSndManager::findFreeSlot(u32 priority, s32 first, s32 last) {
         // None free: take over the first one of a lower priority.
         for (s32 i = first; i <= last; i++) {
             if (priority > mgr->mSlots[i].live.priority) {
-                mgr->mSlots[i].fadeOut(0.0f, 2);
+                mgr->mSlots[i].fadeOut(0.0f, SoundSlot::FADE_ACTION_STOP);
                 return i;
             }
         }
@@ -243,13 +242,13 @@ s32 MenuSndManager::findFreeSlot(u32 priority, s32 first, s32 last) {
 }
 
 void MenuSndManager::pauseAll(s32 pause) {
-    for (s32 i = 0; i < 5; i++) {
+    for (s32 i = 0; i < SLOT_NUM; i++) {
         SoundSlot* slot = MenuSndManager::getSlot(i);
         if (slot != nullptr && slot->live.isValid()) {
             CLibCri::getInstance();
             CLibCri::setStreamPause(slot->live.handle, pause);
-            if (pause != 0) slot->live.status = 5;
-            else slot->live.status = 2;
+            if (pause != 0) slot->live.status = SoundEntry::STATUS_PAUSED;
+            else slot->live.status = SoundEntry::STATUS_RESUMED;
         }
     }
 }
@@ -269,7 +268,7 @@ void MenuSndManager::setVolume(s32 index, u32 action, float volume, float fadeTi
 // Clear the slots whose voice has ended, then move the duck volume by its step and pass it on to
 // the two BGM slots.
 void MenuSndManager::update() {
-    for (u32 i = 0; i < 5; i++) {
+    for (u32 i = 0; i < SLOT_NUM; i++) {
         SoundSlot* slot = &mSlots[i];
         if (isVoiceValid(slot->backup.handle) && !isVoiceActive(slot->backup.handle)) {
             slot->backup.reset();
@@ -289,11 +288,11 @@ void MenuSndManager::update() {
             vol = sMenuSndDuckVol = 1.0f;
             sMenuSndDuckStep = 0.0f;
         }
-        SoundSlot* sub = getSlot(1);
+        SoundSlot* sub = getSlot(SLOT_SUB_BGM);
         if (sub != nullptr) {
             scaleVoice(sub->live.handle, sMenuSndDuckVol);
         }
-        SoundSlot* main = getSlot(0);
+        SoundSlot* main = getSlot(SLOT_BGM);
         if (main != nullptr) {
             scaleVoice(main->live.handle, sMenuSndDuckVol);
         }
@@ -302,7 +301,7 @@ void MenuSndManager::update() {
 
 static inline s32 findSlotByName(const char* path) {
     if (gmMenuSound != nullptr) {
-        for (s32 i = 0; i <= 4; i++) {
+        for (s32 i = 0; i <= MenuSndManager::SLOT_SE_LAST; i++) {
             if (gmMenuSound->mSlots[i].live.isValid() && gmMenuSound->mSlots[i].live.name == path) {
                 return i;
             }
@@ -333,12 +332,11 @@ s32 MenuSndManager::play(s32 index, const char* name, float fadeTime, float volu
     return result;
 }
 
-// Play the field BGM in slot 0; without a name, the last one again. When slot 1 already plays
-// it, the voice moves over; otherwise slot 1 stops.
+// Plays the field BGM; without a name, the last one again. When the sub BGM is the same sound, its voice moves over;
+// otherwise the sub BGM stops.
 s32 MenuSndManager::playBgm(const char* name, float fadeTime, float volume, s32 fadeOld) {
     if (name == nullptr) {
         if (sMenuSndBgmName.empty()) {
-            // No stored name either: just stop slot 1.
             stopSubBgm(fadeTime);
             return 0;
         }
@@ -346,43 +344,43 @@ s32 MenuSndManager::playBgm(const char* name, float fadeTime, float volume, s32 
     } else {
         sMenuSndBgmName = name;
     }
-    if (isPlayingSound(MenuSndManager::getSlot(1), name)) {
-        SoundSlot* sub = MenuSndManager::getSlot(1);
-        SoundSlot* main = MenuSndManager::getSlot(0);
+    if (isPlayingSound(MenuSndManager::getSlot(SLOT_SUB_BGM), name)) {
+        SoundSlot* sub = MenuSndManager::getSlot(SLOT_SUB_BGM);
+        SoundSlot* main = MenuSndManager::getSlot(SLOT_BGM);
         *main = *sub;
         sub->reset();
         return 1;
     }
     stopSubBgm(fadeTime);
-    return play(0, name, fadeTime, volume, fadeOld);
+    return play(SLOT_BGM, name, fadeTime, volume, fadeOld);
 }
 
-// Play an event or battle BGM in slot 1. When slot 0 already plays it, the voice moves over;
-// otherwise slot 0 fades out and pauses.
+// Plays an event or battle BGM. When the field BGM is the same sound, its voice moves over; otherwise the field BGM
+// fades out and pauses.
 s32 MenuSndManager::playSubBgm(const char* name, s32 fadeOld, float fadeTime, float volume) {
-    if (isPlayingSound(MenuSndManager::getSlot(0), name)) {
-        SoundSlot* sub = MenuSndManager::getSlot(1);
-        SoundSlot* main = MenuSndManager::getSlot(0);
+    if (isPlayingSound(MenuSndManager::getSlot(SLOT_BGM), name)) {
+        SoundSlot* sub = MenuSndManager::getSlot(SLOT_SUB_BGM);
+        SoundSlot* main = MenuSndManager::getSlot(SLOT_BGM);
         *sub = *main;
         main->reset();
         float groupVolume = sMenuSndBgmOptionVol * sMenuSndBgmVol;
-        SoundSlot* slot = MenuSndManager::getSlot(1);
+        SoundSlot* slot = MenuSndManager::getSlot(SLOT_SUB_BGM);
         if (slot != nullptr) {
-            slot->setVolume(0, volume, groupVolume, fadeTime);
+            slot->setVolume(SoundSlot::FADE_ACTION_NONE, volume, groupVolume, fadeTime);
         }
         return 1;
     }
-    SoundSlot* slot = MenuSndManager::getSlot(0);
+    SoundSlot* slot = MenuSndManager::getSlot(SLOT_BGM);
     if (slot != nullptr) {
-        slot->fadeOut(fadeTime, 1);
+        slot->fadeOut(fadeTime, SoundSlot::FADE_ACTION_PAUSE);
     }
     sMenuSndSubBgmName = name;
-    return play(1, name, fadeTime, volume, fadeOld);
+    return play(SLOT_SUB_BGM, name, fadeTime, volume, fadeOld);
 }
 
 void MenuSndManager::stopBgm(s32 clearName, float fadeTime) {
-    SoundSlot* slot = MenuSndManager::getSlot(0);
-    if (slot != nullptr) slot->fadeOut(fadeTime, 2);
+    SoundSlot* slot = MenuSndManager::getSlot(SLOT_BGM);
+    if (slot != nullptr) slot->fadeOut(fadeTime, SoundSlot::FADE_ACTION_STOP);
     if (clearName != 0) {
         if (!sMenuSndBgmName.empty()) {
             sMenuSndBgmName.clear();
@@ -390,9 +388,10 @@ void MenuSndManager::stopBgm(s32 clearName, float fadeTime) {
     }
 }
 
-void MenuSndManager::stopBgmAndKeepName(const char* name) {
-    SoundSlot* slot = MenuSndManager::getSlot(0);
-    if (slot != nullptr) slot->fadeOut(0.0f, 2);
+// Stops the field BGM at once; the name is what playBgm plays next without a name.
+void MenuSndManager::stopBgmAndSetName(const char* name) {
+    SoundSlot* slot = MenuSndManager::getSlot(SLOT_BGM);
+    if (slot != nullptr) slot->fadeOut(0.0f, SoundSlot::FADE_ACTION_STOP);
     if (name != nullptr) {
         sMenuSndBgmName = name;
     } else {
@@ -401,35 +400,34 @@ void MenuSndManager::stopBgmAndKeepName(const char* name) {
 }
 
 void MenuSndManager::stopSubBgm(float fadeTime) {
-    SoundSlot* slot = MenuSndManager::getSlot(1);
-    if (slot != nullptr) slot->fadeOut(fadeTime, 2);
+    SoundSlot* slot = MenuSndManager::getSlot(SLOT_SUB_BGM);
+    if (slot != nullptr) slot->fadeOut(fadeTime, SoundSlot::FADE_ACTION_STOP);
 }
 
+// 0 while the BGM of an event plays on; one with "loop" in its name never ends and does not count.
 s32 MenuSndManager::checkEventBgmEnd() {
-    // While an event BGM is flagged, refuse as long as slot 0 or 1 still plays
-    // a sound whose name has no "loop" in it; otherwise drop the flag.
-    if (gEventWindowFlags.test(MenuSndFlags::EVENT_BGM)) {
-        for (s32 i = 0; i <= 1; i++) {
+    if (gMenuSndFlags.test(MenuSndFlags::EVENT_BGM)) {
+        for (s32 i = SLOT_BGM; i <= SLOT_SUB_BGM; i++) {
             SoundSlot* slot = MenuSndManager::getSlot(i);
             if (slot != nullptr) {
-                const char* name = i == 0 ? sMenuSndBgmName.c_str() : sMenuSndSubBgmName.c_str();
+                const char* name = i == SLOT_BGM ? sMenuSndBgmName.c_str() : sMenuSndSubBgmName.c_str();
                 if (strstr(name, "loop") == nullptr && slot->live.isValid()) return 0;
             }
         }
-        gEventWindowFlags.clear(MenuSndFlags::EVENT_BGM);
+        gMenuSndFlags.clear(MenuSndFlags::EVENT_BGM);
     }
     return 1;
 }
 
 void MenuSndManager::setBgmOptionVolume(float value) {
     sMenuSndBgmOptionVol = value;
-    for (s32 i = 0; i <= 1; i++) {
+    for (s32 i = SLOT_BGM; i <= SLOT_SUB_BGM; i++) {
         SoundSlot* slot = MenuSndManager::getSlot(i);
         if (slot != nullptr && slot->live.isValid()) {
             float volume = slot->live.volume;
             float groupVolume = getSlotVolume(i);
             SoundSlot* target = MenuSndManager::getSlot(i);
-            if (target != nullptr) target->setVolume(0, volume, groupVolume, 0.0f);
+            if (target != nullptr) target->setVolume(SoundSlot::FADE_ACTION_NONE, volume, groupVolume, 0.0f);
         }
     }
 }
@@ -438,10 +436,10 @@ float MenuSndManager::getBgmOptionVolume() { return sMenuSndBgmOptionVol; }
 
 void MenuSndManager::setSeOptionVolume(float value) {
     sMenuSndSeOptionVol = value;
-    for (s32 i = 2; i <= 4; i++) {
+    for (s32 i = SLOT_SE_FIRST; i <= SLOT_SE_LAST; i++) {
         float groupVolume = getSlotVolume(i);
         SoundSlot* slot = MenuSndManager::getSlot(i);
-        if (slot != nullptr) slot->setVolume(0, 1.0f, groupVolume, 0.0f);
+        if (slot != nullptr) slot->setVolume(SoundSlot::FADE_ACTION_NONE, 1.0f, groupVolume, 0.0f);
     }
 }
 
@@ -449,24 +447,23 @@ float MenuSndManager::getSeOptionVolume() { return sMenuSndSeOptionVol; }
 
 void MenuSndManager::setBgmVolume(s32 index, float volume, float fadeTime) {
     sMenuSndBgmVol = volume;
-    if (index != 0) return;
-    for (s32 i = 0; i <= 1; i++) {
+    if (index != SLOT_BGM) return;
+    for (s32 i = SLOT_BGM; i <= SLOT_SUB_BGM; i++) {
         SoundSlot* slot = MenuSndManager::getSlot(i);
         if (slot != nullptr && slot->live.isValid()) {
             float slotVolume = slot->live.volume;
             float groupVolume = getSlotVolume(i);
             SoundSlot* target = MenuSndManager::getSlot(i);
-            if (target != nullptr) target->setVolume(0, slotVolume, groupVolume, fadeTime);
+            if (target != nullptr) target->setVolume(SoundSlot::FADE_ACTION_NONE, slotVolume, groupVolume, fadeTime);
         }
     }
 }
 
 s32 MenuSndManager::playSe(const char* name, s32 priority, float fadeTime) {
     if (cf::CfGameManager::isFadeOutDone()) return 0;
-    // The flags forbid sound effects.
     if (gmTestGameFlags(GAME_FLAG_EVENT) && !gmTestGameFlags(GAME_FLAG_EVENT_STARTED)) return 0;
     if (!isSeStopped(name)) return 0;
-    s32 slot = findFreeSlot(priority, 2, 4);
+    s32 slot = findFreeSlot(priority, SLOT_SE_FIRST, SLOT_SE_LAST);
     if (play(slot, name, fadeTime, 1.0f, 0) != 0) return slot;
     return -1;
 }
@@ -478,21 +475,19 @@ void MenuSndManager::stopSe(const char* name, float fadeTime) {
         s32 index = findSlotByName(path.c_str());
         if (index != -1) {
             SoundSlot* slot = MenuSndManager::getSlot(index);
-            if (slot != nullptr) slot->fadeOut(fadeTime, 2);
+            if (slot != nullptr) slot->fadeOut(fadeTime, SoundSlot::FADE_ACTION_STOP);
         }
     } else {
-        // No name: stop the three SE slots.
-        for (s32 i = 2; i <= 4; i++) {
+        for (s32 i = SLOT_SE_FIRST; i <= SLOT_SE_LAST; i++) {
             SoundSlot* slot = MenuSndManager::getSlot(i);
-            if (slot != nullptr) slot->fadeOut(fadeTime, 2);
+            if (slot != nullptr) slot->fadeOut(fadeTime, SoundSlot::FADE_ACTION_STOP);
         }
     }
 }
 
 bool MenuSndManager::isSeStopped(const char* name) {
     if (name == nullptr) {
-        // Busy if any SE slot (2..4) still holds a voice.
-        for (s32 i = 2; i <= 4; i++) {
+        for (s32 i = SLOT_SE_FIRST; i <= SLOT_SE_LAST; i++) {
             SoundSlot* slot = MenuSndManager::getSlot(i);
             if (slot != nullptr && slot->live.isValid()) return false;
         }
@@ -526,14 +521,14 @@ void MenuSndManager::startDuck() { sMenuSndDuckStep = -0.3f; }
 void MenuSndManager::endDuck() { sMenuSndDuckStep = 0.07f; }
 
 void MenuSndManager::stopAll() {
-    for (s32 i = 0; i <= 4; i++) {
+    for (s32 i = 0; i <= SLOT_SE_LAST; i++) {
         SoundSlot* slot = MenuSndManager::getSlot(i);
         if (slot != nullptr) {
             if (isBgmSlot(i)) {
                 CLibCri::getInstance();
                 slot->backup.stop();
             } else {
-                slot->fadeOut(0.0f, 2);
+                slot->fadeOut(0.0f, SoundSlot::FADE_ACTION_STOP);
             }
         }
     }

@@ -29,14 +29,12 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
-// Initialise a full item grid: clear every cell and reset the header fields.
 CEquipItemGrid::CEquipItemGrid() {
-    count = 0;
-    cat = 0;
+    mCount = 0;
+    mCategory = 0;
     mPageCount = 0;
-    idx = 0;
+    mPageIndex = 0;
     mPcId = 0;
-    // Repopulate every cell from a cleared local (round-trips through copy).
     u32 i = 0;
     do {
         mItems[(u16)i] = CEquipItemData();
@@ -47,27 +45,28 @@ CEquipItemGrid::CEquipItemGrid() {
 CEquipItemGrid::~CEquipItemGrid() {}
 
 // Fills the cells with the items of a category. For crystals it also looks up the equipment they are set in and its
-// owner; for weapons and armour whether the character can wear them.
-void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
-    count = 0;
+// owner, and whether they fit a piece of equipment of pieceKind; for weapons and armour whether the character can wear
+// them.
+void CEquipItemGrid::rebuild(u8 kind, u8 pcId, u8 pieceKind) {
+    mCount = 0;
     mPcId = pcId;
     for (u16 i = 0; i < 0x400; i++) {
         mItems[i] = CEquipItemData();
         mPageRows[i] = 6;
     }
-    int total = CItemBlock::countKindSlots(kind);
+    int total = CItemBlock::countPlaces(kind);
     u16 id = 0;
     for (; id < total; id++) {
         CItemData* obj = CItemBlock::getKindItem(kind, id);
         if (obj == nullptr || obj->mBits == 0) continue;
-        CEquipItemData* cell = &mItems[count++];
+        CEquipItemData* cell = &mItems[mCount++];
         cell->id = id;
         if (kind == ITEM_KIND_GEM) {
             // A crystal: find the equipment it is set in and who wears that.
             u32 cats[6] = {ITEM_KIND_WEAPON, ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG};
             for (u8 k = 0; k < 6; k++) {
                 u8 slotCat = cats[k];
-                u16 slotCount = CItemBlock::countKindSlots(slotCat);
+                u16 slotCount = CItemBlock::countPlaces(slotCat);
                 for (u16 m = 0; m < slotCount; m++) {
                     CItemData* equip = CItemBlock::getKindItem(slotCat, m);
                     if (equip != nullptr && equip->mBits != 0) {
@@ -111,10 +110,10 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
             cell->mEquipable = 1;
             switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", obj->getSkillId())) {
             case SKILL_FITS_WEAPON:
-                if (hi != ITEM_KIND_WEAPON) cell->mEquipable = 0;
+                if (pieceKind != ITEM_KIND_WEAPON) cell->mEquipable = 0;
                 break;
             case SKILL_FITS_ARMOUR:
-                if (hi == ITEM_KIND_WEAPON) cell->mEquipable = 0;
+                if (pieceKind == ITEM_KIND_WEAPON) cell->mEquipable = 0;
                 break;
             }
         } else if (ITEM_KIND_WEAPON <= kind && kind <= ITEM_KIND_LEGG) {
@@ -170,22 +169,22 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
         cell->mKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", obj->mBits >> 20) == 1 ? 1 : 0;
         if (getGameFlag(FLAG_GAME_CLEAR)) cell->mKeep = 0;
     }
-    // Page count = items / 30 rounded up, at least one page.
-    if (cat != kind) {
-        float fdiv = (float)count / 30.0f;
-        cat = kind;
+    // Page mCount = items / 30 rounded up, at least one page.
+    if (mCategory != kind) {
+        float fdiv = (float)mCount / 30.0f;
+        mCategory = kind;
         int rows = (int)fdiv;
         float frac = fdiv - (float)rows;
         if (0.0f != frac) rows++;
         mPageCount = rows;
         if (mPageCount == 0) mPageCount = 1;
-        idx = 0;
+        mPageIndex = 0;
     }
     if (kind == ITEM_KIND_WEAPON || kind == ITEM_KIND_GEM || kind == ITEM_KIND_HEAD || kind == ITEM_KIND_BODY || kind == ITEM_KIND_ARM ||
         kind == ITEM_KIND_WAIST || kind == ITEM_KIND_LEGG) {
         // Mark the slots over the limit and set the visible rows of each page.
-        int slots = CItemBlock::countKindSlots(kind);
-        int cap = CItemBlock::getSlotCount(kind);
+        int slots = CItemBlock::countPlaces(kind);
+        int cap = CItemBlock::countHeld(kind);
         for (int k = slots - 1; k >= slots - cap; k--) {
             mItems[k].mOverLimit = 1;
         }
@@ -198,12 +197,12 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
             }
         }
     }
-    sortEIBGridByPage();
+    sort();
 }
 
 // Pages for the slots of the category, at most 10.
-u8 CEquipItemGrid::countEIBPages() {
-    f32 pages = (f32)(int)CItemBlock::countKindSlots(cat);
+u8 CEquipItemGrid::countPages() {
+    f32 pages = (f32)(int)CItemBlock::countPlaces(mCategory);
     if (pages >= 200.0f) {
         return 10;
     }
@@ -217,27 +216,27 @@ u8 CEquipItemGrid::countEIBPages() {
 }
 
 // Next page; the first after the last.
-void CEquipItemGrid::eibGridNext() {
-    idx++;
-    if (idx >= mPageCount) {
-        idx = 0;
+void CEquipItemGrid::nextPage() {
+    mPageIndex++;
+    if (mPageIndex >= mPageCount) {
+        mPageIndex = 0;
     }
 }
 
 // Previous page; the last before the first.
-void CEquipItemGrid::eibGridPrev() {
-    idx--;
-    if (idx < 0) {
-        idx = mPageCount - 1;
+void CEquipItemGrid::prevPage() {
+    mPageIndex--;
+    if (mPageIndex < 0) {
+        mPageIndex = mPageCount - 1;
     }
 }
 
 // id of the item in the cell, -1 when it is empty.
-s16 CEquipItemGrid::getEIBItemId(u16 index) {
-    u16 offset = idx * 0x1e + index;
-    if (offset < count) {
+s16 CEquipItemGrid::getItemId(u16 index) {
+    u16 offset = mPageIndex * 30 + index;
+    if (offset < mCount) {
         CEquipItemData* item = &mItems[offset];
-        CItemData* obj = CItemBlock::getKindItem(cat, item->id);
+        CItemData* obj = CItemBlock::getKindItem(mCategory, item->id);
         if (obj && obj->mBits) {
             return item->id;
         }
@@ -246,10 +245,10 @@ s16 CEquipItemGrid::getEIBItemId(u16 index) {
 }
 
 // Item number of the cell, 0 when it is empty.
-u16 CEquipItemGrid::getEIBItemKind(u16 index) {
-    u16 offset = idx * 0x1e + index;
-    if (offset < count) {
-        CItemData* obj = CItemBlock::getKindItem(cat, mItems[offset].id);
+u16 CEquipItemGrid::getItemNo(u16 index) {
+    u16 offset = mPageIndex * 30 + index;
+    if (offset < mCount) {
+        CItemData* obj = CItemBlock::getKindItem(mCategory, mItems[offset].id);
         if (obj && obj->mBits) {
             return obj->mBits >> 20;
         }
@@ -258,10 +257,10 @@ u16 CEquipItemGrid::getEIBItemKind(u16 index) {
 }
 
 // The item of the cell, 0 when it is empty.
-CItemData* CEquipItemGrid::getEIBItemObj(u16 index) {
-    u16 offset = idx * 0x1e + index;
-    if (offset < count) {
-        CItemData* obj = CItemBlock::getKindItem(cat, mItems[offset].id);
+CItemData* CEquipItemGrid::getItem(u16 index) {
+    u16 offset = mPageIndex * 30 + index;
+    if (offset < mCount) {
+        CItemData* obj = CItemBlock::getKindItem(mCategory, mItems[offset].id);
         if (obj && obj->mBits) {
             return obj;
         }
@@ -269,23 +268,24 @@ CItemData* CEquipItemGrid::getEIBItemObj(u16 index) {
     return nullptr;
 }
 
-// What the cell shows on its icon: -1 worn or set, -2 all crystal slots full, -3 a free crystal slot, 0 nothing.
-s8 CEquipItemGrid::chkEIBEquip(u16 index) {
-    u16 offset = idx * 0x1e + index;
-    if (offset < count) {
+// What the cell shows on its icon: -1 worn or set, -2 the item has crystal slots, -3 one with a fixed crystal,
+// 0 nothing.
+s8 CEquipItemGrid::getCellMark(u16 index) {
+    u16 offset = mPageIndex * 30 + index;
+    if (offset < mCount) {
         CEquipItemData* item = &mItems[offset];
-        CItemData* obj = CItemBlock::getKindItem(cat, item->id);
+        CItemData* obj = CItemBlock::getKindItem(mCategory, item->id);
         if (obj != nullptr && obj->mBits != 0) {
-            switch (cat) {
+            switch (mCategory) {
             case ITEM_KIND_WEAPON:
             case ITEM_KIND_HEAD:
             case ITEM_KIND_BODY:
             case ITEM_KIND_ARM:
             case ITEM_KIND_WAIST:
             case ITEM_KIND_LEGG: {
-                u8 count = (u8)obj->getImpl()->getSlotNum(obj);
-                if (count != 0) {
-                    for (u8 i = 0; i < count; i++) {
+                u8 slotNum = (u8)obj->getImpl()->getSlotNum(obj);
+                if (slotNum != 0) {
+                    for (u8 i = 0; i < slotNum; i++) {
                         if ((s16)obj->getImpl()->getSlotGemId(obj, i) == -1) {
                             CItemRec* entry = obj->getImpl()->getSlotGem(obj, i);
                             if (entry != nullptr && (entry->mSlotBits & 1) != 0) {
@@ -306,11 +306,11 @@ s8 CEquipItemGrid::chkEIBEquip(u16 index) {
 }
 
 // mEquipped of the cell, 0 when it is empty.
-u8 CEquipItemGrid::getEIBEquipped(u16 index) {
-    u16 offset = idx * 0x1e + index;
-    if (offset < count) {
+u8 CEquipItemGrid::getEquipped(u16 index) {
+    u16 offset = mPageIndex * 30 + index;
+    if (offset < mCount) {
         CEquipItemData* item = &mItems[offset];
-        CItemData* obj = CItemBlock::getKindItem(cat, item->id);
+        CItemData* obj = CItemBlock::getKindItem(mCategory, item->id);
         if (obj && obj->mBits) {
             return item->mEquipped;
         }
@@ -319,11 +319,11 @@ u8 CEquipItemGrid::getEIBEquipped(u16 index) {
 }
 
 // mGemSlot of the cell, 0 when it is empty.
-u8 CEquipItemGrid::getEIBGemSlot(u16 index) {
-    u16 offset = idx * 0x1e + index;
-    if (offset < count) {
+u8 CEquipItemGrid::getGemSlot(u16 index) {
+    u16 offset = mPageIndex * 30 + index;
+    if (offset < mCount) {
         CEquipItemData* item = &mItems[offset];
-        CItemData* obj = CItemBlock::getKindItem(cat, item->id);
+        CItemData* obj = CItemBlock::getKindItem(mCategory, item->id);
         if (obj && obj->mBits) {
             return item->mGemSlot;
         }
@@ -332,11 +332,11 @@ u8 CEquipItemGrid::getEIBGemSlot(u16 index) {
 }
 
 // mEquipable of the cell, 0 when it is empty.
-u32 CEquipItemGrid::getEIBEquipable(u16 index) {
-    u16 offset = idx * 0x1e + index;
-    if (offset < count) {
+u32 CEquipItemGrid::getEquipable(u16 index) {
+    u16 offset = mPageIndex * 30 + index;
+    if (offset < mCount) {
         CEquipItemData* item = &mItems[offset];
-        CItemData* obj = CItemBlock::getKindItem(cat, item->id);
+        CItemData* obj = CItemBlock::getKindItem(mCategory, item->id);
         if (obj && obj->mBits) {
             return item->mEquipable;
         }
@@ -345,8 +345,8 @@ u32 CEquipItemGrid::getEIBEquipable(u16 index) {
 }
 
 // mOverLimit of the cell.
-u32 CEquipItemGrid::getEIBOverLimit(u32 index) {
-    u16 off = idx * 30 + (int)index;
+u32 CEquipItemGrid::getOverLimit(u32 index) {
+    u16 off = mPageIndex * 30 + (int)index;
     if (off < 0x400) {
         return mItems[off].mOverLimit;
     }
@@ -354,18 +354,18 @@ u32 CEquipItemGrid::getEIBOverLimit(u32 index) {
 }
 
 // Rows with entries on the page shown.
-u8 CEquipItemGrid::getEIBPageRows() {
-    s8 idx = this->idx;
+u8 CEquipItemGrid::getPageRows() {
+    s8 idx = mPageIndex;
     if (idx >= 0x400) return 0;
     return mPageRows[idx];
 }
 
 // mOwnerPc of the cell, 0 when it is empty.
-u8 CEquipItemGrid::getEIBOwner(u16 index) {
-    u16 offset = idx * 0x1e + index;
-    if (offset < count) {
+u8 CEquipItemGrid::getOwner(u16 index) {
+    u16 offset = mPageIndex * 30 + index;
+    if (offset < mCount) {
         CEquipItemData* item = &mItems[offset];
-        CItemData* obj = CItemBlock::getKindItem(cat, item->id);
+        CItemData* obj = CItemBlock::getKindItem(mCategory, item->id);
         if (obj && obj->mBits) {
             return item->mOwnerPc;
         }
@@ -374,15 +374,15 @@ u8 CEquipItemGrid::getEIBOwner(u16 index) {
 }
 
 // Name of the item, for crystals with the rank behind it. 0 for an empty cell.
-char* CEquipItemGrid::fmtEIBItemName(u32 index) {
-    u16 offset = idx * 0x1e + index;
-    if (offset < count) {
-        CItemData* obj = CItemBlock::getKindItem(cat, mItems[offset].id);
+char* CEquipItemGrid::formatItemName(u32 index) {
+    u16 offset = mPageIndex * 30 + index;
+    if (offset < mCount) {
+        CItemData* obj = CItemBlock::getKindItem(mCategory, mItems[offset].id);
         if (obj != nullptr) {
             if (obj->mBits != 0) {
                 sprintf(&mCellName[0], "%s",
                         obj->getImpl()->getName(obj));
-                if (cat == ITEM_KIND_GEM) {
+                if (mCategory == ITEM_KIND_GEM) {
                     u32 v = obj->getImpl()->getRank(obj);
                     char* str = BdatGetStrByTableKey("MNU_item", "name", 0x1e - ((u8)v - 1));
                     sprintf(&mCellName[0], "%s%s", &mCellName[0], str);
@@ -395,38 +395,38 @@ char* CEquipItemGrid::fmtEIBItemName(u32 index) {
 }
 
 // Sorts by the category's base order, then by the order picked in the sort menu.
-void CEquipItemGrid::sortEIBGridByPage() {
-    sortEIBGridByCat(cat);
-    u8 page = (u8)CItemBlock::getSortType(cat);
-    switch (cat) {
+void CEquipItemGrid::sort() {
+    sortBase(mCategory);
+    u8 page = (u8)CItemBlock::getSortType(mCategory);
+    switch (mCategory) {
     case ITEM_KIND_WEAPON:
-        sortEIBByFlags();
+        sortByAge();
         switch (page) {
         case ITEM_SORT_AGE:
-            sortEIBByNameMode(1);
+            sortByEquipPc(1);
             break;
         case WEAPON_SORT_DAMAGE:
-            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByProg();
-            sortEIBByNameMode(1);
+            sortFixedGemFirst(); sortBySlotNum(); sortByMaxDamage();
+            sortByEquipPc(1);
             break;
         case WEAPON_SORT_CRITICAL_RATE:
-            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByProg();
-            sortEIBByAttLev(); sortEIBByNameMode(1);
+            sortFixedGemFirst(); sortBySlotNum(); sortByMaxDamage();
+            sortByAttLev(); sortByEquipPc(1);
             break;
         case WEAPON_SORT_GUARD_RATE:
-            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByProg();
-            sortEIBByGrdRate(); sortEIBByNameMode(1);
+            sortFixedGemFirst(); sortBySlotNum(); sortByMaxDamage();
+            sortByGrdRate(); sortByEquipPc(1);
             break;
-        case WEAPON_SORT_GEMS_LAST:
-            sortEIBByProg(); sortEIBBySlotNum(); sortEIBFlagDesc();
-            sortEIBByNameMode(1);
+        case WEAPON_SORT_FIXED_GEM_LAST:
+            sortByMaxDamage(); sortBySlotNum(); sortFixedGemLast();
+            sortByEquipPc(1);
             break;
-        case WEAPON_SORT_GEMS_FIRST:
-            sortEIBByProg(); sortEIBBySlotNum(); sortEIBFlagAsc();
-            sortEIBByNameMode(1);
+        case WEAPON_SORT_FIXED_GEM_FIRST:
+            sortByMaxDamage(); sortBySlotNum(); sortFixedGemFirst();
+            sortByEquipPc(1);
             break;
         case WEAPON_SORT_PRICE:
-            sortEIBByCount();
+            sortByPrice();
             break;
         }
         break;
@@ -435,132 +435,132 @@ void CEquipItemGrid::sortEIBGridByPage() {
     case ITEM_KIND_ARM:
     case ITEM_KIND_WAIST:
     case ITEM_KIND_LEGG:
-        sortEIBByFlags();
+        sortByAge();
         switch (page) {
         case ARMOUR_SORT_PHYSICAL_DEFENCE:
-            sortEIBByArmType(ARM_TYPE_LIGHT);
-            sortEIBByArmType(ARM_TYPE_MEDIUM);
-            sortEIBByArmType(ARM_TYPE_HEAVY);
-            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
+            sortByArmType(ARM_TYPE_LIGHT);
+            sortByArmType(ARM_TYPE_MEDIUM);
+            sortByArmType(ARM_TYPE_HEAVY);
+            sortFixedGemFirst(); sortBySlotNum(); sortByArmPhy();
             break;
         case ARMOUR_SORT_ETHER_DEFENCE:
-            sortEIBByArmType(ARM_TYPE_LIGHT);
-            sortEIBByArmType(ARM_TYPE_MEDIUM);
-            sortEIBByArmType(ARM_TYPE_HEAVY);
-            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmEth();
+            sortByArmType(ARM_TYPE_LIGHT);
+            sortByArmType(ARM_TYPE_MEDIUM);
+            sortByArmType(ARM_TYPE_HEAVY);
+            sortFixedGemFirst(); sortBySlotNum(); sortByArmEth();
             break;
         case ARMOUR_SORT_LIGHT_FIRST:
-            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
-            sortEIBByArmType(ARM_TYPE_HEAVY);
-            sortEIBByArmType(ARM_TYPE_MEDIUM);
-            sortEIBByArmType(ARM_TYPE_LIGHT);
+            sortFixedGemFirst(); sortBySlotNum(); sortByArmPhy();
+            sortByArmType(ARM_TYPE_HEAVY);
+            sortByArmType(ARM_TYPE_MEDIUM);
+            sortByArmType(ARM_TYPE_LIGHT);
             break;
         case ARMOUR_SORT_MEDIUM_FIRST:
-            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
-            sortEIBByArmType(ARM_TYPE_HEAVY);
-            sortEIBByArmType(ARM_TYPE_LIGHT);
-            sortEIBByArmType(ARM_TYPE_MEDIUM);
+            sortFixedGemFirst(); sortBySlotNum(); sortByArmPhy();
+            sortByArmType(ARM_TYPE_HEAVY);
+            sortByArmType(ARM_TYPE_LIGHT);
+            sortByArmType(ARM_TYPE_MEDIUM);
             break;
         case ARMOUR_SORT_HEAVY_FIRST:
-            sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
-            sortEIBByArmType(ARM_TYPE_MEDIUM);
-            sortEIBByArmType(ARM_TYPE_LIGHT);
-            sortEIBByArmType(ARM_TYPE_HEAVY);
+            sortFixedGemFirst(); sortBySlotNum(); sortByArmPhy();
+            sortByArmType(ARM_TYPE_MEDIUM);
+            sortByArmType(ARM_TYPE_LIGHT);
+            sortByArmType(ARM_TYPE_HEAVY);
             break;
-        case ARMOUR_SORT_EVASION:
-            sortEIBByArmType(ARM_TYPE_LIGHT);
-            sortEIBByArmType(ARM_TYPE_MEDIUM);
-            sortEIBByArmType(ARM_TYPE_HEAVY);
-            sortEIBByArmPhy(); sortEIBFlagAsc(); sortEIBBySlotNum();
-            sortEIBByEvaRate();
+        case ARMOUR_SORT_WEIGHT:
+            sortByArmType(ARM_TYPE_LIGHT);
+            sortByArmType(ARM_TYPE_MEDIUM);
+            sortByArmType(ARM_TYPE_HEAVY);
+            sortByArmPhy(); sortFixedGemFirst(); sortBySlotNum();
+            sortByEvaRate();
             break;
-        case ARMOUR_SORT_GEMS_LAST:
-            sortEIBByArmType(ARM_TYPE_LIGHT);
-            sortEIBByArmType(ARM_TYPE_MEDIUM);
-            sortEIBByArmType(ARM_TYPE_HEAVY);
-            sortEIBByArmPhy(); sortEIBBySlotNum(); sortEIBFlagDesc();
+        case ARMOUR_SORT_FIXED_GEM_LAST:
+            sortByArmType(ARM_TYPE_LIGHT);
+            sortByArmType(ARM_TYPE_MEDIUM);
+            sortByArmType(ARM_TYPE_HEAVY);
+            sortByArmPhy(); sortBySlotNum(); sortFixedGemLast();
             break;
-        case ARMOUR_SORT_GEMS_FIRST:
-            sortEIBByArmType(ARM_TYPE_LIGHT);
-            sortEIBByArmType(ARM_TYPE_MEDIUM);
-            sortEIBByArmType(ARM_TYPE_HEAVY);
-            sortEIBByArmPhy(); sortEIBBySlotNum(); sortEIBFlagAsc();
+        case ARMOUR_SORT_FIXED_GEM_FIRST:
+            sortByArmType(ARM_TYPE_LIGHT);
+            sortByArmType(ARM_TYPE_MEDIUM);
+            sortByArmType(ARM_TYPE_HEAVY);
+            sortByArmPhy(); sortBySlotNum(); sortFixedGemFirst();
             break;
         case ARMOUR_SORT_PRICE:
-            sortEIBByCount();
+            sortByPrice();
             break;
         }
         break;
     case ITEM_KIND_GEM:
         switch (page) {
         case ITEM_SORT_AGE:
-            sortEIBByFlags();
+            sortByAge();
             break;
         case GEM_SORT_RANK:
-            sortEIBBySkillValue(); sortEIBGridByCat(cat); sortEIBByRank();
+            sortBySkillValue(); sortBase(mCategory); sortByRank();
             break;
         case GEM_SORT_WEAPON_FIRST:
-            sortEIBGridByCat(cat); sortEIBBySkillValue(); sortEIBByRank();
-            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
-            sortEIBBySkillAttach(SKILL_FITS_ALL);
-            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
+            sortBase(mCategory); sortBySkillValue(); sortByRank();
+            sortBySkillAttach(SKILL_FITS_ARMOUR);
+            sortBySkillAttach(SKILL_FITS_ALL);
+            sortBySkillAttach(SKILL_FITS_WEAPON);
             break;
         case GEM_SORT_ARMOUR_FIRST:
-            sortEIBGridByCat(cat); sortEIBBySkillValue(); sortEIBByRank();
-            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
-            sortEIBBySkillAttach(SKILL_FITS_ALL);
-            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
+            sortBase(mCategory); sortBySkillValue(); sortByRank();
+            sortBySkillAttach(SKILL_FITS_WEAPON);
+            sortBySkillAttach(SKILL_FITS_ALL);
+            sortBySkillAttach(SKILL_FITS_ARMOUR);
             break;
         case GEM_SORT_BOTH_FIRST:
-            sortEIBGridByCat(cat); sortEIBBySkillValue(); sortEIBByRank();
-            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
-            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
-            sortEIBBySkillAttach(SKILL_FITS_ALL);
+            sortBase(mCategory); sortBySkillValue(); sortByRank();
+            sortBySkillAttach(SKILL_FITS_ARMOUR);
+            sortBySkillAttach(SKILL_FITS_WEAPON);
+            sortBySkillAttach(SKILL_FITS_ALL);
             break;
         case GEM_SORT_SKILL_1:
-            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
-            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
-            sortEIBBySkillAttach(SKILL_FITS_ALL);
-            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
-            sortEIBBySkillCategory(1);
+            sortBySkillAttach(SKILL_FITS_ARMOUR);
+            sortBySkillAttach(SKILL_FITS_WEAPON);
+            sortBySkillAttach(SKILL_FITS_ALL);
+            sortBySkillValue(); sortByRank(); sortBase(mCategory);
+            sortBySkillCategory(1);
             break;
         case GEM_SORT_SKILL_2:
-            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
-            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
-            sortEIBBySkillAttach(SKILL_FITS_ALL);
-            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
-            sortEIBBySkillCategory(2);
+            sortBySkillAttach(SKILL_FITS_ARMOUR);
+            sortBySkillAttach(SKILL_FITS_WEAPON);
+            sortBySkillAttach(SKILL_FITS_ALL);
+            sortBySkillValue(); sortByRank(); sortBase(mCategory);
+            sortBySkillCategory(2);
             break;
         case GEM_SORT_SKILL_3:
-            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
-            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
-            sortEIBBySkillAttach(SKILL_FITS_ALL);
-            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
-            sortEIBBySkillCategory(3);
+            sortBySkillAttach(SKILL_FITS_ARMOUR);
+            sortBySkillAttach(SKILL_FITS_WEAPON);
+            sortBySkillAttach(SKILL_FITS_ALL);
+            sortBySkillValue(); sortByRank(); sortBase(mCategory);
+            sortBySkillCategory(3);
             break;
         case GEM_SORT_SKILL_4:
-            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
-            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
-            sortEIBBySkillAttach(SKILL_FITS_ALL);
-            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
-            sortEIBBySkillCategory(4);
+            sortBySkillAttach(SKILL_FITS_ARMOUR);
+            sortBySkillAttach(SKILL_FITS_WEAPON);
+            sortBySkillAttach(SKILL_FITS_ALL);
+            sortBySkillValue(); sortByRank(); sortBase(mCategory);
+            sortBySkillCategory(4);
             break;
         case GEM_SORT_SKILL_5:
-            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
-            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
-            sortEIBBySkillAttach(SKILL_FITS_ALL);
-            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
-            sortEIBBySkillCategory(5);
+            sortBySkillAttach(SKILL_FITS_ARMOUR);
+            sortBySkillAttach(SKILL_FITS_WEAPON);
+            sortBySkillAttach(SKILL_FITS_ALL);
+            sortBySkillValue(); sortByRank(); sortBase(mCategory);
+            sortBySkillCategory(5);
             break;
         case GEM_SORT_SKILL_6:
-            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
-            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
-            sortEIBBySkillAttach(SKILL_FITS_ALL);
-            sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
-            sortEIBBySkillCategory(6);
+            sortBySkillAttach(SKILL_FITS_ARMOUR);
+            sortBySkillAttach(SKILL_FITS_WEAPON);
+            sortBySkillAttach(SKILL_FITS_ALL);
+            sortBySkillValue(); sortByRank(); sortBase(mCategory);
+            sortBySkillCategory(6);
             break;
         case GEM_SORT_PRICE:
-            sortEIBByCount();
+            sortByPrice();
             break;
         }
         break;
@@ -568,7 +568,7 @@ void CEquipItemGrid::sortEIBGridByPage() {
 }
 
 // name-guess: exchanges two cells through three copies, as the original does in every sort.
-static void swapEIBCells(CEquipItemData& a, CEquipItemData& b) {
+static void swapCells(CEquipItemData& a, CEquipItemData& b) {
     CEquipItemData saved(a);
     a = CEquipItemData(b);
     b = CEquipItemData(saved);
@@ -582,7 +582,7 @@ inline float getCrystalRankRate(u8 rank) {
 
 // Price of an item: crystals by skill and rank, category 9 by a quarter of each of its four skills, weapons and
 // armour with a fifth more for every crystal slot.
-u32 CEquipItemGrid::calcEIBCountKey(CItemData* item) {
+u32 CEquipItemGrid::calcPrice(CItemData* item) {
     u16 kind = item->getId();
     u16 type = item->getKind();
     u16 key = BdatGetItemId(kind);
@@ -616,10 +616,10 @@ u32 CEquipItemGrid::calcEIBCountKey(CItemData* item) {
     return result * 10;
 }
 
-// name-guess: CEquipItemGrid::getEIBJewelKey
+// name-guess: CEquipItemGrid::getRankSlotKey
 // Not in the retail image (nothing calls it). Its two column names "rankType" and "jwl_slot" are left in the string pool
-// between "money" of calcEIBCountKey and "category" of sortEIBBySkillCategory. Sort key of rank type and crystal slots.
-u32 CEquipItemGrid::getEIBJewelKey(CItemData* item) {
+// between "money" of calcPrice and "category" of sortBySkillCategory. Sort key of rank type and crystal slots.
+u32 CEquipItemGrid::getRankSlotKey(CItemData* item) {
     u32 word = item->mBits;
     u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", word >> 20);
     u8 slots = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "jwl_slot", BdatGetItemId(word >> 20));
@@ -627,20 +627,20 @@ u32 CEquipItemGrid::getEIBJewelKey(CItemData* item) {
 }
 
 // Base order of a category: crystals by skill, category 9 by kind and element, all others by item number.
-void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
-    for (u16 i = 0; i < count - 1; i++) {
+void CEquipItemGrid::sortBase(u32 cat) {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
             u16 kindB;
-            CItemData* objA = CItemBlock::getKindItem(this->cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(this->cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             if (cat == ITEM_KIND_GEM) {
                 u16 keyB = objB->getImpl()->getSkillId(objB);
                 u16 keyA = objA->getImpl()->getSkillId(objA);
                 if (keyA > keyB) {
-                    swapEIBCells(*a, *b);
+                    swapCells(*a, *b);
                     swapped = 1;
                 }
             } else if (cat == ITEM_KIND_CRYSTAL) {
@@ -654,11 +654,11 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
                 }
                 if (kA != 0 || kB != 0) {
                     if (kA > kB) {
-                        swapEIBCells(*a, *b);
+                        swapCells(*a, *b);
                         swapped = 1;
                     }
                 } else if ((u32)((objA->mAttrBits >> 2) & 0x3F) > (u32)((objB->mAttrBits >> 2) & 0x3F)) {
-                    swapEIBCells(*a, *b);
+                    swapCells(*a, *b);
                     swapped = 1;
                 }
             } else {
@@ -666,7 +666,7 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
                 kindB = objB->mBits >> 20;
                 int idA = BdatGetItemId(objA->mBits >> 20);
                 if (idA > BdatGetItemId(kindB)) {
-                    swapEIBCells(*a, *b);
+                    swapCells(*a, *b);
                     swapped = 1;
                 }
             }
@@ -675,18 +675,17 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
     }
 }
 
-// Bubble-sort the entries ascending by the item record's +4 flag
-// halfword (sort key). Sibling of sortEIBByEvaRate's name-byte sort.
-void CEquipItemGrid::sortEIBByFlags() {
-    for (u16 i = 0; i < count - 1; i++) {
+// Lowest age first.
+void CEquipItemGrid::sortByAge() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             if (objA->mAge > objB->mAge) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -694,18 +693,17 @@ void CEquipItemGrid::sortEIBByFlags() {
     }
 }
 
-// Bubble-sort the entries ascending by calcEIBCountKey's per-item key
-// (unsigned compare). Same 5-copy chained swap as sortEIBByFlags.
-void CEquipItemGrid::sortEIBByCount() {
-    for (u16 i = 0; i < count - 1; i++) {
+// Highest price first.
+void CEquipItemGrid::sortByPrice() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
-            if (calcEIBCountKey(objA) < calcEIBCountKey(objB)) {
-                swapEIBCells(*a, *b);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
+            if (calcPrice(objA) < calcPrice(objB)) {
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -714,17 +712,17 @@ void CEquipItemGrid::sortEIBByCount() {
 }
 
 // Highest rank first.
-void CEquipItemGrid::sortEIBByRank() {
-    for (u16 i = 0; i < count - 1; i++) {
+void CEquipItemGrid::sortByRank() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             u16 keyB = objB->getRank();
             if (objA->getRank() < keyB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -733,14 +731,14 @@ void CEquipItemGrid::sortEIBByRank() {
 }
 
 // Puts the gems whose skill has this category first.
-void CEquipItemGrid::sortEIBBySkillCategory(int category) {
-    for (u16 i = 0; i < count - 1; i++) {
+void CEquipItemGrid::sortBySkillCategory(int category) {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             u16 keyA = objA->getImpl()->getSkillId(objA);
             u16 keyB = objB->getImpl()->getSkillId(objB);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", keyA);
@@ -748,7 +746,7 @@ void CEquipItemGrid::sortEIBBySkillCategory(int category) {
             u32 eqA = (valA == category);
             u32 eqB = (valB == category);
             if (eqA < eqB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -757,14 +755,14 @@ void CEquipItemGrid::sortEIBBySkillCategory(int category) {
 }
 
 // Puts the gems whose skill fits this place first.
-void CEquipItemGrid::sortEIBBySkillAttach(int attach) {
-    for (u16 i = 0; i < count - 1; i++) {
+void CEquipItemGrid::sortBySkillAttach(int attach) {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             u16 keyA = objA->getImpl()->getSkillId(objA);
             u16 keyB = objB->getImpl()->getSkillId(objB);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", keyA);
@@ -772,7 +770,7 @@ void CEquipItemGrid::sortEIBBySkillAttach(int attach) {
             u32 eqA = (valA == attach);
             u32 eqB = (valB == attach);
             if (eqA < eqB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -780,19 +778,19 @@ void CEquipItemGrid::sortEIBBySkillAttach(int attach) {
     }
 }
 
-// Sorts by progress, highest first.
-void CEquipItemGrid::sortEIBByProg() {
-    for (u16 i = 0; i < count - 1; i++) {
+// Highest damage first.
+void CEquipItemGrid::sortByMaxDamage() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
-            double keyA = getEIBMaxDamage(objA);
-            double keyB = getEIBMaxDamage(objB);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
+            double keyA = getMaxDamage(objA);
+            double keyB = getMaxDamage(objB);
             if (keyA < keyB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -801,18 +799,18 @@ void CEquipItemGrid::sortEIBByProg() {
 }
 
 // Most crystal slots first.
-void CEquipItemGrid::sortEIBBySlotNum() {
-    for (u16 i = 0; i < count - 1; i++) {
+void CEquipItemGrid::sortBySlotNum() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             u16 keyB = objB->getImpl()->getSlotNum(objB);
             u16 keyA = objA->getImpl()->getSlotNum(objA);
             if (keyA < keyB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -820,19 +818,19 @@ void CEquipItemGrid::sortEIBBySlotNum() {
     }
 }
 
-// Items with set crystals first.
-void CEquipItemGrid::sortEIBFlagAsc() {
-    for (u16 i = 0; i < count - 1; i++) {
+// Items with a fixed crystal first.
+void CEquipItemGrid::sortFixedGemFirst() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
-            bool keyA = hasEIBSlotFlag(objA);
-            bool keyB = hasEIBSlotFlag(objB);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
+            bool keyA = hasFixedGem(objA);
+            bool keyB = hasFixedGem(objB);
             if (keyA < keyB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -840,19 +838,19 @@ void CEquipItemGrid::sortEIBFlagAsc() {
     }
 }
 
-// Items with set crystals last.
-void CEquipItemGrid::sortEIBFlagDesc() {
-    for (u16 i = 0; i < count - 1; i++) {
+// Items with a fixed crystal last.
+void CEquipItemGrid::sortFixedGemLast() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
-            bool keyA = hasEIBSlotFlag(objA);
-            bool keyB = hasEIBSlotFlag(objB);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
+            bool keyA = hasFixedGem(objA);
+            bool keyB = hasFixedGem(objB);
             if (keyA > keyB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -860,27 +858,25 @@ void CEquipItemGrid::sortEIBFlagDesc() {
     }
 }
 
-// Dual-mode bubble sort over the entries keyed by getEIBEquipChara's
-// name-table key. mode 0: ascending u8-key sort; other: move entries whose
-// key equals mPcId byte toward the front (one swap per pass).
-void CEquipItemGrid::sortEIBByNameMode(u32 mode) {
-    for (u16 i = 0; i < count - 1; i++) {
+// Weapons of the character the list is for first, or with ownFirst 0 in the order of the characters.
+void CEquipItemGrid::sortByEquipPc(u32 ownFirst) {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
-            u8 keyA = getEIBEquipChara(objA);
-            u8 keyB = getEIBEquipChara(objB);
-            if (mode != 0) {
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
+            u8 keyA = getEquipPc(objA);
+            u8 keyB = getEquipPc(objB);
+            if (ownFirst != 0) {
                 if ((keyA == mPcId) < (keyB == mPcId)) {
-                    swapEIBCells(*a, *b);
+                    swapCells(*a, *b);
                     swapped = 1;
                 }
             } else {
                 if (keyA > keyB) {
-                    swapEIBCells(*a, *b);
+                    swapCells(*a, *b);
                     swapped = 1;
                 }
             }
@@ -889,21 +885,21 @@ void CEquipItemGrid::sortEIBByNameMode(u32 mode) {
     }
 }
 
-// Bubble-sort descending by the weapon's ITM_wpnlist "att_lev".
-void CEquipItemGrid::sortEIBByAttLev() {
-    for (u16 i = 0; i < count - 1; i++) {
+// Highest "att_lev" first.
+void CEquipItemGrid::sortByAttLev() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             BdatHeader* wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levA = BdatGetU8Direct(wpn, "att_lev", BdatGetItemId(objA->mBits >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levB = BdatGetU8Direct(wpn, "att_lev", BdatGetItemId(objB->mBits >> 20));
             if (levA < levB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -911,21 +907,21 @@ void CEquipItemGrid::sortEIBByAttLev() {
     }
 }
 
-// Bubble-sort descending by the weapon's ITM_wpnlist "grd_rate".
-void CEquipItemGrid::sortEIBByGrdRate() {
-    for (u16 i = 0; i < count - 1; i++) {
+// Highest "grd_rate" first.
+void CEquipItemGrid::sortByGrdRate() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             BdatHeader* wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levA = BdatGetU8Direct(wpn, "grd_rate", BdatGetItemId(objA->mBits >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levB = BdatGetU8Direct(wpn, "grd_rate", BdatGetItemId(objB->mBits >> 20));
             if (levA < levB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -933,21 +929,21 @@ void CEquipItemGrid::sortEIBByGrdRate() {
     }
 }
 
-// Bubble-sort descending by the armour's ITM_equiplist "arm_phy".
-void CEquipItemGrid::sortEIBByArmPhy() {
-    for (u16 i = 0; i < count - 1; i++) {
+// Highest "arm_phy" first.
+void CEquipItemGrid::sortByArmPhy() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             u16 kindA = BdatGetItemId(objA->mBits >> 20);
             u16 kindB = BdatGetItemId(objB->mBits >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindB);
             if (valA < valB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -955,21 +951,21 @@ void CEquipItemGrid::sortEIBByArmPhy() {
     }
 }
 
-// Bubble-sort descending by the armour's ITM_equiplist "arm_eth".
-void CEquipItemGrid::sortEIBByArmEth() {
-    for (u16 i = 0; i < count - 1; i++) {
+// Highest "arm_eth" first.
+void CEquipItemGrid::sortByArmEth() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             u16 kindA = BdatGetItemId(objA->mBits >> 20);
             u16 kindB = BdatGetItemId(objB->mBits >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindB);
             if (valA < valB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -977,24 +973,23 @@ void CEquipItemGrid::sortEIBByArmEth() {
     }
 }
 
-// Bubble-sort so armour whose ITM_equiplist "arm_type" == key moves to the
-// front (ascending equality flag).
-void CEquipItemGrid::sortEIBByArmType(int key) {
-    for (u16 i = 0; i < count - 1; i++) {
+// Puts the armour of this ArmType first.
+void CEquipItemGrid::sortByArmType(int armType) {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             u16 kindA = BdatGetItemId(objA->mBits >> 20);
             u16 kindB = BdatGetItemId(objB->mBits >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", kindA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", kindB);
-            u32 eqA = (valA == key);
-            u32 eqB = (valB == key);
+            u32 eqA = (valA == armType);
+            u32 eqB = (valB == armType);
             if (eqA < eqB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -1002,21 +997,21 @@ void CEquipItemGrid::sortEIBByArmType(int key) {
     }
 }
 
-// Bubble-sort ascending by the armour's ITM_equiplist "eva_rate".
-void CEquipItemGrid::sortEIBByEvaRate() {
-    for (u16 i = 0; i < count - 1; i++) {
+// Lightest first: "eva_rate" is what the armour takes off the agility.
+void CEquipItemGrid::sortByEvaRate() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             u16 kindA = BdatGetItemId(objA->mBits >> 20);
             u16 kindB = BdatGetItemId(objB->mBits >> 20);
             u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindA);
             u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindB);
             if (valA > valB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -1025,18 +1020,18 @@ void CEquipItemGrid::sortEIBByEvaRate() {
 }
 
 // Highest skill value first.
-void CEquipItemGrid::sortEIBBySkillValue() {
-    for (u16 i = 0; i < count - 1; i++) {
+void CEquipItemGrid::sortBySkillValue() {
+    for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
+        for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
+            CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
             u32 keyA = objA->getImpl()->getSkillValue(objA);
             u32 keyB = objB->getImpl()->getSkillValue(objB);
             if ((u8)keyA < (u8)keyB) {
-                swapEIBCells(*a, *b);
+                swapCells(*a, *b);
                 swapped = 1;
             }
         }
@@ -1045,7 +1040,7 @@ void CEquipItemGrid::sortEIBBySkillValue() {
 }
 
 // Highest damage of the weapon. With flag 4 it grows with the level of character 1, up to 999.
-double CEquipItemGrid::getEIBMaxDamage(CItemData* item) {
+double CEquipItemGrid::getMaxDamage(CItemData* item) {
     BdatHeader* g = ::cf::CfBdat::spItmWpnListFileData;
     u16 kind = BdatGetItemId(item->mBits >> 20);
     u16 result = BdatGetU16Direct(g, "dmg_hi", kind);
@@ -1059,8 +1054,8 @@ double CEquipItemGrid::getEIBMaxDamage(CItemData* item) {
     return (f32)result;
 }
 
-// Whether a crystal is set in one of the slots.
-bool CEquipItemGrid::hasEIBSlotFlag(CItemData* item) {
+// Whether one of the slots has a fixed crystal.
+bool CEquipItemGrid::hasFixedGem(CItemData* item) {
     u16 count = item->getImpl()->getSlotNum(item);
     for (u8 i = 0; i < count; i++) {
         CItemRec* entry =
@@ -1073,7 +1068,7 @@ bool CEquipItemGrid::hasEIBSlotFlag(CItemData* item) {
 }
 
 // Character that can use the item, from the columns "equip_pc1" to "equip_pc10".
-u8 CEquipItemGrid::getEIBEquipChara(CItemData* item) {
+u8 CEquipItemGrid::getEquipPc(CItemData* item) {
     BdatHeader* weaponTable = ::cf::CfBdat::spItmWpnListFileData;
     u16 kind = BdatGetItemId(item->mBits >> 20);
     for (u8 i = 1; i <= 10; i++) {
@@ -1088,7 +1083,7 @@ u8 CEquipItemGrid::getEIBEquipChara(CItemData* item) {
 }
 
 CEIBCur::CEIBCur(nw4r::lyt::ArcResourceAccessor* arcResAcc)
-    : mArcResAcc(arcResAcc), mpLayout(nullptr), mpAnimLoop(nullptr), mpAnimOn(nullptr), mActive(0), mVisible(0) {}
+    : mArcResAcc(arcResAcc), mpLayout(nullptr), mpAnimLoop(nullptr), mpAnimOn(nullptr), mActive(0), mState(CUR_STATE_LOOP) {}
 
 CEIBCur::~CEIBCur() {}
 
@@ -1111,11 +1106,11 @@ void CEIBCur::initLayout() {
 // Moves the animation of the cursor on.
 void CEIBCur::Update() {
     if (mpLayout == nullptr) return;
-    switch (mVisible) {
-    case 0:
+    switch (mState) {
+    case CUR_STATE_LOOP:
         advanceAnimTransform(mpAnimLoop, 1.0f);
         break;
-    case 1:
+    case CUR_STATE_ON:
         StepAnim();
         break;
     }
@@ -1140,7 +1135,7 @@ void CEIBCur::Reset() {
 
 void CEIBCur::StepAnim() {
     if (advanceAnimTransform(mpAnimOn, 1.0f) != 0) {
-        mVisible = 0;
+        mState = CUR_STATE_LOOP;
         Idle();
     }
 }
@@ -1178,19 +1173,19 @@ void CEIBPageCur::initLayout() {
 // Creates all windows closed and clears the sort order of the seven categories.
 CEquipItemBox::CEquipItemBox()
     : mArcFile(nullptr), mIconFile(nullptr), mMesBdatFile(nullptr), mArcResAcc(nullptr), mIconArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr),
-      mOpen(false), mState(EIB_STATE_IDLE), mReady(false), mIdle(true), mCellCur(nullptr), mPageCur(nullptr), mSelectCur(nullptr), mSysWin1(0),
-      mSysWin2(0), mCursorCol(0), mCursorRow(0), unk_1f6(0), unk_1fa(0), mEquipTarget(0), mEquipChanged(0), mpItemBoxInfo(nullptr),
-      mTabCount(0), mTabIndex(0), mSysWinChoice(0), mInSlotSelect(false), mSlotCol(0), mSlotRow(0), unk_378(0), mSortCursor(0),
+      mOpen(false), mState(EIB_STATE_CLOSED), mReady(false), mIdle(true), mCellCur(nullptr), mPageCur(nullptr), mSelectCur(nullptr), mQuestionWin(0),
+      mMessageWin(0), mCursorCol(0), mCursorRow(0), unk_1f6(0), unk_1fa(0), mEquipTarget(0), mEquipChanged(0), mpItemBoxInfo(nullptr),
+      mTabCount(0), mTabIndex(0), mQuestionChoice(0), mInSlotSelect(false), mSlotCol(0), mSlotRow(0), unk_378(0), mSortCursor(0),
       mSortTop(0), mDrawCursor(1), mIsEquipKept(false), mFocusItem(nullptr) {
     memset(mTabCategories, 0, 6);
     mSortMenu = CSortMenu();
     {
         CSysWin sysWin(2);
-        mSysWin1 = sysWin;
+        mQuestionWin = sysWin;
     }
     {
         CSysWin sysWin(0);
-        mSysWin2 = sysWin;
+        mMessageWin = sysWin;
     }
     SetDefaultItemSort();
     mGrid = CEquipItemGrid();
@@ -1207,7 +1202,7 @@ CEquipItemBox::CEquipItemBox()
 CEquipItemBox::~CEquipItemBox() {}
 
 // Loads the two archives and the text table.
-void CEquipItemBox::loadEIBFiles() {
+void CEquipItemBox::load() {
     mArcFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                            "menu/jp/EquipItemBox.arc",
                                            this, 0, 0);
@@ -1220,26 +1215,26 @@ void CEquipItemBox::loadEIBFiles() {
                                                         "common/jp/bdat_menu_mes.bin",
                                                         this, 0, 0);
     mSortMenu.Init();
-    mSysWin1.loadSystemArc();
-    mSysWin2.loadSystemArc();
+    mQuestionWin.loadSystemArc();
+    mMessageWin.loadSystemArc();
 }
 
 // Steps the state of the box, its cursors and its windows.
-void CEquipItemBox::updateEIBBox() {
-    if (mOpen && mState != EIB_STATE_IDLE) {
+void CEquipItemBox::update() {
+    if (mOpen && mState != EIB_STATE_CLOSED) {
         switch (mState) {
-        case EIB_STATE_ENTRY:
-            eibPlayEntry();
+        case EIB_STATE_OPENING:
+            stepOpening();
             break;
         case EIB_STATE_CLOSING:
-            eibCloseAnim();
+            stepClosing();
             break;
-        case EIB_STATE_CONFIRM:
-            eibSysWin1Done();
+        case EIB_STATE_QUESTION_OPENING:
+            stepQuestionOpening();
             break;
-        case EIB_STATE_WAIT_SYSWIN1:
-            if (mSysWin1.isIdle()) {
-                mState = EIB_STATE_ACTIVE;
+        case EIB_STATE_QUESTION_CLOSING:
+            if (mQuestionWin.isIdle()) {
+                mState = EIB_STATE_OPEN;
             }
             break;
         }
@@ -1248,15 +1243,15 @@ void CEquipItemBox::updateEIBBox() {
         mPageCur.Update();
         mSelectCur.Update();
         mSortMenu.Move();
-        mSysWin1.dispatchPhase();
-        mSysWin2.dispatchPhase();
+        mQuestionWin.dispatchPhase();
+        mMessageWin.dispatchPhase();
     }
 }
 
 // Draws the box, its sort menu, cursors and windows.
-void CEquipItemBox::drawEIBBox(nw4r::lyt::DrawInfo* drawInfo) {
+void CEquipItemBox::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (!mOpen) return;
-    if (mState == EIB_STATE_IDLE) return;
+    if (mState == EIB_STATE_CLOSED) return;
     drawLayout(mpLayout, drawInfo, 0, 1);
     mSortMenu.Draw(drawInfo);
     u8 v = mGrid.mPageCount;
@@ -1264,21 +1259,21 @@ void CEquipItemBox::drawEIBBox(nw4r::lyt::DrawInfo* drawInfo) {
     if (x > 1) {
         mPageCur.Draw(drawInfo);
     }
-    mSysWin1.drawLayout(drawInfo);
-    if (mDrawCursor != 0 && !mSysWin2.isOpened()) {
+    mQuestionWin.drawLayout(drawInfo);
+    if (mDrawCursor != 0 && !mMessageWin.isOpened()) {
         mCellCur.Draw(drawInfo);
     }
-    if (!mSysWin2.isOpened()) {
+    if (!mMessageWin.isOpened()) {
         if (mSortMenu.IsOpen() ||
-            mSysWin1.isOpened() ||
+            mQuestionWin.isOpened() ||
             mInSlotSelect) {
             mSelectCur.DrawLayout(drawInfo);
         }
     }
-    mSysWin2.drawLayout(drawInfo);
+    mMessageWin.drawLayout(drawInfo);
 }
 
-void CEquipItemBox::closeEIBBox() {
+void CEquipItemBox::unload() {
     CBdat::clearEntry(5);
     closeFileHandle(&mArcFile);
     closeFileHandle(&mIconFile);
@@ -1296,25 +1291,25 @@ void CEquipItemBox::closeEIBBox() {
     mPageCur.Reset();
     mSelectCur.cleanup();
     mSortMenu.Term();
-    mSysWin1.termLayout();
-    mSysWin2.termLayout();
+    mQuestionWin.termLayout();
+    mMessageWin.termLayout();
 }
 
 // Whether the box and all its windows are loaded.
-bool CEquipItemBox::eibWindowsReady() {
+bool CEquipItemBox::isReady() {
     if (!mSortMenu.IsReady()) return false;
-    if (!mSysWin1.isReady()) return false;
-    if (mSysWin2.isReady()) return mReady;
+    if (!mQuestionWin.isReady()) return false;
+    if (mMessageWin.isReady()) return mReady;
     return false;
 }
 
-bool CEquipItemBox::getEIBOpenFlag() { return mOpen; }
+bool CEquipItemBox::isOpen() { return mOpen; }
 
-bool CEquipItemBox::isEIBIdle() { return mIdle; }
+bool CEquipItemBox::isIdle() { return mIdle; }
 
 // Whether something lies over the box: a question, the crystal slots, the description or the sort menu.
-bool CEquipItemBox::eibInputBlocked() {
-    if (mSysWin1.isOpened()) return true;
+bool CEquipItemBox::isCovered() {
+    if (mQuestionWin.isOpened()) return true;
     if (mInSlotSelect) return true;
     nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
@@ -1322,37 +1317,37 @@ bool CEquipItemBox::eibInputBlocked() {
     return mSortMenu.IsOpen();
 }
 
-bool CEquipItemBox::eibMenuBusy() {
-    if (mSysWin1.isOpened()) {
+bool CEquipItemBox::isMenuOpen() {
+    if (mQuestionWin.isOpened()) {
         return true;
     }
     return mSortMenu.IsOpen();
 }
 
-bool CEquipItemBox::isEIBInSlotSelect() { return mInSlotSelect; }
+bool CEquipItemBox::isInSlotSelect() { return mInSlotSelect; }
 
 // Whether a message window is open.
-bool CEquipItemBox::eibSysWinBusy() {
-    if (mSysWin1.isOpened()) {
+bool CEquipItemBox::isSysWinOpen() {
+    if (mQuestionWin.isOpened()) {
         return true;
     }
-    return mSysWin2.isOpened();
+    return mMessageWin.isOpened();
 }
 
 // Opens the item box.
-void CEquipItemBox::openEIBBox() {
-    if (mState != EIB_STATE_IDLE) return;
-    mState = EIB_STATE_ENTRY;
+void CEquipItemBox::open() {
+    if (mState != EIB_STATE_CLOSED) return;
+    mState = EIB_STATE_OPENING;
     mIdle = false;
     mEquipChanged = 0;
-    fillEIBSortMenu();
+    fillSortMenu();
     mOpen = true;
     playUISound(0x6d);
 }
 
 // Starts to close the box, unless the sort menu is open.
-void CEquipItemBox::finishEIBEntry() {
-    if (mState != EIB_STATE_ACTIVE) return;
+void CEquipItemBox::close() {
+    if (mState != EIB_STATE_OPEN) return;
     if (mSortMenu.IsOpen()) return;
     mState = EIB_STATE_CLOSING;
     mIdle = false;
@@ -1368,14 +1363,14 @@ void CEquipItemBox::finishEIBEntry() {
 }
 
 // Moves the cursor one up: in the question, the sort menu, the crystal slots or the grid.
-void CEquipItemBox::eibCursorUp() {
-    if (mSysWin2.isOpened()) return;
+void CEquipItemBox::cursorUp() {
+    if (mMessageWin.isOpened()) return;
 
-    if (mSysWin1.isOpened()) {
-        if (!mSysWin1.isIdle()) return;
-        mSysWinChoice--;
-        if (mSysWinChoice < 0) mSysWinChoice = 1;
-        updateEIBCursorPos();
+    if (mQuestionWin.isOpened()) {
+        if (!mQuestionWin.isIdle()) return;
+        mQuestionChoice--;
+        if (mQuestionChoice < 0) mQuestionChoice = 1;
+        refreshCursor();
         playUISound(1);
         return;
     }
@@ -1404,22 +1399,22 @@ void CEquipItemBox::eibCursorUp() {
             CEquipItemGrid* grid = &mGrid;
             mCursorRow--;
             if (mCursorRow < -1)
-                mCursorRow = grid->getEIBPageRows() - 1;
-            updateEIBCursorPos();
-            refreshEIBItemList();
+                mCursorRow = grid->getPageRows() - 1;
+            refreshCursor();
+            refreshDetails();
         }
     }
     playUISound(1);
 }
 
 // Moves the cursor one down: in the question, the sort menu, the crystal slots or the grid.
-void CEquipItemBox::eibCursorDown() {
-    if (mSysWin2.isOpened()) return;
-    if (mSysWin1.isOpened()) {
-        if (mSysWin1.isIdle()) {
-            mSysWinChoice++;
-            if (mSysWinChoice > 1) mSysWinChoice = 0;
-            updateEIBCursorPos();
+void CEquipItemBox::cursorDown() {
+    if (mMessageWin.isOpened()) return;
+    if (mQuestionWin.isOpened()) {
+        if (mQuestionWin.isIdle()) {
+            mQuestionChoice++;
+            if (mQuestionChoice > 1) mQuestionChoice = 0;
+            refreshCursor();
             playUISound(1);
         }
         return;
@@ -1445,20 +1440,20 @@ void CEquipItemBox::eibCursorDown() {
         mSelectCur.setRootPaneTranslate(&cursorPos);
     } else {
         mCursorRow++;
-        if (mCursorRow >= mGrid.getEIBPageRows()) {
+        if (mCursorRow >= mGrid.getPageRows()) {
             mCursorRow = -1;
         }
-        updateEIBCursorPos();
-        refreshEIBItemList();
+        refreshCursor();
+        refreshDetails();
     }
     playUISound(1);
 }
 
 // Moves the cursor one to the left: in the sort menu, the crystal slots, the tabs or the grid, where it goes on to
 // the previous page.
-void CEquipItemBox::eibCursorLeft() {
-    if (mSysWin2.isOpened()) return;
-    if (mSysWin1.isOpened()) return;
+void CEquipItemBox::cursorLeft() {
+    if (mMessageWin.isOpened()) return;
+    if (mQuestionWin.isOpened()) return;
     if (mSortMenu.IsOpen()) {
         if (mSortMenu.IsIdle()) {
             mSortMenu.PageUp();
@@ -1487,29 +1482,29 @@ void CEquipItemBox::eibCursorLeft() {
     }
     if (mCursorRow == -1) {
         if (mTabCount > 1) {
-            eibSortPagePrev();
-            updateEIBCursorPos();
+            prevTab();
+            refreshCursor();
         }
         return;
     }
     if (mCursorCol == 0) {
         mCursorCol = 4;
-        eibPagePrev();
-        updateEIBCursorPos();
+        prevPage();
+        refreshCursor();
     } else {
         mCursorCol--;
         if (mCursorCol < 0) mCursorCol = 4;
-        updateEIBCursorPos();
-        refreshEIBItemList();
+        refreshCursor();
+        refreshDetails();
     }
     playUISound(1);
 }
 
 // Moves the cursor one to the right: in the sort menu, the crystal slots, the tabs or the grid, where it goes on to
 // the next page.
-void CEquipItemBox::eibCursorRight() {
-    if (mSysWin2.isOpened()) return;
-    if (mSysWin1.isOpened()) return;
+void CEquipItemBox::cursorRight() {
+    if (mMessageWin.isOpened()) return;
+    if (mQuestionWin.isOpened()) return;
     if (mSortMenu.IsOpen()) {
         if (!mSortMenu.IsIdle()) return;
         mSortMenu.PageDown();
@@ -1537,37 +1532,35 @@ void CEquipItemBox::eibCursorRight() {
     }
     if (mCursorRow == -1) {
         if (mTabCount > 1) {
-            eibSortPageNext();
-            updateEIBCursorPos();
+            nextTab();
+            refreshCursor();
         }
         return;
     }
     if (mCursorCol == 4) {
         mCursorCol = 0;
-        eibPageNext();
-        updateEIBCursorPos();
+        nextPage();
+        refreshCursor();
     } else {
         mCursorCol++;
         if (mCursorCol >= 5) mCursorCol = 0;
-        updateEIBCursorPos();
-        refreshEIBItemList();
+        refreshCursor();
+        refreshDetails();
     }
     playUISound(1);
 }
 
-// Advance the equip-grid page cursor when the box is idle; wrap the page
-// index at the grid extent and play the page-change sound for multi-page
-// lists.
-void CEquipItemBox::eibPageNext() {
-    if (mSysWin1.isOpened()) return;
+// Goes to the next page.
+void CEquipItemBox::nextPage() {
+    if (mQuestionWin.isOpened()) return;
     if (mSortMenu.IsOpen()) return;
     CEquipItemGrid* grid = &mGrid;
-    grid->eibGridNext();
-    if (mCursorRow >= grid->getEIBPageRows()) {
-        mCursorRow = grid->getEIBPageRows() - 1;
+    grid->nextPage();
+    if (mCursorRow >= grid->getPageRows()) {
+        mCursorRow = grid->getPageRows() - 1;
     }
-    refreshEIBPageDisp();
-    refreshEIBItemList();
+    refreshPage();
+    refreshDetails();
     u8 c = grid->mPageCount;
     u8 v = (c != 0) ? c : 1;
     if (v != 1) {
@@ -1576,16 +1569,16 @@ void CEquipItemBox::eibPageNext() {
 }
 
 // Goes to the previous page.
-void CEquipItemBox::eibPagePrev() {
-    if (mSysWin1.isOpened()) return;
+void CEquipItemBox::prevPage() {
+    if (mQuestionWin.isOpened()) return;
     if (mSortMenu.IsOpen()) return;
     CEquipItemGrid* grid = &mGrid;
-    grid->eibGridPrev();
-    if (mCursorRow >= grid->getEIBPageRows()) {
-        mCursorRow = grid->getEIBPageRows() - 1;
+    grid->prevPage();
+    if (mCursorRow >= grid->getPageRows()) {
+        mCursorRow = grid->getPageRows() - 1;
     }
-    refreshEIBPageDisp();
-    refreshEIBItemList();
+    refreshPage();
+    refreshDetails();
     u8 c = grid->mPageCount;
     u8 v = (c != 0) ? c : 1;
     if (v != 1) {
@@ -1594,12 +1587,12 @@ void CEquipItemBox::eibPagePrev() {
 }
 
 // Sort button: opens the sort menu with the cursor on the order in use, or closes it.
-void CEquipItemBox::eibToggleSortMenu() {
-    if (mSysWin1.isOpened()) return;
+void CEquipItemBox::toggleSortMenu() {
+    if (mQuestionWin.isOpened()) return;
     if (mInSlotSelect) return;
     if (mSortMenu.IsOpen()) {
         if (!mSortMenu.IsIdle()) return;
-        updateEIBCursorPos();
+        refreshCursor();
         mCellCur.mActive = 1;
         mSelectCur.SetVisible(0);
         mSortMenu.Close();
@@ -1624,21 +1617,21 @@ void CEquipItemBox::eibToggleSortMenu() {
 }
 
 // Cancel button: closes the window on top. Without a sound when the caller has played one.
-void CEquipItemBox::eibCancel(int isSilent) {
-    if (mState != EIB_STATE_ACTIVE) return;
-    if (mSysWin1.isOpened()) {
-        if (mSysWin1.isIdle()) {
-            mState = EIB_STATE_WAIT_SYSWIN1;
-            mSysWin1.close();
+void CEquipItemBox::cancel(int isSilent) {
+    if (mState != EIB_STATE_OPEN) return;
+    if (mQuestionWin.isOpened()) {
+        if (mQuestionWin.isIdle()) {
+            mState = EIB_STATE_QUESTION_CLOSING;
+            mQuestionWin.close();
             mSelectCur.SetVisible(0);
             mCellCur.mActive = 1;
-            mSysWinChoice = 0;
+            mQuestionChoice = 0;
         }
         return;
     }
-    if (mSysWin2.isOpened()) {
-        if (mSysWin2.isIdle()) {
-            mSysWin2.close();
+    if (mMessageWin.isOpened()) {
+        if (mMessageWin.isIdle()) {
+            mMessageWin.close();
         }
         return;
     }
@@ -1646,7 +1639,7 @@ void CEquipItemBox::eibCancel(int isSilent) {
         mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
     if (mSortMenu.IsOpen()) {
         if (!mSortMenu.IsIdle()) return;
-        updateEIBCursorPos();
+        refreshCursor();
         mCellCur.mActive = 1;
         mSelectCur.SetVisible(0);
         mSortMenu.Close();
@@ -1665,17 +1658,17 @@ void CEquipItemBox::eibCancel(int isSilent) {
 
 // Confirm button: answers the question, picks the sort order, or puts the selected item on or takes it off. Asks
 // first when the item is worn by another member or set elsewhere. With all slots filled, award 120 counts.
-void CEquipItemBox::handleEIBConfirm() {
-    if (mState != EIB_STATE_ACTIVE) return;
+void CEquipItemBox::confirm() {
+    if (mState != EIB_STATE_OPEN) return;
     if (mInSlotSelect) return;
-    if (mSysWin1.isOpened()) {
-        if (!mSysWin1.isIdle()) return;
-        mState = EIB_STATE_WAIT_SYSWIN1;
-        mSysWin1.close();
+    if (mQuestionWin.isOpened()) {
+        if (!mQuestionWin.isIdle()) return;
+        mState = EIB_STATE_QUESTION_CLOSING;
+        mQuestionWin.close();
         mSelectCur.SetVisible(0);
         mCellCur.mActive = 1;
-        if (mSysWinChoice == 0) {
-            useEIBSelectedItem();
+        if (mQuestionChoice == 0) {
+            takeOffSelected();
         } else {
             return;
         }
@@ -1685,26 +1678,26 @@ void CEquipItemBox::handleEIBConfirm() {
         CItemBlock::setSortType(mTabCategories[mTabIndex], (u8)mSortMenu.GetSelect());
         mSortCursor = mSortMenu.GetCursor();
         mSortTop = mSortMenu.GetTop();
-        eibCancel(1);
+        cancel(1);
         mCursorCol = 0;
         if (mCursorRow > 0) {
             mCursorRow = 0;
         }
-        updateEIBCursorPos();
-        mGrid.idx = 0;
-        rebuildEIBPage(0);
+        refreshCursor();
+        mGrid.mPageIndex = 0;
+        rebuildGrid(0);
         playUISound(3);
         return;
     }
     if (mCursorRow == -1) return;
     CEquipItemGrid* grid = &mGrid;
     u8 idx = (u8)(mCursorCol + (u8)mCursorRow * 5);
-    u8 owned = grid->getEIBEquipped(idx);
-    if (owned != 0 && !mSysWin1.isOpened()) {
+    u8 owned = grid->getEquipped(idx);
+    if (owned != 0 && !mQuestionWin.isOpened()) {
         u8 member = (mEquipTarget >> 8) & 0xff;
-        if (getPartyPcId(member) != grid->getEIBOwner(idx)) {
+        if (getPartyPcId(member) != grid->getOwner(idx)) {
             // Held by another party member: ask before moving it.
-            mState = EIB_STATE_CONFIRM;
+            mState = EIB_STATE_QUESTION_OPENING;
             u32 msg0 = 134;
             u32 msg1 = 135;
             u32 msg2 = 136;
@@ -1720,37 +1713,37 @@ void CEquipItemBox::handleEIBConfirm() {
             char* text0 = BdatGetStrByTableKey("MNU_item", "name", msg0);
             char* text1 = BdatGetStrByTableKey("MNU_item", "name", msg1);
             char* text2 = BdatGetStrByTableKey("MNU_item", "name", msg2);
-            mSysWin1.setKindContent(text0, nullptr);
-            mSysWin1.setTwoTextValues(text1, text2);
-            mSysWin1.applyKind(0);
-            mSysWin1.open();
+            mQuestionWin.setKindContent(text0, nullptr);
+            mQuestionWin.setTwoTextValues(text1, text2);
+            mQuestionWin.applyKind(0);
+            mQuestionWin.open();
             mCellCur.mActive = 0;
-            mSysWinChoice = 0;
+            mQuestionChoice = 0;
             return;
         }
         u32 slot = mEquipTarget & 0xf;
-        if (mTabCategories[mTabIndex] == ITEM_KIND_GEM && slot != grid->getEIBGemSlot(idx)) {
+        if (mTabCategories[mTabIndex] == ITEM_KIND_GEM && slot != grid->getGemSlot(idx)) {
             // The crystal is set in another slot of the same member.
-            mState = EIB_STATE_CONFIRM;
+            mState = EIB_STATE_QUESTION_OPENING;
             char* text0 = BdatGetStrByTableKey("MNU_item", "name", 137);
             char* text1 = BdatGetStrByTableKey("MNU_item", "name", 141);
             char* text2 = BdatGetStrByTableKey("MNU_item", "name", 142);
-            mSysWin1.setKindContent(text0, nullptr);
-            mSysWin1.setTwoTextValues(text1, text2);
-            mSysWin1.applyKind(0);
-            mSysWin1.open();
+            mQuestionWin.setKindContent(text0, nullptr);
+            mQuestionWin.setTwoTextValues(text1, text2);
+            mQuestionWin.applyKind(0);
+            mQuestionWin.open();
             mCellCur.mActive = 0;
-            mSysWinChoice = 0;
+            mQuestionChoice = 0;
             return;
         }
-        if (useEIBSelectedItem() != 0) {
+        if (takeOffSelected() != 0) {
             mEquipChanged = 1;
             playUISound(118);
         }
         return;
     }
-    s16 itemId = grid->getEIBItemId(idx);
-    u16 kind = grid->getEIBItemKind(idx);
+    s16 itemId = grid->getItemId(idx);
+    u16 kind = grid->getItemNo(idx);
     if (kind == 0) return;
     u16 type = BdatGetItemType(kind);
     BdatGetItemId(kind);
@@ -1790,7 +1783,7 @@ void CEquipItemBox::handleEIBConfirm() {
     cf::CtrlObjectParamEntry* entry =
         cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(member));
     if (member < 3) {
-        u32 searchTypes[3] = {0x10, 0x100000, 0x200000};
+        u32 searchTypes[3] = {cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3};
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(searchTypes[member], 0);
         if (holder.get()->mObjList.mCount >= 1) {
@@ -1818,7 +1811,7 @@ void CEquipItemBox::handleEIBConfirm() {
                         entry->setEquipSlot4(itemId);
                         break;
                     }
-                    entry->syncParamFromActor();
+                    entry->copyParamToActor();
                     playUISound(18);
                     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
                     if (pane != nullptr) {
@@ -1879,7 +1872,7 @@ void CEquipItemBox::handleEIBConfirm() {
                 entry->setEquipSlot4(itemId);
                 break;
             }
-            entry->syncParamFromActor();
+            entry->copyParamToActor();
             playUISound(18);
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
             if (pane != nullptr) {
@@ -1945,34 +1938,35 @@ void CEquipItemBox::handleEIBConfirm() {
 }
 
 // Closes the message shown over the crystal slots.
-void CEquipItemBox::stepEIBSysWin2() {
-    if (mInSlotSelect && mSysWin2.isOpened()
-        && mSysWin2.isIdle()) {
-        mSysWin2.close();
+void CEquipItemBox::closeMessage() {
+    if (mInSlotSelect && mMessageWin.isOpened()
+        && mMessageWin.isIdle()) {
+        mMessageWin.close();
     }
 }
 
-// Opens the box for an equipment slot: crystals have one tab, equipment has six, and the tab of the slot is shown.
-void CEquipItemBox::eibOpenPages(u32 v, CItemData* focusItem, int flag) {
-    mEquipTarget = v;
+// Fills the box for a place of the equipment: crystals have one tab, equipment has six, and the tab of the place is
+// shown, or with keepTab the one that was.
+void CEquipItemBox::setTarget(u32 target, CItemData* focusItem, int keepTab) {
+    mEquipTarget = target;
     mFocusItem = focusItem;
     u32 raw;
-    if (flag != 0) {
+    if (keepTab != 0) {
         raw = mTabCategories[mTabIndex];
     } else {
-        raw = (v >> 4) & 0xF;
+        raw = (target >> 4) & 0xF;
     }
     u8 x = (u8)raw;
-    clearEIBCatList();
-    if (x == 3) {
-        pushEIBCatList(ITEM_KIND_GEM);
+    clearTabs();
+    if (x == ITEM_KIND_GEM) {
+        addTab(ITEM_KIND_GEM);
     } else {
-        pushEIBCatList(ITEM_KIND_WEAPON);
-        pushEIBCatList(ITEM_KIND_HEAD);
-        pushEIBCatList(ITEM_KIND_BODY);
-        pushEIBCatList(ITEM_KIND_ARM);
-        pushEIBCatList(ITEM_KIND_WAIST);
-        pushEIBCatList(ITEM_KIND_LEGG);
+        addTab(ITEM_KIND_WEAPON);
+        addTab(ITEM_KIND_HEAD);
+        addTab(ITEM_KIND_BODY);
+        addTab(ITEM_KIND_ARM);
+        addTab(ITEM_KIND_WAIST);
+        addTab(ITEM_KIND_LEGG);
         switch (x) {
         case ITEM_KIND_HEAD: mTabIndex = 1; break;
         case ITEM_KIND_BODY: mTabIndex = 2; break;
@@ -1981,20 +1975,21 @@ void CEquipItemBox::eibOpenPages(u32 v, CItemData* focusItem, int flag) {
         case ITEM_KIND_LEGG: mTabIndex = 5; break;
         }
     }
-    refreshEIBSortTabs();
-    rebuildEIBPage(1);
+    refreshTabs();
+    rebuildGrid(1);
 }
 
-int CEquipItemBox::takeEIBAction() {
+// Whether the equipment has changed since the last call.
+int CEquipItemBox::takeEquipChanged() {
     u8 val = mEquipChanged;
     mEquipChanged = 0;
     return val;
 }
 
-void CEquipItemBox::setEIBBoxInfo(CItemBoxInfo* info) { mpItemBoxInfo = info; }
+void CEquipItemBox::setItemBoxInfo(CItemBoxInfo* info) { mpItemBoxInfo = info; }
 
 // Fills the grid again for another party member.
-void CEquipItemBox::eibApplySelect(u32 target, CItemData* item) {
+void CEquipItemBox::refreshGrid(u32 target, CItemData* item) {
     u8 partyIndex = (target >> 8) & 0xFF;
     u8 pcId = (target != 0) ? getPartyPcId(partyIndex) : 0;
     CEquipItemGrid* grid = &mGrid;
@@ -2012,24 +2007,24 @@ void CEquipItemBox::eibApplySelect(u32 target, CItemData* item) {
     case GEM_SLOT_WAIST: hi = ITEM_KIND_WAIST; break;
     case GEM_SLOT_LEGG: hi = ITEM_KIND_LEGG; break;
     }
-    grid->rebuildEIBGridPage(mTabCategories[mTabIndex], pcId, hi);
-    refreshEIBPageDisp();
+    grid->rebuild(mTabCategories[mTabIndex], pcId, hi);
+    refreshPage();
 }
 
 // Opens the description of the selected crystal, or moves the cursor to the crystal slots of the item.
-void CEquipItemBox::handleEIBNamePane() {
-    if (mState != EIB_STATE_ACTIVE && mState != EIB_STATE_CONFIRM) return;
-    if (mSysWin1.isOpened()) return;
+void CEquipItemBox::showDescription() {
+    if (mState != EIB_STATE_OPEN && mState != EIB_STATE_QUESTION_OPENING) return;
+    if (mQuestionWin.isOpened()) return;
     if (mSortMenu.IsOpen()) return;
     nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
     if (pane == nullptr) return;
     if (pane->IsVisible()) {
         if (mInSlotSelect) {
-            // Name pane up: close the sub-window or commit its selection.
-            if (mSysWin2.isOpened()) {
-                if (mSysWin2.isIdle()) {
-                    mSysWin2.close();
+            // Shows the text of the slot, or closes it.
+            if (mMessageWin.isOpened()) {
+                if (mMessageWin.isIdle()) {
+                    mMessageWin.close();
                 }
                 return;
             }
@@ -2044,15 +2039,15 @@ void CEquipItemBox::handleEIBNamePane() {
                 text = BdatGetStrDirect(equipItemBoxSkillTextTable,
                                      "help", v);
             }
-            mSysWin2.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            mSysWin2.setKindContent(text, nullptr);
-            mSysWin2.applyKind(1);
-            mSysWin2.open();
+            mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
+            mMessageWin.setKindContent(text, nullptr);
+            mMessageWin.applyKind(1);
+            mMessageWin.open();
             mCellCur.mActive = 0;
             return;
         }
         // Puts the cursor on the first filled slot; slot 8 wins when it is filled.
-        if (mSysWin2.isOpened()) return;
+        if (mMessageWin.isOpened()) return;
         CItemBoxPage* list =
             mpItemBoxInfo->getPage();
         if (list->SelectFirstSlot()) {
@@ -2071,25 +2066,24 @@ void CEquipItemBox::handleEIBNamePane() {
         }
         return;
     }
-    // Invisible pane: show it (unless syswin2 is busy), then sound state 2.
-    if (mSysWin2.isOpened()) return;
+    if (mMessageWin.isOpened()) return;
     pane->SetVisible(true);
     playUISound(2);
 }
 
 // Whether the confirm button does something: always in the sort menu, else only on an item that can be put on.
 // mIsEquipKept says that the worn item is one that stays until the game is cleared.
-bool CEquipItemBox::canConfirmEIB() {
+bool CEquipItemBox::canConfirm() {
     mIsEquipKept = false;
     if (!mSortMenu.IsOpen()) {
         u8 idx = (u8)(mCursorCol + mCursorRow * 5);
         CEquipItemGrid* grid = &mGrid;
-        if (grid->getEIBEquipable(idx) == 0) return false;
-        if (grid->getEIBItemKind(idx) == 0) return false;
+        if (grid->getEquipable(idx) == 0) return false;
+        if (grid->getItemNo(idx) == 0) return false;
         u16 member = getPartyPcId((mEquipTarget >> 8) & 0xff);
         cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(member);
         if (member >= 9) return false;
-        if (mTabCategories[mTabIndex] == ITEM_KIND_WEAPON && member == grid->getEIBOwner(idx)) return false;
+        if (mTabCategories[mTabIndex] == ITEM_KIND_WEAPON && member == grid->getOwner(idx)) return false;
 
         // Equipped item id per equipment category (2 = weapon, 4..8 = armour).
         s16 equipped[14] = {0};
@@ -2117,30 +2111,30 @@ bool CEquipItemBox::canConfirmEIB() {
 }
 
 // Whether the selected item is worn by the chosen character and is no weapon.
-int CEquipItemBox::eibRowMatches() {
+int CEquipItemBox::canTakeOff() {
     u8 idx;
     CEquipItemGrid* grid = &mGrid;
     idx = (u8)(mCursorCol + mCursorRow * 5);
-    if (grid->getEIBEquipped(idx) == 0) return 0;
+    if (grid->getEquipped(idx) == 0) return 0;
     u8 cat = (u8)((mEquipTarget >> 8) & 0xff);
     u8 b = getPartyPcId(cat);
-    u8 a = (u8)grid->getEIBOwner(idx);
+    u8 a = (u8)grid->getOwner(idx);
     if (b != a) return 0;
-    u16 kind = grid->getEIBItemKind(idx);
+    u16 kind = grid->getItemNo(idx);
     u8 v = (u8)BdatGetItemType(kind);
     return (v - 2) != 0;
 }
 
-int CEquipItemBox::getEIBSelCat() {
+int CEquipItemBox::getTabCategory() {
     return mTabCategories[mTabIndex];
 }
 
 // Number of the crystal slot that holds the selected crystal: the first number of the equipment plus the slot, 0 for
 // none.
-u32 CEquipItemBox::findEIBEquipSlot() {
+u32 CEquipItemBox::findGemSlot() {
     cf::CtrlObjectParamEntry* items = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId((mEquipTarget >> 8) & 0xFF));
     u8 idx = (u8)((u8)mCursorRow * 5 + mCursorCol);
-    s16 target = mGrid.getEIBItemId(idx);
+    s16 target = mGrid.getItemId(idx);
     CEquipItemBoxSlotDef slots[6] = {
         {2, 0, 0, 1}, {4, 0, 0, 4}, {5, 0, 0, 5},
         {6, 0, 0, 6}, {7, 0, 0, 7}, {8, 0, 0, 8},
@@ -2169,22 +2163,22 @@ u32 CEquipItemBox::findEIBEquipSlot() {
 }
 
 // Moves the cursor up to the tabs.
-void CEquipItemBox::eibTryCloseRow() {
+void CEquipItemBox::cursorToTabs() {
     if (mCursorRow == -1) return;
     if (mInSlotSelect) return;
     if (mSortMenu.IsOpen()) return;
-    if (mSysWin2.isOpened()) return;
-    if (mSysWin1.isOpened()) return;
+    if (mMessageWin.isOpened()) return;
+    if (mQuestionWin.isOpened()) return;
     mCursorRow = -1;
-    updateEIBCursorPos();
-    refreshEIBItemList();
+    refreshCursor();
+    refreshDetails();
     playUISound(2);
 }
 
 // Number of the button help for what is shown, 0 while a message window is open.
-int CEquipItemBox::getEIBHelpRow() {
-    if (mSysWin1.isOpened()) return 0;
-    if (mSysWin2.isOpened()) return 0;
+int CEquipItemBox::getHelpRow() {
+    if (mQuestionWin.isOpened()) return 0;
+    if (mMessageWin.isOpened()) return 0;
     bool manyParty = getPartyCount() > 1;
     nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
@@ -2237,57 +2231,56 @@ int CEquipItemBox::getEIBHelpRow() {
     }
 }
 
-// Returns 1 when the lookup byte of the grid cell selected by (mCursorRow) equals
-// getPartyPcId's category byte; an mCursorRow of -1 always returns 0.
-bool CEquipItemBox::isEIBCatMatch() {
+// Whether the chosen character wears the selected item.
+bool CEquipItemBox::isOwnItem() {
     u32 a;
     u8 row = (u8)mCursorRow;
     if ((s8)row == -1) return false;
     row = row * 5 + mCursorCol;
     u32 cat = (mEquipTarget >> 8) & 0xff;
     CEquipItemGrid* grid = &mGrid;
-    a = grid->getEIBOwner(row);
+    a = grid->getOwner(row);
     u32 b = getPartyPcId(cat);
     return b == a;
 }
 
-void CEquipItemBox::eibPlayEntry() {
+void CEquipItemBox::stepOpening() {
     float f = 1.0f;
     if (advanceAnimTransform(mAnimIn, f) != 0) {
-        mState = EIB_STATE_ACTIVE;
+        mState = EIB_STATE_OPEN;
         mIdle = true;
         mCellCur.mActive = 1;
         mPageCur.mActive = 1;
-        updateEIBCursorPos();
+        refreshCursor();
     }
 }
 
-void CEquipItemBox::eibCloseAnim() {
+void CEquipItemBox::stepClosing() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mIdle = true;
-        mState = EIB_STATE_IDLE;
+        mState = EIB_STATE_CLOSED;
         mOpen = false;
     }
 }
 
 // The question is shown: goes on with its cursor.
-void CEquipItemBox::eibSysWin1Done() {
-    if (mSysWin1.isIdle()) {
-        mState = EIB_STATE_ACTIVE;
+void CEquipItemBox::stepQuestionOpening() {
+    if (mQuestionWin.isIdle()) {
+        mState = EIB_STATE_OPEN;
         mSelectCur.SetVisible(1);
-        updateEIBCursorPos();
+        refreshCursor();
     }
 }
 
 // After each loaded file: once the layout and the icons are there, the box is ready. name-guess
-void CEquipItemBox::onEIBFileLoaded() {
+void CEquipItemBox::onFileLoaded() {
     if (mpLayout == nullptr || mIconArcResAcc == nullptr) return;
     updatePartyList(0);
     mReady = true;
 }
 
 // Puts the picture of the item on the cell, or with useFixedPicture a fixed picture instead.
-void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
+void CEquipItemBox::setCellBase(u16 kind, CItemData* itemPtr,
                                                    u8 i, u32 useFixedPicture) {
     CItemData* obj = itemPtr != nullptr ? itemPtr : nullptr;
     void* res = nullptr;
@@ -2343,7 +2336,7 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
     }
 }
 
-void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
+void CEquipItemBox::setCellIcon(u16 kind, CItemData* item, u8 i) {
     // Some kinds have their own icon, the others take the one of their kind.
     CItemData* obj = item != nullptr ? item : nullptr;
     void* res = nullptr;
@@ -2414,8 +2407,8 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
     }
 }
 
-// Text on a cell: the rank of crystals and category 9, a count, or the mark for free or full crystal slots.
-void CEquipItemBox::refreshEIBCellText(s8 v,
+// Text on a cell: the rank of crystals and category 9, a count, or the mark for crystal slots or a fixed crystal.
+void CEquipItemBox::setCellText(s8 v,
                                                    CItemData* item, u8 i) {
     CItemData* p = (item != nullptr) ? item : nullptr;
     char bufName[0x20];
@@ -2428,18 +2421,18 @@ void CEquipItemBox::refreshEIBCellText(s8 v,
         char* str = BdatGetStrByTableKey("MNU_item", "name",
                                   0x1e - ((u8)n - 1));
         sprintf(bufText, "%s", str);
-        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelNeutralBlack, &equipItemBox_sortOptionLabelNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_cellTextBlack, &equipItemBox_cellTextWhite);
     } else if (v > 0) {
         sprintf(bufText, "%d", v);
-        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelNeutralBlack, &equipItemBox_sortOptionLabelNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_cellTextBlack, &equipItemBox_cellTextWhite);
     } else if (v == 0) {
         sprintf(bufText, "");
     } else if (v == -2) {
         sprintf(bufText, getGemSlotMarkText());
-        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelSelectedBlack, &equipItemBox_sortOptionLabelSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_gemSlotMarkBlack, &equipItemBox_gemSlotMarkWhite);
     } else if (v == -3) {
         sprintf(bufText, getFixedGemMarkText());
-        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelAltBlack, &equipItemBox_sortOptionLabelAltWhite);
+        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_fixedGemMarkBlack, &equipItemBox_fixedGemMarkWhite);
     } else {
         sprintf(bufText, "");
     }
@@ -2448,7 +2441,7 @@ void CEquipItemBox::refreshEIBCellText(s8 v,
 
 // Shows the mark of a cell: worn, by this member or another, or set in equipment, and darkens it when it cannot be
 // used.
-void CEquipItemBox::bindEIBCellMark(u8 mode, int num, int flag, u32 show) {
+void CEquipItemBox::setCellEquipMark(u8 mode, int num, int flag, u32 show) {
     int n = num + 1;
     char buf[0x20];
     sprintf(buf, "pic_eq%02d", n);
@@ -2471,7 +2464,7 @@ void CEquipItemBox::bindEIBCellMark(u8 mode, int num, int flag, u32 show) {
 }
 
 // Fills the grid for the current tab and puts the cursor on the worn item, on whatever page it is.
-void CEquipItemBox::rebuildEIBPage(int a) {
+void CEquipItemBox::rebuildGrid(int a) {
     CEquipItemGrid* grid = &mGrid;
     u8 page = mTabCategories[mTabIndex];
     u8 cat = (u8)((mEquipTarget >> 8) & 0xFF);
@@ -2492,16 +2485,16 @@ void CEquipItemBox::rebuildEIBPage(int a) {
     case GEM_SLOT_WAIST: hi = ITEM_KIND_WAIST; break;
     case GEM_SLOT_LEGG: hi = ITEM_KIND_LEGG; break;
     }
-    grid->rebuildEIBGridPage(page, b, hi);
+    grid->rebuild(page, b, hi);
     if (a != 0 && mFocusItem != nullptr) {
-        grid->idx = 0;
+        grid->mPageIndex = 0;
         int found = 0;
         mCursorCol = 0;
         mCursorRow = 0;
         do {
             for (u8 r = 0; r < 5; r++) {
                 for (u8 c = 0; c < 6; c++) {
-                    CItemData* item = grid->getEIBItemObj((u8)(r + c * 5));
+                    CItemData* item = grid->getItem((u8)(r + c * 5));
                     if (mFocusItem == item) {
                         mCursorCol = r;
                         found = 1;
@@ -2513,32 +2506,32 @@ void CEquipItemBox::rebuildEIBPage(int a) {
             }
             if (found) break;
             u8 v = grid->mPageCount;
-            u8 next = (u8)(grid->idx + 1);
+            u8 next = (u8)(grid->mPageIndex + 1);
             u8 limit = (v != 0) ? v : 1;
             if (next >= limit) break;
-            grid->eibGridNext();
+            grid->nextPage();
         } while (1);
         mFocusItem = nullptr;
     }
     u8 idx2 = (u8)(mCursorCol + mCursorRow * 5);
-    CItemData* item2 = grid->getEIBItemObj(idx2);
+    CItemData* item2 = grid->getItem(idx2);
     mpItemBoxInfo->SetItem(mEquipTarget, item2, 1);
-    mpItemBoxInfo->SetNamedText(1, grid->fmtEIBItemName(idx2));
-    u32 x = grid->countEIBPages();
+    mpItemBoxInfo->SetNamedText(1, grid->formatItemName(idx2));
+    u32 x = grid->countPages();
     setLayoutTextBoxNumber(mpLayout, "txt_pg01", (u8)x);
-    refreshEIBPageDisp();
-    refreshEIBItemList();
-    fillEIBSortMenu();
-    if (mpItemBoxInfo->GetState() != 0) {
-        mpItemBoxInfo->HidePanes(page);
+    refreshPage();
+    refreshDetails();
+    fillSortMenu();
+    if (mpItemBoxInfo->IsReady() != 0) {
+        mpItemBoxInfo->ShowPanes(page);
     }
 }
 
 // Shows the page number and fills the 30 cells.
-void CEquipItemBox::refreshEIBPageDisp() {
+void CEquipItemBox::refreshPage() {
     u8 b = getPartyPcId((mEquipTarget >> 8) & 0xFF);
     CEquipItemGrid* grid = &mGrid;
-    u8 pages = grid->countEIBPages();
+    u8 pages = grid->countPages();
     if (pages > 1) {
         nw4r::lyt::Pane* pane =
             mpLayout->GetRootPane()->FindPaneByName("nul_pg", true);
@@ -2549,13 +2542,11 @@ void CEquipItemBox::refreshEIBPageDisp() {
             nw4r::lyt::Pane* p = mpLayout->GetRootPane()->FindPaneByName(buf1, true);
             p->SetVisible((u8)i < pages);
         }
-        setLayoutTextBoxNumber(mpLayout, "txt_pg00", (u8)((u8)grid->idx + 1));
+        setLayoutTextBoxNumber(mpLayout, "txt_pg00", (u8)((u8)grid->mPageIndex + 1));
         nw4r::lyt::Pane* cur =
             mpLayout->GetRootPane()->FindPaneByName("pic_pghole_on", true);
-        // Move the cursor pane: start from the pic_pghole10 base position and
-        // shift x by 11 * ((10 - pages) + current page index).
-        nw4r::math::VEC3 vec = mPgHolePos;
-        vec.x += 11.0f * (f32)(u8)(10 - pages) + 11.0f * (f32)((u8)((u8)grid->idx + 1) - 1);
+        nw4r::math::VEC3 vec = mPageHoleBasePos;
+        vec.x += 11.0f * (f32)(u8)(10 - pages) + 11.0f * (f32)((u8)((u8)grid->mPageIndex + 1) - 1);
         cur->SetTranslate(vec);
     } else {
         nw4r::lyt::Pane* pane =
@@ -2567,45 +2558,45 @@ void CEquipItemBox::refreshEIBPageDisp() {
         sprintf(buf2, "pic_hole%02d", i + 1);
         nw4r::lyt::Pane* p = mpLayout->GetRootPane()->FindPaneByName(buf2, true);
         if (p != nullptr) {
-            p->SetVisible((u8)i < grid->getEIBPageRows());
+            p->SetVisible((u8)i < grid->getPageRows());
         }
     }
     for (u8 i = 0; i < 30; i++) {
-        u16 kind = grid->getEIBItemKind(i);
-        CItemData* item = grid->getEIBItemObj(i);
-        bindEIBCellTexture(kind, item, i, grid->getEIBOverLimit(i));
-        bindEIBCellIcon(kind, item, i);
-        refreshEIBCellText(grid->chkEIBEquip(i), item, i);
+        u16 kind = grid->getItemNo(i);
+        CItemData* item = grid->getItem(i);
+        setCellBase(kind, item, i, grid->getOverLimit(i));
+        setCellIcon(kind, item, i);
+        setCellText(grid->getCellMark(i), item, i);
         u32 show;
         if (kind != 0) {
-            show = grid->getEIBEquipable(i);
+            show = grid->getEquipable(i);
         } else {
             show = 1;
         }
-        bindEIBCellMark(grid->getEIBEquipped(i), i, grid->getEIBOwner(i) == b, show);
+        setCellEquipMark(grid->getEquipped(i), i, grid->getOwner(i) == b, show);
     }
 }
 
 // Shows name and details of the selected item and gives them to the info window.
-void CEquipItemBox::refreshEIBItemList() {
+void CEquipItemBox::refreshDetails() {
     u8 idx = (u8)(mCursorCol + mCursorRow * 5);
     CEquipItemGrid* grid = &mGrid;
     if (mCursorRow == -1) {
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", getEIBPageHint(), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", getTabName(), nullptr);
     } else {
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", grid->fmtEIBItemName(idx), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", grid->formatItemName(idx), nullptr);
     }
-    if (mpItemBoxInfo->GetState() == 0) return;
-    mpItemBoxInfo->SetItem(mEquipTarget, mCursorRow == -1 ? nullptr : grid->getEIBItemObj(idx), grid->getEIBEquipable(idx));
-    mpItemBoxInfo->SetNamedText(1, grid->fmtEIBItemName(idx));
-    dispatchEIBKind(mCursorRow == -1 ? 0 : grid->getEIBItemKind(idx), mCursorRow == -1 ? nullptr : grid->getEIBItemObj(idx));
+    if (mpItemBoxInfo->IsReady() == 0) return;
+    mpItemBoxInfo->SetItem(mEquipTarget, mCursorRow == -1 ? nullptr : grid->getItem(idx), grid->getEquipable(idx));
+    mpItemBoxInfo->SetNamedText(1, grid->formatItemName(idx));
+    showItem(mCursorRow == -1 ? 0 : grid->getItemNo(idx), mCursorRow == -1 ? nullptr : grid->getItem(idx));
     mpItemBoxInfo->SetPage(mPage);
 }
 
 // Puts the cursor on the selected answer, tab or cell.
-void CEquipItemBox::updateEIBCursorPos() {
-    if (mSysWin1.isOpened()) {
-        mSelectCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin1, mSysWinChoice));
+void CEquipItemBox::refreshCursor() {
+    if (mQuestionWin.isOpened()) {
+        mSelectCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mQuestionWin, mQuestionChoice));
     } else {
         if (mCursorRow == -1) {
             char pageName[0x28];
@@ -2634,7 +2625,7 @@ void CEquipItemBox::updateEIBCursorPos() {
 }
 
 // Fills the sort menu with the orders of the current category.
-void CEquipItemBox::fillEIBSortMenu() {
+void CEquipItemBox::fillSortMenu() {
     u8 page = mTabCategories[mTabIndex];
     mSortMenu.CalcSelect(page, &mSortCursor, &mSortTop);
     int buf[12];
@@ -2674,47 +2665,47 @@ void CEquipItemBox::fillEIBSortMenu() {
     }
 }
 
-void CEquipItemBox::clearEIBCatList() {
+void CEquipItemBox::clearTabs() {
     memset(mTabCategories, 0, 6);
     mTabCount = 0;
     mTabIndex = 0;
 }
 
-void CEquipItemBox::pushEIBCatList(u8 val) {
+void CEquipItemBox::addTab(u8 val) {
     u8 idx = mTabCount;
     if (idx >= 6) return;
     mTabCategories[idx] = val;
     mTabCount = idx + 1;
 }
 
-// Previous tab; the last before the first.
-void CEquipItemBox::eibSortPageNext() {
+// Next tab; the first after the last.
+void CEquipItemBox::nextTab() {
     if (mSortMenu.IsOpen()) return;
     u8 v = mTabIndex + 1;
     mTabIndex = v;
     if ((int)(s8)v >= mTabCount) {
         mTabIndex = 0;
     }
-    refreshEIBSortPages(0);
-    rebuildEIBPage(0);
+    lightTab(0);
+    rebuildGrid(0);
     playUISound(0x70);
 }
 
-// Next tab; the first after the last.
-void CEquipItemBox::eibSortPagePrev() {
+// Previous tab; the last before the first.
+void CEquipItemBox::prevTab() {
     if (mSortMenu.IsOpen()) return;
     u8 v = mTabIndex - 1;
     mTabIndex = v;
     if ((s8)v < 0) {
         mTabIndex = mTabCount - 1;
     }
-    refreshEIBSortPages(1);
-    rebuildEIBPage(0);
+    lightTab(1);
+    rebuildGrid(0);
     playUISound(0x70);
 }
 
 // Shows the six tabs, the current one lit.
-void CEquipItemBox::refreshEIBSortTabs() {
+void CEquipItemBox::refreshTabs() {
     for (u8 i = 0; i < 6; i++) {
         char buf1[0x20];
         sprintf(buf1, "pic_tbbcon%02d", i + 1);
@@ -2732,25 +2723,25 @@ void CEquipItemBox::refreshEIBSortTabs() {
                 flagB = true;
             }
             if ((u32)(v - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (int)v == ITEM_KIND_WEAPON || (int)v == ITEM_KIND_MATERIAL) {
-                PaneSetTevColorsByName(mpLayout, buf1, &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-                PaneSetTevColorsByName(mpLayout, buf2, &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+                PaneSetTevColorsByName(mpLayout, buf1, &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+                PaneSetTevColorsByName(mpLayout, buf2, &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
             } else {
-                PaneSetTevColorsByName(mpLayout, buf1, &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-                PaneSetTevColorsByName(mpLayout, buf2, &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+                PaneSetTevColorsByName(mpLayout, buf1, &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+                PaneSetTevColorsByName(mpLayout, buf2, &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
             }
         }
         nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf1, true);
         pane1->SetVisible(flagA);
         nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName(buf2, true);
         pane2->SetVisible(flagB);
-        bindEIBPageTexture(v, i);
+        setTabPicture(v, i);
     }
-    refreshEIBSortPages((u8)mTabIndex);
-    rebuildEIBPage(0);
+    lightTab((u8)mTabIndex);
+    rebuildGrid(0);
 }
 
 // Shows the picture of a tab.
-void CEquipItemBox::bindEIBPageTexture(u8 v, u8 i) {
+void CEquipItemBox::setTabPicture(u8 v, u8 i) {
     void* tex;
     if (v != 0) {
         char texName[0x20];
@@ -2782,11 +2773,12 @@ void CEquipItemBox::bindEIBPageTexture(u8 v, u8 i) {
     }
 }
 
-// Goes to the next or the previous tab and colours the cells for its category.
-void CEquipItemBox::refreshEIBSortPages(int isNext) {
+// Lights the current tab, darkens the one the cursor has left and colours the cells for the category. The cursor has
+// come from the next tab with isBack, else from the previous one.
+void CEquipItemBox::lightTab(int isBack) {
     s8 buf[2];
     buf[0] = mTabIndex;
-    buf[1] = isNext != 0 ? mTabIndex + 1 : mTabIndex - 1;
+    buf[1] = isBack != 0 ? mTabIndex + 1 : mTabIndex - 1;
     if (buf[1] < 0) {
         buf[1] = mTabCount - 1;
     } else if (buf[1] >= mTabCount) {
@@ -2817,63 +2809,63 @@ void CEquipItemBox::refreshEIBSortPages(int isNext) {
     u8 tabCategory = mTabCategories[mTabIndex];
     if ((u32)(tabCategory - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (int)tabCategory == ITEM_KIND_WEAPON ||
         (int)tabCategory == ITEM_KIND_MATERIAL) {
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
     } else {
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
     }
 }
 
-// Shows the details of an item for its kind: weapon, armour or gem.
-void CEquipItemBox::dispatchEIBKind(u16 itemId, CItemData* item) {
-    resetEIBPageView();
+// Shows the details of an item: weapon, armour or gem.
+void CEquipItemBox::showItem(u16 itemId, CItemData* item) {
+    clearItem();
     int v = (u8)BdatGetItemType(itemId);
     switch (v) {
     case ITEM_KIND_WEAPON:
-        rebuildEIBEquipPage(itemId, item);
+        showWeapon(itemId, item);
         break;
     case ITEM_KIND_HEAD:
     case ITEM_KIND_BODY:
     case ITEM_KIND_ARM:
     case ITEM_KIND_WAIST:
     case ITEM_KIND_LEGG:
-        rebuildEIBKind48Page(itemId, item);
+        showArmour(itemId, item);
         break;
     case ITEM_KIND_GEM:
-        rebuildEIBKind3Page(itemId, item);
+        showGem(itemId, item);
         break;
     }
 }
 
 // Clears the crystal slots and hides the details.
-void CEquipItemBox::resetEIBPageView() {
+void CEquipItemBox::clearItem() {
     mPage.Clear();
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(false);
@@ -2908,7 +2900,7 @@ void CEquipItemBox::resetEIBPageView() {
 }
 
 // Details of a weapon: damage, defence, levels and speed. With flag 4 the damage grows with the level.
-void CEquipItemBox::rebuildEIBEquipPage(u16 itemId, CItemData* item) {
+void CEquipItemBox::showWeapon(u16 itemId, CItemData* item) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
@@ -2992,11 +2984,11 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 itemId, CItemData* item) {
     PaneSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
     PaneSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
     PaneSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
-    rebuildEIBKind2Cells(itemId, item);
+    showGemSlots(itemId, item);
 }
 
 // Details of a piece of armour: defence, evasion rate and armour type.
-void CEquipItemBox::rebuildEIBKind48Page(u16 itemId, CItemData* item) {
+void CEquipItemBox::showArmour(u16 itemId, CItemData* item) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
@@ -3062,11 +3054,11 @@ void CEquipItemBox::rebuildEIBKind48Page(u16 itemId, CItemData* item) {
     PaneSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
     PaneSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
     PaneSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
-    rebuildEIBKind2Cells(itemId, item);
+    showGemSlots(itemId, item);
 }
 
 // Details of a crystal: skill, value and what it can be set in.
-void CEquipItemBox::rebuildEIBKind3Page(u16 itemId, CItemData* item) {
+void CEquipItemBox::showGem(u16 itemId, CItemData* item) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para50", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para51", true)->SetVisible(true);
@@ -3116,7 +3108,7 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 itemId, CItemData* item) {
 
 // Fills the three crystal rows of the details: icon, value and name for a set crystal, for a fixed skill, or for an
 // empty slot. The same goes to slots 8 to 10 of the info window.
-void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
+void CEquipItemBox::showGemSlots(u16 id, CItemData* equip) {
     const CItemData* piece = equip;
     if (piece == nullptr) return;
     if (piece->mBits == 0) return;
@@ -3241,11 +3233,11 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
 
 // Takes the selected item from its owner: a crystal out of the equipment it is set in, armour from the member that
 // wears it. If the owner is one of the first three members its model changes. 0 when the item cannot be taken.
-int CEquipItemBox::useEIBSelectedItem() {
+int CEquipItemBox::takeOffSelected() {
     u8 idx = (u8)(mCursorCol + (u8)mCursorRow * 5);
     CEquipItemGrid* grid = &mGrid;
-    s16 itemId = grid->getEIBItemId(idx);
-    u16 kind = grid->getEIBItemKind(idx);
+    s16 itemId = grid->getItemId(idx);
+    u16 kind = grid->getItemNo(idx);
     if (kind != 0) {
         u16 type = BdatGetItemType(kind);
         BdatGetItemId(kind);
@@ -3256,7 +3248,7 @@ int CEquipItemBox::useEIBSelectedItem() {
         if (type != ITEM_KIND_GEM) {
             for (u8 i = 0; i < getPartyCount(); i++) {
                 u8 owner = getPartyPcId(i);
-                if (owner == grid->getEIBOwner(idx)) {
+                if (owner == grid->getOwner(idx)) {
                     member = i + 1;
                     break;
                 }
@@ -3267,7 +3259,7 @@ int CEquipItemBox::useEIBSelectedItem() {
             member--;
         }
         if (member < 3) {
-            u32 searchTypes[3] = {0x10, 0x100000, 0x200000};
+            u32 searchTypes[3] = {cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3};
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(searchTypes[member], 0);
             if (holder.get()->mObjList.mCount >= 1) {
@@ -3296,14 +3288,14 @@ int CEquipItemBox::useEIBSelectedItem() {
                             owner->setEquipSlot4(-1);
                             break;
                         }
-                        owner->syncParamFromActor();
+                        owner->copyParamToActor();
                         pc->setupFrame(0);
                     } else {
                         u8 cats[6] = {ITEM_KIND_WEAPON, ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG};
                         int found = 0;
                         for (u8 c = 0; c < 6; c++) {
                             u8 cat = cats[c];
-                            u16 n = CItemBlock::countKindSlots(cat);
+                            u16 n = CItemBlock::countPlaces(cat);
                             for (u16 j = 0; j < n; j++) {
                                 CItemData* piece = CItemBlock::getKindItem(cat, j);
                                 if (piece != nullptr && piece->mBits != 0) {
@@ -3346,13 +3338,13 @@ int CEquipItemBox::useEIBSelectedItem() {
                 owner->setEquipSlot4(-1);
                 break;
             }
-            owner->syncParamFromActor();
+            owner->copyParamToActor();
         } else {
             u8 cats[6] = {ITEM_KIND_WEAPON, ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG};
             int found = 0;
             for (u8 c = 0; c < 6; c++) {
                 u8 cat = cats[c];
-                u16 n = CItemBlock::countKindSlots(cat);
+                u16 n = CItemBlock::countPlaces(cat);
                 for (u16 j = 0; j < n; j++) {
                     CItemData* piece = CItemBlock::getKindItem(cat, j);
                     if (piece != nullptr && piece->mBits != 0) {
@@ -3376,7 +3368,7 @@ int CEquipItemBox::useEIBSelectedItem() {
 }
 
 // Name of the category of the tab, 0 for categories 0 and 1.
-char* CEquipItemBox::getEIBPageHint() {
+char* CEquipItemBox::getTabName() {
     u32 val = 0;
     u8 v = mTabCategories[mTabIndex];
     switch (v) {
@@ -3440,17 +3432,17 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         }
         nw4r::lyt::Pane* posPane =
             mpLayout->GetRootPane()->FindPaneByName("pic_pghole10", true);
-        mPgHolePos = posPane->GetTranslate();
-        equipItemBox_sortMenuColorSrcBlack = PaneGetTevColorByName(mpLayout, "pic_tbbcof01", 0);
-        equipItemBox_sortMenuColorSrcWhite = PaneGetTevColorByName(mpLayout, "pic_tbbcof01", 1);
-        equipItemBox_sortMenuTabNeutralBlack.a = equipItemBox_sortMenuColorSrcBlack.a;
-        equipItemBox_sortMenuTabNeutralWhite.a = equipItemBox_sortMenuColorSrcWhite.a;
-        equipItemBox_sortMenuTabSelectedBlack.a = equipItemBox_sortMenuColorSrcBlack.a;
-        equipItemBox_sortMenuTabSelectedWhite.a = equipItemBox_sortMenuColorSrcWhite.a;
-        equipItemBox_sortMenuTabColor2Black.a = equipItemBox_sortMenuColorSrcBlack.a;
-        equipItemBox_sortMenuTabColor2White.a = equipItemBox_sortMenuColorSrcWhite.a;
-        equipItemBox_sortMenuTabColor3Black.a = equipItemBox_sortMenuColorSrcBlack.a;
-        equipItemBox_sortMenuTabColor3White.a = equipItemBox_sortMenuColorSrcWhite.a;
+        mPageHoleBasePos = posPane->GetTranslate();
+        equipItemBox_tabLayoutBlack = PaneGetTevColorByName(mpLayout, "pic_tbbcof01", 0);
+        equipItemBox_tabLayoutWhite = PaneGetTevColorByName(mpLayout, "pic_tbbcof01", 1);
+        equipItemBox_tabOtherBlack.a = equipItemBox_tabLayoutBlack.a;
+        equipItemBox_tabOtherWhite.a = equipItemBox_tabLayoutWhite.a;
+        equipItemBox_tabEquipBlack.a = equipItemBox_tabLayoutBlack.a;
+        equipItemBox_tabEquipWhite.a = equipItemBox_tabLayoutWhite.a;
+        equipItemBox_tabColor2Black.a = equipItemBox_tabLayoutBlack.a;
+        equipItemBox_tabColor2White.a = equipItemBox_tabLayoutWhite.a;
+        equipItemBox_tabColor3Black.a = equipItemBox_tabLayoutBlack.a;
+        equipItemBox_tabColor3White.a = equipItemBox_tabLayoutWhite.a;
         mCellCur = CEIBCur(mArcResAcc);
         mCellCur.initLayout();
         mPageCur = CEIBPageCur(mArcResAcc);
@@ -3488,19 +3480,19 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         equipItemBox_cellLabelMutedWhite.a = equipItemBox_cellLabelNeutralWhite.a;
         nw4r::lyt::Pane* pane5 =
             mpLayout->GetRootPane()->FindPaneByName("txt_value02", true);
-        equipItemBox_kind48LabelNeutralBlack = PaneGetTevColor(pane5, 0);
-        equipItemBox_kind48LabelNeutralWhite = PaneGetTevColor(pane5, 1);
-        equipItemBox_kind48LabelMutedBlack.a = equipItemBox_kind48LabelNeutralBlack.a;
-        equipItemBox_kind48LabelMutedWhite.a = equipItemBox_kind48LabelNeutralWhite.a;
+        equipItemBox_valueNeutralBlack = PaneGetTevColor(pane5, 0);
+        equipItemBox_valueNeutralWhite = PaneGetTevColor(pane5, 1);
+        equipItemBox_valueMutedBlack.a = equipItemBox_valueNeutralBlack.a;
+        equipItemBox_valueMutedWhite.a = equipItemBox_valueNeutralWhite.a;
         nw4r::lyt::Pane* labelPane =
             mpLayout->GetRootPane()->FindPaneByName("txt_num01", true);
-        equipItemBox_sortOptionLabelNeutralBlack = PaneGetTevColor(labelPane, 0);
-        equipItemBox_sortOptionLabelNeutralWhite = PaneGetTevColor(labelPane, 1);
-        equipItemBox_sortOptionLabelSelectedBlack.a = equipItemBox_sortOptionLabelNeutralBlack.a;
-        equipItemBox_sortOptionLabelSelectedWhite.a = equipItemBox_sortOptionLabelNeutralWhite.a;
-        equipItemBox_sortOptionLabelAltBlack.a = equipItemBox_sortOptionLabelNeutralBlack.a;
-        equipItemBox_sortOptionLabelAltWhite.a = equipItemBox_sortOptionLabelNeutralWhite.a;
-        onEIBFileLoaded();
+        equipItemBox_cellTextBlack = PaneGetTevColor(labelPane, 0);
+        equipItemBox_cellTextWhite = PaneGetTevColor(labelPane, 1);
+        equipItemBox_gemSlotMarkBlack.a = equipItemBox_cellTextBlack.a;
+        equipItemBox_gemSlotMarkWhite.a = equipItemBox_cellTextWhite.a;
+        equipItemBox_fixedGemMarkBlack.a = equipItemBox_cellTextBlack.a;
+        equipItemBox_fixedGemMarkWhite.a = equipItemBox_cellTextWhite.a;
+        onFileLoaded();
         mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
@@ -3512,7 +3504,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         mtl::MemManager::setMemInitFlag(false);
         mIconArcResAcc = CLibLayout::createArcResourceAccessor();
         mIconArcResAcc->Attach(buf2, "arc");
-        onEIBFileLoaded();
+        onFileLoaded();
         mIconFile = nullptr;
         mIconMemRegion.validateHeap();
         return true;
@@ -3524,7 +3516,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
             CBdat::setBdatEntry(5, buf3);
         }
         equipItemBoxSkillTextTable = CBdat::getFP("MNU_skill");
-        onEIBFileLoaded();
+        onFileLoaded();
         mMesBdatFile = nullptr;
         return true;
     }
@@ -3532,28 +3524,28 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
 }
 
 // Black and white of the sort menu, the tabs and the cells. name-guess
-CColorS10 equipItemBox_sortMenuColorSrcBlack(0);
-CColorS10 equipItemBox_sortMenuColorSrcWhite(0);
-CColorS10 equipItemBox_sortMenuTabNeutralBlack(0x79, 0x49, 0x7, 0x0);
-CColorS10 equipItemBox_sortMenuTabNeutralWhite(0xed, 0xcd, 0x83, 0x0);
-CColorS10 equipItemBox_sortMenuTabSelectedBlack(0x1a, 0x43, 0x53, 0x0);
-CColorS10 equipItemBox_sortMenuTabSelectedWhite(0xc4, 0xe8, 0xeb, 0x0);
-CColorS10 equipItemBox_sortMenuTabColor2Black(0x74, 0x54, 0x1d, 0x0);
-CColorS10 equipItemBox_sortMenuTabColor2White(0xd5, 0xb9, 0x78, 0x0);
-CColorS10 equipItemBox_sortMenuTabColor3Black(0x3d, 0x68, 0x78, 0x0);
-CColorS10 equipItemBox_sortMenuTabColor3White(0xc4, 0xe8, 0xeb, 0x0);
+CColorS10 equipItemBox_tabLayoutBlack(0);
+CColorS10 equipItemBox_tabLayoutWhite(0);
+CColorS10 equipItemBox_tabOtherBlack(0x79, 0x49, 0x7, 0x0);
+CColorS10 equipItemBox_tabOtherWhite(0xed, 0xcd, 0x83, 0x0);
+CColorS10 equipItemBox_tabEquipBlack(0x1a, 0x43, 0x53, 0x0);
+CColorS10 equipItemBox_tabEquipWhite(0xc4, 0xe8, 0xeb, 0x0);
+CColorS10 equipItemBox_tabColor2Black(0x74, 0x54, 0x1d, 0x0);
+CColorS10 equipItemBox_tabColor2White(0xd5, 0xb9, 0x78, 0x0);
+CColorS10 equipItemBox_tabColor3Black(0x3d, 0x68, 0x78, 0x0);
+CColorS10 equipItemBox_tabColor3White(0xc4, 0xe8, 0xeb, 0x0);
 CColorS10 equipItemBox_cellLabelNeutralBlack(0);
 CColorS10 equipItemBox_cellLabelNeutralWhite(0);
 CColorS10 equipItemBox_cellLabelMutedBlack(0x80, 0x80, 0x80, 0x0);
 CColorS10 equipItemBox_cellLabelMutedWhite(0x80, 0x80, 0x80, 0x0);
-CColorS10 equipItemBox_kind48LabelNeutralBlack(0);
-CColorS10 equipItemBox_kind48LabelNeutralWhite(0);
-CColorS10 equipItemBox_kind48LabelMutedBlack(0xff, 0xff, 0xfa, 0x0);
-CColorS10 equipItemBox_kind48LabelMutedWhite(0x80, 0x80, 0x80, 0x0);
-CColorS10 equipItemBox_sortOptionLabelNeutralBlack(0);
-CColorS10 equipItemBox_sortOptionLabelNeutralWhite(0);
-CColorS10 equipItemBox_sortOptionLabelSelectedBlack(0x12, 0xa3, 0xe7, 0x0);
-CColorS10 equipItemBox_sortOptionLabelSelectedWhite(0xff, 0xff, 0xff, 0x0);
-CColorS10 equipItemBox_sortOptionLabelAltBlack(0xb3, 0x9, 0xc0, 0x0);
-CColorS10 equipItemBox_sortOptionLabelAltWhite(0xff, 0xff, 0xff, 0x0);
+CColorS10 equipItemBox_valueNeutralBlack(0);
+CColorS10 equipItemBox_valueNeutralWhite(0);
+CColorS10 equipItemBox_valueMutedBlack(0xff, 0xff, 0xfa, 0x0);
+CColorS10 equipItemBox_valueMutedWhite(0x80, 0x80, 0x80, 0x0);
+CColorS10 equipItemBox_cellTextBlack(0);
+CColorS10 equipItemBox_cellTextWhite(0);
+CColorS10 equipItemBox_gemSlotMarkBlack(0x12, 0xa3, 0xe7, 0x0);
+CColorS10 equipItemBox_gemSlotMarkWhite(0xff, 0xff, 0xff, 0x0);
+CColorS10 equipItemBox_fixedGemMarkBlack(0xb3, 0x9, 0xc0, 0x0);
+CColorS10 equipItemBox_fixedGemMarkWhite(0xff, 0xff, 0xff, 0x0);
 BdatHeader* equipItemBoxSkillTextTable; // name-guess

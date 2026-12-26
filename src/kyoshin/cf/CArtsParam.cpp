@@ -287,14 +287,14 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
             if (!CPcEffect07::hasEffect()) {
                 result |= USE_CANNOT_ACT;
             } else {
-                int artsId = CPcEffect07::getWaitingType(-1);
-                if (artsId == -1) {
+                int element = CPcEffect07::getWaitingElement(-1);
+                if (element == -1) {
                     result |= USE_NO_TARGET;
                 } else {
                     for (int i = 1; i < 8; i++) {
                         cf::CArtsParam* row = owner->getArtsSet2()->mArtsParams[2];
                         cf::CArtsParam* arts = &row[i];
-                        if (artsId == arts->mElem) {
+                        if (element == arts->mElem) {
                             result |= arts->checkUse(owner, ~USE_NO_TARGET);
                             break;
                         }
@@ -532,15 +532,15 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                 } else if ((int)mIdx == 0xe || (int)mIdx == 0xf) {
                     if (!owner->isStatusActive(cf::BATTLE_STATUS_FULL_TP)) result |= USE_CANNOT_ACT;
                 } else if ((int)mIdx == 6) {
-                    if (CPcEffect07::getLastType() == 0 || CPcEffect07::findFreeSlot() == -1) {
+                    if (CPcEffect07::getLastElement() == cf::ELEMENT_NONE || CPcEffect07::findFreeSlot() == -1) {
                         result |= USE_CANNOT_ACT;
                     } else {
-                        int type = CPcEffect07::getLastType();
+                        int element = CPcEffect07::getLastElement();
                         int found = 0;
                         for (int row = 0; row <= 1; row++) {
                             for (int col = 0; col < 8; col++) {
                                 cf::CArtsParam* arts = owner->getArtsSet2()->getArtsParamRC(row, col);
-                                if ((int)arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_AURA && type == arts->mElem) found = 1;
+                                if ((int)arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_AURA && element == arts->mElem) found = 1;
                             }
                         }
                         if (found == 0) result |= USE_CANNOT_ACT;

@@ -150,14 +150,14 @@ namespace ml {
                     result->z = math::atan2Rad(twoXY + twoZW, 1.0f - (twoY2 + twoZ2));
                     return true;
                 }else{
-                    //angle > pi/2
+                    //angle < -pi/2
                     //x = -atan2(2xy - 2zw, 1 - (2x^2 + 2z^2))
                     result->x = -math::atan2Rad(twoXY - twoZW, 1.0f - (twoX2 + twoZ2));
                     result->z = 0;
                     return false;
                 }
             }else{
-                //angle < -pi/2
+                //angle > pi/2
                 //x = atan2(2xy - 2zw, 1 - (2x^2 + 2z^2))
                 result->x = math::atan2Rad(twoXY - twoZW, 1.0f - (twoX2 + twoZ2));
                 result->z = 0;

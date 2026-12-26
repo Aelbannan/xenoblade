@@ -27,7 +27,7 @@ public:
     void beginOpen();
     void waitOpen();
     void handleInput();
-    void markClosing();
+    void waitClose();
 
     static CMenuShopBuy* create(CProcess* parent, CScn* scene, u32 pageId);
     static bool isCreated();
@@ -42,10 +42,10 @@ public:
     f32 mPartySelectWait;       // 0x6FC frames since the party select button was held, up to 10
 
     enum State { // name-guess
-        SHOP_BUY_STATE_BEGIN_OPEN = 0,
-        SHOP_BUY_STATE_WAIT_OPEN = 1,
-        SHOP_BUY_STATE_HANDLE_INPUT = 2,
-        SHOP_BUY_STATE_MARK_CLOSING = 3
+        SHOP_BUY_STATE_LOADING = 0,
+        SHOP_BUY_STATE_OPENING = 1,
+        SHOP_BUY_STATE_INPUT = 2,
+        SHOP_BUY_STATE_CLOSING = 3
     };
 };
 

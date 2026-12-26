@@ -11,19 +11,19 @@
 namespace cf {}
 using namespace cf;
 
-// Resource id per effect type, indexed by (effect id - 0x700).
-static const u16 sEffectResIds[] = {0x64, 0x65, 0x66, 0x6C, 0x6D, 0x6E};
-// Position-sample id of each entry's transform, indexed by slot.
-static u32 sSlotSampleIds[3] = {0xC8, 0xC9, 0xCA};
+// Effect of the character for each element: electric, fire, ice, wind, earth, water.
+static const u16 sElementEffectIds[] = {0x64, 0x65, 0x66, 0x6C, 0x6D, 0x6E};
+// Point of the model where the element of each slot floats.
+static u32 sSlotPointIds[3] = {0xC8, 0xC9, 0xCA};
 namespace cf {
 CPcEffect07::CPcEffect07(CfObjectActor* actor) : mField08(0), mActor(actor) {
-    mLastType = CPcEffect07::PC_EFFECT_TYPE_NONE;
+    mLastElement = cf::ELEMENT_NONE;
     mSpawnCooldown = 0.0f;
     mStartCooldown = 0.0f;
     gpPcEffectData = this;
 }
 
-// Release every slot, then clear the singleton when it points at this.
+// Ends all effects and is no longer the global manager.
 CPcEffect07::~CPcEffect07() {
     freeAll(this);
     if (gpPcEffectData == this) {
@@ -32,55 +32,47 @@ CPcEffect07::~CPcEffect07() {
 }
 } // namespace cf
 
-// Creates the effect of the type and puts it into a slot, on the character's effect matrix for that slot. A negative
+// Calls an element: creates its effect and puts it into a slot, on the character's effect matrix for that slot. A negative
 // slot takes the first one of the three that is free; any other is not checked. Returns the slot.
-s32 cf::CPcEffect07::spawn(u32 type, s32 slot) {
+s32 cf::CPcEffect07::spawn(u32 element, s32 slot) {
     if (gpPcEffectData == nullptr)
         return -1;
     if (gpPcEffectData->mSpawnCooldown > 0.0f)
         return -1;
 
-    // Effect id lookup: type -> 0x700 + n.
     u32 id = 0;
-    switch (type) {
-    case CPcEffect07::PC_EFFECT_TYPE_6: id = 0x700; break;
-    case CPcEffect07::PC_EFFECT_TYPE_4: id = 0x701; break;
-    case CPcEffect07::PC_EFFECT_TYPE_7: id = 0x702; break;
-    case CPcEffect07::PC_EFFECT_TYPE_8: id = 0x703; break;
-    case CPcEffect07::PC_EFFECT_TYPE_9: id = 0x704; break;
-    case CPcEffect07::PC_EFFECT_TYPE_5: id = 0x705; break;
+    switch (element) {
+    case cf::ELEMENT_ELECTRIC: id = 0x700; break;
+    case cf::ELEMENT_FIRE: id = 0x701; break;
+    case cf::ELEMENT_ICE: id = 0x702; break;
+    case cf::ELEMENT_WIND: id = 0x703; break;
+    case cf::ELEMENT_EARTH: id = 0x704; break;
+    case cf::ELEMENT_WATER: id = 0x705; break;
     }
 
-    // Slot selection: negative selector scans for the first non-active slot.
     if (slot < 0) {
-        if (gpPcEffectData->mEntries[0].mActive != 1)
+        if (gpPcEffectData->mEntries[0].mState != PcEffectEntry::STATE_WAITING)
             slot = 0;
-        else if (gpPcEffectData->mEntries[1].mActive != 1)
+        else if (gpPcEffectData->mEntries[1].mState != PcEffectEntry::STATE_WAITING)
             slot = 1;
-        else if (gpPcEffectData->mEntries[2].mActive != 1)
+        else if (gpPcEffectData->mEntries[2].mState != PcEffectEntry::STATE_WAITING)
             slot = 2;
     }
     if (slot < 0)
         return slot;
 
-    // Target entry must be free.
-    if (gpPcEffectData->mEntries[slot].mActive == 1)
+    if (gpPcEffectData->mEntries[slot].mState == PcEffectEntry::STATE_WAITING)
         return -1;
 
-    // Create the effect object through the bank's own factory virtual.
     CfObjectEff* obj = gpPcEffectData->createEffect(id, -1, 0, 0);
-    // The bank is the effect's owner.
     obj->mListener = gpPcEffectData;
     obj->setCaster(gpPcEffectData->mActor, nullptr);
 
-    // Store the object into the entry, then point the entry's transform at
-    // the actor's sample matrix for this slot.
     gpPcEffectData->mEntries[slot].mObj = obj;
     gpPcEffectData->mEntries[slot].mMat =
-        gpPcEffectData->mActor->getEffectPointMatrix(sSlotSampleIds[slot]);
-    gpPcEffectData->mEntries[slot].mActive = 1;
+        gpPcEffectData->mActor->getEffectPointMatrix(sSlotPointIds[slot]);
+    gpPcEffectData->mEntries[slot].mState = PcEffectEntry::STATE_WAITING;
 
-    // Push the transform's translation and rotation into the object.
     ml::CVec3 rot;
     ml::CMat34* mat = gpPcEffectData->mEntries[slot].mMat;
     ml::CVec3 pos = mat->getTranslation();
@@ -88,87 +80,85 @@ s32 cf::CPcEffect07::spawn(u32 type, s32 slot) {
     gpPcEffectData->mEntries[slot].mMat->getRotXYZ(rot);
     obj->setRot(&rot);
 
-    // Record the type byte in the entry and globally, reset the cooldown.
-    gpPcEffectData->mEntries[slot].mId = type;
-    gpPcEffectData->mLastType = type;
+    gpPcEffectData->mEntries[slot].mElement = element;
+    gpPcEffectData->mLastElement = element;
     gpPcEffectData->mSpawnCooldown = 52.0f;
     return slot;
 }
 
-// Fills a free slot with the current type once more. Returns the type, -1 when that fails.
+// Calls the last element once more. Returns it, -1 when that fails.
 int cf::CPcEffect07::spawnLast() {
     if (gpPcEffectData == nullptr)
         return -1;
-    if (spawn(gpPcEffectData->mLastType, -1) < 0)
+    if (spawn(gpPcEffectData->mLastElement, -1) < 0)
         return -1;
-    return gpPcEffectData->mLastType;
+    return gpPcEffectData->mLastElement;
 }
 
-// The current type, PC_EFFECT_TYPE_NONE without a manager.
-int cf::CPcEffect07::getLastType() {
+// The element that was called last, ELEMENT_NONE without a manager.
+int cf::CPcEffect07::getLastElement() {
     if (gpPcEffectData == nullptr)
-        return CPcEffect07::PC_EFFECT_TYPE_NONE;
-    return gpPcEffectData->mLastType;
+        return cf::ELEMENT_NONE;
+    return gpPcEffectData->mLastElement;
 }
 
-// Slot id lookup: negative index scans slots 2..0 for the first active entry;
-// a non-negative index addresses the slot directly. Returns the entry's slot
-// ID byte, or -1 when no bank/no active entry.
-s32 cf::CPcEffect07::getType(int index) {
+// The element of a slot, waiting or released, -1 when it is empty. A negative slot takes the last filled one.
+s32 cf::CPcEffect07::getElement(int slot) {
     if (gpPcEffectData == nullptr)
         return -1;
 
-    if (index < 0) {
-        for (int slot = 2; slot >= 0; slot--) {
-            if (gpPcEffectData->mEntries[slot].mActive != 0)
-                return gpPcEffectData->mEntries[slot].mId;
+    if (slot < 0) {
+        for (int i = 2; i >= 0; i--) {
+            if (gpPcEffectData->mEntries[i].mState != PcEffectEntry::STATE_EMPTY)
+                return gpPcEffectData->mEntries[i].mElement;
         }
         return -1;
     }
 
-    if (gpPcEffectData->mEntries[index].mActive != 0)
-        return gpPcEffectData->mEntries[index].mId;
+    if (gpPcEffectData->mEntries[slot].mState != PcEffectEntry::STATE_EMPTY)
+        return gpPcEffectData->mEntries[slot].mElement;
     return -1;
 }
 
-int cf::CPcEffect07::getWaitingType(int index)
+// The same for a slot whose element is still waiting.
+int cf::CPcEffect07::getWaitingElement(int slot)
 {
     if (gpPcEffectData == nullptr)
         return -1;
 
-    if (index < 0)
+    if (slot < 0)
     {
-        for (int slot = 2; slot >= 0; slot--) {
-            if (gpPcEffectData->mEntries[slot].mActive == 1) return gpPcEffectData->mEntries[slot].mId;
+        for (int i = 2; i >= 0; i--) {
+            if (gpPcEffectData->mEntries[i].mState == PcEffectEntry::STATE_WAITING) return gpPcEffectData->mEntries[i].mElement;
         }
         return -1;
     }
 
-    if (gpPcEffectData->mEntries[index].mActive == 1) return gpPcEffectData->mEntries[index].mId;
+    if (gpPcEffectData->mEntries[slot].mState == PcEffectEntry::STATE_WAITING) return gpPcEffectData->mEntries[slot].mElement;
     return -1;
 }
 
-// Number of filled slots with the type, for 0 the number of all filled slots.
-u32 cf::CPcEffect07::countWaitingOf(u32 type) {
+// How many of the element are waiting, for ELEMENT_NONE how many are waiting at all.
+u32 cf::CPcEffect07::countElement(u32 element) {
     if (gpPcEffectData == nullptr) return 0;
 
     int count = 0;
-    if (type != 0) {
-        if (gpPcEffectData->mEntries[0].mActive == 1 && type == gpPcEffectData->mEntries[0].mId) count = 1;
-        if (gpPcEffectData->mEntries[1].mActive == 1 && type == gpPcEffectData->mEntries[1].mId) count++;
-        if (gpPcEffectData->mEntries[2].mActive == 1 && type == gpPcEffectData->mEntries[2].mId) count++;
+    if (element != cf::ELEMENT_NONE) {
+        if (gpPcEffectData->mEntries[0].mState == PcEffectEntry::STATE_WAITING && element == gpPcEffectData->mEntries[0].mElement) count = 1;
+        if (gpPcEffectData->mEntries[1].mState == PcEffectEntry::STATE_WAITING && element == gpPcEffectData->mEntries[1].mElement) count++;
+        if (gpPcEffectData->mEntries[2].mState == PcEffectEntry::STATE_WAITING && element == gpPcEffectData->mEntries[2].mElement) count++;
     } else {
         // A bug of retail: the index runs down, so the loop reads memory before the array and does not end.
         for (int i = 0; i < 3; i--) {
-            if (gpPcEffectData->mEntries[i].mActive == 1) count++;
+            if (gpPcEffectData->mEntries[i].mState == PcEffectEntry::STATE_WAITING) count++;
         }
     }
     return count;
 }
 
-// Starts the effect of a slot that CPcEffect07::spawn filled, on the object `target`. A negative index takes the last such
-// slot; any other is not checked. Returns its type.
-s32 cf::CPcEffect07::start(CfObjectModel* target, s32 index, s32 signal, s32 amount) {
+// Lets a waiting element go at the target. A negative slot takes the last one that waits; any other is not checked.
+// Returns the element.
+s32 cf::CPcEffect07::start(CfObjectModel* target, s32 slot, s32 boosted, s32 delay) {
     CPcEffect07* data = gpPcEffectData;
     if (data == nullptr)
         return 0;
@@ -176,54 +166,52 @@ s32 cf::CPcEffect07::start(CfObjectModel* target, s32 index, s32 signal, s32 amo
         return -1;
 
     PcEffectEntry* e = nullptr;
-    if (index < 0) {
-        // Backward scan over slots 2..0 for the first active entry.
-        for (s32 slot = 2; slot >= 0; slot--) {
-            if (data->mEntries[slot].mActive == 1) {
-                e = &data->mEntries[slot];
+    if (slot < 0) {
+        for (s32 i = 2; i >= 0; i--) {
+            if (data->mEntries[i].mState == PcEffectEntry::STATE_WAITING) {
+                e = &data->mEntries[i];
                 break;
             }
         }
         if (e == nullptr)
             return 0;
     } else {
-        e = &data->mEntries[index];
+        e = &data->mEntries[slot];
     }
 
-    if (e->mActive != 1)
+    if (e->mState != PcEffectEntry::STATE_WAITING)
         return 0;
 
     e->mObj->setTargetObject(target);
-    e->mActive = 2;
-    f32 lim = 2.0f;
-    e->mFramesLeft = amount;
-    e->mSignal = signal;
-    gpPcEffectData->mStartCooldown = lim;
-    if (amount <= 0) {
-        e->mObj->setSignal(signal != 0 ? 2 : 1);
+    e->mState = PcEffectEntry::STATE_RELEASED;
+    f32 cooldown = 2.0f;
+    e->mDelay = delay;
+    e->mIsBoosted = boosted;
+    gpPcEffectData->mStartCooldown = cooldown;
+    if (delay <= 0) {
+        e->mObj->setSignal(boosted != 0 ? 2 : 1);
     }
-    return e->mId;
+    return e->mElement;
 }
 
 s32 cf::CPcEffect07::findFreeSlot() {
     if (!gpPcEffectData) return -1;
     for (s32 i = 0; i < 3; i++) {
-        if (gpPcEffectData->mEntries[i].mActive == 0) return i;
+        if (gpPcEffectData->mEntries[i].mState == PcEffectEntry::STATE_EMPTY) return i;
     }
     return -1;
 }
 
-// Whether the slot is filled and not started yet.
-bool cf::CPcEffect07::isWaiting(int index) {
+bool cf::CPcEffect07::isWaiting(int slot) {
     if (gpPcEffectData == nullptr)
         return false;
-    return gpPcEffectData->mEntries[index].mActive == 1;
+    return gpPcEffectData->mEntries[slot].mState == PcEffectEntry::STATE_WAITING;
 }
 
 bool cf::CPcEffect07::hasEffect() {
     if (!gpPcEffectData) return false;
     for (int i = 0; i < 3; i++) {
-        if (gpPcEffectData->mEntries[i].mActive != 0) return true;
+        if (gpPcEffectData->mEntries[i].mState != PcEffectEntry::STATE_EMPTY) return true;
     }
     return false;
 }
@@ -231,28 +219,25 @@ bool cf::CPcEffect07::hasEffect() {
 int cf::CPcEffect07::countWaiting() {
     int result = 0;
     if (gpPcEffectData != nullptr) {
-        if (gpPcEffectData->mEntries[0].mActive == 1) result = 1;
-        if (gpPcEffectData->mEntries[1].mActive == 1) result++;
-        if (gpPcEffectData->mEntries[2].mActive == 1) result++;
+        if (gpPcEffectData->mEntries[0].mState == PcEffectEntry::STATE_WAITING) result = 1;
+        if (gpPcEffectData->mEntries[1].mState == PcEffectEntry::STATE_WAITING) result++;
+        if (gpPcEffectData->mEntries[2].mState == PcEffectEntry::STATE_WAITING) result++;
     }
     return result;
 }
 
-// Fetch the schedule holder for a slot: id 0 for the non-negative selector,
-// or the id looked up in the wstring table for negative selectors. When a
-// positive amount is given and a schedule is attached, drive its fixed
-// timestep via setSkip.
-CfObjectEff* CPcEffect07::createEffect(s32 id, s32 sel, s32 amount, s32) {
+// Creates the effect of a slot; the slots of the elements start at 0x700. Without an effect id it is that of the element,
+// with one retail creates effect 0. The interval is that of the steps of its schedule.
+CfObjectEff* CPcEffect07::createEffect(s32 slot, s32 effectId, s32 interval, s32) {
     CfObjectEff* result;
-    if (sel >= 0) {
+    if (effectId >= 0) {
         result = mActor->createEffect(0);
     } else {
-        // Negative selectors index the wstring table of slot ids (id - 0x700).
-        s32 tblIdx = id - 0x700;
-        result = mActor->createEffect(sEffectResIds[tblIdx]);
+        s32 index = slot - 0x700;
+        result = mActor->createEffect(sElementEffectIds[index]);
     }
-    if (amount > 0 && result != nullptr && result->mSchedule != nullptr) {
-        result->mSchedule->setSkip((f32)amount, 1.0f);
+    if (interval > 0 && result != nullptr && result->mSchedule != nullptr) {
+        result->mSchedule->setSkip((f32)interval, 1.0f);
     }
     return result;
 }
@@ -267,15 +252,15 @@ void CPcEffect07::releaseEffect(CfObjectEff* pEffect) {
         PcEffectEntry* e = &g->mEntries[i];
         if (e->mObj == pEffect) {
             e->mObj = nullptr;
-            e->mActive = 0;
+            e->mState = PcEffectEntry::STATE_EMPTY;
             e->mFrames = 0;
-            e->mId = CPcEffect07::PC_EFFECT_TYPE_NONE;
+            e->mElement = cf::ELEMENT_NONE;
             return;
         }
     }
 }
 
-// Runs the times of the started effects down and ends those that are over, then the two timers of the manager.
+// Gives the released effects their signal when their delay is over, then runs down the two times of the manager.
 void CPcEffect07::tick() {
     if (gpPcEffectData == nullptr)
         return;
@@ -284,42 +269,38 @@ void CPcEffect07::tick() {
 
     for (int i = 0; i < 3; i++) {
         PcEffectEntry* e = &mEntries[i];
-        if (e->mActive == 2) {
-            // Aux timer lives in the same-strided record of the global bank
-            // (aliases this entry's mFrames).
+        if (e->mState == PcEffectEntry::STATE_RELEASED) {
             gpPcEffectData->mEntries[i].mFrames++;
-            if ((s32)e->mFramesLeft > 0) {
-                --e->mFramesLeft;
-                if (e->mFramesLeft == 0) {
-                    u8 flag = e->mSignal;
-                    e->mObj->setSignal(flag != 0 ? 2 : 1);
+            if ((s32)e->mDelay > 0) {
+                --e->mDelay;
+                if (e->mDelay == 0) {
+                    u8 boosted = e->mIsBoosted;
+                    e->mObj->setSignal(boosted != 0 ? 2 : 1);
                 }
             }
         }
     }
 
-    // Step each timer down by the scene's frame delta and clamp to epsilon.
-    f32 nv;
+    f32 left;
     if (mSpawnCooldown > 0.0f) {
-        nv = mSpawnCooldown - gmScene->getFrameDelta();
-        mSpawnCooldown = nv;
-        if (nv < 0.0f)
+        left = mSpawnCooldown - gmScene->getFrameDelta();
+        mSpawnCooldown = left;
+        if (left < 0.0f)
             mSpawnCooldown = 0.0f;
     }
     if (mStartCooldown > 0.0f) {
-        nv = mStartCooldown - gmScene->getFrameDelta();
-        mStartCooldown = nv;
-        if (nv < 0.0f)
+        left = mStartCooldown - gmScene->getFrameDelta();
+        mStartCooldown = left;
+        if (left < 0.0f)
             mStartCooldown = 0.0f;
     }
 }
 
-// Per-frame update: for each active slot, push the transform's translation and
-// rotation into the effect object through its setPos/setRot virtuals.
+// Moves the waiting elements along with the character.
 void CPcEffect07::update() {
     for (int i = 0; i < 3; i++) {
         PcEffectEntry* e = &mEntries[i];
-        if (e->mActive == 1) {
+        if (e->mState == PcEffectEntry::STATE_WAITING) {
             ml::CVec3 rot;
             ml::CMat34* mat = mEntries[i].mMat;
             ml::CVec3 pos = mat->getTranslation();
@@ -341,17 +322,17 @@ void cf::CPcEffect07::freeAll(CPcEffect07* data) {
         return;
 
     for (int i = 0; i < 3; i++) {
-        if (data->mEntries[i].mActive != 0) {
+        if (data->mEntries[i].mState != PcEffectEntry::STATE_EMPTY) {
             data->mEntries[i].mObj->mListener = nullptr;
             data->mEntries[i].mObj->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             data->mEntries[i].mObj = nullptr;
-            data->mEntries[i].mActive = 0;
+            data->mEntries[i].mState = PcEffectEntry::STATE_EMPTY;
             data->mEntries[i].mFrames = 0;
         }
     }
 }
 
-// As CPcEffect07::freeAll, only for slots that are not started yet.
+// As freeAll, only for the elements that still wait.
 void cf::CPcEffect07::dropPending(CPcEffect07* data) {
     if (gpPcEffectData == nullptr)
         return;
@@ -360,11 +341,11 @@ void cf::CPcEffect07::dropPending(CPcEffect07* data) {
     if (data == nullptr)
         return;
     for (s16 i = 0; i < 3; i++) {
-        if (data->mEntries[i].mActive == 1) {
+        if (data->mEntries[i].mState == PcEffectEntry::STATE_WAITING) {
             data->mEntries[i].mObj->mListener = nullptr;
             data->mEntries[i].mObj->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             data->mEntries[i].mObj = nullptr;
-            data->mEntries[i].mActive = 0;
+            data->mEntries[i].mState = PcEffectEntry::STATE_EMPTY;
             data->mEntries[i].mFrames = 0;
         }
     }

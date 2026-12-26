@@ -11,13 +11,20 @@
 // default-constructed (nw4r defaults) before the effects; the ctor body then
 // writes the game's tuned values.
 struct FxSoundSlot {
+    // name-guess
+    enum FxType {
+        FX_REVERB,
+        FX_CHORUS,
+        FX_DELAY
+    };
+
     FxSoundSlot();
     ~FxSoundSlot();
 
     u32 mBusId;   // 0x00
     void* mWorkBuffer;   // 0x04 - null while no effect runs
     u32 mWorkBufferSize; // 0x08
-    u32 mFxType;  // 0x0C - 0 reverb, 1 chorus, 2 delay
+    u32 mFxType;  // 0x0C - an FxType
     nw4r::snd::detail::FxReverbStdParam mReverbParam; // 0x10
     nw4r::snd::detail::FxChorusParam mChorusParam;    // 0x38
     nw4r::snd::detail::FxDelayParam mDelayParam;      // 0x4C

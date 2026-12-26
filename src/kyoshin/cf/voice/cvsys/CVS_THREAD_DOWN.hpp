@@ -7,25 +7,25 @@
 
 namespace cf {
 
-// Voice thread for the lines when a member is knocked down: the owner speaks first,
-// then another member answers.
+// Voice thread for the lines when a member helps up another one who was knocked down:
+// the helper speaks, then the one who was helped answers.
 class CVS_THREAD_DOWN : public CVS_THREAD {
 public:
-    CVS_THREAD_DOWN(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2)
-        : slot1(owner1), slot2(owner2) {}
+    CVS_THREAD_DOWN(cf::CfObjectActor* speaker, cf::CfObjectActor* answerer)
+        : mSpeaker(speaker), mAnswerer(answerer) {}
 
-    static CVS_THREAD_DOWN* create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2);
+    static CVS_THREAD_DOWN* create(cf::CfObjectActor* speaker, cf::CfObjectActor* answerer);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
-    // Voice-event state handlers installed into the inherited state member.
-    void advanceSlot1();
-    void advanceSlot2();
-    void onComplete();
+    // The steps, values of mState. name-guess
+    void speak();
+    void answer();
+    void waitEnd();
 
-    cf::CfObjectActor* slot1;  // 0x20: owner-1 voice handle
-    cf::CfObjectActor* slot2;  // 0x24: owner-2 voice handle
+    cf::CfObjectActor* mSpeaker;  // 0x20
+    cf::CfObjectActor* mAnswerer;  // 0x24
 };
 
 } // namespace cf

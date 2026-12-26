@@ -11,20 +11,16 @@
 #include "kyoshin/cf/CTaskREvent.hpp"
 #include "monolib/lib/CLibStaticData.hpp"
 
-
-// External function declarations
-
 CREvtCamera* cf::CREvtCamera::sInstance;
 
 // name-guess.
 const char* sCamAtrAnimName = "camAtr";
 const char* sCamAnimName = "cam";
 
-// Constructor: base CREvtObj(0) (camera kind).
 cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
-    : CREvtObj(0), mField14(0), mParam(param), mModel(nullptr), mAnim(nullptr), mPrevAnim(nullptr),
+    : CREvtObj(TYPE_CAMERA), mField14(0), mParam(param), mModel(nullptr), mAnim(nullptr), mPrevAnim(nullptr),
       mBind(nullptr), mFov(30.0f), mCamAttrNode(nullptr), mCamNode(nullptr), mMonochrome(0),
-      mMonoRgb(0), mEnvLight(0), mHasMatrix(0), mFollowsEvent(0), mHideLodCount(0), mShowLodCount(0),
+      mMonoRgb(0), mEnvLight(0), mHasMatrix(0), mIsSameShot(0), mHideLodCount(0), mShowLodCount(0),
       mHideMpf(0), mHiddenLodCount(0), mLodsHidden(0), mAnimLength(-1), mNearZ(0.1f),
       mFarZ(85000.0f) {
     // Takes over the settings of the game camera.
@@ -39,10 +35,6 @@ cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
     CREvtCamera::sInstance = this;
 }
 
-// Destructor: clears the singleton, hands the
-// camera settings back to the game manager, releases the animation handle
-// and scene items; the CREvtObj base dtor and class operator delete follow
-// implicitly.
 cf::CREvtCamera::~CREvtCamera() {
     CREvtCamera::sInstance = nullptr;
 
@@ -62,10 +54,10 @@ cf::CREvtCamera::~CREvtCamera() {
             f32 nearZ, farZ;
             farZ = mFarZ;
             nearZ = mNearZ;
-            CScnItemCamera* player = cf::CfGameManager::getCamera()->mCamera;
-            player->mNearZ = nearZ;
-            player->mFarZ = farZ;
-            player->depthUp();
+            CScnItemCamera* camera = cf::CfGameManager::getCamera()->mCamera;
+            camera->mNearZ = nearZ;
+            camera->mFarZ = farZ;
+            camera->depthUp();
         }
     }
 
@@ -88,23 +80,23 @@ void cf::CREvtCamera::hideLods(int hide) {
     if (hide) {
         for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mHideLodCount; i++) {
             s16 lodId = CREvtCamera::sInstance->mHideLods[i];
-            u8 isActive = CTaskLOD::isLODVisible(lodId);
+            u8 isVisible = CTaskLOD::isLODVisible(lodId);
             if (!CREvtCamera::sInstance->isLodHidden(lodId)) {
-                CREvtCamera::sInstance->mLodWasVisible[CREvtCamera::sInstance->mHiddenLodCount] = isActive;
+                CREvtCamera::sInstance->mLodWasVisible[CREvtCamera::sInstance->mHiddenLodCount] = isVisible;
                 CREvtCamera::sInstance->mHiddenLods[CREvtCamera::sInstance->mHiddenLodCount++] = lodId;
             }
-            if (isActive) CTaskLOD::hideLOD(lodId);
+            if (isVisible) CTaskLOD::hideLOD(lodId);
         }
         CREvtCamera::sInstance->mLodsHidden = 1;
     } else {
         if (CREvtCamera::sInstance->mLodsHidden) {
             for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mHiddenLodCount; i++) {
                 s16 lodId = CREvtCamera::sInstance->mHiddenLods[i];
-                u8 isActive = CTaskLOD::isLODVisible(lodId);
+                u8 isVisible = CTaskLOD::isLODVisible(lodId);
                 if (CREvtCamera::sInstance->mLodWasVisible[i]) {
-                    if (!isActive) CTaskLOD::showLOD(lodId);
+                    if (!isVisible) CTaskLOD::showLOD(lodId);
                 } else {
-                    if (isActive) CTaskLOD::hideLOD(lodId);
+                    if (isVisible) CTaskLOD::hideLOD(lodId);
                 }
             }
             CREvtCamera::sInstance->mLodsHidden = 0;
@@ -122,15 +114,14 @@ void cf::CREvtCamera::showLods() {
     }
 }
 
-// Loads the camera scene model from static file data and grabs the two
-// animation handles ("Cam" matrices) from it.
+// Loads the camera model, whose nodes the animations of the steps move.
 void cf::CREvtCamera::start() {
     StaticDataHandle handle;
     CLibStaticData::getStaticFileData("CAM", &handle, nullptr);
     if (handle.data) {
-        CScnItemModel* obj = gmScene->loadModel((nw4r::g3d::ResFileData*)handle.data, -1, 1);
-        mModel = obj;
-        obj->setWholeFrames(1);
+        CScnItemModel* model = gmScene->loadModel((nw4r::g3d::ResFileData*)handle.data, -1, 1);
+        mModel = model;
+        model->setWholeFrames(1);
         mModel->setAnimSpeed(0.0f);
         mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
         mCamAttrNode = mModel->getNodeMtx(sCamAtrAnimName);
@@ -138,9 +129,7 @@ void cf::CREvtCamera::start() {
     }
 }
 
-// Updates the camera from the scene model's animation results: samples the
-// "Cam" matrices at the current time, mirrors the camera position into the
-// game manager, and applies the result to the active camera object.
+// Gives the camera of the game the matrix, the clip planes and the field of view that the animation has now.
 void cf::CREvtCamera::updateFrame() {
     if (cf::CfGameManager::getCamera()) {
         (cf::CfGameManager::getCamera())->setFlag(cf::CfCam::CAM_EVENT_DRIVEN, 1);
@@ -148,12 +137,12 @@ void cf::CREvtCamera::updateFrame() {
     if (!mModel) return;
     if (cf::CfGameManager::isSceneStopped()) return;
 
-    CScnItemModel* sceneObj = mModel;
+    CScnItemModel* model = mModel;
     nw4r::g3d::ChrAnmResult* result =
-        evalModelNodeAnim(sceneObj, sCamAnimName, (f32)(s32)CTaskREvtSequence::getStepFrame());
+        evalModelNodeAnim(model, sCamAnimName, (f32)(s32)CTaskREvtSequence::getStepFrame());
     result->GetRotTrans(mCamMtx);
     mHasMatrix = 1;
-    result = evalModelNodeAnim(sceneObj, sCamAtrAnimName, (f32)(s32)CTaskREvtSequence::getStepFrame());
+    result = evalModelNodeAnim(model, sCamAtrAnimName, (f32)(s32)CTaskREvtSequence::getStepFrame());
     result->GetRotTrans(mCamAttr);
 
     CScnItemCamera* camera = gmScene->findCamera(-1);
@@ -175,13 +164,13 @@ void cf::CREvtCamera::releasePrevAnim() {
     }
 }
 
-// CREvtCamera::setupEvent
-void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeqCamBind* bind) {
-    // Mirror the event-file descriptor's flag word into mFollowsEvent.
+// Takes the camera animation of a step, with the times and LOD objects that stand in its user data.
+void cf::CREvtCamera::setEventData(nw4r::g3d::ResFileData* eventData, const EvtSeqCamBind* bind) {
+    // mBind is still that of the step before.
     if (mBind) {
-        mFollowsEvent = mBind->mFlags != 0;
+        mIsSameShot = mBind->mFlags != 0;
     } else {
-        mFollowsEvent = 0;
+        mIsSameShot = 0;
     }
 
     mHideLodCount = 0;
@@ -196,22 +185,22 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
             mAnim = nullptr;
         }
         if (eventData) {
-            CScnItemAnim* taskObj = gmScene->createItemAnim(eventData, nullptr);
-            mAnim = taskObj;
-            mModel->playChrAnim(taskObj, 0, 0, 0, 1, -1);
+            CScnItemAnim* anim = gmScene->createItemAnim(eventData, nullptr);
+            mAnim = anim;
+            mModel->playChrAnim(anim, 0, 0, 0, 1, -1);
             mAnimLength = (s32)(u32)mModel->getAnimFrameNum();
-            EvtSeqResolveAnmChr(mAnim, "Monochrome", &mMonochrome);
-            EvtSeqResolveAnmChr(mAnim, "MonoRGB", &mMonoRgb);
-            EvtSeqResolveAnmChr(mAnim, "envLGT", &mEnvLight);
-            EvtSeqResolveAnmChr(mAnim, "HideMPF", &mHideMpf);
+            EvtSeqGetUserInt(mAnim, "Monochrome", &mMonochrome);
+            EvtSeqGetUserInt(mAnim, "MonoRGB", &mMonoRgb);
+            EvtSeqGetUserInt(mAnim, "envLGT", &mEnvLight);
+            EvtSeqGetUserInt(mAnim, "HideMPF", &mHideMpf);
 
-            if (!CREvtCamera::sInstance->mFollowsEvent) {
+            if (!CREvtCamera::sInstance->mIsSameShot) {
                 cf::CTaskREvent* manager = CTaskREvent::getInstance();
                 manager->mFlushDelay = 1;
             }
 
             const char* timeStr;
-            if (EvtSeqFindResAddr(mAnim, "Time", &timeStr)) {
+            if (EvtSeqGetUserString(mAnim, "Time", &timeStr)) {
                 u16 time = atoi(timeStr);
                 int minute = time % 100;
                 int hour = time / 100;
@@ -225,16 +214,16 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
                 }
             }
 
-            s32 taskCount;
-            const s32* taskBuf;
-            if (EvtSeqResolveAnmChr2(mAnim, "HideLOD", &taskBuf, &taskCount)) {
-                for (s32 i = 0; i < taskCount; i++) {
-                    mHideLods[mHideLodCount++] = taskBuf[i];
+            s32 lodCount;
+            const s32* lodIds;
+            if (EvtSeqGetUserInts(mAnim, "HideLOD", &lodIds, &lodCount)) {
+                for (s32 i = 0; i < lodCount; i++) {
+                    mHideLods[mHideLodCount++] = lodIds[i];
                 }
             }
-            if (EvtSeqResolveAnmChr2(mAnim, "ShowLOD", &taskBuf, &taskCount)) {
-                for (s32 i = 0; i < taskCount; i++) {
-                    mShowLods[mShowLodCount++] = taskBuf[i];
+            if (EvtSeqGetUserInts(mAnim, "ShowLOD", &lodIds, &lodCount)) {
+                for (s32 i = 0; i < lodCount; i++) {
+                    mShowLods[mShowLodCount++] = lodIds[i];
                 }
             }
         }
@@ -246,8 +235,8 @@ bool cf::CREvtCamera::hasNoEnvLight() {
     return CREvtCamera::sInstance->mEnvLight ? 0 : 1;
 }
 
-u32 cf::CREvtCamera::followsEvent() {
-    return CREvtCamera::sInstance->mFollowsEvent;
+u32 cf::CREvtCamera::isSameShot() {
+    return CREvtCamera::sInstance->mIsSameShot;
 }
 
 bool cf::CREvtCamera::isMonochrome() {
@@ -255,15 +244,13 @@ bool cf::CREvtCamera::isMonochrome() {
 }
 
 u32 cf::CREvtCamera::hidesMpf() {
-    return CREvtCamera::sInstance->mHideMpf == 1 ? 1 : 0;
+    return CREvtCamera::sInstance->mHideMpf == 1;
 }
 
 u32 cf::CREvtCamera::hidesMpfPaint() {
-    return CREvtCamera::sInstance->mHideMpf == 2 ? 1 : 0;
+    return CREvtCamera::sInstance->mHideMpf == 2;
 }
 
-// Objects without resources are always loaded.
 bool cf::CREvtObj::isLoaded() { return true; }
 
-// getModel: the scene model pointer.
 CScnItemModel* cf::CREvtCamera::getModel() { return mModel; }

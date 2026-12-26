@@ -7,7 +7,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-// name-guess: per-slot NPC actor ids.
+// name-guess: default effect of each slot, 0 = none; all are common effects.
 static const u16 sObjEffectIds[44] = {
     0x0079, 0x0051, 0x0065, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
     0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
@@ -19,7 +19,7 @@ static const u16 sObjEffectIds[44] = {
 
 namespace cf {
 
-CfObjectEff* CCharEffectObj::getObj(u32 idx, s32 id) {
+CfObjectEff* CCharEffectObj::createEffect(u32 idx, s32 id) {
     CfObjectEff* obj = nullptr;
     if (id < 0) {
         u16 entry = sObjEffectIds[idx];

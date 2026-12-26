@@ -24,30 +24,30 @@ namespace nw4r { namespace lyt { class AnimTransform; class ArcResourceAccessor;
 // name-guess: skill id and summed value, used to order the skill list of the placed
 // crystals.
 struct CMCCrystalIdCount {
-    CMCCrystalIdCount(u16 id = 0, u16 count = 0) : id(id), count(count) {}
+    CMCCrystalIdCount(u16 id = 0, u16 value = 0) : id(id), value(value) {}
 
     u16 id;     // +0x00
-    u16 count;  // +0x02
+    u16 value;  // +0x02
 };
 
 // name-guess: skill id and summed value, used to find the best skill of the placed
 // crystals.
 class CMCCrystalAggPair {
 public:
-    CMCCrystalAggPair(u16 id = 0, u16 count = 0) : id(id), count(count) {}
-    CMCCrystalAggPair(const CMCCrystalAggPair& other) : id(other.id), count(other.count) {}
+    CMCCrystalAggPair(u16 id = 0, u16 value = 0) : id(id), value(value) {}
+    CMCCrystalAggPair(const CMCCrystalAggPair& other) : id(other.id), value(other.value) {}
 
     u16 id;     // +0x00
-    u16 count;  // +0x02
+    u16 value;  // +0x02
 };
 
 // Row of the skill list: skill id, summed value, and whether the crystal under the
 // cursor adds to it.
-class CMCCrystalGridRec {
+class CMCCrystalSkillRow {
 public:
-    CMCCrystalGridRec(u16 id = 0, u16 count = 0, u8 flag = 0) : mSkillId(id), mValue(count), mFromCursor(flag) {}
-    CMCCrystalGridRec(const CMCCrystalGridRec& other) : mSkillId(other.mSkillId), mValue(other.mValue), mFromCursor(other.mFromCursor) {}
-    void operator=(const CMCCrystalGridRec& other) {
+    CMCCrystalSkillRow(u16 id = 0, u16 value = 0, u8 fromCursor = 0) : mSkillId(id), mValue(value), mFromCursor(fromCursor) {}
+    CMCCrystalSkillRow(const CMCCrystalSkillRow& other) : mSkillId(other.mSkillId), mValue(other.mValue), mFromCursor(other.mFromCursor) {}
+    void operator=(const CMCCrystalSkillRow& other) {
         mSkillId = other.mSkillId;
         mValue = other.mValue;
         mFromCursor = other.mFromCursor;
@@ -62,7 +62,7 @@ public:
 // ids of their skills.
 class CMCCrystalSelTable {
 public:
-    CMCCrystalSelTable() : mCount(0), mTop(0), mIdCount(0) {
+    CMCCrystalSelTable() : mCount(0), mOrderCount(0), mSkillCount(0) {
         for (u8 i = 0; i < 8; i++) {
             mItems[i] = nullptr;
             mOrder[i] = -1;
@@ -78,15 +78,15 @@ public:
         return mItems[(u8)idx];
     }
     // Skill id at idx (0 past the end).
-    u16 getId(u8 idx) {
-        if (idx >= mIdCount) {
+    u16 getSkillId(u8 idx) {
+        if (idx >= mSkillCount) {
             return 0;
         }
-        return mIds[idx];
+        return mSkillIds[idx];
     }
-    CItemData* getSelectEntry();
-    void release();
-    void buildIdList();
+    CItemData* getLastItem();
+    void removeLastItem();
+    void buildSkillIds();
 
     // name-guess: takes a placed item out of its slot and closes the gap in
     // the placement order.
@@ -97,7 +97,7 @@ public:
                 mItems[i] = nullptr;
                 mCount--;
                 removeOrder(i);
-                buildIdList();
+                buildSkillIds();
                 break;
             }
         }
@@ -108,12 +108,12 @@ public:
         for (u8 i = 0; i < 8; i++) {
             if (mOrder[i] == slot) {
                 mOrder[i] = -1;
-                for (k = i; k < mTop - 1; k++) {
+                for (k = i; k < mOrderCount - 1; k++) {
                     mOrder[k] ^= mOrder[k + 1];
                     mOrder[k + 1] ^= mOrder[k];
                     mOrder[k] ^= mOrder[k + 1];
                 }
-                mTop--;
+                mOrderCount--;
             }
         }
     }
@@ -124,8 +124,8 @@ public:
             if (mItems[i] == nullptr) {
                 mItems[i] = item;
                 mCount++;
-                mOrder[mTop++] = i;
-                buildIdList();
+                mOrder[mOrderCount++] = i;
+                buildSkillIds();
                 break;
             }
         }
@@ -134,9 +134,9 @@ public:
     CItemData* mItems[8];      // +0x00 placed item records
     u8  mCount;                // +0x20
     s8  mOrder[8];             // +0x21 placement order (item slot per step)
-    u8  mTop;                  // +0x29 placement steps
-    u16 mIds[0x20];            // +0x2A skill ids, highest value first
-    u8  mIdCount;              // +0x6A
+    u8  mOrderCount;           // +0x29 placement steps
+    u16 mSkillIds[0x20];       // +0x2A skill ids, highest value first
+    u8  mSkillCount;           // +0x6A
 };
 
 // Crystal box of the gem crafting menu: pick crystals of one rank, then the two
@@ -166,40 +166,40 @@ public:
     virtual ~CMCCrystalBox();
     virtual bool OnFileEvent(CEventFile* event);
 
-    void refreshCrystalBoxName();
-    void setCrystalNameLabel();
-    void initCrystalBoxResources();
-    void updateCrystalBoxState();
-    void handleCrystalBoxConfirm();
-    void drawCrystalBox(nw4r::lyt::DrawInfo* di);
-    void teardownCrystalBox();
-    bool isCrystalBoxReady();
-    int getCrystalBoxActive();
-    bool isCrystalBoxBusy();
-    int getCrystalBoxSysWin();
-    void openCrystalBox();
-    void closeCrystalBox();
-    void leaveCrystalBox();
+    void refreshBox();
+    void refreshCursorItem();
+    void loadFiles();
+    void update();
+    void confirm();
+    void draw(nw4r::lyt::DrawInfo* di);
+    void term();
+    bool isReady();
+    int isActive();
+    bool isSubMenuOpen();
+    int isSysWinOpen();
+    void open();
+    void close();
+    void leave();
     void openPairSelect();
     void closePairSelect();
     void cursorUp();
     void cursorDown();
     void cursorLeft();
     void cursorRight();
-    void nextCrystalPage();
-    void prevCrystalPage();
-    void toggleCrystalSortMenu();
-    void cancelCrystalBox(int a);
-    CMCCrystalParamTable* rebuildCrystalBoxSelTable();
+    void nextPage();
+    void prevPage();
+    void toggleSortMenu();
+    void cancel(int playSound);
+    CMCCrystalParamTable* takePlacedCrystals();
     u8 getMainMember();
     u8 getPartner();
     void nextRankTab();
     void prevRankTab();
     void updateRankTabs(int dir);
     void initRankTabs();
-    void showSkillHelp();
-    int getCrystalBoxAction();
-    void deselectCrystalBoxItem();
+    void inspectSkills();
+    int getKeyHelpId();
+    void goToRankTabs();
     void stepOpen();
     void stepOpenInfo();
     void stepCloseInfo();
@@ -212,16 +212,16 @@ public:
     void stepPartnerOut();
     void stepPairCloseInfo();
     void stepPairClose();
-    void loadCrystalBoxArchive();
+    void onFileLoaded();
     void setBoxSlotBase(u16 id, CItemData* item, u8 i);
     void setPlacedSlotBase(u16 id, CItemData* item, u8 i);
     void setBoxSlotIcon(u16 id, CItemData* item, u8 i);
     void setPlacedSlotIcon(u16 id, CItemData* item, u8 i);
     void updateBoxSlots();
-    void rebuildCrystalSortMenu();
+    void refreshSortMenu();
     void updatePlacedSlots();
-    void refreshCrystalBoxCursors();
-    void rebuildCrystalGridTable();
+    void refreshCursors();
+    void refreshSkillList();
     void playInAnim();
     void playInfoInAnim();
     void playRecommendAnim();
@@ -234,13 +234,13 @@ public:
     void showPairInfo();
     bool hasFullSkill();
 
-    CLayoutRegion mMemRegion1;      // +0x04
-    CLayoutRegion mMemRegion2;      // +0x14
-    CFileHandle* mFileHandle0;          // +0x24
-    CFileHandle* mFileHandle1;          // +0x28
-    CFileHandle* mFileHandle2;          // +0x2C
-    nw4r::lyt::ArcResourceAccessor* mArcAcc0; // +0x30
-    nw4r::lyt::ArcResourceAccessor* mArcAcc1; // +0x34
+    CLayoutRegion mMemRegion;       // +0x04
+    CLayoutRegion mIconMemRegion;   // +0x14
+    CFileHandle* mArcFile;              // +0x24
+    CFileHandle* mIconFile;             // +0x28
+    CFileHandle* mBdatFile;             // +0x2C
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x30
+    nw4r::lyt::ArcResourceAccessor* mIconArcResAcc; // +0x34
     nw4r::lyt::Layout* mLayout;         // +0x38
     nw4r::lyt::AnimTransform* mAnimIn;   // +0x3C
     nw4r::lyt::AnimTransform* mAnimInfoIn;   // +0x40
@@ -251,16 +251,16 @@ public:
     nw4r::lyt::AnimTransform* mAnimPartnerChange;   // +0x54
     nw4r::lyt::AnimTransform* mAnimPartnerOut;   // +0x58
     nw4r::lyt::AnimTransform* mAnimOut;   // +0x5C
-    u8 loaded;                           // +0x60: set by loadCrystalBoxArchive; gates update/draw
+    u8 loaded;                           // +0x60: set by onFileLoaded; gates update/draw
     s32 state;                          // +0x64: State
-    bool ready;                         // +0x68: returned by isCrystalBoxReady (set when archive lands)
-    u8 active;                           // +0x69: input-active flag (getCrystalBoxActive)
+    bool ready;                         // +0x68: returned by isReady (set when archive lands)
+    u8 active;                           // +0x69: 0 while an animation runs, and set to 0 to leave the box or the pair select
     CCur07 mCur07;                      // +0x6C
     CCur09 mCur09;                      // +0x84
-    CCur18 mCur18A;                     // +0x9C
+    CCur18 mSortCursor;                 // +0x9C
     CCur11 mCur11;                      // +0xB4
     CCur16 mCur16;                      // +0xCC
-    CCur18 mCur18B;                     // +0xE4
+    CCur18 mSkillCursor;                // +0xE4
     CSortMenu sortMenu;                 // +0xFC
     CMCCrystalInfo crystalInfo;         // +0x1EC
     CScrollBar mScrollBar;              // +0x250
@@ -281,12 +281,12 @@ public:
     u8 tabRanks[5];                   // +0x14EC: crystal rank of each tab (0: tab hidden)
     u8 rankTabCount;                  // +0x14F1
     s8 rankTab;                       // +0x14F2
-    nw4r::math::VEC3 sizePaneTranslate; // +0x14F4: where the page dots end
-    u8 gridActive;                       // +0x1500: cursor is in the skill list
-    s8 gridCursorRow;                    // +0x1501: row inside the 8 shown
-    s8 gridTopRow;                    // +0x1502: first row shown
-    s8 gridCount;                        // +0x1503: rows in the skill list
-    u16 cursorCrystalId;                 // +0x1504: skill under the cursor
+    nw4r::math::VEC3 lastPageMarkPos; // +0x14F4: place of the last page mark
+    u8 skillListActive;                  // +0x1500: the cursor is in the skill list
+    s8 skillCursorRow;                   // +0x1501: row inside the 8 shown
+    s8 skillTopRow;                   // +0x1502: first row shown
+    s8 skillCount;                       // +0x1503: rows in the skill list
+    u16 cursorSkillId;                   // +0x1504: skill under the cursor
     u8 sortCursor;                      // +0x1506: saved sort-menu cursor
     u8 sortTop;                      // +0x1507: saved sort-menu top
 };

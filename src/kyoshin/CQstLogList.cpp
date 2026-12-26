@@ -18,8 +18,8 @@ CQstLogListEntry sQuestLogEntries[0x20];
 u32 sSortEntryCount;
 s32 sQuestCount;
 u32 sSelectedQuestId;
-u32 sSelectedQuestIndex;
-u32 sSelectedQuestResource;
+u32 sSelectedQuestMap;
+u32 sSelectedQuestState;
 
 QstData::QstData() {
     mCount = 0;
@@ -33,39 +33,39 @@ QstData::~QstData() {}
 // Lists the quests of all maps. Those with the state NONE or CLOSED and those of genre 2 are left out.
 void QstData::Refresh() {
     mCount = 0;
-    for (u16 cat = 1; cat < 0x1B; cat++) {
-        u16 id = getFirstQuestId(cat);
+    for (u16 mapId = 1; mapId < 0x1B; mapId++) {
+        u16 id = getFirstQuestId(mapId);
         if (id == 0) continue;
-        u16 end = getFirstQuestId((u16)(cat + 1));
+        u16 end = getFirstQuestId((u16)(mapId + 1));
         for (; id < end; id++) {
-            u8 flag = getGameFlag(id + FLAG_QUEST);
-            if (flag == QUEST_STATE_NONE || flag == QUEST_STATE_CLOSED) continue;
+            u8 questState = getGameFlag(id + FLAG_QUEST);
+            if (questState == QUEST_STATE_NONE || questState == QUEST_STATE_CLOSED) continue;
             u32 kind;
-            switch (flag) {
+            switch (questState) {
             case QUEST_STATE_ACCEPTED:
-                kind = 1;
+                kind = SORT_NEW;
                 break;
             case QUEST_STATE_FINISHED_A:
             case QUEST_STATE_FINISHED_B:
-                kind = 3;
+                kind = SORT_FINISHED;
                 break;
             default:
-                kind = 2;
+                kind = SORT_RUNNING;
                 break;
             }
-            u8 state = BdatGetU8Direct(gQuestBdatTables[getQuestMapId(id)], "qst_genre", id);
-            if (state == 2) continue;
-            u32 show = state == 1;
-            if (kind == 3) show = 0;
-            u8 order = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "index", cat);
-            mList[mCount++] = QstInfo(id, kind, cat, flag, show, state, order);
+            u8 genre = BdatGetU8Direct(gQuestBdatTables[getQuestMapId(id)], "qst_genre", id);
+            if (genre == 2) continue;
+            u32 isRed = genre == 1;
+            if (kind == SORT_FINISHED) isRed = 0;
+            u8 mapOrder = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "index", mapId);
+            mList[mCount++] = QstInfo(id, kind, mapId, questState, isRed, genre, mapOrder);
         }
     }
 }
 
 void QstData::Sort(u32 kind, u32 filter) {
     // Nothing to do when the order stays the same.
-    if (kind == 4) {
+    if (kind == SORT_MAP) {
         if (mSortFilter == filter) return;
         mSortKind = kind;
         mSortFilter = filter;
@@ -74,91 +74,91 @@ void QstData::Sort(u32 kind, u32 filter) {
         mSortKind = kind;
         mSortFilter = 0;
     }
-    mFilterCount = -1;   // "unsorted" marker until the count is recomputed
+    mFilterCount = -1;   // all of them, unless they are counted below
 
-    // Pass 1: bubble sort quest entries by quest id ascending.
+    // The ids in their order.
     for (u16 i = 0; i < mCount - 1; i++) {
-        bool changed = true;
+        bool sorted = true;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            QstInfo* pa = &mList[j];
-            QstInfo* pb = &mList[j + 1];
-            if (pa->mId > pb->mId) {
-                const QstInfo saved(*pa);
-                *pa = QstInfo(*pb);
-                *pb = QstInfo(saved);
-                changed = false;
+            QstInfo* info = &mList[j];
+            QstInfo* next = &mList[j + 1];
+            if (info->mId > next->mId) {
+                const QstInfo saved(*info);
+                *info = QstInfo(*next);
+                *next = QstInfo(saved);
+                sorted = false;
             }
         }
-        if (changed) break;
+        if (sorted) break;
     }
 
     // The maps in their order.
     for (u16 i = 0; i < mCount - 1; i++) {
-        bool changed = true;
+        bool sorted = true;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            QstInfo* pa = &mList[j];
-            QstInfo* pb = &mList[j + 1];
-            if (pa->mOrder > pb->mOrder) {
-                const QstInfo saved(*pa);
-                *pa = QstInfo(*pb);
-                *pb = QstInfo(saved);
-                changed = false;
+            QstInfo* info = &mList[j];
+            QstInfo* next = &mList[j + 1];
+            if (info->mMapOrder > next->mMapOrder) {
+                const QstInfo saved(*info);
+                *info = QstInfo(*next);
+                *next = QstInfo(saved);
+                sorted = false;
             }
         }
-        if (changed) break;
+        if (sorted) break;
     }
 
-    // Pass 3: bubble sort by show flag descending.
+    // The red ones first.
     for (u16 i = 0; i < mCount - 1; i++) {
-        bool changed = true;
+        bool sorted = true;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
-            QstInfo* pa = &mList[j];
-            QstInfo* pb = &mList[j + 1];
-            if (pa->mShow < pb->mShow) {
-                const QstInfo saved(*pa);
-                *pa = QstInfo(*pb);
-                *pb = QstInfo(saved);
-                changed = false;
+            QstInfo* info = &mList[j];
+            QstInfo* next = &mList[j + 1];
+            if (info->mIsRed < next->mIsRed) {
+                const QstInfo saved(*info);
+                *info = QstInfo(*next);
+                *next = QstInfo(saved);
+                sorted = false;
             }
         }
-        if (changed) break;
+        if (sorted) break;
     }
 
     // Quests that match come first; then they are counted.
-    if (kind != 0) {
+    if (kind != SORT_ALL) {
         for (u16 i = 0; i < mCount - 1; i++) {
-            bool changed = true;
+            bool sorted = true;
             for (u16 j = 0; j < mCount - 1 - i; j++) {
-                QstInfo* pa = &mList[j];
-                QstInfo* pb = &mList[j + 1];
+                QstInfo* info = &mList[j];
+                QstInfo* next = &mList[j + 1];
                 u32 matches, nextMatches;
-                if (kind == 4) {
-                    matches = filter == pa->mCategory;
-                    nextMatches = filter == pb->mCategory;
+                if (kind == SORT_MAP) {
+                    matches = filter == info->mMapId;
+                    nextMatches = filter == next->mMapId;
                 } else {
-                    matches = kind == pa->mKind;
-                    nextMatches = kind == pb->mKind;
+                    matches = kind == info->mKind;
+                    nextMatches = kind == next->mKind;
                 }
                 if (matches < nextMatches) {
-                    const QstInfo saved(*pa);
-                    *pa = QstInfo(*pb);
-                    *pb = QstInfo(saved);
-                    changed = false;
+                    const QstInfo saved(*info);
+                    *info = QstInfo(*next);
+                    *next = QstInfo(saved);
+                    sorted = false;
                 }
             }
-            if (changed) break;
+            if (sorted) break;
         }
 
         mFilterCount = 0;
         for (u16 k = 0; k < mCount; k++) {
-            const QstInfo* p = &mList[k];
-            u32 m;
-            if (kind == 4) {
-                m = filter == p->mCategory;
+            const QstInfo* info = &mList[k];
+            u32 fits;
+            if (kind == SORT_MAP) {
+                fits = filter == info->mMapId;
             } else {
-                m = kind == p->mKind;
+                fits = kind == info->mKind;
             }
-            if (m == 0) break;
+            if (fits == 0) break;
             mFilterCount++;
         }
     }
@@ -192,7 +192,7 @@ CQstLogListEntry::CQstLogListEntry(s8 filter, u8 sortKind, const char* text) {
 
 CQstLogList::CQstLogList(u16 questId)
     : mArcFile(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr),
-      mCur18(nullptr), mScrollBar(0), mLoaded(0), mState(QST_LOG_STATE_CLOSED), mReady(false),
+      mCur18(nullptr), mScrollBar(0), mLoaded(false), mState(QST_LOG_STATE_CLOSED), mReady(false),
       mIdle(true), mSortMenuOpen(false), mSortCursor(0), mSortTop(0),
       mCursorRow(0), mTopRow(0), mQuestId(questId) {
     for (u32 i = 0; i < 0x20; i++) {
@@ -207,7 +207,7 @@ CQstLogList::CQstLogList(u16 questId)
 
 CQstLogList::~CQstLogList() {}
 
-void CQstLogList::LoadArc() {
+void CQstLogList::Load() {
     mArcFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), "menu/jp/QstLogList.arc",
                                         this, 0, 0);
     mScrollBar.loadLayoutArc();
@@ -215,8 +215,8 @@ void CQstLogList::LoadArc() {
     mReady = false;
 }
 
-void CQstLogList::FrameUpdate() {
-    if (mLoaded != 0) {
+void CQstLogList::Update() {
+    if (mLoaded) {
         switch (mState) {
         case QST_LOG_STATE_IN:
             StepIn();
@@ -239,7 +239,7 @@ void CQstLogList::FrameUpdate() {
 }
 
 void CQstLogList::Draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mLoaded != 0) {
+    if (mLoaded) {
         drawLayout(mpLayout, drawInfo, 0, 1);
         mScrollBar.draw(drawInfo);
         mSortMenu.Draw(drawInfo);
@@ -249,7 +249,7 @@ void CQstLogList::Draw(nw4r::lyt::DrawInfo* drawInfo) {
 
 void CQstLogList::Teardown() {
     closeFileHandle(&mArcFile);
-    mLoaded = 0;
+    mLoaded = false;
     if (mpLayout != nullptr) {
         delete mpLayout;
         mpLayout = nullptr;
@@ -275,7 +275,7 @@ bool CQstLogList::IsIdle() { return mIdle; }
 
 bool CQstLogList::IsSortMenuOpen() { return mSortMenuOpen; }
 
-void CQstLogList::BeginOpen() {
+void CQstLogList::Open() {
     if (mState == QST_LOG_STATE_CLOSED) {
         mState = QST_LOG_STATE_IN;
         mIdle = false;
@@ -289,14 +289,14 @@ void CQstLogList::BeginOpen() {
     }
 }
 
-void CQstLogList::BeginClose(int flag) {
+void CQstLogList::Close(int hasSound) {
     if (mState == QST_LOG_STATE_OPEN) {
         mState = QST_LOG_STATE_INFO_OUT;
         mIdle = false;
         EnableInfoAnim();
         mCur18.SetVisible(0);
         mScrollBar.requestScrollOut();
-        if (flag != 0) {
+        if (hasSound != 0) {
             playUISound(6);
         }
     }
@@ -417,7 +417,7 @@ void CQstLogList::PageDown() {
 }
 
 // Opens the sort menu, or closes it without a choice.
-void CQstLogList::ToggleSort() {
+void CQstLogList::ToggleSortMenu() {
     if (!mSortMenu.IsIdle()) {
         return;
     }
@@ -476,7 +476,7 @@ void CQstLogList::Confirm() {
     playUISound(3);
 }
 
-u32 CQstLogList::GetSelectedQuestLo() { return sSelectedQuestId & 0xFFFF; }
+u32 CQstLogList::GetSelectedQuestId() { return sSelectedQuestId & 0xFFFF; }
 
 void CQstLogList::StepIn() {
     f32 frame = 1.0f;
@@ -532,19 +532,19 @@ void CQstLogList::RefreshRows() {
 
     int i = 0;
     u16 total = mQstData.GetCount();
-    u32 cur = (u16)mTopRow;
-    for (; (u16)cur < total; i++, cur++) {
+    u32 index = (u16)mTopRow;
+    for (; (u16)index < total; i++, index++) {
         if (i >= 10) break;
-        QstInfo* entry = mQstData.GetInfo(cur);
-        questId = entry->mId;
-        u32 idx = getQuestMapId(questId);
-        u8 res = getGameFlag(questId + FLAG_QUEST);
-        DrawRow(gQuestBdatTables[idx], questId,
-                      (u8)(i + 1), res, entry->mShow, entry->mState);
+        QstInfo* info = mQstData.GetInfo(index);
+        questId = info->mId;
+        u32 mapId = getQuestMapId(questId);
+        u8 questState = getGameFlag(questId + FLAG_QUEST);
+        DrawRow(gQuestBdatTables[mapId], questId,
+                      (u8)(i + 1), questState, info->mIsRed, info->mGenre);
         if (i == mCursorRow) {
             sSelectedQuestId = questId;
-            sSelectedQuestIndex = idx;
-            sSelectedQuestResource = res;
+            sSelectedQuestMap = mapId;
+            sSelectedQuestState = questState;
         }
     }
     sQuestCount = total;
@@ -553,31 +553,30 @@ void CQstLogList::RefreshRows() {
     }
 }
 
-// Fills one row: title, map, the icon of the quest state (new or finished) and the icon of the
-// quest kind. A row to show is red.
-void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
-                                                    int flag, u8 show, u8 state) {
-    const char* str = BdatGetStrDirect(name, "title", questId);
+// Fills one row: title, map, the icon of the quest state (new or finished) and that of the genre.
+void CQstLogList::DrawRow(BdatHeader* table, int questId, int index,
+                          int questState, u8 isRed, u8 genre) {
+    const char* title = BdatGetStrDirect(table, "title", questId);
     char buf[0x20];
     sprintf(buf, "txt_tit%02d", index);
-    LayoutSetTextBoxFmtValue(mpLayout, buf, str, nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, buf, title, nullptr);
     PaneSetVtxColorByName(mpLayout, buf,
-                  show != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
+                  isRed != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
 
     // The map of the landmark of the person who gives the quest.
-    u16 a = BdatGetU16Direct(name, "npc_id", questId);
-    u16 b = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_lnd", a);
-    u8 c = BdatGetU8ByTableKey("landmarklist", "mapID", b);
-    const char* str2 = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", c);
+    u16 npcId = BdatGetU16Direct(table, "npc_id", questId);
+    u16 landmark = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_lnd", npcId);
+    u8 mapId = BdatGetU8ByTableKey("landmarklist", "mapID", landmark);
+    const char* mapName = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", mapId);
     sprintf(buf, "txt_map%02d", index);
-    LayoutSetTextBoxFmtValue(mpLayout, buf, str2, nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, buf, mapName, nullptr);
     PaneSetVtxColorByName(mpLayout, buf,
-                  show != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
+                  isRed != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
 
     sprintf(buf, "pic_icon%02d", index);
-    nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* statePane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
     TPLPalette* stateTex = nullptr;
-    switch (flag) {
+    switch (questState) {
     case QUEST_STATE_ACCEPTED:
         stateTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_new.tpl", nullptr));
@@ -589,32 +588,32 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
         break;
     }
     if (stateTex != nullptr) {
-        PaneSetTexPalette(pane1, stateTex);
-        pane1->SetVisible(true);
+        PaneSetTexPalette(statePane, stateTex);
+        statePane->SetVisible(true);
     }
 
     sprintf(buf, "pic_icon%02d_00", index);
-    nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-    TPLPalette* typeTex = nullptr;
-    switch (state) {
+    nw4r::lyt::Pane* genrePane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
+    TPLPalette* genreTex = nullptr;
+    switch (genre) {
     case 0:
-        typeTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+        genreTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", nullptr));
         break;
     case 1:
-        typeTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+        genreTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", nullptr));
         break;
     case 3:
-        typeTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+        genreTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt03.tpl", nullptr));
         break;
     default:
         break;
     }
-    if (typeTex != nullptr) {
-        PaneSetTexPalette(pane2, typeTex);
-        pane2->SetVisible(true);
+    if (genreTex != nullptr) {
+        PaneSetTexPalette(genrePane, genreTex);
+        genrePane->SetVisible(true);
     }
 }
 
@@ -693,10 +692,10 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         mCur18.initLayout();
 
         // The fixed sort choices come first, then one per map that has been visited.
-        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 0, BdatGetStrByTableKey("MNU_quest", "name", 0x44));
-        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 1, BdatGetStrByTableKey("MNU_quest", "name", 0x45));
-        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 2, BdatGetStrByTableKey("MNU_quest", "name", 0x46));
-        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 3, BdatGetStrByTableKey("MNU_quest", "name", 0x47));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, QstData::SORT_ALL, BdatGetStrByTableKey("MNU_quest", "name", 0x44));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, QstData::SORT_NEW, BdatGetStrByTableKey("MNU_quest", "name", 0x45));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, QstData::SORT_RUNNING, BdatGetStrByTableKey("MNU_quest", "name", 0x46));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, QstData::SORT_FINISHED, BdatGetStrByTableKey("MNU_quest", "name", 0x47));
 
         BdatHeader* landmarkTable = ::cf::CfBdat::spLandmarkListFileData;
         BdatHeader* mapTable = ::cf::CfBdat::spFldMapListFileData;
@@ -737,7 +736,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
 
         for (u8 k = 0; k < count; k++) {
             u8 mapId = maps[k];
-            sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(mapId, 4, BdatGetStrDirect(mapTable, "name", mapId));
+            sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(mapId, QstData::SORT_MAP, BdatGetStrDirect(mapTable, "name", mapId));
         }
 
         LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", BdatGetStrByTableKey("MNU_quest", "name", 2), nullptr);
@@ -775,7 +774,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         RefreshRows();
 
         mReady = true;
-        mLoaded = 1;
+        mLoaded = true;
         mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;

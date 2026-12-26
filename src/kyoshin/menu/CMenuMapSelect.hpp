@@ -48,18 +48,19 @@ public:
     /* 0x34DC */ u8 mState;
     /* 0x34E0 */ f32 mTimer;
 
+    // Named after what each step does or waits for (name-guess).
     enum State {
-        MAP_SELECT_STATE_WAIT_RESOURCES = 0,
-        MAP_SELECT_STATE_WAIT_MAP = 1,
+        MAP_SELECT_STATE_LOADING = 0,
+        MAP_SELECT_STATE_OPENING = 1,
         MAP_SELECT_STATE_WORLD_MAP = 2,
-        MAP_SELECT_STATE_FLAG_READY = 3,
+        MAP_SELECT_STATE_CLOSING = 3,
         MAP_SELECT_STATE_FLOOR_SETUP = 4,
         MAP_SELECT_STATE_FLOOR_LOAD = 5,
         MAP_SELECT_STATE_WAIT_FLOOR_FADE = 6,
         MAP_SELECT_STATE_FLOOR_MAP = 7,
         MAP_SELECT_STATE_FLOOR_EXIT = 8,
         MAP_SELECT_STATE_WAIT_EXIT_FADE = 9,
-        MAP_SELECT_STATE_EXIT_SCENE = 10,
-        MAP_SELECT_STATE_COMPLETE = 11
+        MAP_SELECT_STATE_JUMP = 10,
+        MAP_SELECT_STATE_DONE = 11
     };
 }; // size: 0x34E4

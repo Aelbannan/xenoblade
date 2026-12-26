@@ -4,9 +4,9 @@
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CCol3.hpp"
 
-// Blend color (RGBA, drawn as the flat quad color; alpha 0 skips the filter)
-// plus the per-channel tint for the render-to-texture path.
-struct RectRegion {
+// Colour of the quad (alpha 0 skips the filter), and the tint that is taken from the picture when it
+// is drawn through a texture. (name-guess)
+struct BlendColors {
     ml::CCol4 color;    // 0x38
     ml::CCol3 tint;     // 0x48
 };
@@ -27,7 +27,7 @@ struct CScnBlend : public CScnFilter {
     void setHalfSize(u32 enable);
 
     u8 pad_18[0x38 - 0x18];
-    RectRegion mRect;   // 0x38
+    BlendColors mColors;   // 0x38
     u8 mBlendFlags;     // 0x54 BlendFlag
     u8 pad_55[3];
     u32 mTexFormat;     // 0x58 of the copy of the view

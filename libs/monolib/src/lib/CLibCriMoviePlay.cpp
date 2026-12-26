@@ -34,7 +34,6 @@ CLibCriMoviePlay::CLibCriMoviePlay(const char* pName, CWorkThread* pParent)
 }
 
 CLibCriMoviePlay::~CLibCriMoviePlay() {
-    // Clear singleton
     spInstance = nullptr;
 
 }
@@ -226,7 +225,6 @@ void CLibCriMoviePlay::stopMovie(int id) {
 void CLibCriMoviePlay::releaseMovieEntry(MovieEntry* entry, int flags) {
     if (spInstance == nullptr) return;
 
-    // Lock memory manager
     mtl::MemManager::setMemInitFlag(false);
 
     MovieEntry* cur = &spInstance->mEntries[0];
@@ -258,7 +256,6 @@ void CLibCriMoviePlay::releaseMovieEntry(MovieEntry* entry, int flags) {
         cur++;
     }
 
-    // Unlock memory manager
     mtl::MemManager::setMemInitFlag(true);
 }
 

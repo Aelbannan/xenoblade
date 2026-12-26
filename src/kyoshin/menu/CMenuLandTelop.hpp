@@ -41,8 +41,8 @@ public:
     static bool isSideInfo();
     static CMenuLandTelop* sInstance;
     void buildTelopLayout();
-    void retarget(u16 landmark, u8 mode);
-    int consumeEntry();
+    void queueName(u16 landmark, u8 mode);
+    int showNext();
 
     static bool isSysWin();
     static void requestClose();

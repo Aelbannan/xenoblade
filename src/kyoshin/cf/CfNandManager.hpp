@@ -21,21 +21,67 @@
 class CEventFile;
 
 
-// name-guess: works the requests off and calls their functions (called by NandFileEvent).
+// name-guess: works the requests off and calls their functions (called by runQueue).
 namespace cf { class CfNandManager; }
 struct CfNandSaveImage;
 
-// Called when a request is done. Most callbacks use two or three of the arguments.
+// name-guess: what a request does. A task is a row of them, see the queue functions.
+enum CfNandRequest {
+    NAND_REQ_LOAD = 1,            // reads and checks a save file, for loading the game
+    NAND_REQ_LOAD_OR_STOP = 2,    // the same, but a failure empties the queue; nothing asks for it
+    NAND_REQ_READ_SLOT = 3,       // reads the front part of a save file, for the list of the slots
+    NAND_REQ_SAVE = 4,
+    NAND_REQ_SAVE_5 = 5,          // like NAND_REQ_SAVE; nothing asks for it
+    NAND_REQ_REMOVE = 6,
+    NAND_REQ_REMOVE_STALE = 7,
+    NAND_REQ_CHECK_SLOT = 8,      // reads and checks a save file
+    NAND_REQ_LOAD_BANNER = 9,
+    NAND_REQ_FIND_BANNER = 10,    // when it is there the next three requests are dropped
+    NAND_REQ_CREATE_SLOT = 11,
+    NAND_REQ_CLEAR_SLOT = 12,
+    NAND_REQ_SAVE_BANNER = 13,
+    NAND_REQ_14 = 14,             // does nothing
+    NAND_REQ_CHECK_ALL_SPACE = 16, // for all files
+    NAND_REQ_FIND_FILE = 17,      // when it is there the next request, NAND_REQ_CHECK_SPACE, is dropped
+    NAND_REQ_READ_MAGIC = 18,     // whether the slot is used
+    NAND_REQ_DELAY = 32,          // mTag frames
+    NAND_REQ_CHECK_SPACE = 33,    // for one file
+    NAND_REQ_MAKE_SAVE = 34,      // the image of the running game
+    NAND_REQ_MAKE_UNUSED = 35,    // the image of an unused slot
+    NAND_REQ_MAKE_BLANK = 37,     // a blank image that passes for a used one; nothing asks for it
+    NAND_REQ_SAVE_38 = 38         // like NAND_REQ_SAVE; nothing asks for it
+};
+
+// name-guess: why a request failed, the argument `result` of the callback.
+enum CfNandResult {
+    NAND_RESULT_NONE = 0,         // no error, or an unused slot
+    NAND_RESULT_NO_BLOCKS = 1,    // not enough free blocks
+    NAND_RESULT_NO_FILES = 2,     // too many files, or the writing failed
+    NAND_RESULT_BROKEN = 3,
+    NAND_RESULT_REMOVE_FAILED = 4,
+    NAND_RESULT_READ_FAILED = 5
+};
+
+// name-guess: sizes in bytes.
+enum {
+    NAND_SAVE_FILE_SIZE = 0x28000,
+    NAND_BANNER_FILE_SIZE = 0x10000,
+    NAND_SLOT_READ_SIZE = 0xA000, // CfNandSaveBlock, rounded up
+    NAND_MAGIC_READ_SIZE = 0x80
+};
+
+// Called when a request is done. Most callbacks use two or three of the arguments. type: CfNandRequest, result:
+// CfNandResult.
 typedef void (*CfNandCallback)(u32 type, u32 slot, u32 ok, s32 result, void* payload);
 
-// Single event slot of the CfNandManager event ring (0x10 bytes).
+// One request of the queue.
 struct CfNandEvent {
     CfNandCallback mCb; // 0x0: 0 when none
-    s32 mTag;       // 0x4: byte size, or the retry count of a type-32 delay
-    void* mPayload; // 0x8: data buffer (save block / dir list)
-    u16 mType;    // 0xC
-    u8  mSubtype; // 0xE: save-slot index in the file name
-    u8  mFlag;    // 0xF
+    s32 mTag;       // 0x4: size of the file, frames of a NAND_REQ_DELAY
+    void* mPayload; // 0x8: buffer of the file
+    u16 mType;    // 0xC: CfNandRequest, 0 when none
+    u8  mSubtype; // 0xE: save slot, 1 to 3, 0 for the banner
+    u8  mFlag;    // 0xF: with NAND_REQ_MAKE_SAVE, saved during an event
 
     // mTag is not initialised.
     CfNandEvent() : mCb(nullptr), mPayload(nullptr), mType(0), mSubtype(0), mFlag(0) {}
@@ -49,6 +95,7 @@ struct CfNandSaveTagBlock {
     u32 crc;     // CRC16 of the following region
 };
 
+// Its picture header.
 struct CfNandTexSub {
     u16 height;      // +0x00: 0x74
     u16 width;       // +0x02: 0xa4
@@ -62,9 +109,9 @@ struct CfNandTexSub {
     u8 lodBytes[4];  // edgeLODEnable, minLOD, maxLOD, unpacked
 };
 
-// Descriptor block filled by NandTileDescr (0x38-byte header + payload).
+// Texture of the thumbnail in a save slot (a TPL file with one picture); the texels follow.
 struct CfNandTexBlock {
-    u32 tag;         // 0x20AF30 resource tag
+    u32 tag;         // 0x20AF30
     u32 numDescriptors;     // 1
     u32 descriptorOffset;     // 0xC
     u32 headerOffset;   // offset of the sub-descriptor (runtime-computed)
@@ -94,7 +141,7 @@ struct CfNandSaveBuf {
     u8 mGameClear;           // 0x67: FLAG_GAME_CLEAR
     u8 _pad68[0x18];
     CfNandTexBlock tex;      // 0x80
-    u8 mTexData[0x9BC8];     // 0xB8: thumbnail texels, starting at the next 0x20 boundary
+    u8 mTexels[0x9BC8];     // 0xB8: thumbnail texels, starting at the next 0x20 boundary
 };
 
 // Front part of a save file, read alone for the list of the slots: the first fields of CfNandSaveImage.
@@ -121,20 +168,13 @@ namespace cf{
         /* 0x5C */ CfNandSaveImage* mImageBuf;          // heap save-image buffer (freed by Term)
         /* 0x60 */ mtl::fixed_ring<CfNandEvent, 16> mEventQueue;
         /* 0x170 */ CfNandEvent mPending; // request in flight
-        // NOTE: there is no separate save-block member: mPending.mPayload
-        // (0x178) doubles as the CfNandSaveBlock pointer checked by
-        // CfNandManager::verifyBlock / NandCheckSave.
-        /* 0x17C-0x17F: no separate members - mPending.mType/mSubtype/mFlag
-           live here (retail aliases). */
-        // NANDCheckAsync answer word (CNand::check out-param; bit31 gates saves in CfNandManager::flushEvents)
-        /* 0x180 */ u32 mCheckResult;
+        /* 0x180 */ u32 mCheckResult; // answer of the last check for free space, 0 = enough
         /* 0x184 */ u16 mUsedSlotCount;       // name-guess: save slots that are not empty
         /* 0x186 */ u16 field_186;
         /* 0x188 */ void (CfNandManager::*mMoveHook)(); // 12-byte ptmf hook (dispatched by Move)
 
-        // Move hook: while the queue is idle, retire the pending event and
-        // flush the ring (installed into mMoveHook by the ctor).
-        void NandFileEvent();
+        // The mMoveHook: when no access is running, finishes the last request and starts the next one.
+        void runQueue();
 
         void clearPending() {
             mPending.mType = 0;
@@ -164,8 +204,7 @@ namespace cf{
         // NANDCheck answer: no limit exceeded (also when there is no manager).
         static bool isCheckOk();
 
-        // Push one 0x10-byte request onto the manager's event ring.
-        // Returns false when the manager has not been created yet.
+        // Puts a request at the end of the queue. Returns 0 when there is no manager.
         int queueEvent(CfNandCallback cb, u32 tag, void* payload, u16 type, u8 subtype, u8 flag) {
             if (this == nullptr) return 0;
             CfNandEvent event;
@@ -187,63 +226,60 @@ namespace cf{
 
         static bool isQueueBusy();
         static int applyPendingImage();
-        // The pending-event handler consumes one dispatched NAND request: it applies
-        // the per-type result, resolves the callback arguments and finally invokes
-        // the queued completion callback. The flush pump prepends the request to the
-        // ring before calling it.
+        // finishRequest looks at the result of the request in mPending, drops the requests behind it that have become
+        // needless and calls the callback. name-guess for these four.
         void verifyBlock(u16 type, u8* ok, s32* result);
-        void dispatchPendingEvent();
-        void resolveOp(u32 type, u8* ok, s32* result);
-        void flushEvents();
+        void finishRequest();
+        void getErrorResult(u32 type, u8* ok, s32* result);
+        void startNextRequest();
         // name-guess: the queue functions, after the request they put in the queue.
         static int queueSlotRemove(u32 slot, CfNandCallback cb);
-        static int queueSaveCheck(int slot, CfNandCallback cb, u8 flag);
+        static int queueSave(int slot, CfNandCallback cb, u8 isEventSave);
         static int queueBannerSave(CfNandCallback cb);
         static int queueSlotsCreate(CfNandCallback cb);
         static int queueSlotClear(u32 slot, CfNandCallback cb);
         static int queueSlotRead(CfNandSaveBlock* buf, int slot, CfNandCallback cb);
-        static int queueLoadCheck(int slot, CfNandCallback cb);
+        static int queueLoad(int slot, CfNandCallback cb);
         static int queueSpaceCheck(CfNandCallback cb);
         static int queueSlotsCheck(CfNandCallback cb);
         static int queueBannerLoad(CfNandCallback cb);
         static int queueStaleRemove(CfNandCallback cb);
         static int queueSlotHeaders(CfNandCallback cb);
         static bool hasImage();
-        void downsample();
-        static void allocCaptureBufs();
-        static void destroy();
+        void makeThumbnail();
+        static void startCapture();
+        static void endCapture();
     }; //size = 0x194
 } //namespace cf
 
 extern cf::CfNandManager* gpCfNandManager;
 
 extern u8 gCfNandFileEventPending;
-extern u16 gNandEventStatus;
+extern u16 gNandSlotsFound;
 extern u8* gpCfNandCaptureBuf;  // heap buffer freed via MemManager::deallocate
 
-extern u8* gpCfNandCaptureBufTail;
+extern u8* gpCfNandCaptureScreen;
 
 extern u16 gCfNandCaptureState;   // u16 counter cleared on teardown
 
 class CScn;
 
-extern u16 gNandTeardownFlag;
+extern u16 gNandIsApplying;
 extern u16 gCfNandRestoredEventFlag;
 
 extern f32 gmLeaderYaw;
 
-// 0x10-byte party snapshot entry {position + angle} filled by CfNandPartySnapshot::copyParty.
+// Place of one party member.
 struct CfNandPartyEntry {
     ml::CVec3 mPos; // 0x00
-    f32 mAngle;     // 0x0C: scaled facing angle (getRotYDeg)
+    f32 mAngle;     // 0x0C: facing in degrees
 };
 
-// 0x34-byte party snapshot (3 entries + CRC seed word) fed to OSCalcCRC16.
+// Where the party stands.
 struct CfNandPartySnapshot {
-
-    u16 copyParty();
+    u16 copyParty(); // from the running game; returns the CRC
     CfNandPartyEntry mEntry[3]; // 0x00..0x2F
-    u32 mCrcSeed;               // 0x30: CRC seed word fed to OSCalcCRC16 by CfNandPartySnapshot::copyParty
+    u32 mPartyGauge;               // 0x30: value of the party gauge
 };
 
 
@@ -255,7 +291,7 @@ extern char sNandDirEntryBuffer[];
 // members as plain arrays, which can not be assigned.
 struct CfNandSlotIds { u16 ids[6]; };
 struct CfNandEntryItems { s16 items[6]; };
-struct CfNandEntryStats { cf::CtrlObjectParamArtsBlock stats[6]; };
+struct CfNandEntryStats { cf::CtrlObjectParamItemStats stats[6]; };
 struct CfNandEntryHead {
     u16 mCharaId;             // 0x000: character id
     CfNandSlotIds mItemIds;   // 0x002
@@ -277,26 +313,25 @@ struct CfNandWorkEntry {
     u32 mAp;                               // 0x2A8: CActorParam +0x1608
     CTensionGauge mTension;                 // 0x2AC
     u8 mInWater;                                // 0x2C0
-    u8 tail[0x40];                          // 0x2C1: entry 0 holds the pending event ids
+    u8 tail[0x40];                          // 0x2C1: entry 0 holds the queued awards
 }; // 0x304
 
-// Whole destination buffer CRC16'd by CfNandWorkBuf::pack (0x6C28 bytes).
+// The characters and what CtrlObjectParamWork has in front of them.
 struct CfNandWorkBuf {
-
-    u16 pack();
+    u16 pack(); // from the running game; returns the CRC
     u8 head[0x41F0]; // cf::CtrlObjectParamWork up to its entries, copied whole
     CfNandWorkEntry entry[14];
 };
 
-// Progress of the story.
+// Time.
 struct CfNandProgressArea {
-    u32 frameTimer; // frame-timer word (getFrameTimer/Set)
+    u32 playTime; // CfPlayTime
     f32 playClock;
     u16 calendarDay;
     u16 calendarYear;
 };
 
-// Weather.
+// Settings of the sound.
 struct CfNandSndArea {
     f32 masterVolume;
     f32 seVolume;
@@ -319,7 +354,7 @@ struct CfNandSaveNameTable {
 // version tag 0x70002): header, tagged CRC regions, and tails.
 struct CfNandSaveImage {
 
-    u16 build(CfNandSaveBuf* buf, bool slot);
+    u16 build(CfNandSaveBuf* buf, bool isEventSave);
     int apply();
     u32 magic;                    // 0x00: 'USRD'
     u32 totalSize;                // 0x04: 0x248F0
@@ -361,5 +396,4 @@ struct CfNandSaveImage {
     u8 optdBlob[0x40];            // 0x248B0
 }; // 0x248F0
 
-// Party snapshot / save-queue probes (CfNandManager.cpp).
-CfNandPartySnapshot* NandPartySnap();
+CfNandPartySnapshot* getNandPartySnapshot();

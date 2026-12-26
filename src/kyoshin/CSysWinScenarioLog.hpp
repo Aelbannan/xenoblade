@@ -64,7 +64,7 @@ public:
 
 #include "kyoshin/cf/CBattleManager.hpp"
 
-// Float thresholds used by pollAwardBattleEnd's player-range check.
+// Float thresholds used by awardBattleEnd's player-range check.
 
 
 #include "kyoshin/cf/CfGameManagerData.hpp"

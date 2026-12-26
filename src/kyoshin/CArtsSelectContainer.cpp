@@ -1,18 +1,18 @@
 #include "kyoshin/CArtsSelectContainer.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 
-CArtsSelectContainer sArtsContainerStorage;
-s8 sArtsContainerInitFlag;
+CScriptObjectTable sScriptObjectTable;
+s8 sScriptObjectTableInit;
 
-CArtsSelectContainer* CArtsSelectContainer::getInstance() {
-    if (sArtsContainerInitFlag == 0) {
-        sArtsContainerInitFlag = 1;
+CScriptObjectTable* CScriptObjectTable::getInstance() {
+    if (sScriptObjectTableInit == 0) {
+        sScriptObjectTableInit = 1;
     }
-    return &sArtsContainerStorage;
+    return &sScriptObjectTable;
 }
 
-void CArtsSelectContainer::clear() {
-    CArtsSelectBucket* bucket = buckets;
+void CScriptObjectTable::clear() {
+    CScriptObjectBucket* bucket = buckets;
     for (int i = 0; i < 16; i++, bucket++) {
         for (int j = 0; j < 46; j++) {
             bucket->slots[j].mObjectId = 0;
@@ -21,14 +21,13 @@ void CArtsSelectContainer::clear() {
     }
     mCachedId = 0;
     mCachedObject = nullptr;
-    // Clears in place; there is no result to hand back.
 }
 
 // The original takes the id as a signed number here.
-u32 CArtsSelectContainer::insert(cf::CfObject* obj) {
+u32 CScriptObjectTable::insert(cf::CfObject* obj) {
     u32 id = obj->getObjectId();
     for (int i = 0; i < 46; i++) {
-        CArtsSelectSlot* slot = &buckets[(s32)id % 16].slots[i];
+        CScriptObjectSlot* slot = &buckets[(s32)id % 16].slots[i];
         if (slot->mObjectId == 0) {
             buckets[(s32)id % 16].slots[i].mObjectId = id;
             buckets[(s32)id % 16].slots[i].mObject = obj;
@@ -38,17 +37,18 @@ u32 CArtsSelectContainer::insert(cf::CfObject* obj) {
     return id;
 }
 
-u32 CArtsSelectContainer::cacheEntry(cf::CfObject* obj) {
+// Holds the object without a place in the buckets. The next one takes its place.
+u32 CScriptObjectTable::cacheEntry(cf::CfObject* obj) {
     u32 id = obj->getObjectId();
     mCachedId = id;
     mCachedObject = obj;
     return id;
 }
 
-void CArtsSelectContainer::remove(cf::CfObject* obj) {
+void CScriptObjectTable::remove(cf::CfObject* obj) {
     s32 id = obj->getObjectId();
     for (int i = 0; i < 46; i++) {
-        CArtsSelectSlot* slot = &buckets[id % 16].slots[i];
+        CScriptObjectSlot* slot = &buckets[id % 16].slots[i];
         if (slot->mObjectId == id) {
             buckets[id % 16].slots[i].mObjectId = 0;
             buckets[id % 16].slots[i].mObject = nullptr;
@@ -57,20 +57,20 @@ void CArtsSelectContainer::remove(cf::CfObject* obj) {
     }
 }
 
-// The object found last is remembered. An object that is not registered is looked for with findObjectById.
-cf::CfObject* CArtsSelectContainer::lookup(int slot) {
-    if (mCachedId == slot) {
+// An object that is not in the table is looked for with findObjectById.
+cf::CfObject* CScriptObjectTable::lookup(int id) {
+    if (mCachedId == id) {
         return mCachedObject;
     }
     for (int j = 0; j < 46; j++) {
-        CArtsSelectSlot* e = &buckets[slot % 16].slots[j];
-        if (e->mObjectId == slot) {
-            return buckets[slot % 16].slots[j].mObject;
+        CScriptObjectSlot* slot = &buckets[id % 16].slots[j];
+        if (slot->mObjectId == id) {
+            return buckets[id % 16].slots[j].mObject;
         }
     }
-    cf::CfObject* r = findObjectById(slot);
-    if (r) {
-        return r;
+    cf::CfObject* object = findObjectById(id);
+    if (object) {
+        return object;
     }
     return nullptr;
 }

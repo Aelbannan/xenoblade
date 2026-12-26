@@ -8,52 +8,47 @@
 
 #include <stdio.h>  // sprintf
 
-// Owner of a gem socketed for a party member (one per member sub-slot):
-// the equipment slot holding it (+1; 0 = empty) and the gem index inside it.
+// Where a held gem belongs: the equipment slot counted from 1 (0 = there is no gem) and the gem slot in it.
 struct CItemGemOwner {
     /* 0x0 */ s8 mSlot;
     /* 0x1 */ s8 mGem;
 };
 
-// Item-family BDAT resolver: returns the family's BDAT handle and writes the
-// kind/row sub-ids into outA/outB.
-BdatHeader* getItemFamilyBdat(u32 v, u16* outA, u16* outB);
+// The table that describes an item, with its kind and its row there.
+BdatHeader* getItemKindBdat(u32 itemId, u16* outKind, u16* outRow);
 
-// Kind (ItemKind) and name of an item, by its id in ITM_itemlist.
-u16 getItemKindFromFamily(u16 family);
-u16 getItemNameIdFromFamily(u16 value);
-// Rolls the contents of a treasure box, 0 for nothing.
-s32 rollBoxContents(u32 row, u32 flag);
+// Kind (ItemKind) of an item, and its row in the table of the kind, by its id in ITM_itemlist.
+u16 getItemKind(u16 itemId);
+u16 getItemRow(u16 itemId);
+// Draws which box (ItemDrop) an enemy leaves behind. `row` is that of the enemy.
+s32 rollEnemyDrop(u32 row, u32 isParty);
 
-// Per-category name tables indexed by (itemWord >> 7) & 7.
-extern const char* sItemNameTableA[7];
-extern const char* sItemNameTableB[7];
-extern const char* sItemNameTableC[7];
+// Columns of BTL_skilllist for each rank: the lowest and the highest value of a skill, and its chance.
+extern const char* sSkillLowerColumns[7];
+extern const char* sSkillUpperColumns[7];
+extern const char* sSkillPercentColumns[7];
 
-// Column names of the item names.
-extern const char* sItemNameColumnA;
-extern const char* sItemNameColumnB;
+// Columns of the name of an item and of the one used for quests.
+extern const char* sNameColumn;
+extern const char* sQuestNameColumn;
 
-// u8 min/max pair table indexed by CItem_refRow2's slot-size roll.
-struct CItemSlotSizeRange {
+// Values that the skills of a new crystal can have.
+struct CItemSkillValueRange {
     u8 min;
     u8 max;
 };
-extern CItemSlotSizeRange sItemSlotSizeRange[4];
+extern CItemSkillValueRange sSkillValueRanges[4];
 
-// Item-name prefix string used by buildCrystalName's per-language name
-// concatenation (copied to the prefix buffer, then appended in language-
-// specific order): a UTF-8 pilcrow.
-extern char sItemSortNamePrefix[3];
+extern char sCrystalNameSpace[3];
 
-// Column name; the last character of the string is replaced with '1'.. per loop iteration.
-extern char* sItemSingleColumn;
+// Column of a gem of the equipment lists; the last character is overwritten with the number.
+extern char* sGemColumn;
 
 // ---------------------------------------------------------------------------
 // Item data types (unit kyoshin/cf/CItem)
 // ---------------------------------------------------------------------------
 
-// Kind of an item: column "itemType" of ITM_itemlist, which picks the table that describes it (getItemFamilyBdat).
+// Kind of an item: column "itemType" of ITM_itemlist, which picks the table that describes it (getItemKindBdat).
 // The names are guesses after those tables.
 enum ItemKind {
     ITEM_KIND_NONE = 0,
@@ -81,7 +76,7 @@ enum ArmType {
 };
 
 // Orders of the sort menus of the item screens (CItemBlock::getSortType), a set for each kind of item; the equal ones
-// keep the order they had. name-guess: the names follow what CItemBoxGridFull::ResortGridEntries does.
+// keep the order they had. name-guess: the names follow what CItemBoxGridFull::Sort does.
 enum ItemSort {
     ITEM_SORT_AGE = 0 // CItemData::mAge; the first entry of every menu
 };
@@ -91,8 +86,8 @@ enum WeaponSort {
     WEAPON_SORT_DAMAGE = 1, // highest first, as in the other orders by a number
     WEAPON_SORT_CRITICAL_RATE = 2,
     WEAPON_SORT_GUARD_RATE = 3,
-    WEAPON_SORT_GEMS_LAST = 4, // weapons with set gems
-    WEAPON_SORT_GEMS_FIRST = 5,
+    WEAPON_SORT_FIXED_GEM_LAST = 4, // weapons with a gem of their own
+    WEAPON_SORT_FIXED_GEM_FIRST = 5,
     WEAPON_SORT_PRICE = 6
 };
 
@@ -103,9 +98,9 @@ enum ArmourSort {
     ARMOUR_SORT_LIGHT_FIRST = 3,
     ARMOUR_SORT_MEDIUM_FIRST = 4,
     ARMOUR_SORT_HEAVY_FIRST = 5,
-    ARMOUR_SORT_EVASION = 6, // lowest evasion rate first
-    ARMOUR_SORT_GEMS_LAST = 7,
-    ARMOUR_SORT_GEMS_FIRST = 8,
+    ARMOUR_SORT_WEIGHT = 6, // lightest first
+    ARMOUR_SORT_FIXED_GEM_LAST = 7,
+    ARMOUR_SORT_FIXED_GEM_FIRST = 8,
     ARMOUR_SORT_PRICE = 9
 };
 
@@ -135,21 +130,21 @@ enum CrystalSort {
 enum CollectSort {
     COLLECT_SORT_TYPE = 1,
     COLLECT_SORT_NUMBER = 2,
-    COLLECT_SORT_NEEDED = 3, // for a vision, then for a quest
+    COLLECT_SORT_NEEDED = 3, // for a quest, then for a vision
     COLLECT_SORT_PRICE = 4
 };
 
 // name-guess
 enum MaterialSort {
     MATERIAL_SORT_NUMBER = 1,
-    MATERIAL_SORT_NEEDED = 2, // for a vision, then for a quest
+    MATERIAL_SORT_NEEDED = 2, // for a quest, then for a vision
     MATERIAL_SORT_PRICE = 3
 };
 
 // name-guess
 enum ArtsSort {
-    ARTS_SORT_LEARNABLE_LAST = 1,
-    ARTS_SORT_LEARNABLE_FIRST = 2,
+    ARTS_SORT_LEARNABLE_FIRST = 1,
+    ARTS_SORT_LEARNABLE_LAST = 2,
     ARTS_SORT_PRICE = 3
 };
 
@@ -160,13 +155,22 @@ enum SkillFit {
     SKILL_FITS_ARMOUR = 2
 };
 
-// Packed item word at +0x00 of every item record. The item id is the top 12 bits.
+// name-guess: what a beaten enemy leaves, column "drop_nml", "drop_rar" or "drop_spr" of the enemy list. It is also the
+// kind of the treasure box.
+enum ItemDrop {
+    ITEM_DROP_NONE = 0,
+    ITEM_DROP_NORMAL = 1,
+    ITEM_DROP_RARE = 2,
+    ITEM_DROP_SUPER_RARE = 3
+};
+
+// First word of every item.
 struct CItemWord {
-    /* bits  0-11 */ u32 mId : 12;    // item family id (ITM itemList row)
-    /* bits 12-15 */ u32 mKind : 4;   // ItemKind (getItemKindSize key)
-    /* bits 16-26 */ u32 mRow : 11;   // per-category BDAT row
-    /* bits 27-29 */ u32 mCat : 3;    // rank / sub-category
-    /* bits 30-31 */ u32 mLow : 2;
+    /* bits  0-11 */ u32 mId : 12;    // row of ITM_itemlist
+    /* bits 12-15 */ u32 mKind : 4;   // ItemKind
+    /* bits 16-26 */ u32 mRow : 11;   // row of the table of the kind
+    /* bits 27-29 */ u32 mRank : 3;   // 1 to 6 for E to S
+    /* bits 30-31 */ u32 mRarity : 2; // drop list it comes from: 0 normal, 1 rare, 2 super rare; nothing reads it
 };
 
 // name-guess: where an item comes from (CItemAttr::mState).
@@ -176,25 +180,23 @@ enum ItemState {
     ITEM_STATE_MADE = 3 // put together from a skill and a rank, as in gem crafting
 };
 
-// Byte +0x07 of an item record: 6-bit attribute type over 2 state bits.
 struct CItemAttr {
-    u8 mAtr : 6;
+    u8 mAtr : 6; // cf::Element of a crystal
     u8 mState : 2; // ItemState
 };
 
-// 16-bit slot entry (gem/skill slots, CItemRec +4): 12-bit id, 3-bit rank, flag.
+// A skill of a gem or a crystal.
 struct CItemSlotFlags {
-    u16 mId : 12;
-    u16 mRank : 3;
+    u16 mId : 12;    // row of BTL_skilllist
+    u16 mGroup : 3;  // getSkillIdGroup
     u16 mEnabled : 1;
 };
 
-// Packed word of an 8-byte CItemRec: 11/11/3/7 bit fields.
 struct CItemRecWord {
-    u32 mId : 11;
-    u32 mValue : 11;
+    u32 mId : 11;    // row of ITM_itemlist
+    u32 mValue : 11; // strength of the skill, percent
     u32 mRank : 3;
-    u32 mRate : 7;
+    u32 mRate : 7;   // chance of the skill, percent
 };
 
 // A gem in a record: packed word and slot (packFromBdat).
@@ -218,8 +220,7 @@ struct CItemCylinder {
     u16 mEnemyId : 15;
 };
 
-// Crystal record body (+0x08..0x17): four skill slots (id + rank),
-// the drop-list row, the four per-slot skill values and the "crs_type" byte.
+// What a crystal has besides the common part: up to four skills and their values.
 struct CItemCrystalBody {
     /* 0x08 */ CItemSlotFlags mSkills[4];
     /* 0x10 */ u16 mDropRow;
@@ -228,45 +229,40 @@ struct CItemCrystalBody {
     /* 0x17 */ u8 pad_17;
 };
 
-// Record stride for an item category (CItem.cpp).
+// Bytes of a record of the kind.
 int getItemKindSize(u32 kind);
 
 namespace cf {
 class ItemImpl;
 }
 
-// Item record (52 bytes): packed item word at 0x00, flags at 0x04-0x07, the
-// category body at 0x08, gem-slot entries at 0x28 with their count at 0x30.
-// Inventory tables store each record at its category size (getItemKindSize).
+// An item. The item block keeps only as many bytes of it as its kind needs (getItemKindSize): the whole only for weapons
+// and armour, whose gem slots stand at the end.
 struct CItemData {
-    // Default ctor zeroes the flag halfword (+4) then the packed word (+0).
     CItemData() {
         mAge = 0;
         mBits = 0;
     }
-    // Copies only the category-sized prefix of the source record.
-    CItemData(const CItemData& other) { copyRecordByCat(&other); }
-    // Copies only the category-sized prefix of the source record (CItem.cpp).
+    CItemData(const CItemData& other) { copyRecord(&other); }
+    // Both copy only what the kind needs.
     CItemData& operator=(const CItemData& other);
-    // Category-sized record copy (CItem.cpp); backs the copy constructor.
-    CItemData* copyRecordByCat(const CItemData* src);
+    CItemData* copyRecord(const CItemData* src);
 
-    // Packs the item id, category and per-category row into the item word.
     void SetIdent(u32 id, u32 kind, u32 row) {
         mWord.mId = id;
         mWord.mKind = kind;
         mWord.mRow = row;
     }
-    // name-guess. Item id and category of the item word.
+    // name-guess
     u16 getId() { return mWord.mId; }
     u16 getKind() { return mWord.mKind; }
     u8 getSlotNum() const { return mCount; }
-    // Rank/sub-category bits of the item word.
-    u32 getItemCat() const { return mWord.mCat; }
+    // The rank as it stands in the item; getRank asks the kind.
+    u32 getRankBits() const { return mWord.mRank; }
     s16 getSlotGemId(s32 idx) const { s16 v = 0; if (idx < getSlotNum()) v = mEntries[idx]; return v; }
     void clearSlotGems();
     CItemData* slotRec(s32 idx);
-    // Recount the gem slots from the family's "jwl_slot" column.
+    // Reads the number of gem slots anew.
     void reCount();
 
     // Rank through the item's impl (defined after CItemData::getImpl).
@@ -279,7 +275,7 @@ struct CItemData {
     const CItemRec* getGemSlot(u32 idx) const;
     u32 getGemSlotId(int idx) const;
 
-    // name-guess, as the names of the three below. Const read: CItemBoxGrid::ShowCellBadge tests the kind that
+    // name-guess, as the names of the three below. Const read: CItemBoxGrid::SetCellIcon tests the kind that
     // isListCrystal has loaded.
     bool isCrystal() const { return mWord.mKind == ITEM_KIND_CRYSTAL; }
 
@@ -306,18 +302,16 @@ struct CItemData {
 
     CItemData* findFreeRec(s32* pStride, s16* pOut);
 
-    // Record helpers (CItem.cpp).
     u32 lookupBdatCol(const char* colName);
-    // Set the rank through the item's CItemImpl.
     void setRank(u32 rank);
-    // (Re)initialize from a family id with a stack count.
-    void initFromFamily(u32 family, u32 count);
+    // Make this another item. setup of the kind fills in the rest.
+    void initItem(u32 itemId, u32 num);
     void initMadeCrystal(u16 id);
-    void enableFamFlag(u32 family);
+    void initListCrystal(u32 itemId);
     CItemData* addToItemBlock(s16* pOut);
-    void initGem(u32 family, u32 skillId, u16 rank);
+    void initGem(u32 itemId, u32 skillId, u16 rank);
 
-    // Lazy item-impl accessor: returns the per-category impl instance for rec.
+    // The functions of its kind.
     cf::ItemImpl* getImpl() const;
 
     /* 0x00 */ union {
@@ -325,19 +319,18 @@ struct CItemData {
         CItemWord mWord;
     };
     /* 0x04 */ union {
-        u16 mAge;  // kept when initFromFamily clears the record
+        u16 mAge;  // 0 for the newest item, counts up with every one that is added; the lists can be sorted by it
         struct {
             u8 pad_04;
             u8 pad_05;
         };
     };
-    /* 0x06 */ u8 mNum;
+    /* 0x06 */ u8 mNum; // how many of it, 99 at most
     /* 0x07 */ union {
         u8 mAttrBits;
         CItemAttr mAttr;
     };
-    // Category body: records are stored at the category's size (getItemKindSize),
-    // so only the body of the record's kind is valid.
+    // Depends on the kind.
     /* 0x08 */ union {
         u8 mBody[0x20];
         CItemRec mGem;              // gem: its skill record
@@ -352,14 +345,14 @@ struct CItemData {
             /* 0x1A */ u16 pad_1A;
         };
     };
-    /* 0x28 */ s16 mEntries[4];
-    /* 0x30 */ u8 mCount;
-    /* 0x31 */ u8 mEquipPart;
+    /* 0x28 */ s16 mEntries[4]; // places of the set gems in the item block, -1 for an empty slot
+    /* 0x30 */ u8 mCount; // gem slots
+    /* 0x31 */ u8 mEquipPart; // 1 to 5 armour from head to legs, 6 weapon
     /* 0x32 */ u8 pad_32;
     /* 0x33 */ u8 pad_33;
 };
 
-// Up to four items: the contents of a treasure box.
+// Up to four items: the contents of a treasure box, or what was stolen in a battle. name-guess: the functions.
 struct CItemFour {
     /* 0x00 */ CItemData mItems[4];
     /* 0xD0 */ u32 mCount;
@@ -369,93 +362,79 @@ struct CItemFour {
     // name-guess: const read; retail reloads the count before decrementing it.
     u32 getCount() const { return mCount; }
 
-    // Appends a copy of the category-sized prefix of rec.
     void Append(const CItemData* rec) {
         CItemData* dst = &mItems[mCount++];
         memcpy(dst, rec, (u32)getItemKindSize(rec->mWord.mKind));
     }
 
-    s32 rollTwoColPick(u32 row, u32 unused, BdatHeader* bdat, u32 low, u32 enemyId);
-    s32 rollThreeCol(u32 row, u32 unused, BdatHeader* bdat, u32 low);
-    s32 rollThreeColAlt(u32 row, u32 unused, BdatHeader* bdat, u32 low);
-    s32 rollTwoCol(u32 row, u32 unused, BdatHeader* bdat, u32 low);
-    s32 rollTwoColAlt(u32 row, u32 unused, BdatHeader* bdat, u32 low);
-    s32 rollSubColumns(u32 item, u32 count, BdatHeader* handle, u32 x);
-    void rollForced(u32 row, s32 maxCount, u32 forceA, u32 randomize, u32 forceB);
-    void rollWeighted4(u32 item, u32 count, u32 row);
-    void rollWeighted4B(u32 item, u32 count);
-    void refreshFourRec();
+    s32 rollCrystal(u32 row, u32 unused, BdatHeader* bdat, u32 rarity, u32 enemyId);
+    s32 rollWeapon(u32 row, u32 unused, BdatHeader* bdat, u32 rarity);
+    s32 rollEquip(u32 row, u32 unused, BdatHeader* bdat, u32 rarity);
+    s32 rollUniqueWeapon(u32 row, u32 unused, BdatHeader* bdat, u32 rarity);
+    s32 rollUniqueEquip(u32 row, u32 unused, BdatHeader* bdat, u32 rarity);
+    s32 rollArts(u32 row, u32 unused, BdatHeader* bdat, u32 rarity);
+    void rollNormalList(u32 row, s32 maxCount, u32 isCertain, u32 isSteal, u32 isNamed);
+    void rollRareList(u32 row, u32 count, u32 enemyId);
+    void rollSuperRareList(u32 row, u32 count);
+    void readSlots();
 
-    static void openAreaEventBox(s32 kind, u32 row);
-    static void clearSharedBox();
-    static s32 rollBoxEntry(s32 type, u32 row);
-    static s32 createBoxContents(u32 id);
+    static void rollEnemyBox(s32 drop, u32 enemyRow);
+    static void clearStolenItems();
+    static s32 stealItem(s32 drop, u32 enemyRow);
+    static s32 openGimmickBox(u32 id);
 };
 
-// Shared four-record item block used by CItemFour::openAreaEventBox / CItemFour::createBoxContents.
-extern CItemFour sItemFourBlock;
-extern CItemFour sCItemFourSharedBlock;
+// Contents of the treasure box being opened.
+extern CItemFour sBoxItems;
+// What was stolen (BATTLE_STATUS_STEAL); the party gets it at the end of the battle.
+extern CItemFour sStolenItems;
 
-// Scratch buffer allocated by CItemBlock::rerankKind (0x644 bytes): up to 0x190
-// collected record pointers, then the count word at 0x640.
+// The items that CItemBlock::renumberAges sorts.
 struct CItemAgeSortBuf {
-    /* 0x000 */ CItemData* mRecs[0x190];
+    /* 0x000 */ CItemData* mRecs[400];
     /* 0x640 */ s32 mCount;
 };
 
-// Comparator used by CItemBlock::rerankKind's sort: 1 when a's age (the u16 at
-// record+4) is lower than b's.
 int compareItemAge(CItemData* const& a, CItemData* const& b);
 
-// Global item inventory (spItemBlock; 0x12120 bytes from MEM2, saved
-// verbatim by CfNandManager). Records are stored at their category size
-// (getItemKindSize): the six equipment kinds hold full 0x34-byte CItemData
-// records, the other kinds pack shorter record prefixes. Each equipment table
-// holds 0xA3 records; CItemBlock::getKindSlot addresses entry idx + 0x96 for
-// party member idx (1..11). CItemBlock::getKindList hands the per-kind tables
-// out as raw byte ranges with their stride.
+// The items and the money of the party; CfNandManager saves it as it is. A kind has its list of records, each as long as
+// the kind needs (getItemKindSize). Of the 163 records for a kind of equipment 150 are for the party. The one at 150 + n
+// holds the equipment of the character n (1 to 11) while that one is away, "hold box" in the scripts; its gems are in
+// mHeldGems.
 struct CItemBlock {
 
     static void create();
     static void destroy();
-    // The party's money (item block +0x120E8), clamped to 999999999.
+    // The money, 999999999 at most.
     static void setMoney(u32 value);
     static void addMoney(u32 value);
     static u32 getMoney();
-    static void setFamilyFlag(u32 v, u32 set);
-    static u32 setKindFlag(u32 v, u32 set, u32 kind);
-    static u32 testKindFlag(u32 v, u32 kind);
-    // Item-slot randomizer: counts non-empty slots for a kind.
-    static s32 getSlotCount(u32 kind);
+    static void setCharPlaces(u32 charId, u32 set);
+    static u32 setHeldFlag(u32 charId, u32 set, u32 kind);
+    static u32 testHeldFlag(u32 charId, u32 kind);
+    static s32 countHeld(u32 kind);
     static unsigned short getSortType(int index);
     static void setSortType(int index, short value);
-    static CItemData* getKindSlot(s32 kind, u32 idx, u32 sub);
-    static CItemGemOwner* getGemOwner(u32 pcId, u32 slot);
-    static void addSlotCount(u32 x);
-    static void clearSlotCount();
+    static CItemData* getHeldItem(s32 kind, u32 charId, u32 gem);
+    static CItemGemOwner* getGemOwner(u32 charId, u32 gem);
+    static void addItemLimit(u32 num);
+    static void clearItemLimit();
     static u8* getKindList(u32 kind, s32* outCount, s32* outStride);
-    static u32 countKindSlots(u16 kind);
-    // Item record lookup by kind + entry id.
+    static u32 countPlaces(u16 kind);
     static CItemData* getKindItem(u32 kind, s16 index);
-    // Count the zero records in a kind's list (minus the randomizer result for
-    // categories 2..8).
     static s32 countEmpty(u32 kind);
-    // Find a free record in the item-block list for arg (writes the record
-    // index to *pOut).
-    static CItemData* findFreeItem(u32 kind, s16* pOut, u32 family);
-    static u32 getFamilyCount(u16 family);
-    static CItemData* findOrCreateItem(u16 family, s16* pOutIndex, u32 num, u32* pOutAdded);
-    static CItemData* addItem(u16 family, u32 num);
-    // Locate the record whose family id matches (null when none).
-    static CItemData* findItemByFamily(u32 family);
-    // Compact one kind's record list into the out table
-    // (the capacity argument is ignored by the callee).
+    static CItemData* findFreeItem(u32 kind, s16* pOut, u32 itemId);
+    static u32 countItem(u16 itemId);
+    static CItemData* findOrCreateItem(u16 itemId, s16* pOutIndex, u32 num, u32* pOutAdded);
+    static CItemData* addItem(u16 itemId, u32 num);
+    static CItemData* findItem(u32 itemId);
     static int compactKindList(u32 kind, s16* out, s32 capacity);
-    static s32 rerankKind(u32 kind);
-    static void rerankAllKinds();
-    static s32 rebuildTables();
-    static s32 clearCharSubSlot(u32 charId, u32 sub, s16* pOut);
-    static s32 consumeFamily(u32 family, s32 count);
+    static s32 renumberAges(u32 kind);
+    static void renumberAllAges();
+    static s32 compactAllKinds();
+    static s32 returnHeldGem(u32 charId, u32 gem, s16* pOut);
+    static s32 removeItem(u32 itemId, s32 count);
+
     /* 0x00000 */ CItemData mHeads[0xA3];
     /* 0x0211C */ CItemData mBodies[0xA3];
     /* 0x04238 */ CItemData mArms[0xA3];
@@ -468,30 +447,27 @@ struct CItemBlock {
     /* 0x101B8 */ u8 mCollects[300 * 8];
     /* 0x10B18 */ u8 mMaterials[300 * 8];
     /* 0x11478 */ u8 mValuables[200 * 8];
-    // Gems set in the equipment, eight for each party member.
-    /* 0x11AB8 */ u8 mSetGems[11 * 8][0x10];
+    // Gems in the held equipment, eight for each character.
+    /* 0x11AB8 */ u8 mHeldGems[11 * 8][0x10];
     // Owner of each of them.
     /* 0x12038 */ CItemGemOwner mGemOwners[11 * 8];
     /* 0x120E8 */ u32 mMoney;
     /* 0x120EC */ u16 mSortTypes[0x0E];
-    /* 0x12108 */ u32 mFamilyFlags;
-    /* 0x1210C */ u32 mWeaponSlots; // bit n: getKindSlot(kind, n) is in use; the same for the five below
-    /* 0x12110 */ u32 mSlotCount;
-    /* 0x12114 */ u16 mHeadSlots;
-    /* 0x12116 */ u16 mBodySlots;
-    /* 0x12118 */ u16 mArmSlots;
-    /* 0x1211A */ u16 mWaistSlots;
-    /* 0x1211C */ u16 mLegSlots;
+    /* 0x12108 */ u32 mCharPlaceBits; // bit n: character n has brought its places
+    /* 0x1210C */ u32 mHeldWeapons; // bit n: a weapon is held for the character n; the same for the five below
+    /* 0x12110 */ u32 mExtraPlaces; // more places for each kind of equipment and the materials, 30 at most
+    /* 0x12114 */ u16 mHeldHeads;
+    /* 0x12116 */ u16 mHeldBodies;
+    /* 0x12118 */ u16 mHeldArms;
+    /* 0x1211A */ u16 mHeldWaists;
+    /* 0x1211C */ u16 mHeldLegs;
 };
 
-// Global item block (allocated once; freed by CItemBlock::destroy).
 extern CItemBlock* spItemBlock;
 
-// u16 flag table compared against the item kind by CItemBlock::setFamilyFlag.
-extern u16 sItemFamFlagTable[];
+extern u16 sPlaceGivingChars[];
 
-// Build a crystal's display name from its rank, cylinder, enemy and skill names.
-void buildCrystalName(ml::FixStr<64>& out, u32 kind, u32 rank, u32 enemyId, u32 grade, u32 cylinder, u32 skillId);
+void buildCrystalName(ml::FixStr<64>& out, u32 state, u32 rank, u32 enemyId, u32 element, u32 cylinder, u32 skillId);
 
 // Item-implementation classes returned by CItemData::getImpl.
 #include "kyoshin/cf/CItemImpl.hpp"
@@ -521,10 +497,10 @@ inline int CItemData::getSkillValue() {
     return getImpl()->getSkillValue(this);
 }
 
-// Equipment of the 13 characters (ids 1..13), read by refreshSlots: six equipment slots each and up to eight gems
-// (item id, equipment slot, gem slot). Every array is indexed by the id itself,
+// The equipment that CItemBlock::compactAllKinds takes off the 13 characters (ids 1..13): six equipment slots each and up to eight gems
+// (place in the item block, equipment slot, gem slot). Every array is indexed by the id itself,
 // so row 0 is unused and row 13 runs one row past the end, as in retail (its
-// CItemBlock::rebuildTables has room for 0x30C bytes and no more). -1 is an
+// CItemBlock::compactAllKinds has room for 0x30C bytes and no more). -1 is an
 // empty entry.
 struct CItemPartySlots {
     /* 0x000 */ s16 mSlots[13][6];
@@ -532,9 +508,8 @@ struct CItemPartySlots {
     /* 0x16C */ s16 mGemParts[13][8];
     /* 0x23C */ s16 mGemSlots[13][8];
 
-    void refreshSlots();
+    void takeEquipmentOff();
 };
 
-// Item record / slot helpers (CItem.cpp).
 void CItem_lookupItemIdColumns(BdatHeader* h, u32 row);
 void CItem_lookupNameColumns(BdatHeader* h, u32 row);

@@ -16,7 +16,7 @@ struct SchedResData;
 struct CREvtParam : CREvtRecord {
     /* 0x08 */ u8 mPad8[0x04];
     /* 0x0C */ u32 mLangInfo;   // language byte in bits 24..31
-    /* 0x10 */ u32 mBdatId;
+    /* 0x10 */ u32 mResourceIdx;  // the effect file, for CTaskREvtSequence::getResource
 };
 
 namespace nw4r {
@@ -43,14 +43,14 @@ public:
     void refreshChrAnim();
     bool spawnEffect();
     void updateEffects();
-    void initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectBind* bind);
+    void setEventData(nw4r::g3d::ResFileData* data, const EvtSeqEffectBind* bind);
 
     // CScheduleChild subobject at 0x14
     // The model has three nodes, "effAtr", "eff" and "effTgt". What their animation says at the current
     // frame goes to mAtr*, mEff* and mTgt*; mAtr* are parameters, not a place.
     /* 0x18 */ void* mPtr18;
     /* 0x1C */ CREvtParam* mParam;
-    /* 0x20 */ CScnItemModel* mModel;  // built by createScnItemModelNw4r
+    /* 0x20 */ CScnItemModel* mModel;  // "EFF" of the static data
     /* 0x24 */ CScnItemAnim* mAnim;
     /* 0x28 */ CScnItemAnim* mPrevAnim;
     /* 0x2C */ const EvtSeqEffectBind* mBind;
@@ -80,7 +80,6 @@ public:
 } // namespace cf
 
 using cf::CREvtEffect;
-
 
 // Effect system
 #include "monolib/effect/EffectRoot.hpp" // gEffectSystem

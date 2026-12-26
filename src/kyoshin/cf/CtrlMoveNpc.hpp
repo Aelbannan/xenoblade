@@ -25,7 +25,7 @@ public:
     f32 mHeadAngleDeg;      // 0x6C facing on arrival; 360 or more keeps the walking direction
     f32 mApproachSpeed;     // 0x70 0.1 to 1.0
     f32 mRunSpeed;          // 0x74 name-guess: of the NPC, in km/h
-    u32 mStartFrame;        // 0x78 gCfTEventFrameCounter at the start
+    u32 mStartFrame;        // 0x78 gCfTSceneFrames at the start
 };
 
 } // namespace cf

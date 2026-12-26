@@ -20,8 +20,8 @@ CDeviceFontLoader::CDeviceFontLoader(const char* pName, CWorkThread* pParent)
 
 CDeviceFontLoader::~CDeviceFontLoader() {}
 
-void CDeviceFontLoader::setFontPath(u32 fontArg, const char* pPath) {
-    mFontArg = fontArg;
+void CDeviceFontLoader::setFontPath(u32 fontId, const char* pPath) {
+    mFontId = fontId;
     mFileNameLen = strlen(pPath);
     strcpy(mFileName, pPath);
 }
@@ -59,7 +59,7 @@ bool CDeviceFontLoader::OnFileEvent(CEventFile* pEventFile) {
         if (pEventFile->mResult == CBM_DONE) {
             u8* pData = mFileHandle->mData;
             mFileHandle->mData = nullptr;
-            CDeviceFont::createFontInfo(mFontArg, pData);
+            CDeviceFont::createFontInfo(mFontId, pData);
             wkSetEvent(EVT_EXIT);
         }
 

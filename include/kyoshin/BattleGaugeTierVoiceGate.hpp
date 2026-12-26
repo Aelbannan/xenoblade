@@ -4,5 +4,5 @@
 
 namespace cf { class CfObjectActor; class CVS_THREAD; }
 
-// Plays a line directly; always returns null, so the caller has no thread to add.
-cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 cur, f32 prev);
+// Plays a line without a thread; always returns nullptr. name-guess
+cf::CVS_THREAD* playTpVoice(cf::CfObjectActor* actor, f32 tp, f32 oldTp);

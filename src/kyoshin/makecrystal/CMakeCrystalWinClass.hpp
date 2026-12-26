@@ -46,10 +46,10 @@ public:
         MAKE_CRYSTAL_STATE_MODEL_CLOSING = 11
     };
 
-    int mkCrystalIsBusyState();
-    void mkCrystalBuildWin();
-    void mkCrystalTeardown();
-    void mkCrystalTick();
+    int isBusy();
+    void init();
+    void term();
+    void update();
     bool isFinished();
     CScn* getScene();
     void stepLoading();

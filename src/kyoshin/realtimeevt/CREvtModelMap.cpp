@@ -355,7 +355,7 @@ void CREvtModelMap::setModelVisible(u32 visible)
         } else if (mMapModel) {
             if (visible) {
                 if (mLodData) {
-                    CTaskLOD::acquireLODResource(mLodData, 1);
+                    CTaskLOD::openLODFile(mLodData, 1);
                 }
                 if (mLightData) {
                     mLightCtrl = gmScene->mLgtCtrl->createController(mLightData, 7);
@@ -389,9 +389,9 @@ void CREvtModelMap::setModelVisible(u32 visible)
         s32 isZero = (CREvtCamera::hidesMpfPaint() == 0);
         cf::CfObjectMap* map = cf::CfGameManager::getMap();
         if (isZero) {
-            map->mMpf.mFlags |= MpfMapPart::FLAG_PAINT_MODE;
+            map->mMpf.mFlags |= MpfMapPart::FLAG_PLACE;
         } else {
-            map->mMpf.mFlags &= ~MpfMapPart::FLAG_PAINT_MODE;
+            map->mMpf.mFlags &= ~MpfMapPart::FLAG_PLACE;
         }
     }
 }

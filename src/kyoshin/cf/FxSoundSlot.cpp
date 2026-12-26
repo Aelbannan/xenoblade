@@ -10,11 +10,11 @@ inline void FxSoundSlot::clearEffect() {
         return;
     nw4r::snd::detail::AxManager::GetInstance()
         .ClearEffect((nw4r::snd::AuxBus)mBusId, 0);
-    if (mFxType == 0)
+    if (mFxType == FX_REVERB)
         mReverb.ReleaseWorkBuffer();
-    else if (mFxType == 1)
+    else if (mFxType == FX_CHORUS)
         mChorus.ReleaseWorkBuffer();
-    else if (mFxType == 2)
+    else if (mFxType == FX_DELAY)
         mDelay.ReleaseWorkBuffer();
     mWorkBuffer = nullptr;
 }
@@ -47,10 +47,6 @@ FxSoundSlot::FxSoundSlot() {
     mDelayParam.iir = 1.0f;
 }
 
-
-
-
-
 FxSoundSlot::~FxSoundSlot() {
     clearEffect();
 }
@@ -66,11 +62,11 @@ bool FxSoundSlot::applyEffect(u32 fxType, void* buffer, u32 size) {
     if (mWorkBuffer) {
         nw4r::snd::detail::AxManager::GetInstance()
             .ClearEffect((nw4r::snd::AuxBus)mBusId, 0);
-        if (mFxType == 0) {
+        if (mFxType == FX_REVERB) {
             mReverb.ReleaseWorkBuffer();
-        } else if (mFxType == 1) {
+        } else if (mFxType == FX_CHORUS) {
             mChorus.ReleaseWorkBuffer();
-        } else if (mFxType == 2) {
+        } else if (mFxType == FX_DELAY) {
             mDelay.ReleaseWorkBuffer();
         }
         mWorkBuffer = nullptr;
@@ -81,21 +77,21 @@ bool FxSoundSlot::applyEffect(u32 fxType, void* buffer, u32 size) {
         return 0;
     }
 
-    if (fxType == 0) {
+    if (fxType == FX_REVERB) {
         mReverb.SetParam(mReverbParam);
         mReverb.GetRequiredMemSize();
         mWorkBuffer = buffer;
         mWorkBufferSize = size;
         mFxType = fxType;
         mReverb.AssignWorkBuffer(buffer, size);
-    } else if (fxType == 1) {
+    } else if (fxType == FX_CHORUS) {
         mChorus.SetParam(mChorusParam);
         mChorus.GetRequiredMemSize();
         mWorkBuffer = buffer;
         mWorkBufferSize = size;
         mFxType = fxType;
         mChorus.AssignWorkBuffer(buffer, size);
-    } else if (fxType == 2) {
+    } else if (fxType == FX_DELAY) {
         mDelay.SetParam(mDelayParam);
         mDelay.GetRequiredMemSize();
         mWorkBuffer = buffer;
@@ -128,11 +124,11 @@ int FxSoundPair::clearEffect(int index, int frame) {
         nw4r::snd::detail::AxManager::GetInstance()
             .ClearEffect((nw4r::snd::AuxBus)slot->mBusId, frame);
         if (frame == 0) {
-            if (slot->mFxType == 0)
+            if (slot->mFxType == FxSoundSlot::FX_REVERB)
                 slot->mReverb.ReleaseWorkBuffer();
-            else if (slot->mFxType == 1)
+            else if (slot->mFxType == FxSoundSlot::FX_CHORUS)
                 slot->mChorus.ReleaseWorkBuffer();
-            else if (slot->mFxType == 2)
+            else if (slot->mFxType == FxSoundSlot::FX_DELAY)
                 slot->mDelay.ReleaseWorkBuffer();
             slot->mWorkBuffer = nullptr;
         }

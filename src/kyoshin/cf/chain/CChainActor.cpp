@@ -184,7 +184,7 @@ int cf::CChainActor::checkArtsUsable(int menuGated) {
             CMenuArtsSelect* menu = CMenuArtsSelect::getInstance();
             if (menu == nullptr) return 1;
             for (int i = 0; i <= 8; i++) {
-                if ((!isEnabled() || menu->checkSlotUsable(i) == 0) && checkArts(i, 0) == 0) return 1;
+                if ((!isEnabled() || menu->checkSlotBlocked(i) == 0) && checkArts(i, 0) == 0) return 1;
             }
         } else {
             for (int i = 0; i < 9; i++) {

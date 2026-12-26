@@ -10,7 +10,7 @@ static ml::FixStr<128> sFileCriState;
 CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0x100) {
     mState = FILE_STATE_OPEN;
-    mActiveWorkID = (WORK_ID)-1;
+    mActiveWorkID = INVALID_WORK_ID;
     unk1D0 = 0;
     mADXFHandle = nullptr;
     mIdleCounter = 0;
@@ -42,8 +42,7 @@ bool CDeviceFileCri::checkDriveStatus() {
     int status = DVDGetDriveStatus();
 
     if (status == DVD_STATE_FATAL) {
-        // Fatal DVD error: raise the global exception handler, then fall
-        // through to the shared "keep running" tail below.
+        // Shows the error for good; does not return.
         CException::logExceptionMessage("FATAL");
     } else if (status == DVD_STATE_WRONG_DISK_ID) {
         // The drive can recover from these errors: show the message, unless an exception is up

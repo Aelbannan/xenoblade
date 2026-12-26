@@ -30,11 +30,11 @@ public:
     static bool isCreated();
 
     void beginFadeIn();
-    void prepareFloorMap();
-    void showMapText();
+    void loadFloorMap();
+    void openFloorMap();
     void handleInput();
-    void resetFloorMapIdle();
-    void commitCursorIdle();
+    void close();
+    void jumpToLandmark();
     static CMenuMapSelectSC* sInstance;
 
     CScn* mScene;  // 0x5C
@@ -44,14 +44,15 @@ public:
     u8 mState;                 // 0x3408
     f32 mTimer;                // 0x340C
 
+    // Named after what each step does or waits for (name-guess).
     enum MapSelectSCState {
-        MAP_SELECT_SC_STATE_WAIT_READY = 0,
-        MAP_SELECT_SC_STATE_PREP_FLOOR_MAP = 1,
-        MAP_SELECT_SC_STATE_SHOW_MAP_TEXT = 2,
-        MAP_SELECT_SC_STATE_FADE_OUT = 3,
-        MAP_SELECT_SC_STATE_HANDLE_INPUT = 4,
-        MAP_SELECT_SC_STATE_RESET_IDLE = 5,
-        MAP_SELECT_SC_STATE_COMMIT_IDLE = 6,
+        MAP_SELECT_SC_STATE_LOADING = 0,
+        MAP_SELECT_SC_STATE_FLOOR_SETUP = 1,
+        MAP_SELECT_SC_STATE_FLOOR_LOAD = 2,
+        MAP_SELECT_SC_STATE_WAIT_FLOOR_FADE = 3,
+        MAP_SELECT_SC_STATE_FLOOR_MAP = 4,
+        MAP_SELECT_SC_STATE_CLOSING = 5,
+        MAP_SELECT_SC_STATE_JUMP = 6,
         MAP_SELECT_SC_STATE_DONE = 7
     };
 }; // size: 0x3410

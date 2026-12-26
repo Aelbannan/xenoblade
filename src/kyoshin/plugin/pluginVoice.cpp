@@ -1,5 +1,3 @@
-// (startAct / testActorStatus now have single unified owner-header
-// decls; no pre-include renames needed here.)
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"

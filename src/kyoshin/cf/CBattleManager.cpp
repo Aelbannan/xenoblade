@@ -312,10 +312,10 @@ namespace cf {
         CActorMove* move = attacker->getMove();
 
         if(move->mFlags[0].flags & cf::CActorMove::RESULT_GUARDED){
-            CfSoundMan::playActorSound(0, 0x192, 0, 0, 0.6f);
-            CfSoundMan::playActorSound(0, 0x191, 0, 0, 0.6f);
+            CfSoundMan::playSound(0, 0x192, 0, 0, 0.6f);
+            CfSoundMan::playSound(0, 0x191, 0, 0, 0.6f);
         }else if(move->mFlags[0].flags & cf::CActorMove::RESULT_ARTS_GUARDED){
-            CfSoundMan::playActorSound(0, 0x1C5, 0, 0, 0.6f);
+            CfSoundMan::playSound(0, 0x1C5, 0, 0, 0.6f);
         }else{
             cf::CAttackParam* sub = move->mArts;
 
@@ -324,23 +324,23 @@ namespace cf {
                     if((s32)target->getFamily() == cf::CActorParam::FAMILY_ARMOURED ||
                     (s32)target->getFamily() == cf::CActorParam::FAMILY_FULLY_ARMOURED){
                         if(!(sub->mFlags & CAttackParam::ARTS_FLAG_HIT_EFFECT_3)){
-                            CfSoundMan::playActorSound(0, 0x1B4, 0, 0, 0.6f);
+                            CfSoundMan::playSound(0, 0x1B4, 0, 0, 0.6f);
                             return;
                         }
                     }else if(!(sub->mFlags & CAttackParam::ARTS_FLAG_HIT_EFFECT_3)){
-                        CfSoundMan::playActorSound(0, 0x1B5, 0, 0, 0.6f);
+                        CfSoundMan::playSound(0, 0x1B5, 0, 0, 0.6f);
                         return;
                     }
                 }else if((sub->mFlags & CAttackParam::ARTS_FLAG_HIT_SOUND_B)
                 && !(sub->mFlags & CAttackParam::ARTS_FLAG_HIT_EFFECT_3)){
-                    CfSoundMan::playActorSound(0, 0x1B5, 0, 0, 0.6f);
+                    CfSoundMan::playSound(0, 0x1B5, 0, 0, 0.6f);
                     return;
                 }
                 
                 u16 type = sub->mElem;
                 if((s32)type == 1){
                     if(sub->mFlags & CAttackParam::ARTS_FLAG_HIT_EFFECT_2){
-                        CfSoundMan::playActorSound(0, 0x1AF, 0, 0, 0.6f);
+                        CfSoundMan::playSound(0, 0x1AF, 0, 0, 0.6f);
                     }else{
                         if(target != nullptr && (target->mKindFlags & cf::CfObject::KIND_PC)){
                             cf::CtrlObjectParamEntry* arts = CtrlObjectParamWork::getCharEntry(target->mDataIndex);
@@ -349,14 +349,14 @@ namespace cf {
 
                         if((s32)target->getFamily() == cf::CActorParam::FAMILY_ARMOURED ||
                         (s32)target->getFamily() == cf::CActorParam::FAMILY_FULLY_ARMOURED){
-                            CfSoundMan::playActorSound(0, 0x1AE, 0, 0, 0.6f);
+                            CfSoundMan::playSound(0, 0x1AE, 0, 0, 0.6f);
                         }else{
-                            CfSoundMan::playActorSound(0, 0x1AD, 0, 0, 0.6f);
+                            CfSoundMan::playSound(0, 0x1AD, 0, 0, 0.6f);
                         }
                     }
                 }else if((s32)type == 2){
                     if(sub->mFlags & CAttackParam::ARTS_FLAG_HIT_EFFECT_2){
-                        CfSoundMan::playActorSound(0, 0x1AC, 0, 0, 0.6f);
+                        CfSoundMan::playSound(0, 0x1AC, 0, 0, 0.6f);
                     }else{
                         if(target != nullptr && (target->mKindFlags & cf::CfObject::KIND_PC)){
                             cf::CtrlObjectParamEntry* arts = CtrlObjectParamWork::getCharEntry(target->mDataIndex);
@@ -365,14 +365,14 @@ namespace cf {
 
                         if((s32)target->getFamily() == cf::CActorParam::FAMILY_ARMOURED ||
                         (s32)target->getFamily() == cf::CActorParam::FAMILY_FULLY_ARMOURED){
-                            CfSoundMan::playActorSound(0, 0x1AB, 0, 0, 0.6f);
+                            CfSoundMan::playSound(0, 0x1AB, 0, 0, 0.6f);
                         }else{
-                            CfSoundMan::playActorSound(0, 0x1AA, 0, 0, 0.6f);
+                            CfSoundMan::playSound(0, 0x1AA, 0, 0, 0.6f);
                         }
                     }
                 }else{
                     u32 soundId = sAttackSoundIdTable[type];
-                    CfSoundMan::playActorSound(0, soundId, 0, 0, 0.6f);
+                    CfSoundMan::playSound(0, soundId, 0, 0, 0.6f);
                 }
             }
         }
@@ -597,7 +597,7 @@ void cf::CBattleManager::update() {
     mVisionTell.update();
     mSuddenCommu.update();
     emptyStubB20(&mSuddenCommu.unk28);
-    pollAwardBattleEnd();
+    awardBattleEnd();
 
     if (mTimeScaleLeft > 0.0f) {
         mTimeScaleLeft -= delta;
@@ -725,14 +725,14 @@ void cf::CBattleManager::registerBattleActor(cf::CfObjectActor* actor) {
         // A solo (or empty) party resets the voice state.
         int count = getPartyActorCount();
         if (count <= 1 && (actor->mKindFlags & cf::CfObject::KIND_PC)) {
-            CCharVoiceMan::resetAndAppend();
+            CCharVoiceMan::startBattle();
             resetAwardState();
             mSuddenCommu.resetPairTimer();
         }
 
         if (actor->mKindFlags & cf::CfObject::KIND_ENE) {
             static_cast<cf::CfObjectImplEne*>(actor->mImpl)->callGroupToBattle();
-            CCharVoiceMan::latchPendingVoiceId(actor);
+            CCharVoiceMan::noteBattleBeginEnemy(actor);
         }
     } else {
         actor->isDead();
@@ -845,7 +845,7 @@ void cf::CBattleManager::startMove(cf::CfObjectActor* actor, u32 param) {
         sub->mTargetHp = res->getHp();
     }
 
-    CCharVoiceMan::checkAutoTalk(actor);
+    CCharVoiceMan::noteMonadoArts(actor);
     mChain.onArtsStart(actor);
     workOutMove(actor, res, sub);
 
@@ -1031,7 +1031,7 @@ void cf::CBattleManager::startMove(cf::CfObjectActor* actor, u32 param) {
     if (subObj->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) {
         if (actor->mKindFlags & cf::CfObject::KIND_PC) {
             if (subObj->mArtsId != 1) {
-                CTaskGameEff::bindIndexedEffect(0x7A, static_cast<cf::CfObjectMove*>(actor));
+                CTaskGameEff::createCasterEffect(0x7A, static_cast<cf::CfObjectMove*>(actor));
                 s32 voiceId = 0;
                 if (actor->getStatusTable() != nullptr) {
                     cf::CActorParamStatusTable* skill2 = actor->getStatusTable();
@@ -1041,19 +1041,19 @@ void cf::CBattleManager::startMove(cf::CfObjectActor* actor, u32 param) {
             }
         } else {
             if (subObj->mFlags & cf::CAttackParam::ARTS_FLAG_TALENT) {
-                CTaskGameEff::bindIndexedEffect(0x7D, static_cast<cf::CfObjectMove*>(actor));
+                CTaskGameEff::createCasterEffect(0x7D, static_cast<cf::CfObjectMove*>(actor));
             } else {
-                CTaskGameEff::bindIndexedEffect(0x7C, static_cast<cf::CfObjectMove*>(actor));
+                CTaskGameEff::createCasterEffect(0x7C, static_cast<cf::CfObjectMove*>(actor));
             }
         }
-        advanceAwardOwnerLadder(actor);
-        CCharVoiceMan::enqueueFreqAndLevelVoice(actor);
+        countArtsUse(actor);
+        CCharVoiceMan::enqueueArtsVoice(actor);
     } else {
-        CCharVoiceMan::enqueueDownedActorVoice(actor);
+        CCharVoiceMan::enqueueAttackVoice(actor);
         if (sub->mFlags[1].flags & cf::CActorMove::MOVE_COUNTER) {
-            CMenuBattleDamage::filterNotifyDamage(actor->mObjectId, 2, 0x10);
+            CMenuBattleDamage::showLabel(actor->mObjectId, 2, CMenuBattleDamage::LABEL_MESSAGE);
         } else if (sub->mFlags[1].flags & cf::CActorMove::MOVE_DOUBLE_ATTACK) {
-            CMenuBattleDamage::filterNotifyDamage(actor->mObjectId, 1, 0x10);
+            CMenuBattleDamage::showLabel(actor->mObjectId, 1, CMenuBattleDamage::LABEL_MESSAGE);
         }
     }
 
@@ -2361,9 +2361,9 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
         if (val < 1) val = 0;
         if (attacker->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE)) val = 0;
 
-        if (resistsElement(atkP, 2, skillId, 200)) {
+        if (resistsElement(atkP, TOLERANCE_ABSORBS, skillId, 200)) {
             val -= val * 2;
-        } else if (resistsElement(atkP, 0, skillId, 100)) {
+        } else if (resistsElement(atkP, TOLERANCE_HALVES, skillId, 100)) {
             val *= 0.5f;
         }
 
@@ -2501,7 +2501,7 @@ void cf::CBattleManager::workOutEvents(cf::CfObjectActor* attacker, cf::CfObject
                     ev.mGiverId = attacker->mObjectId;
                     ev.mSourceArts = subObj;
                     ev.mId = cf::BATTLE_STATUS_DOWN;
-                    ev.mValue = 3;
+                    ev.mValue = CBattleStateEntry::DOWN_IGNORES_GUARD | CBattleStateEntry::DOWN_NEEDS_NO_BREAK;
                     ev.mTimeLeft = 3.0f;
                     ev.mInterval = 0.0f;
                     CfEnumListHolder holder;
@@ -2518,7 +2518,7 @@ void cf::CBattleManager::workOutEvents(cf::CfObjectActor* attacker, cf::CfObject
                     ev.mGiverId = attacker->mObjectId;
                     ev.mSourceArts = subObj;
                     ev.mId = cf::BATTLE_STATUS_DOWN;
-                    ev.mValue = 3;
+                    ev.mValue = CBattleStateEntry::DOWN_IGNORES_GUARD | CBattleStateEntry::DOWN_NEEDS_NO_BREAK;
                     ev.mTimeLeft = 3.0f;
                     ev.mInterval = 0.0f;
                     workOutEvent(attacker, target, &ev, move);
@@ -2768,7 +2768,7 @@ void cf::CBattleManager::hitTargets(cf::CfObjectActor* actor) {
                 mVisionTell.raiseDamage(actor);
             }
             emptyStubB24(&mSuddenCommu.unk28, actor);
-            CCharVoiceMan::hookBattleSlotVoice(actor, action);
+            CCharVoiceMan::noteVisionBreaker(actor, action);
             carryOutMove(actor, action, src);
             if (action->mKindFlags & cf::CfObject::KIND_ENE) {
                 static_cast<cf::CfObjectImplEne*>(action->mImpl)->callGroupToBattle();
@@ -3105,8 +3105,8 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                 }
                 attacker->applyDamage((f32)-(s32)(power * rate + (power * rate > 0.0f ? 0.5 : -0.5)), cf::DAMAGE_TYPE_SPIKE, 0, dmgFlags);
                 CCharVoiceMan::enqueueDamageVoice(attacker, target, (s32)(-move->mDamage * rate));
-                CCharVoiceMan::clearPlayerVoiceCount(target);
-                pollAwardSequence(target, (s32)(move->mDamage * rate), move);
+                CCharVoiceMan::clearPlayerMisses(target);
+                awardHit(target, (s32)(move->mDamage * rate), move);
                 attacker->addTpForDamage(move);
             }
         }
@@ -3125,8 +3125,8 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
         {
             appliedDamage = ml::math::round(move->mDamage * rateMul);
             if (move->mArts == nullptr) return;
-            if (move->mFlags[0].flags & cf::CActorMove::RESULT_GUARDED) CCharVoiceMan::hookPendingBattleVoice(attacker);
-            else if (move->mFlags[0].flags & 0x60) CCharVoiceMan::hookPendingBattleVoice(attacker);
+            if (move->mFlags[0].flags & cf::CActorMove::RESULT_GUARDED) CCharVoiceMan::enqueueGuardedVoice(attacker);
+            else if (move->mFlags[0].flags & 0x60) CCharVoiceMan::enqueueGuardedVoice(attacker);
 
             if (move->mArts == nullptr) return;
             if (move->mFlags[1].flags & cf::CActorMove::MOVE_ATTACK) {
@@ -3222,8 +3222,8 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
 
             target->applyDamage((f32)-appliedDamage, mvType, attackerKind, move->mFlags[0].flags);
             CCharVoiceMan::enqueueDamageVoice(target, attacker, -appliedDamage);
-            CCharVoiceMan::clearPlayerVoiceCount(attacker);
-            pollAwardSequence(attacker, appliedDamage, move);
+            CCharVoiceMan::clearPlayerMisses(attacker);
+            awardHit(attacker, appliedDamage, move);
             if (move->mArts == nullptr) return;
 
             if (appliedDamage >= 0) mSuddenCommu.onAttack(attacker, target, &localMove);
@@ -3234,16 +3234,16 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                 u32 kind = attacker->getMainAnimTarget()->getActParam()->getHitEffect()->mTargetFlags & 0x7F;
                 cf::CfObjectActor* who = target;
                 if (!kind) who = attacker;
-                CTaskGameEff::attachEffect(who, attacker,
+                CTaskGameEff::createHitEffect(who, attacker,
                                            attacker->getMainAnimTarget()->getActParam()->getHitEffect()->mEffectId,
                                            attacker->getMainAnimTarget()->getActParam()->getHitEffect()->mMode);
             } else {
                 if (sub->mFlags & cf::CAttackParam::ARTS_FLAG_HIT_EFFECT_2) {
-                    CTaskGameEff::attachEffect(target, attacker, sElementEffectTable[sub->mElem][1], 0);
+                    CTaskGameEff::createHitEffect(target, attacker, sElementEffectTable[sub->mElem][1], 0);
                 } else if (sub->mFlags & cf::CAttackParam::ARTS_FLAG_HIT_EFFECT_3) {
-                    CTaskGameEff::attachEffect(target, attacker, sElementEffectTable[sub->mElem][2], 0);
+                    CTaskGameEff::createHitEffect(target, attacker, sElementEffectTable[sub->mElem][2], 0);
                 } else {
-                    CTaskGameEff::attachEffect(target, attacker, sElementEffectTable[sub->mElem][0], 0);
+                    CTaskGameEff::createHitEffect(target, attacker, sElementEffectTable[sub->mElem][0], 0);
                 }
             }
 
@@ -3270,7 +3270,7 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                     if (mChain.isRunning()) {
                         mPartyGauge.addClamped(0x64);
                     }
-                    driveAwardPair(target, attacker);
+                    awardEnemyBeaten(target, attacker);
                     isSelfTarget = false;
                 } else {
                     if ((localMove.mFlags[0].flags & cf::CActorMove::RESULT_CRITICAL) && target->isKind(cf::CfObject::KIND_PC)) {
@@ -3369,8 +3369,8 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                                     ev.mInterval = 0.0f;
                                     ev.mFlags |= cf::CBattleStateEntry::FLAG_FROM_SPIKE;
                                     applyBattleEvent(target, attacker, &ev, &localMove);
-                                    CTaskGameEff::bindIndexedEffect(0x42, static_cast<cf::CfObjectMove*>(attacker));
-                                    cf::CfSoundMan::playActorSound(0, 0x1B6, 0, 0, 0.6f);
+                                    CTaskGameEff::createCasterEffect(0x42, static_cast<cf::CfObjectMove*>(attacker));
+                                    cf::CfSoundMan::playSound(0, 0x1B6, 0, 0, 0.6f);
                                 }
                             }
                             break;
@@ -3407,24 +3407,24 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                         if (val < 1) val = 0;
                         if (attacker->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE)) val = 0;
 
-                        if (resistsElement(bs, 2, cat, 200)) {
+                        if (resistsElement(bs, TOLERANCE_ABSORBS, cat, 200)) {
                             val -= val * 2;
-                        } else if (resistsElement(bs, 0, cat, 100)) {
+                        } else if (resistsElement(bs, TOLERANCE_HALVES, cat, 100)) {
                             val *= 0.5f;
                         }
 
                         if (val != 0) {
                             attacker->applyDamage((f32)-val, cf::DAMAGE_TYPE_SPIKE, 0, 0);
                         }
-                        CTaskGameEff::bindIndexedEffect(getElementHitEffect(cat), static_cast<cf::CfObjectMove*>(attacker));
-                        cf::CfSoundMan::playActorSound(0, statusSound(cat), 0, 0, 0.6f);
+                        CTaskGameEff::createCasterEffect(getElementHitEffect(cat), static_cast<cf::CfObjectMove*>(attacker));
+                        cf::CfSoundMan::playSound(0, statusSound(cat), 0, 0, 0.6f);
                     }
                 }
             }
 
             if (target->isDead()) {
-                CCharVoiceMan::playPairVoice(attacker, target);
-                CCharVoiceMan::triggerBattleOrPlainVoice(target);
+                CCharVoiceMan::enqueueQuickKillVoice(attacker, target);
+                CCharVoiceMan::enqueueDeathVoice(target);
             } else {
                 bool gaugeVoice = true, breakVoice = true;
                 if (!(localMove.mFlags[0].flags & cf::CActorMove::RESULT_CRITICAL)) {
@@ -3433,7 +3433,7 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                 if (!breakVoice) {
                     if (!hasStatus(target, cf::ACTOR_STATE_BLOWN_AWAY)) gaugeVoice = false;
                 }
-                CCharVoiceMan::enqueueBreakAndGaugeVoice(target, attacker, gaugeVoice ? 1 : 0);
+                CCharVoiceMan::enqueueHitVoice(target, attacker, gaugeVoice ? 1 : 0);
             }
 
             playHitSound(attacker, target);
@@ -3460,7 +3460,7 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                     if (!hasStatus(target, cf::ACTOR_STATE_ARTS) && !hasStatus(target, cf::ACTOR_STATE_TALENT_ARTS)) {
                         attacker->startAct(cf::ACTION_REPELLED, 0, -1, 1);
                         if (localMove.mFlags[0].flags & cf::CActorMove::RESULT_ARMOUR) {
-                            CTaskGameEff::bindIndexedEffect(0xB0, static_cast<cf::CfObjectMove*>(target));
+                            CTaskGameEff::createCasterEffect(0xB0, static_cast<cf::CfObjectMove*>(target));
                         }
                     }
                 } else if (!hasStatus(target, cf::ACTOR_STATE_TURNS) && !hasStatus(target, cf::ACTOR_STATE_BATTLE_START) &&
@@ -3528,15 +3528,15 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
             localMove = *move;
             s32 attackerKind = getAttackerKind(attacker);
 
-            CMenuBattleDamage::setSelectAnim2Flag(0);
+            CMenuBattleDamage::setCritical(0);
             CMenuBattleDamage::setShowEfctPic(0);
             if (move->testFlag(cf::CActorMove::RESULT_BLOCKED)) {
-                CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_8);
+                CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_ONLY_RESISTED);
             } else {
-                CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_4);
+                CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_MISS);
             }
             CMenuBattleDamage::setDamageDir(attackerKind);
-            CMenuBattleDamage::notifyDamage(target->mObjectId, 0);
+            CMenuBattleDamage::showNumber(target->mObjectId, 0);
 
             {
                 s32 v = 0;
@@ -3601,12 +3601,13 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                     ev.mSource = cf::CBattleStateEntry::SOURCE_SELF_EVENT;
                     ev.mFlags |= cf::CBattleStateEntry::FLAG_SILENT | cf::CBattleStateEntry::FLAG_SELF_EVENT;
                     cf::CBattleManager::spInstance->applyBattleEvent(nullptr, attacker, &ev, nullptr);
-                    CMenuBattleDamage::filterNotifyDamage(attacker->mObjectId, cf::SKILL_ATTACK_SPEED_UP_ON_MISS, 9);
+                    CMenuBattleDamage::showLabel(attacker->mObjectId, cf::SKILL_ATTACK_SPEED_UP_ON_MISS,
+                                                 CMenuBattleDamage::LABEL_BUFF | CMenuBattleDamage::LABEL_SKILL);
                 }
             }
 
-            tickAwardCounter0B(attacker);
-            CCharVoiceMan::tickPlayerVoiceCount(attacker);
+            countMissedAttack(attacker);
+            CCharVoiceMan::countPlayerMiss(attacker);
         } else {
             if (move->testFlag1(cf::CActorMove::MOVE_TALENT_ARTS)) {
                 localMove = *move;
@@ -3709,8 +3710,8 @@ void cf::CBattleManager::carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectAc
                 s32 power = (s32)(dmg + (dmg > 0.0f ? 0.5 : -0.5));
                 actor->applyDamage((f32)-(s32)(power * rate + (power * rate > 0.0f ? 0.5 : -0.5)), cf::DAMAGE_TYPE_SPIKE, 0, dmgFlags);
                 CCharVoiceMan::enqueueDamageVoice(actor, target, (s32)(rate * (f32)-move->getRoundedDamage()));
-                CCharVoiceMan::clearPlayerVoiceCount(target);
-                pollAwardSequence(target, (s32)(rate * (f32)move->getRoundedDamage()), move);
+                CCharVoiceMan::clearPlayerMisses(target);
+                awardHit(target, (s32)(rate * (f32)move->getRoundedDamage()), move);
                 actor->addTpForDamage(move);
             }
         }
@@ -3748,8 +3749,8 @@ void cf::CBattleManager::carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectAc
                                 ev.mInterval = 0.0f;
                                 ev.mFlags |= cf::CBattleStateEntry::FLAG_FROM_SPIKE;
                                 applyBattleEvent(target, actor, &ev, move);
-                                CTaskGameEff::bindIndexedEffect(0x42, static_cast<cf::CfObjectMove*>(actor));
-                                cf::CfSoundMan::playActorSound(0, 0x1B6, 0, 0, 0.6f);
+                                CTaskGameEff::createCasterEffect(0x42, static_cast<cf::CfObjectMove*>(actor));
+                                cf::CfSoundMan::playSound(0, 0x1B6, 0, 0, 0.6f);
                             }
                         }
                         break;
@@ -3795,8 +3796,8 @@ void cf::CBattleManager::carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectAc
                     if (val != 0) {
                         actor->applyDamage((f32)-val, cf::DAMAGE_TYPE_SPIKE, 0, 0);
                     }
-                    CTaskGameEff::bindIndexedEffect(getElementHitEffect(cat), static_cast<cf::CfObjectMove*>(actor));
-                    cf::CfSoundMan::playActorSound(0, statusSound(cat), 0, 0, 0.6f);
+                    CTaskGameEff::createCasterEffect(getElementHitEffect(cat), static_cast<cf::CfObjectMove*>(actor));
+                    cf::CfSoundMan::playSound(0, statusSound(cat), 0, 0, 0.6f);
                 }
             }
         }
@@ -3912,7 +3913,7 @@ void cf::CBattleManager::carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectAc
         case cf::BATTLE_STATUS_HEAL:
         case cf::BATTLE_STATUS_HEAL_BY_DEBUFFS:
             ev.mValue = (s32)-move->mDamage;
-            CCharVoiceMan::enqueueHurtVoice(target, actor, move);
+            CCharVoiceMan::enqueueHealVoice(target, actor, move);
             break;
         case cf::BATTLE_STATUS_PIERCE_ARMOUR:
             if (actor->mActorFlags & cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR) ev.mId = cf::BATTLE_STATUS_PIERCE_ALL_ARMOUR;
@@ -3949,7 +3950,7 @@ void cf::CBattleManager::carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectAc
             ev.mGiverId = actor->mObjectId;
             ev.mSourceArts = sub;
             ev.mId = cf::BATTLE_STATUS_DOWN;
-            ev.mValue = 3;
+            ev.mValue = CBattleStateEntry::DOWN_IGNORES_GUARD | CBattleStateEntry::DOWN_NEEDS_NO_BREAK;
             ev.mTimeLeft = 3.0f;
             ev.mInterval = 0.0f;
             CfEnumListHolder holder;
@@ -3966,7 +3967,7 @@ void cf::CBattleManager::carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectAc
             ev.mGiverId = actor->mObjectId;
             ev.mSourceArts = sub;
             ev.mId = cf::BATTLE_STATUS_DOWN;
-            ev.mValue = 3;
+            ev.mValue = CBattleStateEntry::DOWN_IGNORES_GUARD | CBattleStateEntry::DOWN_NEEDS_NO_BREAK;
             ev.mTimeLeft = 3.0f;
             ev.mInterval = 0.0f;
             applyBattleEvent(actor, target, &ev, move);
@@ -4046,7 +4047,7 @@ void cf::CBattleManager::carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectAc
         } else if (move->mFlags[0].flags & 0x60) {
             actor->startAct(cf::ACTION_REPELLED, 0, -1, 1);
             if (move->mFlags[0].flags & cf::CActorMove::RESULT_ARMOUR) {
-                CTaskGameEff::bindIndexedEffect(0xB0, static_cast<cf::CfObjectMove*>(target));
+                CTaskGameEff::createCasterEffect(0xB0, static_cast<cf::CfObjectMove*>(target));
             }
         } else if (!hasStatus(target, cf::ACTOR_STATE_TURNS) && !hasStatus(target, cf::ACTOR_STATE_BATTLE_START) &&
                    !hasStatus(target, cf::ACTOR_STATE_BATTLE_END)) {
@@ -4106,8 +4107,8 @@ void cf::CBattleManager::carryOutAura(cf::CfObjectActor* actor, cf::CfObjectActo
     s32 isFirst = isFirstTargetMove(move);
     if ((move->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS) && actor->getMoveIndex() == 0 && isFirst != 0) {
         int boosted = actor->isStatusActive(cf::BATTLE_STATUS_FULL_TP);
-        s32 type = CPcEffect07::start(target, -1, boosted, 0);
-        switch (type) {
+        s32 element = CPcEffect07::start(target, -1, boosted, 0);
+        switch (element) {
         case cf::ELEMENT_ELECTRIC:
             actor->playSound(0x67 + (boosted != 0), 0, 0, 0.6f, 30.0f);
             break;
@@ -4130,8 +4131,8 @@ void cf::CBattleManager::carryOutAura(cf::CfObjectActor* actor, cf::CfObjectActo
 
         if (actor->isStatusActive(cf::BATTLE_STATUS_LAST_ELEMENT)) {
             cf::CBattleStateEntry* entry = actor->findStatusEntry(cf::BATTLE_STATUS_LAST_ELEMENT);
-            if (entry->mValue != type) actor->addTp(5.0f);
-            entry->mValue = type;
+            if (entry->mValue != element) actor->addTp(5.0f);
+            entry->mValue = element;
             entry->mTimeLeft = 5.0f;
         } else {
             cf::CBattleStateEntry ev;
@@ -4139,7 +4140,7 @@ void cf::CBattleManager::carryOutAura(cf::CfObjectActor* actor, cf::CfObjectActo
             ev.mGiverId = actor->mObjectId;
             ev.mSourceArts = sub;
             ev.mId = cf::BATTLE_STATUS_LAST_ELEMENT;
-            ev.mValue = type;
+            ev.mValue = element;
             ev.mTimeLeft = 5.0f;
             applyBattleEvent(actor, actor, &ev, nullptr);
         }
@@ -4384,8 +4385,8 @@ void cf::CBattleManager::onActorDefeated(cf::CfObjectActor* target, cf::CfObject
         {
             int cnt = mEnemyActors.size();
             if (cnt <= 1) {
-                CCharVoiceMan::flagBattleActiveVoice();
-                pollAwardBattleStart();
+                CCharVoiceMan::noteBattleWon();
+                awardBattleStart();
                 cf::CHelpManager::sInstance->dispatchScenarioHelp();
             } else if (attacker->mKindFlags & cf::CfObject::KIND_PC) {
                 CfEnumListHolder holder;
@@ -4409,7 +4410,8 @@ void cf::CBattleManager::onActorDefeated(cf::CfObjectActor* target, cf::CfObject
                                 ev.mSource = cf::CBattleStateEntry::SOURCE_SELF_EVENT;
                                 ev.mFlags |= cf::CBattleStateEntry::FLAG_SILENT | cf::CBattleStateEntry::FLAG_SELF_EVENT;
                                 cf::CBattleManager::spInstance->applyBattleEvent(nullptr, sub, &ev, nullptr);
-                                CMenuBattleDamage::filterNotifyDamage(sub->mObjectId, cf::SKILL_ATTACK_SPEED_UP_ON_WIN, 9);
+                                CMenuBattleDamage::showLabel(sub->mObjectId, cf::SKILL_ATTACK_SPEED_UP_ON_WIN,
+                                                             CMenuBattleDamage::LABEL_BUFF | CMenuBattleDamage::LABEL_SKILL);
                             }
                         }
                     }
@@ -4426,7 +4428,8 @@ void cf::CBattleManager::onActorDefeated(cf::CfObjectActor* target, cf::CfObject
                             ev.mSource = cf::CBattleStateEntry::SOURCE_SELF_EVENT;
                             ev.mFlags |= cf::CBattleStateEntry::FLAG_SILENT | cf::CBattleStateEntry::FLAG_SELF_EVENT;
                             cf::CBattleManager::spInstance->applyBattleEvent(nullptr, obj, &ev, nullptr);
-                            CMenuBattleDamage::filterNotifyDamage(obj->mObjectId, cf::SKILL_ETH_UP_ON_ALLY_WIN, 9);
+                            CMenuBattleDamage::showLabel(obj->mObjectId, cf::SKILL_ETH_UP_ON_ALLY_WIN,
+                                                         CMenuBattleDamage::LABEL_BUFF | CMenuBattleDamage::LABEL_SKILL);
                         }
                     }
                 }
@@ -4439,7 +4442,7 @@ void cf::CBattleManager::onActorDefeated(cf::CfObjectActor* target, cf::CfObject
         }
     }
 
-    CCharVoiceMan::triggerBattleOrPlainVoice(target);
+    CCharVoiceMan::enqueueDeathVoice(target);
     target->setActorStatus(cf::ACTOR_STATE_DEFEAT_HANDLED);
 }
 
@@ -4686,7 +4689,7 @@ void cf::CBattleManager::applySelfEvent(cf::CfObjectActor* actor, cf::CBattleSta
     event->mFlags |= cf::CBattleStateEntry::FLAG_SILENT | cf::CBattleStateEntry::FLAG_SELF_EVENT;
     cf::CBattleManager::spInstance->applyBattleEvent(nullptr, actor, event, nullptr);
     if (id != 0) {
-        CMenuBattleDamage::filterNotifyDamage(actor->mObjectId, id, 9);
+        CMenuBattleDamage::showLabel(actor->mObjectId, id, CMenuBattleDamage::LABEL_BUFF | CMenuBattleDamage::LABEL_SKILL);
     }
 }
 
@@ -4766,7 +4769,7 @@ s32 cf::CBattleManager::workOutEvent(cf::CfObjectActor* giver, cf::CfObjectActor
     // DEBUFF_GUARD works by chance.
     if (target->isStatusActive(cf::BATTLE_STATUS_DEBUFF_GUARD) != nullptr) {
         if (target != giver || evt->mId != cf::BATTLE_STATUS_TARGET_LOCK) {
-            if (isBattleEventKind1(evt->mId)) {
+            if (isDebuffExceptDown(evt->mId)) {
                 cf::CBattleStateEntry* e = target->findStatusEntry(cf::BATTLE_STATUS_DEBUFF_GUARD);
                 if (e != nullptr) {
                     s32 roll = move != nullptr ? move->mRolls[12] : ml::math::mtRand(100);
@@ -4779,7 +4782,7 @@ s32 cf::CBattleManager::workOutEvent(cf::CfObjectActor* giver, cf::CfObjectActor
     // ARTS_GUARD holds off talent arts up to its level.
     if (target->isStatusActive(cf::BATTLE_STATUS_ARTS_GUARD) != nullptr) {
         if (move != nullptr && (move->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS)) {
-            if (isBattleStatusKind1(evt->mId)) {
+            if (isDebuffStatus(evt->mId)) {
                 cf::CBattleStateEntry* e = target->findTopStatusEntry(cf::BATTLE_STATUS_ARTS_GUARD);
                 if (e->mValue >= arts->getArtsLevel()) {
                     move->mFlags[0].flags |= cf::CActorMove::RESULT_ARTS_GUARDED | cf::CActorMove::RESULT_SET;
@@ -4793,8 +4796,8 @@ s32 cf::CBattleManager::workOutEvent(cf::CfObjectActor* giver, cf::CfObjectActor
     {
         int sel = getBuffElement(evt->mId);
         cf::CActorStats* bs = target->getCurrentStats();
-        if (resistsElement(bs, 1, sel, 150)) goto immune;
-        if (resistsElement(bs, 0, sel, 100)) {
+        if (resistsElement(bs, TOLERANCE_IMMUNE, sel, 150)) goto immune;
+        if (resistsElement(bs, TOLERANCE_HALVES, sel, 100)) {
             if (move != nullptr) {
                 if ((s32)move->mRolls[10] % 100 < 50) goto resisted;
             } else {
@@ -4807,11 +4810,11 @@ s32 cf::CBattleManager::workOutEvent(cf::CfObjectActor* giver, cf::CfObjectActor
     if (target->getStatusTable() != nullptr) {
         s32 val;
         if (move != nullptr) {
-            if (isBattleStatusKind1(evt->mId) &&
+            if (isDebuffStatus(evt->mId) &&
                 target->getStatusTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &val) &&
                 (s32)move->mRolls[12] < val) goto resisted;
         } else {
-            if (isBattleStatusKind1(evt->mId) &&
+            if (isDebuffStatus(evt->mId) &&
                 target->getStatusTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &val) &&
                 ml::math::mtRand(100) < val) goto resisted;
         }
@@ -5214,7 +5217,7 @@ s32 cf::CBattleManager::workOutEvent(cf::CfObjectActor* giver, cf::CfObjectActor
             if (giver->mObjectId == vobj->mActorId &&
                 target->mObjectId == vobj->mTargetId) {
                 if (evt->mGroup == 0 || (evt->mFlags & cf::CBattleStateEntry::FLAG_GROUP_MAIN)) {
-                    if (evt->mId != cf::BATTLE_STATUS_INSTANT_DEATH && isBattleStatusKind1(evt->mId)) {
+                    if (evt->mId != cf::BATTLE_STATUS_INSTANT_DEATH && isDebuffStatus(evt->mId)) {
                         if (vobj->mStatusIds[0] == 0) {
                             vobj->mStatusIds[0] = evt->mId;
                         } else {
@@ -5287,7 +5290,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     }
 
     // A new held status replaces the old one.
-    if (isBattleStatusKind3(evt->mId)) {
+    if (isHeldStatus(evt->mId)) {
         if (evt->mGiverId == 0 || target->mObjectId == evt->mGiverId) {
             u32 stagingId = target->mHeldStatusId;
             if (stagingId != 0) {
@@ -5301,19 +5304,19 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
         power = getHateRate(giver, move);
 
         if (evt->mGroup == 0 || (evt->mFlags & cf::CBattleStateEntry::FLAG_GROUP_MAIN)) {
-            if (isBattleStatusKind1(evt->mId)) {
+            if (isDebuffStatus(evt->mId)) {
                 u16 artsHate = arts->mHate;
                 s32 level = giver->getLevel();
                 s32 product = artsHate * (level + 14);
                 f32 fprod = (f32)product;
                 target->addHate(giver, 0.0f, power * fprod, 0.0f);
-            } else if (isBattleStatusKind3(evt->mId)) {
+            } else if (isHeldStatus(evt->mId)) {
                 u16 artsHate = arts->mHate;
                 s32 level = giver->getLevel();
                 s32 product = artsHate * (level + 14);
                 s32 damage = (s32)(power * (f32)product);
                 broadcastHate(giver, 0, damage, 0, 1, target->mObjectId);
-            } else if (isBattleStatusKind0(evt->mId)) {
+            } else if (isBuffStatus(evt->mId)) {
                 if (evt->mGroup == 0) {
                     u16 artsHate = arts->mHate;
                     s32 level = giver->getLevel();
@@ -5367,7 +5370,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     // DEBUFF_GUARD works by chance.
     if (target->isStatusActive(cf::BATTLE_STATUS_DEBUFF_GUARD)) {
         if (!(target == giver && evt->mId == cf::BATTLE_STATUS_TARGET_LOCK)) {
-            if (isBattleEventKind1(evt->mId)) {
+            if (isDebuffExceptDown(evt->mId)) {
                 cf::CBattleStateEntry* guardEntry = target->findStatusEntry(cf::BATTLE_STATUS_DEBUFF_GUARD);
                 if (guardEntry != nullptr) {
                     s32 rollVal2;
@@ -5387,7 +5390,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
 
     // ARTS_GUARD holds off talent arts up to its level.
     if (target->isStatusActive(cf::BATTLE_STATUS_ARTS_GUARD) && move != nullptr && (move->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS) &&
-        isBattleStatusKind1(evt->mId)) {
+        isDebuffStatus(evt->mId)) {
         cf::CBattleStateEntry* artsGuard = target->findTopStatusEntry(cf::BATTLE_STATUS_ARTS_GUARD);
         if (artsGuard->mValue >= arts->getArtsLevel()) {
             move->mFlags[0].flags |= cf::CActorMove::RESULT_ARTS_GUARDED | cf::CActorMove::RESULT_SET;
@@ -5398,8 +5401,8 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     // Resistance against the kind of status.
     int sel = getBuffElement(evt->mId);
     cf::CActorStats* bs = target->getCurrentStats();
-    if (resistsElement(bs, 1, sel, 150)) return 0;
-    if (resistsElement(bs, 0, sel, 100)) {
+    if (resistsElement(bs, TOLERANCE_IMMUNE, sel, 150)) return 0;
+    if (resistsElement(bs, TOLERANCE_HALVES, sel, 100)) {
         if (move != nullptr) {
             if ((s32)move->mRolls[10] % 100 < 50) return markResisted(target, evt, move);
         } else {
@@ -5410,7 +5413,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     // A skill lengthens held statuses.
     if (giver != nullptr) {
         if (giver->getStatusTable() != nullptr) {
-            if (isBattleStatusKind3(evt->mId)) {
+            if (isHeldStatus(evt->mId)) {
                 s32 stackVal;
                 if (giver->getStatusTable()->GetSum(cf::SKILL_HELD_STATUS_LONGER, &stackVal)) {
                     f32 statMul = (f32)stackVal;
@@ -5424,13 +5427,13 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     if (target->getStatusTable() != nullptr) {
         s32 stackVal2;
         if (move != nullptr) {
-            if (isBattleStatusKind1(evt->mId) &&
+            if (isDebuffStatus(evt->mId) &&
                 target->getStatusTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &stackVal2) &&
                 (s32)move->mRolls[12] < stackVal2) {
                 return markResisted(target, evt, move);
             }
         } else {
-            if (isBattleStatusKind1(evt->mId) &&
+            if (isDebuffStatus(evt->mId) &&
                 target->getStatusTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &stackVal2) &&
                 ml::math::mtRand(100) < stackVal2) {
                 return markResisted(target, evt, move);
@@ -5438,8 +5441,8 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
         }
     }
 
-    if (isBattleStatusKind0(evt->mId)) {
-        CCharVoiceMan::enqueueBattleEventVoice(target, giver, move);
+    if (isBuffStatus(evt->mId)) {
+        CCharVoiceMan::enqueueBuffVoice(target, giver, move);
     }
 
     switch (evt->mId) {
@@ -6066,14 +6069,14 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
 
     case cf::BATTLE_STATUS_REVIVE: {
         if (target->isDead()) {
-            CTaskGameEff::bindIndexedEffect(0x4C, target);
+            CTaskGameEff::createCasterEffect(0x4C, target);
 
             s32 scaleInt = (s32)target->getMaxHp();
             target->revive(0);
 
             CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_RECOVERY);
             CMenuBattleDamage::setDamageDir(0);
-            CMenuBattleDamage::notifyDamage(target->mObjectId, scaleInt);
+            CMenuBattleDamage::showNumber(target->mObjectId, scaleInt);
         }
         break;
     }
@@ -6087,7 +6090,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
 
         for (s32 i = 0; i < 0x20; i++) {
             cf::CBattleStateEntry* entry = target->getDebuffEntry(i);
-            if (!isBattleStatusKind3(entry->mGroup) &&
+            if (!isHeldStatus(entry->mGroup) &&
                 (entry->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM | cf::CBattleStateEntry::SOURCE_GEM_ATTACK)) == 0) {
                 target->removeStatusEntry(entry);
             }
@@ -6110,7 +6113,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
                 cf::CBattleStateEntry* entry = target->getBuffEntry((start + i) % 32);
                 if (entry->mId != 0 &&
                     (entry->mGroup == 0 ||
-                     !isBattleStatusKind3(entry->mGroup)) &&
+                     !isHeldStatus(entry->mGroup)) &&
                     (entry->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM | cf::CBattleStateEntry::SOURCE_GEM_ATTACK)) == 0) {
                     target->removeStatusEntry(entry);
                     if (evt->mValue2 != 0) {
@@ -6125,7 +6128,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
                 cf::CBattleStateEntry* entry = target->getBuffEntry(i);
                 if (entry->mId != 0 &&
                     (entry->mGroup == 0 ||
-                     !isBattleStatusKind3(entry->mGroup)) &&
+                     !isHeldStatus(entry->mGroup)) &&
                     (entry->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM | cf::CBattleStateEntry::SOURCE_GEM_ATTACK)) == 0) {
                     if (evt->mValue2 != 0) {
                         f32 f = giver->getMaxTp() / 100.0f;
@@ -6913,7 +6916,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
         for (s32 i = 0; i < 0x20; i++) {
             cf::CBattleStateEntry* r = target->getDebuffEntry(i);
 
-            if (isBattleStatusKind3(r->mGroup)) continue;
+            if (isHeldStatus(r->mGroup)) continue;
             if (r->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM | cf::CBattleStateEntry::SOURCE_GEM_ATTACK)) continue;
 
             target->removeStatusEntry(r);
@@ -7034,7 +7037,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
         s32 chosen = 0;
         s32 i = 0;
         s32 named = target->mNamed;
-        if ((named != 2 && named != 0) || sCItemFourSharedBlock.mCount >= 4) {
+        if ((named != 2 && named != 0) || sStolenItems.mCount >= 4) {
             i = 3;
         }
         if ((s32)(target->getLevel() - giver->getLevel()) > 10) i = 5;
@@ -7163,14 +7166,14 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
             // The three best results are a gift. Without room for it one of the effects comes
             // instead.
             if (chainLevel != 0) {
-                if (!CItemFour::rollBoxEntry(chainLevel, target->mDataIndex)) {
+                if (!CItemFour::stealItem(chainLevel, target->mDataIndex)) {
                     chosen = 5;
                     continue;
                 }
                 chainResult = 0;
             }
-            CUICfManager::queueGetItemMultiMenu((u8)chainResult);
-            CCharVoiceMan::enqueueArtsVoice(giver, selectedArts);
+            CUICfManager::createGetItemMultiMenu((u8)chainResult);
+            CCharVoiceMan::enqueueRandomArtsVoice(giver, selectedArts);
             return 1;
         }
     }
@@ -7198,7 +7201,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     case cf::BATTLE_STATUS_DAMAGE_BY_DEBUFFS: {
         for (s32 i = 0; i < 0x20; i++) {
             cf::CBattleStateEntry* item = target->getDebuffEntry(i);
-            if (!isBattleStatusKind3(item->mGroup)) {
+            if (!isHeldStatus(item->mGroup)) {
                 if (!(item->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM | cf::CBattleStateEntry::SOURCE_GEM_ATTACK))) {
                     target->removeStatusEntry(item);
                 }
@@ -7208,12 +7211,13 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     }
 
     case cf::BATTLE_STATUS_SPAWN_ELEMENT: {
-        s32 artsNo = CPcEffect07::spawnLast();
-        if (artsNo < 0) return 0;
+        s32 element = CPcEffect07::spawnLast();
+        if (element < 0) return 0;
         if (ml::math::mtRand(100) < evt->mValue) {
             CPcEffect07::spawnLast();
         }
-        s32 artsNumbers[6] = { 6, 4, 7, 8, 9, 5 };
+        s32 elements[6] = { cf::ELEMENT_ELECTRIC, cf::ELEMENT_FIRE, cf::ELEMENT_ICE, cf::ELEMENT_WIND, cf::ELEMENT_EARTH,
+            cf::ELEMENT_WATER };
         s32 eventTypes[6] = { cf::BATTLE_STATUS_ELEMENT_AURA_ELECTRIC, cf::BATTLE_STATUS_ELEMENT_AURA_FIRE,
             cf::BATTLE_STATUS_ELEMENT_AURA_ICE, cf::BATTLE_STATUS_ELEMENT_AURA_WIND, cf::BATTLE_STATUS_ELEMENT_AURA_EARTH,
             cf::BATTLE_STATUS_ELEMENT_AURA_WATER };
@@ -7221,13 +7225,13 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
         memset(&part, 0, sizeof(part));
         part.mGiverId = giver->mObjectId;
         for (s32 i = 0; i < 6; i++) {
-            if (artsNo != artsNumbers[i]) continue;
+            if (element != elements[i]) continue;
             if (giver->isStatusActive(eventTypes[i])) break;
             for (s32 idx = 0; idx <= 1; idx++) {
                 for (s32 slot = 0; slot < 8; slot++) {
                     cf::CArtsParam* artsParam = giver->getArtsSet()->getArtsParamRC2(idx, slot);
                     if ((int)artsParam->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_AURA &&
-                        artsNo == artsParam->mElem) {
+                        element == artsParam->mElem) {
                         part.mId = eventTypes[i];
                         part.mValue = artsParam->getStatusValue();
                         part.mValue2 =
@@ -7245,7 +7249,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     case cf::BATTLE_STATUS_CURE_AND_REGENERATE: {
         for (s32 i = 0; i < 0x20; i++) {
             cf::CBattleStateEntry* item = target->getDebuffEntry(i);
-            if (!isBattleStatusKind3(item->mGroup)) {
+            if (!isHeldStatus(item->mGroup)) {
                 if (!(item->mSource & (cf::CBattleStateEntry::SOURCE_SELF_EVENT | cf::CBattleStateEntry::SOURCE_GEM | cf::CBattleStateEntry::SOURCE_GEM_ATTACK))) {
                     target->removeStatusEntry(item);
                 }
@@ -7336,7 +7340,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     case cf::BATTLE_STATUS_REMOVE_ALL: {
         u16 tgtId;
         for (s32 i = 0; i < 0x20; i++) {
-            if (!isBattleStatusKind3(target->getBuffEntry(i)->mGroup)) {
+            if (!isHeldStatus(target->getBuffEntry(i)->mGroup)) {
                 if (move != nullptr) {
                     tgtId = move->mSerial;
                     u16 ownerId = target->getBuffEntry(i)->mMoveSerial;
@@ -7346,7 +7350,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
             }
         }
         for (s32 i = 0; i < 0x20; i++) {
-            if (!isBattleStatusKind3(target->getDebuffEntry(i)->mGroup)) {
+            if (!isHeldStatus(target->getDebuffEntry(i)->mGroup)) {
                 if (move != nullptr) {
                     tgtId = move->mSerial;
                     u16 ownerId = target->getDebuffEntry(i)->mMoveSerial;
@@ -7377,7 +7381,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     // What every event has in common.
 
     // A held status can come with regeneration.
-    if (isBattleStatusKind3(evt->mId)) {
+    if (isHeldStatus(evt->mId)) {
         cf::CBattleStateEntry* regeneration = target->findStatusEntry(cf::BATTLE_STATUS_HELD_REGENERATION);
         if (regeneration != nullptr) {
             cf::CBattleStateEntry tailEvent = *evt;
@@ -7394,7 +7398,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
 
     // Good statuses can last longer on the target.
     if (giver != nullptr) {
-        if (isBattleStatusKind0(evt->mId)) {
+        if (isBuffStatus(evt->mId)) {
             cf::CBattleStateEntry* longer = target->findStatusEntry(cf::BATTLE_STATUS_BUFF_LONGER);
             if (longer != nullptr) {
                 if (evt->mSource == cf::CBattleStateEntry::SOURCE_STATUS) {
@@ -7407,7 +7411,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
 
     // Bad statuses can last longer from this giver.
     if (giver != nullptr) {
-        if (isBattleStatusKind1(evt->mId)) {
+        if (isDebuffStatus(evt->mId)) {
             cf::CBattleStateEntry* longer = giver->findStatusEntry(cf::BATTLE_STATUS_DEBUFF_LONGER);
             if (longer != nullptr) {
                 if (evt->mSource == cf::CBattleStateEntry::SOURCE_STATUS) {
@@ -7437,12 +7441,12 @@ s32 cf::CBattleManager::markImmune(cf::CfObjectActor* actor, cf::CBattleStateEnt
 
     cf::CAttackParam* arts = (move != nullptr) ? move->mArts : nullptr;
     if (arts == nullptr || (s32)arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_EFFECT) {
-        CMenuBattleDamage::setSelectAnim2Flag(0);
+        CMenuBattleDamage::setCritical(0);
         CMenuBattleDamage::setShowEfctPic(0);
         CMenuBattleDamage::setAsteriskNum(0);
-        CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_9);
+        CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_ONLY_IMMUNE);
         CMenuBattleDamage::setDamageDir(0);
-        CMenuBattleDamage::notifyDamage(actor->mObjectId, 0);
+        CMenuBattleDamage::showNumber(actor->mObjectId, 0);
     }
     return 0;
 }
@@ -7465,12 +7469,12 @@ s32 cf::CBattleManager::markResisted(cf::CfObjectActor* actor, cf::CBattleStateE
     if (evt->mGroup == 0 || (evtFlags & (cf::CBattleStateEntry::FLAG_GROUP_MAIN | cf::CBattleStateEntry::FLAG_SHOW_IN_GROUP)) != 0) {
         cf::CAttackParam* arts = (move != nullptr) ? move->mArts : nullptr;
         if (arts == nullptr || (s32)arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_EFFECT) {
-            CMenuBattleDamage::setSelectAnim2Flag(0);
+            CMenuBattleDamage::setCritical(0);
             CMenuBattleDamage::setShowEfctPic(0);
             CMenuBattleDamage::setAsteriskNum(0);
-            CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_8);
+            CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_ONLY_RESISTED);
             CMenuBattleDamage::setDamageDir(0);
-            CMenuBattleDamage::notifyDamage(actor->mObjectId, 0);
+            CMenuBattleDamage::showNumber(actor->mObjectId, 0);
         }
     }
 
@@ -7663,7 +7667,7 @@ void cf::CBattleManager::refreshChainEnum() {
 
 // The battle is over: hands out the items won in it, unless the game is busy.
 void cf::CBattleManager::onActorsEmpty() {
-    if (sCItemFourSharedBlock.mCount == 0) return;
+    if (sStolenItems.mCount == 0) return;
 
     if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_MAP_JUMP)) {
         if (!cf::CfGameManager::getInstance()->isEventBusy()) {
@@ -7675,9 +7679,9 @@ void cf::CBattleManager::onActorsEmpty() {
 
                     list = holder.get();
                     if (list->mObjList.mCount != 0) {
-                        CUIWindowManager::createGetItemMulti(&sCItemFourSharedBlock, 0);
+                        CUIWindowManager::createGetItemMulti(&sStolenItems, 0);
 
-                        CItemFour::clearSharedBox();
+                        CItemFour::clearStolenItems();
 
                         for (int i = 0; i < 3; i++) {
                             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
@@ -7690,14 +7694,14 @@ void cf::CBattleManager::onActorsEmpty() {
                             }
                         }
                     } else {
-                        CItemFour::clearSharedBox();
+                        CItemFour::clearStolenItems();
                     }
                 }
                 return;
             }
         }
     }
-    CItemFour::clearSharedBox();
+    CItemFour::clearStolenItems();
 }
 
 void cf::CBattleManager::resetStateMask() {

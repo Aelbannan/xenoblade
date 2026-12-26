@@ -14,7 +14,7 @@ public:
 
     static CDeviceFontInfoRom* create();
 
-    virtual s32 getFlags();             // returns mFlags
+    virtual s32 getFontId();
     virtual u32 getTexWidth();             // OS font sheetWidth
     virtual u32 getTexHeight();              // OS font sheetHeight
     virtual u32 getTexFormat();        // OS font sheetFormat
@@ -23,16 +23,16 @@ public:
                                      u32* yOut, u32* widthOut);
     virtual nw4r::ut::Font* getFont();            // &mRomFont
     virtual const nw4r::ut::Font* getFontConst(); // &mRomFont
-    virtual void advanceState();
-    virtual void initState();
-    virtual bool isStateNonZero();
-    virtual bool isStateReady();
+    virtual void stepDelete();
+    virtual void requestDelete();
+    virtual bool isDeleteRequested();
+    virtual bool isDeleteReady();
 
     // 0x00: IDeviceFontInfo base (vptr)
-    u32 mFlags;                  // 0x04 - flags word returned by getFlags() (cf. CDeviceFontInfoExt::mFlags)
+    u32 mFontId;                 // 0x04 - always 0 (name-guess)
     OSFontHeader* mFontData;     // 0x08 - buffer for the system font
     OSFontHeader* mFontInfo;     // 0x0C - the same, once the font is loaded
-    u32 mState;                  // 0x10 - 0 to 3, 3 is ready
+    u32 mDeleteStep;             // 0x10 - 0 in use, 1 to 3 since requestDelete(), 3 may be deleted (name-guess)
     nw4r::ut::RomFont mRomFont;  // 0x14 - embedded ROM font instance
     void* mFontBuffer;           // 0x30 - allocated buffer for RomFont
 };

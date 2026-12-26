@@ -40,7 +40,7 @@ CMenuGetItem::CMenuGetItem(CScn* parent, const char* text)
 CMenuGetItem::CMenuGetItem(CScn* parent, u32 rowId, u32 isAward)
     : mScn(parent), mLayout(nullptr), mAnimIn(nullptr), mState(GET_ITEM_WAIT),
       mTimer(0.0f), mWaitSideInfo(false), mItemId(0), mText(nullptr), mRowId(rowId),
-      mIsAward(isAward), mItemCount(0), mType(kGetItemNone), mExp(0) {}
+      mIsAward(isAward), mItemCount(0), mType(kGetItemNone), mExp(0) {} // Init sets mType
 
 CMenuGetItem::~CMenuGetItem() {}
 
@@ -67,11 +67,11 @@ void CMenuGetItem::Init() {
     }
 
     if (mType == kGetItemNone) {
-        u8 fix = kGetItemBattle;
+        u8 type = kGetItemBattle;
         if (mIsAward != 0) {
-            fix = kGetItemAward;
+            type = kGetItemAward;
         }
-        mType = fix;
+        mType = type;
     }
 
     const char* title = nullptr;
@@ -91,7 +91,7 @@ void CMenuGetItem::Init() {
         break;
     }
 
-    // Show only the title pane of the active variant.
+    // Each type has its own title.
     u8 kind = mType - 1;
     for (int i = 0; i < 3; i++) {
         if (mTitlePanes[i] != nullptr) {
@@ -140,8 +140,7 @@ void CMenuGetItem::Move() {
 
     switch (mState) {
     case GET_ITEM_WAIT:
-        // Wait for the land telop to clear, then play the cue for the
-        // entry kind and start the open animation.
+        // Not before the side info window is gone.
         if (mWaitSideInfo) {
             mWaitSideInfo = CMenuLandTelop::isSideInfo();
             if (mWaitSideInfo) {
@@ -167,14 +166,14 @@ void CMenuGetItem::Move() {
         }
         break;
     case GET_ITEM_SHOW:
-        // Hold the entry on screen for 90 frames.
+        // Stays for 90 frames.
         mTimer += 1.0f;
         if (mTimer >= 90.0f) {
             mState = GET_ITEM_OUT;
         }
         break;
     case GET_ITEM_OUT:
-        TickDisplay();
+        stepOut();
         break;
     }
     mLayout->Animate();
@@ -201,13 +200,13 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-// Tells of a received item, in the open message if there is one.
-CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u32 itemId) {
+// Tells of a received item. When a message is open already it waits behind that one.
+CMenuGetItem* CMenuGetItem::createItem(CProcess* registParent, CScn* parent, u32 itemId) {
     if (sInstance != nullptr && !sInstance->isRemove()) {
         if (sInstance->mRemoveRequest) {
             sInstance->mRemoveRequest = false;
         }
-        CMenuGetItem::sInstance->RefreshSingle(itemId);
+        CMenuGetItem::sInstance->addItem(itemId);
         return nullptr;
     }
 
@@ -223,7 +222,7 @@ CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, con
         if (sInstance->mRemoveRequest) {
             sInstance->mRemoveRequest = false;
         }
-        CMenuGetItem::sInstance->RefreshVariant(text);
+        CMenuGetItem::sInstance->addText(text);
         return nullptr;
     }
 
@@ -233,14 +232,14 @@ CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, con
     return CMenuGetItem::sInstance;
 }
 
-// The same with an amount.
-CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u32 rowId,
+// The same with a play award or a battle message.
+CMenuGetItem* CMenuGetItem::createRow(CProcess* registParent, CScn* parent, u32 rowId,
                             u32 isAward) {
     if (sInstance != nullptr && !sInstance->isRemove()) {
         if (sInstance->mRemoveRequest) {
             sInstance->mRemoveRequest = false;
         }
-        CMenuGetItem::sInstance->AppendEntry(rowId, isAward);
+        CMenuGetItem::sInstance->addRow(rowId, isAward);
         return nullptr;
     }
 
@@ -265,9 +264,8 @@ void CMenuGetItem::requestRemove() {
     }
 }
 
-void CMenuGetItem::RefreshSingle(u32 itemId) {
-    // Compact the pending entries, then append an item entry (kind 1) named
-    // after item row `arg`. Dropped when the queue is full.
+void CMenuGetItem::addItem(u32 itemId) {
+    // Closes the gaps, then adds the item. With 8 entries it is dropped.
     u8 count = 0;
     GetItemEntry buf[8];
     for (u8 i = 0; i < mItemCount; i++) {
@@ -277,7 +275,7 @@ void CMenuGetItem::RefreshSingle(u32 itemId) {
             dst->type = item->type;
             count++;
             sprintf(dst->name, "%s", item->name);
-            dst->bdatId = item->bdatId;
+            dst->rowId = item->rowId;
         }
     }
 
@@ -287,18 +285,18 @@ void CMenuGetItem::RefreshSingle(u32 itemId) {
             GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
             sprintf(item->name, "%s", buf[i].name);
-            item->bdatId = buf[i].bdatId;
+            item->rowId = buf[i].rowId;
         }
 
         GetItemEntry* item = &mItems[mItemCount++];
         item->type = kGetItemItem;
         sprintf(item->name, "%s", BuildItemNameStr(itemId));
-        item->bdatId = 0;
+        item->rowId = 0;
     }
 }
 
-void CMenuGetItem::RefreshVariant(const char* text) {
-    // Same as RefreshSingle, but with the entry text itself.
+void CMenuGetItem::addText(const char* text) {
+    // The same with a text.
     u8 count = 0;
     GetItemEntry buf[8];
     for (u8 i = 0; i < mItemCount; i++) {
@@ -308,7 +306,7 @@ void CMenuGetItem::RefreshVariant(const char* text) {
             dst->type = item->type;
             count++;
             sprintf(dst->name, "%s", item->name);
-            dst->bdatId = item->bdatId;
+            dst->rowId = item->rowId;
         }
     }
 
@@ -318,18 +316,18 @@ void CMenuGetItem::RefreshVariant(const char* text) {
             GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
             sprintf(item->name, "%s", buf[i].name);
-            item->bdatId = buf[i].bdatId;
+            item->rowId = buf[i].rowId;
         }
 
         GetItemEntry* item = &mItems[mItemCount++];
         item->type = kGetItemItem;
         sprintf(item->name, "%s", text);
-        item->bdatId = 0;
+        item->rowId = 0;
     }
 }
 
-void CMenuGetItem::AppendEntry(int rowId, int isAward) {
-    // Closes the gaps, then adds the new item. With 8 items it is dropped.
+void CMenuGetItem::addRow(int rowId, int isAward) {
+    // The same with a play award or a battle message.
     u8 count = 0;
     GetItemEntry buf[8];
     for (u8 i = 0; i < mItemCount; i++) {
@@ -339,7 +337,7 @@ void CMenuGetItem::AppendEntry(int rowId, int isAward) {
             dst->type = item->type;
             count++;
             sprintf(dst->name, "%s", item->name);
-            dst->bdatId = item->bdatId;
+            dst->rowId = item->rowId;
         }
     }
 
@@ -349,12 +347,11 @@ void CMenuGetItem::AppendEntry(int rowId, int isAward) {
             GetItemEntry* item = &mItems[i];
             item->type = buf[i].type;
             sprintf(item->name, "%s", buf[i].name);
-            item->bdatId = buf[i].bdatId;
+            item->rowId = buf[i].rowId;
         }
 
-        // Append the new entry: a play award when isAward is set, else a battle message.
         GetItemEntry* item = &mItems[mItemCount++];
-        item->bdatId = rowId;
+        item->rowId = rowId;
         item->type = isAward != 0 ? kGetItemAward : kGetItemBattle;
         const char* name;
         if (isAward != 0) {
@@ -366,10 +363,8 @@ void CMenuGetItem::AppendEntry(int rowId, int isAward) {
     }
 }
 
-void CMenuGetItem::TickDisplay() {
-    // Once the close animation has rewound, show the next pending entry:
-    // pick its title pane, set its text and restart the open sequence. With
-    // nothing pending, flag the screen for removal.
+void CMenuGetItem::stepOut() {
+    // Once the message is gone the next one that waits follows.
     if (AnimRewindFrame(mAnimIn, 1.0f) == 0) {
         return;
     }
@@ -387,7 +382,7 @@ void CMenuGetItem::TickDisplay() {
             mExp = 0;
             if (item->type == kGetItemAward) {
                 mExp = BdatGetU16ByTableKey("JNL_playaward", "exp",
-                                                        item->bdatId);
+                                                        item->rowId);
             }
             mType = item->type;
             item->type = kGetItemNone;

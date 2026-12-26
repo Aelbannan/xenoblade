@@ -14,9 +14,9 @@ namespace cf { class CHelpManager; }
 // One window that waits to open.
 struct CMenuUpdateEntry {
     s32 mType; // 0x00: a CUIWindowManager::NoticeType, NOTICE_NONE = free slot
-    s32 mId; // 0x04: e.g. help / quest id
-    s32 mTarget; // 0x08
-    s32 mDelta; // 0x0C: signed delta
+    s32 mId; // 0x04: row of the quest, tutorial or buff, or the member whose town affinity changed
+    s32 mTarget; // 0x08: town, or row of "JNL_PClinelist"
+    s32 mDelta; // 0x0C: change of the affinity
 
     CMenuUpdateEntry() : mType(0), mId(0), mTarget(0), mDelta(0) {}
     CMenuUpdateEntry(u32 type, u32 id, u32 target, u32 delta)
@@ -54,20 +54,20 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
-    void UpsertEntry(int type, u32 id, u32 target, u32 delta);
-    void FormatNotifyText(const char* name, const char* fmtArg);
-    void RebindLayout();
-    int CheckBootGates();
-    void EnterMode1Chime();
-    void MaintainActive();
-    void GuardFirstEntry();
+    void addMessage(int type, u32 id, u32 target, u32 delta);
+    void setPicture(const char* paneName, const char* tplName);
+    void showCurrent();
+    bool isHeldBack();
+    void stepStart();
+    void stepShow();
+    void stepIdle();
 
     // Accessors
     void setBlocking(bool val) { mIsBlocking = val; }
     bool isRemoveRequested() { return mRemoveRequest; }
     void setRemoveRequest(bool val) { mRemoveRequest = val; }
 
-    static CMenuUpdate* create(CProcess* process, CScn* scene, int mode, int id, int target, int delta);
+    static CMenuUpdate* create(CProcess* process, CScn* scene, int type, int id, int target, int delta);
     static void requestRemove();
 };
 

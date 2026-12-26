@@ -9,26 +9,20 @@ struct CfHikariItemRecord;
 
 namespace cf { class CActorState; }
 
-// Owner module header for kyoshin/cf/CfMapItemManager.cpp
-// flag/status helpers). These are the single unified declarations; TUs that
-// call them include this header.
-
 // Battle-status word probe: tests the actor's status flags against `id`
 // (raw bitmask window outside [0x800,0x807], per-category dispatch inside).
 // `flags` points at the actor's u32 flag word.
 bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id);
 
-
-
 // An item on the map.
 struct CfMapItem {
-    CfHikariItemRecord* handle;    // 0x00: hikari item record (NULL = none)
+    CfHikariItemRecord* mGlow;     // 0x00 the light that shows it, null while it is out of reach
     ml::CVec3 pos;                 // 0x04 world position
     f32 mRespawnTime; // 0x10 frames until the empty place gets an item again
     u16 mItemId; // 0x14 item, 0 for an empty place
     s16 mSettleFrames; // 0x16 name-guess: frames until a new item counts as ready
     u32 mRow : 12;                 // 0x18 bdat row the item came from
-    u32 mPick : 3;                 //      drawn lottery column
+    u32 mPick : 3;                 //      drawn item column
     u32 mRespawn : 1;              //      waits for mRespawnTime, then is placed again
     u32 mInRange : 1;              //      passed every row condition this frame
     u32 mReady : 1;                //      shown long enough to be picked up
@@ -40,13 +34,12 @@ struct CfMapItem {
 
     CfMapItem() : mRespawnTime(0.0f), mItemId(0) {}
 
-    // Empty the slot.
     void clear() {
         mItemId = 0;
         mRow = 0;
         mPick = 0;
         mRespawn = 0;
-        handle = nullptr;
+        mGlow = nullptr;
         mRespawnTime = 0.0f;
         mSettleFrames = 0;
         mFloating = 0;
@@ -63,35 +56,34 @@ public:
     ~CfMapItemManager();
 
     virtual void collectItems();                    // +0x08
-    virtual bool isEventActive();                    // +0x0C
-    virtual int placeItem(u32 row, CfMapItem* item);     // +0x10 lottery + place
-    virtual BdatHeader* getItemTable();           // +0x14 bdat table
+    virtual bool isValueItemManager();               // +0x0C name-guess
+    virtual int placeItem(u32 row, CfMapItem* item);     // +0x10
+    virtual BdatHeader* getItemTable();           // +0x14
 
     void clearMapItems();
     int placeMapItemPick(u32 row, CfMapItem* item, int pick);
     void setItemEnable(u32 enable);
     int updateMapItems(const ml::CVec3* pos);
     void tryPickupMapItem();
-    // Release an item's glow record; expireItem lets it fade out first.
+    // Take the glow of an item away; with expireItem it fades out.
     void removeItem(CfMapItem* item);
     void expireItem(CfMapItem* item);
     void tickRespawn(CfMapItem* item);
     void showItem(u32 index);
 
     /* 0x0004 */ mtl::fixed_array<CfMapItem, 512> mItems;
-    /* 0x3804 */ u16 mCount;        // 1-based
+    /* 0x3804 */ u16 mCount;        // the first entry is not used
     /* 0x3806 */ u16 mShownCount; // items with a glow record
 };
 
-// Value-item manager (RTTI "cf::CfValueItemManager", base cf::CfMapItemManager):
-// overrides all four virtuals. Its ctor is out of line in CfObjectManager.cpp,
-// right after initManager, the only place that constructs one.
+// The items of the table of value items: each can be taken once (FLAG_VAL_POP), the others come back after a while.
+// Its constructor stands out of line in CfObjectManager.cpp, right after initManager, the only place that makes one.
 class CfValueItemManager : public CfMapItemManager {
 public:
     CfValueItemManager() {}
 
     virtual void collectItems();
-    virtual bool isEventActive();
+    virtual bool isValueItemManager();
     virtual int placeItem(u32 row, CfMapItem* item);
     virtual BdatHeader* getItemTable();
 };

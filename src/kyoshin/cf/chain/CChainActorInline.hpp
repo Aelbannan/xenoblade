@@ -24,7 +24,7 @@ namespace cf {
     // Party members (KIND_PC) chain with each other.
     inline bool CChainActorPc::isChainableWith(CfObjectActor* obj) { return (obj->mKindFlags & cf::CfObject::KIND_PC) != 0; }
 
-    inline float getActorStatusRate(CfObjectActor* obj, int id) {
+    inline float getSkillRate(CfObjectActor* obj, int id) {
         if (obj->getStatusTable() != nullptr) {
             return 0.01f * (float)obj->getStatusTable()->SumValues(id);
         }
@@ -32,9 +32,9 @@ namespace cf {
     }
 }
 
-// Raises the damage by the rate of one actor status. name-guess
+// Raises the damage by the rate of one skill. name-guess
 static inline void addDamageRate(cf::CActorMove* damage, cf::CfObjectActor* obj, int id) {
-    f32 bonus = (f32)damage->getRoundedDamage() * cf::getActorStatusRate(obj, id);
+    f32 bonus = (f32)damage->getRoundedDamage() * cf::getSkillRate(obj, id);
     damage->mDamage += bonus;
-    damage->mDamageRate += cf::getActorStatusRate(obj, id);
+    damage->mDamageRate += cf::getSkillRate(obj, id);
 }

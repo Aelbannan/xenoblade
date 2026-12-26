@@ -26,10 +26,10 @@ public:
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void destroy();
     void setPos(const nw4r::math::VEC3* pos);
-    void tickAnim();
-    void bindPane();
+    void stepPush();
+    void enableLoopAnim();
 
-    nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x04
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc; // 0x04
     nw4r::lyt::Layout* mLayout;                // 0x08
     nw4r::lyt::AnimTransform* mAnimLoop;       // 0x0C
     nw4r::lyt::AnimTransform* mAnimPush;       // 0x10
@@ -51,13 +51,13 @@ public:
     void create();
     void update();
     void destroy();
-    void setBusy();
-    void tickIn();
-    void tickOut();
-    void bindPane();
+    void open();
+    void stepIn();
+    void stepOut();
+    void enableInAnim();
     void setMessage(const char* msg);
 
-    nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x00
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc; // 0x00
     nw4r::lyt::Layout* mLayout;                // 0x04
     nw4r::lyt::AnimTransform* mAnimIn;      // 0x08
     // mState (name-guess)
@@ -70,7 +70,7 @@ public:
 
     u8 mState;                                 // 0x0C a State
     bool mShown;                               // 0x0D
-    u8 mIdle;                                  // 0x0E
+    u8 mIdle;                                    // 0x0E
 };
 
 // The front parts of the three save files.
@@ -80,83 +80,91 @@ public:
     ~CSLData();
     void allocBufs();
     void freeBufs();
-    void bindSlots();
+    void readSlots();
     bool isReady();
     CfNandSaveBuf* getSlot(u8 index);
     static void onSlotRead(u32 type, u32 slot, u32 ok, s32 result, void* payload);
 
     CfNandSaveBlock* mBuf[3]; // 0x00
-    bool mRead[3];   // 0x0C - header read finished
-    u8 mValid[3];    // 0x0F - header valid
+    bool mRead[3];   // 0x0C the slot has been read
+    u8 mValid[3];    // 0x0F the slot holds a save
 };
 
+// The slots of the save files, to save, load or delete one.
 class CSaveLoad : public IWorkEvent {
 public:
-    CSaveLoad(u8 loadMode, u8 cantCancel);
+    // Values of gSaveLoadOperation. name-guess
+    enum Operation {
+        OPERATION_DELETE = 0,
+        OPERATION_LOAD = 2,
+        OPERATION_SAVE = 3
+    };
+
+    CSaveLoad(u8 loadMode, u8 isEventSave);
     virtual ~CSaveLoad();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    void loadSaveData();
+    void load();
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
-    void reset();
+    void teardown();
     bool isReady();
-    int getIdle();
+    bool isIdle();
     bool isBusy();
     void open();
     void close();
-    void curUp();
-    void curDown();
+    void cursorUp();
+    void cursorDown();
     void pageUp();
     void pageDown();
     void confirm();
     void cancel();
-    int getDone();
-    void openDel();
-    u8 getHelpKind();
-    void tickOpenA();
-    void tickOpenB();
-    void tickCloseB();
-    void tickCloseA();
-    void tickConf();
-    void execOp();
-    void finish();
-    void tickWait();
-    void tickWindow();
-    void tickSlot();
-    void enAnimA();
-    void enAnimB();
-    void refresh();
-    void renderSlots();
-    void bestSlot();
-    static void onFile(u32 type, u32 slot, u32 ok, s32 result, void* payload);
+    bool isDone();
+    void askDelete();
+    u8 getKeyHelpId();
+    void stepIn();
+    void stepInfoIn();
+    void stepInfoOut();
+    void stepOut();
+    void waitConfirmOpen();
+    void startOperation();
+    void waitResultClose();
+    void waitBusyOpen();
+    void openResult();
+    void waitSlotsRead();
+    void enableInAnim();
+    void enableInfoAnim();
+    void moveCursor();
+    void updateSlots();
+    void selectNewestSlot();
+    static void onOperationDone(u32 type, u32 slot, u32 ok, s32 result, void* payload);
 
     CLayoutRegion mMemRegion;                  // 0x04
-    CFileHandle* mFileHandle;                      // 0x14
-    nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x18
+    CFileHandle* mArcFile;                      // 0x14
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x18
     nw4r::lyt::Layout* mLayout;                    // 0x1C
     nw4r::lyt::AnimTransform* mAnimIn;         // 0x20
     nw4r::lyt::AnimTransform* mAnimInfoIn;         // 0x24
-    CSLCur mCur;                                   // 0x28
+    CSLCur mSlotCursor;                                   // 0x28 cursor on a slot
     CCur18 mCursor;                                // 0x40 cursor of the confirm window
     CScrollBar mScrollBar;                         // 0x58
-    CSysWin mConfirmWin;                           // 0x98 - confirm window
-    CSysWin mResultWin;                            // 0xD4 - result window
-    CSLSub mSub;                                   // 0x110
-    u8 mIsOpen;                                  // 0x120
-    u8 mState;                                     // 0x121 - state
+    CSysWin mConfirmWin;                           // 0x98 the question
+    CSysWin mResultWin;                            // 0xD4 the result
+    CSLSub mBusyWin;                                   // 0x110
+    bool mLoaded;                                  // 0x120 the layout exists
+    u8 mState;                                     // 0x121 a State
     bool mReady;                                   // 0x122
-    u8 mIdle;                                      // 0x123 - getIdle()
-    u8 mCursorRow;                                 // 0x124 - cursor row
-    s16 mScrollTop;                                // 0x126 - scroll top
-    u8 mConfirmCursor;                             // 0x128 - confirm-window cursor (0/1)
-    u8 mLoadMode;                                  // 0x129 - load mode (0 save, nonzero load)
-    u8 mDone;                                      // 0x12A - getDone()
-    u8 mCantCancel;                                  // 0x12B
-    u8 mDeleteMode;                                // 0x12C - erase/delete pending (openDel)
+    bool mIdle;                                      // 0x123 0 while the opening or closing animation runs
+    u8 mCursorRow;                                 // 0x124 row on the page
+    s16 mTopRow;                                // 0x126 slot in the first row
+    u8 mConfirmCursor;                             // 0x128 answer under the cursor of the confirm window, 0 or 1
+    u8 mLoadMode;                                  // 0x129 0 to save, else to load
+    bool mDone;                                      // 0x12A the chosen file has been loaded
+    u8 mIsEventSave;                               // 0x12B name-guess, see NandSaveSlot
+    u8 mDeleteMode;                                // 0x12C the question or the operation is about deleting
     u8 mLoadConfirmed;                                  // 0x12D
-    u8 mErrorPending;                              // 0x12E - error message pending
-    u8 mMsgKind;                                   // 0x12F - result handed to onFile
+    u8 mErrorPending;                              // 0x12E the operation failed
+    u8 mErrorKind;                                   // 0x12F the result of the failed operation, 1 to 4
     TPLPalette* mSlotTex[3];                       // 0x130 pictures of the slots, 0x9C00 bytes each
     CSLData mData;                                 // 0x13C
 

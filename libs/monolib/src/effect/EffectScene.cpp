@@ -47,8 +47,6 @@ static inline bool EffFxSubHasTarget(const CEffectObj* sub) {
     return sub->mObjFlags.mIsModel;
 }
 
-// Target 5: accumulate a scaled tone/dir vector into mOffset.
-// name-guess: accumToneVec accumulates the scaled ToneNode s16 triple.
 // The path types aim between two anchor points (see updateSceneAim).
 static inline BOOL EffFxIsAimClass(const CEffectObj* sub) {
     s32 cls = sub->mType;
@@ -251,11 +249,6 @@ static inline void EffFxStripEdgeFrom(EffStripEdge* edge, EffectScene* scene) {
     edge->right = scene->mNodeMtx * ml::CVec3(0.5f, 0.0f, 0.0f);
 }
 
-// Project a world position to screen space: transform by the camera matrix,
-// apply the perspective divide (1/-z) to x/y, then scale by the framebuffer
-// dimensions. Returns 0 when the depth is negative. Note the asymmetric
-// mapping: outA gets the centered (*half + half) viewport map while outB is
-// only scaled by the raw framebuffer size.
 // p = m * p (affine 3x4 transform, written back word-wise).
 static inline void EffFxXformPoint(const Mtx m, ml::CVec3* p) {
     ml::CVec3 v(p->x * m[0][0] + p->y * m[0][1] + p->z * m[0][2] + m[0][3],
@@ -351,7 +344,7 @@ void EffectScene::init(const EffSrc3* src) {
         mAct = obj->mResource->createModel(scn, (s32)mSlots.mSlotA);
     }
 
-    if (type == 8) {
+    if (type == CEffectObj::TYPE_TRAIL) {
         // Trail allocation: only when the effect heap can hold both the
         // arena guard (0x8000) and the trail block itself.
         if (mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle) > 0x8000) {
@@ -376,7 +369,7 @@ void EffectScene::init(const EffSrc3* src) {
         }
         mLight = light;
     }
-    if (type == 4) {
+    if (type == CEffectObj::TYPE_VIEW_COPIES) {
         CERandomizerSimple* rnd;
         if (mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle) >= sizeof(CERandomizerSimple)) {
             rnd = new (gEffectSystem.allocHandle) CERandomizerSimple();
@@ -406,9 +399,8 @@ void EffectScene::init(const EffSrc3* src) {
 
 s32 CEffectObj::getType() const { return mType; }
 
-// Target 10: copy + invert a source matrix, transform several source vectors
-// and stash them across the scene, then feed the sub-object helper and zero the
-// local dir vector.
+// Places a new node: the matrices of the emitter and of its target, and the start, the direction and
+// the target of the node in their spaces.
 void EffectScene::setupSceneXforms(const SrcMtx* src) {
     this->mPosMtx = src->mPosMtx;
     this->mTargetMtx = src->mTargetMtx;
@@ -432,9 +424,7 @@ void EffectScene::setupSceneXforms(const SrcMtx* src) {
     this->mStateFlags = (u16)(this->mStateFlags | STATE_PLACED);
 }
 
-// Target 7: per-node per-frame update. Only the head (visible frame-advance) is
-// reconstructed; the sprite/sub-effect emission body is elided from the brief.
-// Target 7: per-node per-frame update. Scales the frame delta into the
+// Update of a node for one frame. Scales the frame delta into the
 // node's accumulated weight, refreshes the tone-table state, then drives the
 // five light/material processor blocks and the attached virtual applier.
 void EffectScene::updateNodeToneLight(f32 f) {
@@ -565,7 +555,7 @@ void EffectScene::updateNodeToneLight(f32 f) {
     }
 }
 
-// Target 3: process a frame of the firework/placer scene once the node is placed.
+// Moves a placed node for one frame and lets its light or trail follow.
 void EffectScene::sceneTickDispatch() {
     if (!this->flags.mPlaced) return;
     s32 type = this->mOwner->getType();
@@ -726,7 +716,7 @@ static inline void EffFxRefreshBind(EffectScene* scene, const CSchedSplineParams
     }
 }
 
-// Target 9: pull a sub-object's aligned direction, scale it and fold into mOffset.
+// Adds the pull towards a point to the offset; the path types have none.
 inline void EffectScene::accumSubObjDir(const ml::CVec3& prev) {
     CEffectObj* sub = this->mOwner;
     if (EffFxIsAimClass(sub)) return;
@@ -865,7 +855,7 @@ static inline void EffFxPreConcat(ml::CMat34& out, const ml::CMat34& m) {
     out = conc;
 }
 
-// Target 2: identity-fill then per-type axis/rotation setup from the sub-object.
+// The node's own rotation, by the way its kind of node is shown.
 inline void EffectScene::setupAxisRotation(ml::CMat34* a, u32 type, ml::CVec3* dir) {
     ml::CMat34& out = *a;
     out = ml::CMat34::identity;
@@ -1105,9 +1095,6 @@ inline void EffectScene::updateLightColor(ml::CCol4* out, const ml::CVec3* pos) 
     out->set(base.r / 255.0f, base.g / 255.0f, base.b / 255.0f, base.a / 255.0f);
 }
 
-// Applies the scene matrix `a` to the target: pushes color/alpha/flag state,
-// decomposes the matrix (translation + normalized columns + euler rotation)
-// and feeds each piece to the target through its virtual interface.
 // Rotation of a placement matrix: strip scale from a non-identity matrix by
 // normalizing each basis column, clamp the asin input of the decomposition into
 // [-1, 1] and read the XYZ euler angles.
@@ -1503,7 +1490,7 @@ void EffectScene::renderViewBands(CResEntry* res) {
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
     ml::CVec3 pos = this->mNodeMtx.getTranslation();
-    drawGradBands(this->mSchedule->mScene, &pos, &this->mRandVec.mVec, &this->mCurColor, halfRes, &src);
+    drawViewBands(this->mSchedule->mScene, &pos, &this->mRandVec.mVec, &this->mCurColor, halfRes, &src);
 }
 void EffectScene::renderViewFan(CResEntry* res) {
     if (!EffFxSceneCanDraw(this)) return;
@@ -1528,7 +1515,7 @@ void EffectScene::renderViewFan(CResEntry* res) {
 
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
-    blitTexQuad(this->mSchedule->mScene, &pos, &this->mCurColor, alpha, alphaMax, halfRes, &src);
+    drawViewFan(this->mSchedule->mScene, &pos, &this->mCurColor, alpha, alphaMax, halfRes, &src);
 }
 void EffectScene::renderViewCopies(CResEntry* res) {
     if (!EffFxSceneCanDraw(this)) return;
@@ -1562,7 +1549,7 @@ void EffectScene::renderViewCopies(CResEntry* res) {
         bool halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
         TexMtxSrc src;
         EffFxInitTexMtxSrc(this, &src, res);
-        drawMarkerEntry(this->mSchedule->mScene, alpha, &pos,
+        drawViewCopies(this->mSchedule->mScene, alpha, &pos,
                         &this->mCurColor, (s16)mode,
                         halfRes, &src, this->mRandomizer);
     }
@@ -1587,13 +1574,13 @@ void EffectScene::renderScreenTint(CResEntry* res) {
             bool halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
             TexMtxSrc src;
             EffFxInitTexMtxSrc(this, &src, res);
-            drawGradQuad(this->mSchedule->mScene, &this->mCurColor, mode, halfRes, &src);
+            drawScreenTint(this->mSchedule->mScene, &this->mCurColor, mode, halfRes, &src);
         }
     }
 }
 
 // Projects a node's view-space point (and optional extent) to screen pixels
-// through its scene's camera; takes the node as the walkers receive it.
+// through its scene's camera. Returns 0 for a point that is not in front of the camera.
 s32 EffectScene::projectWorldToScreen(ml::CVec3* outA, ml::CVec3* outB) {
     // Points at or behind the camera plane (z >= 0 in view space) are culled.
     if (0.0f <= outA->z) return 0;

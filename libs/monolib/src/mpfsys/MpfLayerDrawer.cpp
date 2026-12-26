@@ -13,14 +13,14 @@
 // A marked element of a fading layer.
 struct MpfCullMark {
     u32 element;
-    f32 height;
+    f32 alpha;
 };
 
 // One third: a fading layer's elements fade over its last three units. (name-guess)
-f32 sMpfCullHeightScale = 1.0f / 3.0f;
+f32 sMpfCullFadeScale = 1.0f / 3.0f; // name-guess
 
 // name-guess
-static inline const f32& getCullHeightScale() { return sMpfCullHeightScale; }
+static inline const f32& getCullFadeScale() { return sMpfCullFadeScale; }
 
 // The draw objects by MpfLayer::mDrawType. (name-guess)
 mpfsys::MPFDraw* sMpfDrawObjects[6] = {
@@ -38,22 +38,22 @@ MpfLayerDrawer* MpfLayerDrawer::getInstance() { return &sMpfDrawScratch; }
 
 // Marks the visible elements of the runs of a leaf in the list of their layer, or in its fading list. A full list
 // is drawn at once.
-void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* view, u32 count) {
+void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* run, u32 count) {
     f32 layerScale = sMpfsysDrawState->mLayerScale;
     f32 foldedScale = sMpfsysDrawState->mFoldedLayerScale;
 
     for (int i = 0; i < (s32)count; i++) {
-        MpfLayer* entry = &mLayers[view->mLayer];
+        MpfLayer* entry = &mLayers[run->mLayer];
         u8 group = entry->mGroup;
         if (sMpfDispListBitMaskTable[group >> 5] & (1u << (group & 0x1F))) continue;
 
-        const ml::CVec3* pos = mCorners + view->mFirst;
+        const ml::CVec3* pos = mPositions + run->mFirst;
         f32 nearDist;
         f32 invRange;
         f32 radiusSq = entry->mRadius * entry->mRadius;
         f32 farDist = entry->mFadeEnd;
         int n = entry->mLevelCount;
-        int numElems = view->mCount;
+        int numElems = run->mCount;
         if (layerScale > farDist) {
             farDist = layerScale;
             nearDist = foldedScale;
@@ -86,10 +86,10 @@ void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* view, u32 count) {
                 if (dist2 < farDistSq) {
                     if (dist2 > nearDistSq) {
                         f32 fade = invRange * (nw4r::math::FSqrt(dist2) - nearDist);
-                        u32* list = &mMarks[mMarks[0] * (view->mLayer + k + mLayerCount) + 1];
+                        u32* list = &mMarks[mMarks[0] * (run->mLayer + k + mLayerCount) + 1];
                         MpfCullMark* mark = (MpfCullMark*)&list[list[0]];
-                        mark->element = view->mFirst + j;
-                        mark->height = fade;
+                        mark->element = run->mFirst + j;
+                        mark->alpha = fade;
                         list[0] += 2;
                         if (list[0] >= mMarks[0] - 2) {
                             sMpfDrawObjects[entry[k].mDrawType]->drawPaired(
@@ -100,11 +100,11 @@ void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* view, u32 count) {
                 } else {
                     f32 fadeStart = entry[k].mMaxDistance - 3.0f;
                     if (dist2 > fadeStart * fadeStart) {
-                        f32 fade = (entry[k].mMaxDistance - nw4r::math::FSqrt(dist2)) * getCullHeightScale();
-                        u32* list = &mMarks[mMarks[0] * (view->mLayer + k + mLayerCount) + 1];
+                        f32 fade = (entry[k].mMaxDistance - nw4r::math::FSqrt(dist2)) * getCullFadeScale();
+                        u32* list = &mMarks[mMarks[0] * (run->mLayer + k + mLayerCount) + 1];
                         MpfCullMark* mark = (MpfCullMark*)&list[list[0]];
-                        mark->element = view->mFirst + j;
-                        mark->height = fade;
+                        mark->element = run->mFirst + j;
+                        mark->alpha = fade;
                         list[0] += 2;
                         if (list[0] >= mMarks[0] - 2) {
                             sMpfDrawObjects[entry[k].mDrawType]->drawPaired(
@@ -112,8 +112,8 @@ void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* view, u32 count) {
                             list[0] = 1;
                         }
                     } else {
-                        u32* list = &mMarks[mMarks[0] * (view->mLayer + k) + 1];
-                        list[list[0]] = view->mFirst + j;
+                        u32* list = &mMarks[mMarks[0] * (run->mLayer + k) + 1];
+                        list[list[0]] = run->mFirst + j;
                         list[0] += 1;
                         if (list[0] >= mMarks[0]) {
                             sMpfDrawObjects[entry[k].mDrawType]->draw(
@@ -125,7 +125,7 @@ void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* view, u32 count) {
                 break;
             }
         }
-        view++; // a hidden group is not skipped
+        run++; // a hidden group is not skipped
     }
 }
 
@@ -176,7 +176,7 @@ void MpfLayerDrawer::mpfDrawLayerOpa(
     mDesc = desc;
     mLayers = desc->getData<MpfLayer>(desc->ofsLayers);
     MpfsysVtxTables* tables = (MpfsysVtxTables*)((u8*)desc + desc->ofsVtxTables);
-    mCorners = desc->getData<ml::CVec3>(tables->ofsCorners);
+    mPositions = desc->getData<ml::CVec3>(tables->ofsPositions);
     mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
     mpfsys::MpfDrawState::drawMapLayer(
         desc, resFile, camera, slotChain, drawCfg, swapMode, fovScale);
@@ -209,7 +209,7 @@ void MpfLayerDrawer::mpfDrawLayerXlu(
     nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale) {
     mDesc = desc;
     mLayers = desc->getData<MpfLayer>(desc->ofsLayers);
-    mCorners = desc->getData<ml::CVec3>(desc->getData<MpfsysVtxTables>(desc->ofsVtxTables)->ofsCorners);
+    mPositions = desc->getData<ml::CVec3>(desc->getData<MpfsysVtxTables>(desc->ofsVtxTables)->ofsPositions);
     mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
     mpfsys::MpfDrawState::drawMapLayer(
         desc, resFile, camera, slotChain, drawCfg, swapMode, fovScale);

@@ -25,7 +25,7 @@ CProcess::~CProcess() {
 
     //Remove from process lists
     if (mParent == nullptr) {
-        //Retail shape: root list by default, overridden when unregistered.
+        //No parent: it is in the root list, or in the free one until Regist is called
         TChildListHeader<CProcess>* list = &CProcessMan::GetRootProcessList();
         if (!mIsRegist) {
             list = &CProcessMan::GetFreeProcessList();

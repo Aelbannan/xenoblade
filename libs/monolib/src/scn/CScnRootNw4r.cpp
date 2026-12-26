@@ -19,14 +19,14 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mBloom = nullptr;
     mFrameDone = 0;
     mRedrawReq = 0;
-    mFrame = 0;
+    mGroupNo = 0;
     mPairCount = 0;
     mQueuedCount = 0;
     mAllocTail = 0;
-    mGroup[0].mHandle = 0xFFFFFFFF;
-    mGroup[1].mHandle = 0xFFFFFFFF;
-    mGroup[2].mHandle = 0xFFFFFFFF;
-    mGroup[3].mHandle = 0xFFFFFFFF;
+    mGroup[0].mHandle = mtl::INVALID_HANDLE;
+    mGroup[1].mHandle = mtl::INVALID_HANDLE;
+    mGroup[2].mHandle = mtl::INVALID_HANDLE;
+    mGroup[3].mHandle = mtl::INVALID_HANDLE;
 
     f32 smallPercent = 20.0f;
     u32 maxScnObj = 200;
@@ -46,24 +46,24 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     // Size the scene-root buffers from the owning region's size.
     smallPercent *= 0.01f;
     CScnMem* mem = mpScn->mMem;
-    s32 v = labs(mem->mAllocSize);
+    s32 memSize = labs(mem->mAllocSize);
 
-    s32 bufsz = ((s32)((f32)v * smallPercent) & 0x1F)
-                    ? (s32)((f32)v * smallPercent) + 0x20 - ((s32)((f32)v * smallPercent) & 0x1F)
-                    : (s32)((f32)v * smallPercent);
-    s32 rem = v - bufsz;
-    s32 rem2 = 0;
-    if (rem >= 0x80000) {
-        rem2 = (s32)((f32)rem * 0.08f);
-        if (rem2 & 0xF) {
-            rem2 = rem2 + 0x10 - (rem2 & 0xF);
+    s32 sizeS = ((s32)((f32)memSize * smallPercent) & 0x1F)
+                    ? (s32)((f32)memSize * smallPercent) + 0x20 - ((s32)((f32)memSize * smallPercent) & 0x1F)
+                    : (s32)((f32)memSize * smallPercent);
+    s32 size = memSize - sizeS;
+    s32 sizeP = 0;
+    if (size >= 0x80000) {
+        sizeP = (s32)((f32)size * 0.08f);
+        if (sizeP & 0xF) {
+            sizeP = sizeP + 0x10 - (sizeP & 0xF);
         }
-        rem -= rem2;
+        size -= sizeP;
     }
 
     // Four regions of the scene's memory, or MEM2 when it gets none.
     if (smallPercent > 0.0f) {
-        mGroup[0].mHandle = mtl::MemManager::create(mem->mAllocId, rem - 0x100, "NW4R Mem");
+        mGroup[0].mHandle = mtl::MemManager::create(mem->mAllocId, size - 0x100, "NW4R Mem");
     } else {
         mGroup[0].mHandle = mtl::MemManager::getHandleMEM2();
     }
@@ -75,7 +75,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mAlloc[0].heapParam2 = mGroup[0].mHandle;
 
     if (smallPercent > 0.0f) {
-        mGroup[1].mHandle = mtl::MemManager::create(mpScn->mMem->mAllocId, rem2 - 0x100, "NW4R Mem(P)");
+        mGroup[1].mHandle = mtl::MemManager::create(mpScn->mMem->mAllocId, sizeP - 0x100, "NW4R Mem(P)");
     } else {
         mGroup[1].mHandle = mtl::MemManager::getHandleMEM2();
     }
@@ -87,7 +87,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mAlloc[1].heapParam2 = mGroup[1].mHandle;
 
     if (smallPercent > 0.0f) {
-        mGroup[2].mHandle = mtl::MemManager::create(mpScn->mMem->mAllocId, bufsz - 0x100, "NW4R Mem(S)");
+        mGroup[2].mHandle = mtl::MemManager::create(mpScn->mMem->mAllocId, sizeS - 0x100, "NW4R Mem(S)");
     } else {
         mGroup[2].mHandle = mtl::MemManager::getHandleMEM2();
     }
@@ -99,7 +99,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mAlloc[2].heapParam2 = mGroup[2].mHandle;
 
     if (smallPercent > 0.0f) {
-        mGroup[3].mHandle = mtl::MemManager::create(mGroup[2].mHandle, bufsz / 2, "NW4R Mem(A)");
+        mGroup[3].mHandle = mtl::MemManager::create(mGroup[2].mHandle, sizeS / 2, "NW4R Mem(A)");
     } else {
         mGroup[3].mHandle = mtl::MemManager::getHandleMEM2();
     }
@@ -131,7 +131,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
 
     // The draw groups. The object itself gets their callbacks.
     for (u32 i = 0; i < 10; i++) {
-        MEMAllocator* alloc = ((u32)(mGroup[2].mHandle + 0x10000) == 0xFFFF)
+        MEMAllocator* alloc = (mGroup[2].mHandle == mtl::INVALID_HANDLE)
                                   ? &mAlloc[0]
                                   : &mAlloc[2];
         nw4r::g3d::ScnGroup* group = nw4r::g3d::ScnGroup::Construct(alloc, nullptr, groupMax[i]);
@@ -146,7 +146,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
 u32 CScnRootNw4r::getGroupHandle() {
     u32 handle = mGroup[2].mHandle;
     u32 result;
-    if ((u32)(handle + 0x10000) != 0xFFFF) {
+    if (handle != mtl::INVALID_HANDLE) {
         result = handle;
     } else {
         result = getBaseHandle();
@@ -171,22 +171,22 @@ CScnRootNw4r::~CScnRootNw4r() {
     if (mGroup[0].mHandle != mtl::MemManager::getHandleMEM2()) {
         mtl::MemManager::erase(mGroup[0].mHandle);
     }
-    mGroup[0].mHandle = -1;
+    mGroup[0].mHandle = mtl::INVALID_HANDLE;
 
     if (mGroup[1].mHandle != mtl::MemManager::getHandleMEM2()) {
         mtl::MemManager::erase(mGroup[1].mHandle);
     }
-    mGroup[1].mHandle = -1;
+    mGroup[1].mHandle = mtl::INVALID_HANDLE;
 
     if (mGroup[3].mHandle != mtl::MemManager::getHandleMEM2()) {
         mtl::MemManager::erase(mGroup[3].mHandle);
     }
-    mGroup[3].mHandle = -1;
+    mGroup[3].mHandle = mtl::INVALID_HANDLE;
 
     if (mGroup[2].mHandle != mtl::MemManager::getHandleMEM2()) {
         mtl::MemManager::erase(mGroup[2].mHandle);
     }
-    mGroup[2].mHandle = -1;
+    mGroup[2].mHandle = mtl::INVALID_HANDLE;
 
 }
 
@@ -218,11 +218,11 @@ void CScnRootNw4r::unqueueModel(CScnItemModel* model) {
     }
 }
 
-// Puts the model into its draw group, or back into the queue while it is not ready. Returns 1
+// Puts the model into its draw group, or into the queue while the scene takes no models. Returns 1
 // unless the group refused it.
 s32 CScnRootNw4r::addModel(CScnItemModelNw4r* model) {
-    u8 ready = mpScn->mCanAddModels;
-    if (ready == 0) {
+    u8 canAdd = mpScn->mCanAddModels;
+    if (canAdd == 0) {
         mQueuedModels[mQueuedCount++] = model;
         return 1;
     }
@@ -268,7 +268,7 @@ void CScnRootNw4r::UpdateFrame() {
         return;
     }
 
-    mFrame = 0;
+    mGroupNo = 0;
     CScn::setCurrentScene(mpScn);
 
     nw4r::g3d::AnmScn* anm = mScnRoot->mpAnmScn;
@@ -323,14 +323,14 @@ void CScnRootNw4r::DrawFrame() {
 }
 
 // Phase 0 draws the scene, phase 1 redraws it when an item asks for it and applies the bloom.
-void CScnRootNw4r::DrawDispatch(int flag) {
-    if (flag == 0) {
+void CScnRootNw4r::DrawDispatch(int phase) {
+    if (phase == 0) {
         mInBloomPass = 0;
         nw4r::g3d::G3dReset();
         mScnRoot->DrawOpa();
         mScnRoot->DrawXlu();
 
-        CScnItemList* list = mpScn->mItemPool->lookupSubPool(1);
+        CScnItemList* list = mpScn->mItemPool->lookupSubPool(CScnItem::ITEM_MODEL);
         CDeviceGX::getCacheInstance()->resetGXStateA();
         CViewRoot::updateViewRoot();
 
@@ -342,13 +342,13 @@ void CScnRootNw4r::DrawDispatch(int flag) {
                 }
             }
         }
-    } else if (flag == 1) {
-        if (!(mBloom->mFlags & 1)) {
+    } else if (phase == 1) {
+        if (!(mBloom->mFlags & CScnBloomView::FLAG_ON)) {
             return;
         }
         mInBloomPass = 1;
 
-        CScnItemList* list = mpScn->mItemPool->lookupSubPool(1);
+        CScnItemList* list = mpScn->mItemPool->lookupSubPool(CScnItem::ITEM_MODEL);
         // Only the nodes with bloom are shown while the scene is drawn again.
         int pending = mRedrawReq;
         mRedrawReq = 0;
@@ -362,7 +362,7 @@ void CScnRootNw4r::DrawDispatch(int flag) {
             mScnRoot->DrawOpa();
             mScnRoot->DrawXlu();
             mBloom->renderCached();
-        } else if (mBloom->mFlags & 4) {
+        } else if (mBloom->mFlags & CScnBloomView::FLAG_BLUR_PASS) {
             mBloom->renderHalfRes();
         }
 
@@ -373,7 +373,7 @@ void CScnRootNw4r::DrawDispatch(int flag) {
     }
 }
 
-// Puts the queued models into their draw groups; those not ready yet stay in the queue.
+// Puts the queued models into their draw groups.
 void CScnRootNw4r::AttachQueued() {
     for (int i = 0; i < mQueuedCount; i++) {
         addModel(mQueuedModels[i]);
@@ -386,12 +386,12 @@ MEMAllocator* CScnRootNw4r::getAlloc() { return &mAlloc[0]; }
 MEMAllocator* CScnRootNw4r::getAllocP() { return &mAlloc[1]; }
 
 MEMAllocator* CScnRootNw4r::getAllocS() {
-    if (mGroup[2].mHandle == 0xFFFFFFFF) return &mAlloc[0];
+    if (mGroup[2].mHandle == mtl::INVALID_HANDLE) return &mAlloc[0];
     return &mAlloc[2];
 }
 
 MEMAllocator* CScnRootNw4r::getAllocA() {
-    if (mGroup[3].mHandle == 0xFFFFFFFF) return &mAlloc[0];
+    if (mGroup[3].mHandle == mtl::INVALID_HANDLE) return &mAlloc[0];
     return &mAlloc[3];
 }
 
@@ -401,14 +401,14 @@ MEMAllocator* CScnRootNw4r::getAllocMEM2() { return &mAlloc[5]; }
 void* RootNw4r_AllocBuf(MEMAllocator* alloc, u32 size) {
     CScnRootNw4r* root = (CScnRootNw4r*)alloc->heapParam1;
     u32 handle = alloc->heapParam2;
-    u8 flag = root->mAllocTail;
+    u8 tail = root->mAllocTail;
 
     if (mtl::MemManager::getMaxAllocSize(handle) < size * 2) {
         handle = mtl::MemManager::getHandleMEM2();
-        flag = 1;
+        tail = 1;
     }
 
-    if (flag != 0) {
+    if (tail != 0) {
         return mtl::MemManager::allocate_tail(handle, size, 0x20);
     }
     return mtl::MemManager::allocate_head(handle, size, 0x20);
@@ -428,26 +428,26 @@ void CScnRootNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
     }
 
     for (u32 i = 0; i < mPairCount; i++) {
-        if (mRenderPairFrames[i] == mFrame) {
-            mRenderPairs[i]->cbRenderPair(mpScn, mFrame);
+        if (mRenderPairGroups[i] == mGroupNo) {
+            mRenderPairs[i]->cbRenderPair(mpScn, mGroupNo);
         }
     }
-    mFrame = mFrame + 1;
+    mGroupNo = mGroupNo + 1;
 }
 
-void CScnRootNw4r::AddPair(IScnRenderPair* cb, u32 frame) {
+void CScnRootNw4r::AddPair(IScnRenderPair* cb, u32 group) {
     mRenderPairs[mPairCount] = cb;
-    mRenderPairFrames[mPairCount++] = frame;
+    mRenderPairGroups[mPairCount++] = group;
 }
 
-void CScnRootNw4r::RemovePair(IScnRenderPair* cb, s32 frame) {
+void CScnRootNw4r::RemovePair(IScnRenderPair* cb, s32 group) {
     u32 count = mPairCount;
     for (u32 i = 0; i < count; i++) {
         IScnRenderPair* cur = mRenderPairs[i];
-        if (cur == cb && frame == mRenderPairFrames[i]) {
+        if (cur == cb && group == mRenderPairGroups[i]) {
             for (u32 j = i; j < mPairCount - 1; j++) {
                 mRenderPairs[j] = mRenderPairs[j + 1];
-                mRenderPairFrames[j] = mRenderPairFrames[j + 1];
+                mRenderPairGroups[j] = mRenderPairGroups[j + 1];
             }
             mPairCount = mPairCount - 1;
             return;
@@ -460,7 +460,7 @@ CScnBloomView* CScnRootNw4r::getBloom() { return mBloom; }
 u32 CScnRootNw4r::getAllocHandle() {
     u32 handle = mGroup[1].mHandle;
     u32 result;
-    if ((u32)(handle + 0x10000) != 0xFFFF) {
+    if (handle != mtl::INVALID_HANDLE) {
         result = handle;
     } else {
         result = getBaseHandle();

@@ -26,6 +26,6 @@ CScnItemLightNw4r* createItemLightNw4r(CScn* scene, int index, void* pUserData) 
     str.format("Global(%d)", index);
     CScnItemLightNw4r* light = new (scene->getGroupHandle())
         CScnItemLightNw4r(scene, str.c_str(), index, pUserData);
-    scene->mItemPool->registerOtherList(light, nullptr);
+    scene->mItemPool->registerItem(light, nullptr);
     return light;
 }

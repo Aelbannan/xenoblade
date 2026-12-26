@@ -11,9 +11,7 @@ CDeviceBase(pName, pParent, MAX_CHILD){
     mLanguage = SC_LANG_JP;
     mProgMode = SC_INTERLACED;
     mSoundMode = SC_SND_STEREO;
-    // Zero the 0x1CD tail byte (reserved field; its name lives in the shared
-    // CDeviceSC.hpp header).
-    (&mSoundMode)[1] = 0;
+    pad_1CD = 0;
     spInstance = this;
     SCInit();
 }
@@ -45,7 +43,7 @@ bool CDeviceSC::isSoundModeMono(){
 
 
 bool isLanguageJapanese(){
-    return SCGetLanguage() == 0;
+    return SCGetLanguage() == SC_LANG_JP;
 }
 
 

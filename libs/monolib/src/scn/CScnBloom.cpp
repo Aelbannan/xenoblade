@@ -75,11 +75,10 @@ void CScnBloom::drawFilter(CScn* scene) {
             drawTexturedQuad(&rect, &col2, &col3);
             CDeviceGX::getCacheInstance()->setBlend(mBlendType, mBlendSrc, mBlendDst, mBlendOp, 0);
 
-            // Blur step size: color alpha divided by the extracted-texture
-            // count.
+            // The layers share the alpha.
             ml::CCol4 col(mColor.r, mColor.g, mColor.b, mColor.a / count);
 
-            if (mFlags.test(4)) {
+            if (mFlags.test(FLAG_SECOND_TEXTURE)) {
                 GXSetNumTexGens(2);
                 GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
                 GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);

@@ -10,14 +10,14 @@
 class CDeviceFontLayer;
 class CFontLayer;
 namespace ml { struct CCol4; }
-
-// A font of the font device: CDeviceFontInfoRom or CDeviceFontInfoExt.
 namespace nw4r { namespace ut { class Font; } }
 
+// A font of the font device: CDeviceFontInfoRom (id 0) or CDeviceFontInfoExt. A font to be deleted
+// (requestDelete) is found no more, and the device deletes it two updates later.
 class __declspec(novtable) IDeviceFontInfo {
 public:
     virtual ~IDeviceFontInfo() {}                                       // 0x8
-    virtual s32 getFlags() = 0;                                         // 0xC
+    virtual s32 getFontId() = 0;                                        // 0xC (name-guess)
     virtual u32 getTexWidth() = 0;                                         // 0x10
     virtual u32 getTexHeight() = 0;                                          // 0x14
     virtual u32 getTexFormat() = 0;                                    // 0x18
@@ -27,10 +27,10 @@ public:
                                      u32* widthOut) = 0;                 // 0x20
     virtual nw4r::ut::Font* getFont() = 0;                              // 0x24
     virtual const nw4r::ut::Font* getFontConst() = 0;                   // 0x28
-    virtual void advanceState() = 0;                                    // 0x2C
-    virtual void initState() = 0;                                       // 0x30
-    virtual bool isStateNonZero() = 0;                                  // 0x34
-    virtual bool isStateReady() = 0;                                    // 0x38
+    virtual void stepDelete() = 0;                                      // 0x2C (name-guess)
+    virtual void requestDelete() = 0;                                   // 0x30 (name-guess)
+    virtual bool isDeleteRequested() = 0;                               // 0x34 (name-guess)
+    virtual bool isDeleteReady() = 0;                                   // 0x38 (name-guess)
 };
 
 namespace nw4r { namespace lyt { class Layout; } }
@@ -66,18 +66,19 @@ public:
     static nw4r::ut::Font* getFont(CFontLayer* owner, u32 index);
 
     static IDeviceFontInfo* getFontInfo(u32 fontId);
-    static IDeviceFontInfo* findFontByDevice(u32 id);
+    static IDeviceFontInfo* findFontInfo(u32 id); // name-guess
     static void setSharedText(const char* text);
     static u32 createFontInfo(u32 id, void* pData);
 
     // name-guess: the font layer that belongs to `owner`, or null.
     CDeviceFontLayer* findLayer(CFontLayer* owner);
 
-    // name-guess: waiting for the file device, loading a font, fonts to set up
+    // name-guess: waiting for the file device, loading the menu font, dropping the font of the ROM
+    // once no exception needs it
     enum FontState {
         FONT_STATE_WAIT_DEVICE,
         FONT_STATE_LOADING,
-        FONT_STATE_SET_UP,
+        FONT_STATE_DROP_ROM_FONT,
         FONT_STATE_DONE
     };
 

@@ -8,9 +8,9 @@
 #include "kyoshin/CBaseCur.hpp"
 
 // The arrows beside the info window for changing the party member.
-struct UI_PassiveSkillInit {
-    UI_PassiveSkillInit(nw4r::lyt::ArcResourceAccessor* accessor);
-    ~UI_PassiveSkillInit() {}
+struct PassiveSkillArrows {
+    PassiveSkillArrows(nw4r::lyt::ArcResourceAccessor* accessor);
+    ~PassiveSkillArrows() {}
     void releaseLayout();
     void initLayout();
     void step();
@@ -42,7 +42,7 @@ public:
     void initLayout();
     void stepAnim();
     void startOpenAnim();
-    void syncSlotPanes(u8 frame);
+    void setFrame(u8 frame);
     void finishOpenAnim();
     // By value: the caller hands over a copy.
     void setPos(nw4r::math::VEC3 pos) {
@@ -73,13 +73,13 @@ public:
     void setSelfHint();
     void init();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
-    void setNameTex(u8 nextId, u8 prevId);
-    void toggleNamePanes();
+    void setFaces(u8 nextId, u8 prevId);
+    void toggleHints();
     void stepAdvance();
     void stepRewind();
     void dispatch();
-    void bindAnim0();
-    void bindAnim1();
+    void beginOpen();
+    void beginClose();
     void startAdvance();
     void startRewind();
     void setFriendHint();
@@ -95,11 +95,11 @@ public:
         CELL_FRIEND_SKILL = 2, // of the character being linked
         CELL_LINKED_SKILL = 3 // of another character
     };
-    void refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8 spId);
-    void refreshSP(int id);
-    void setCellMessage(u8 charId, u8 row, u8 slot);
-    void linearizeGridSlot(u8 row, u8 col, u8 slot);
-    void setSlotNamePanes(u8 index);
+    void refreshSkillCell(u8 kind, u8 pcId, u8 row, u8 col, u8 spId);
+    void showLinkPoints(int pcId);
+    void showSkillPoints(u8 pcId, u8 row, u8 slot);
+    void showTreeSkillCost(u8 pcId, u8 row, u8 slot);
+    void showSkillCost(u8 skill);
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
     nw4r::lyt::Layout* mpLayout;                        // +0x08 "mf20_skl02_inf"
@@ -111,7 +111,7 @@ public:
     u8 mInDone;                                         // +0x1A name-guess: mAnimIn is over, the skill tree can open
     u8 mShowArrows;                                     // +0x1B name-guess: off while a skill to link is chosen
     f32 mChangeFrame;                                   // +0x1C frame of mAnimChange, read by CPassiveSkillLine
-    UI_PassiveSkillInit mArrows;                        // +0x20
+    PassiveSkillArrows mArrows;                        // +0x20
 
     enum State {
         PASSIVE_INFO_STATE_IDLE = 0,
@@ -129,24 +129,24 @@ class CPassiveSkillLine {
 public:
     CPassiveSkillLine(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CPassiveSkillLine();
-    void incCharIdx();
+    void nextMember();
     void moveUp();
     void moveLeft();
-    void openRefresh();
-    void rebuildLayouts();
+    void beginOpen();
+    void load();
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void teardown();
     bool isIdle();
-    void startClose();
-    void decCharIdx();
+    void beginClose();
+    void prevMember();
     void moveDown();
     void moveRight();
     void switchPage();
-    void handleInput();
-    void confirmAcquire();
-    void learnedClose();
-    void syswinAdvance();
+    void confirm();
+    void unlink();
+    void cancel();
+    void cancelSysWin();
     void stepOpen();
     void stepOpenPending();
     void stepClosing();
@@ -159,7 +159,7 @@ public:
     void stepChoiceFadeIn();
     void stepChoiceFadeOut();
     void stepFriendReturn();
-    void closeMoveCur();
+    void waitConfirmOpen();
     void startSelfFadeOut();
     void startSelfFadeIn();
     void startFriendFadeOut();
@@ -168,17 +168,17 @@ public:
     void startFriendReturn();
     void startChoiceFadeOut();
     void startChoiceFadeIn();
-    void refreshNameTex();
-    void updateSkillTabs();
-    void updateLearnGrid();
-    void refreshLearnGrid();
-    void updateStatePanes();
-    bool isLearned();
-    bool isOccupied();
-    void syncEquipState();
-    void refreshGridPositions();
-    void refreshGridAlpha();
-    u8 countSkillId(int id);
+    void updateFaces();
+    void updateOwnTree();
+    void updateFriendTree();
+    void updateFriendPage();
+    void updateCursor();
+    bool isSlotOpen();
+    bool isSlotTaken();
+    void takeOffArmor();
+    void placeCells();
+    void fadeCells();
+    u8 countSkill(int skill);
     bool canLinkCell(); // name-guess
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;         // +0x004
@@ -199,10 +199,10 @@ public:
     s8 mSelfSlot;                                       // +0x0F6
     s8 mFriendRow;                                      // +0x0F7
     s8 mFriendSlot;                                     // +0x0F8
-    u8 mHasSelfCat04;                                   // +0x0F9 "nul_cat04" is shown
-    u8 mHasSelfCat05;                                   // +0x0FA "nul_cat05" is shown
-    u8 mHasFriendCat04;                                 // +0x0FB
-    u8 mHasFriendCat05;                                 // +0x0FC
+    u8 mSelfRow4Open;                                   // +0x0F9 row 4 of the own tree is open
+    u8 mSelfRow5Open;                                   // +0x0FA row 5
+    u8 mFriendRow4Open;                                 // +0x0FB the same for the tree of the friend
+    u8 mFriendRow5Open;                                 // +0x0FC
     s8 mLinkRow;                                        // +0x0FD name-guess: row on the friend page: which character
     s8 mLinkSlot;                                       // +0x0FE name-guess
     f32 mLineHeight;                                    // +0x100 height of "pic_line_pt01"
@@ -246,7 +246,7 @@ public:
     void setArrowsVisible(u8 value);
     void finishOpen();
     void finishClose();
-    void learnAllSkills();
+    void openFirstSlots();
     void teardown();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void update();
@@ -256,17 +256,17 @@ public:
     void open();
     void close();
     void cancel();
-    u8 pickOpenState();
+    u8 getKeyHelpId();
     bool isSysWinOrChoice(); // name-guess
-    void handleInput();
+    void confirm();
     void moveDown();
     void moveRight();
-    void decCharIdx();
+    void prevMember();
     void switchPage();
-    void incCharIdx();
+    void nextMember();
     void moveUp();
     void moveLeft();
-    void confirmAcquire();
+    void unlink();
     bool isSysWinOpened();
 
     u8 _pad4[0x4];               // +0x004..0x007
@@ -291,8 +291,6 @@ public:
 };
 
 } // namespace UI
-
-struct UI_PassiveSkillInit;
 
 // Rows of the "MNU_passive" message table that name the type of a skill (names are guesses).
 enum PassiveSkillTypeMsg {

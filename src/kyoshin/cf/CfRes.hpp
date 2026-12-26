@@ -37,28 +37,28 @@ inline unsigned long packThreeFields(unsigned long a, unsigned long b, unsigned 
 }
 int getPackedFileSize(u32 packed);
 
-// A character slot of the manager's tables.
+// Counts the users of something loaded: a character or a battle motion.
 struct CfResSlot {
-    u32 mHandle;   // 0x00 - handle
-    u32 mRefCount;   // 0x04 - refcount
-    u32 mExtraRefs;   // 0x08
+    u32 mId;           // 0x00 - number of the character, or packed id of the motion; 0 = free
+    u32 mRefCount;     // 0x04
+    u32 mPreloadRefs;  // 0x08 - those of mRefCount that were counted by a preload for an event
 
-    CfResSlot() : mHandle(0), mRefCount(0), mExtraRefs(0) {}
+    CfResSlot() : mId(0), mRefCount(0), mPreloadRefs(0) {}
     void init() {
-        mHandle = 0;
+        mId = 0;
         mRefCount = 0;
-        mExtraRefs = 0;
+        mPreloadRefs = 0;
     }
-    u32 getHandle();
+    u32 getId();
     u32 getRefCount() { return mRefCount; }
-    void setHandle(u32 val) { mHandle = val; }
-    u32 getExtraRefs() { return mExtraRefs; }
+    void setId(u32 val) { mId = val; }
+    u32 getPreloadRefs() { return mPreloadRefs; }
     void setRefCount(u32 val) { mRefCount = val; }
-    void clearExtraRefs() { mExtraRefs = 0; }
+    void clearPreloadRefs() { mPreloadRefs = 0; }
     void clearRefCount() { mRefCount = 0; }
     int incRefCount();
     int decRefCount();
-    int incExtraRefs();
+    int incPreloadRefs();
 };
 
 class CEventFile;
@@ -67,9 +67,7 @@ namespace cf {
 
 class CfRes : public IWorkEvent {
 public:
-    // File-job priorities the loaders pass down as `kind` (names are guesses).
-    // PRIORITY_NORMAL is what a new job has: dispatchArchiveRead only calls
-    // tryUpdateJobPriority for other values.
+    // Priorities of a file job (names are guesses). PRIORITY_NORMAL is what a new job has.
     enum Priority {
         PRIORITY_NORMAL = 4,
         PRIORITY_LOW = 5
@@ -81,13 +79,13 @@ public:
     void initArchiveTables(CScn* scene); // name-guess
     void destroyResList();
 
-    // Files of a resource token.
-    int isLocalResReady(u32 packed);
-    int resolveGridToken(int pc, int packed, int type, int priority);
-    int resolveTokenByBits(int pc, int packed, int priority);
-    int resolveTokenType0(int index, int packed, int priority);
-    void reregisterTableEntry(int index, u32 packed);
-    int resolveTableToken(int index, int packed, int type, int priority);
+    // Files of a resource token. The load functions return the token, 0 on failure.
+    int findResState(u32 packed); // -1 unknown, 0 being read, 1 read
+    int loadPcEntry(int pc, int packed, int type, int priority);
+    int loadPcFile(int pc, int packed, int priority);
+    int loadEneNpcFile(int index, int packed, int priority);
+    void dropEneNpcFile(int index, u32 packed);
+    int loadEneNpcEntry(int index, int packed, int type, int priority);
     int loadMap(int mapId, int areaId, int priority);
     int loadPreloadMap(int mapId, int areaId, int priority);
     int loadMapId(int mapId, int areaId, int priority);
@@ -135,21 +133,21 @@ public:
     ResInfoEntry* getEffectEntry() { return &mTable.entries[9]; }
 
     // Reading of files. The CfRes is the IWorkEvent the read reports to.
-    int tryLoadFromCache(void* buffer, u32 packed, const char* path, int size, ResInfoEntry* entry);
-    int dispatchArchiveRead(void* buffer, u32 packed, const char* path, ResInfoEntry* entry, int priority);
-    int buildPathAndRead(void* buffer, u32 packed, ResInfoEntry* entry, int priority);
-    // First entry in [offset, offset + (end - start) * stride) whose id is `value`.
-    ResInfoEntry* scanTableById(int value, int start, int end, int stride, int offset);
-    // Resolve a packed resource token through the table (*out = load done).
-    void* resolveTokenEntry(u32 packed, int* out);
-    // Loads the resource with a packed id into memory of its own.
-    int dispatchLoad(u32 packed, int flag, int kind);
-    // dispatchLoad with flag 1 and 0.
-    int delegateOp1(u32 packed, int kind) {
-        return dispatchLoad(packed, 1, kind);
+    int readFromCache(void* buffer, u32 packed, const char* path, int size, ResInfoEntry* entry);
+    int readFile(void* buffer, u32 packed, const char* path, ResInfoEntry* entry, int priority);
+    int readResFile(void* buffer, u32 packed, ResInfoEntry* entry, int priority);
+    // First of the entries offset, offset + stride, ... whose id is `value`; (end - start) of them are looked at.
+    ResInfoEntry* findEntry(int value, int start, int end, int stride, int offset);
+    // Data of a packed resource token; *out as from findResState.
+    void* getResData(u32 packed, int* out);
+    // Loads the resource with a packed id into memory of its own; `isPreload`: for the event that comes next, into the
+    // entries of the preloaded files.
+    int loadOrPreload(u32 packed, int isPreload, int priority);
+    int preload(u32 packed, int priority) {
+        return loadOrPreload(packed, 1, priority);
     }
-    int delegateOp0(u32 packed, int kind) {
-        return dispatchLoad(packed, 0, kind);
+    int load(u32 packed, int priority) {
+        return loadOrPreload(packed, 0, priority);
     }
 
     static CScn* getScene();
@@ -177,14 +175,14 @@ public:
     static int tryLoadEffect(int packed, int priority);
     static int tryLoadSe(int packed, int priority);
     static int tryLoadTbox(int packed, int priority);
-    static int tryResolveByBits(s32 pc, u32 packed, u32 priority);
-    static int tryResolveType0(int index, int packed, int priority);
-    static void tryReregisterSlot(int index, u32 packed);
-    static bool isGridLoadIdle();
-    static int lookupLocalIndex(u32 handle);
-    static void* tryResolveToken(u32 packed, int* out);
-    static int tryDelegateLoad1(u32 packed, int op);
-    static int tryDelegateLoad0(int packed, int op);
+    static int tryLoadPcFile(s32 pc, u32 packed, u32 priority);
+    static int tryLoadEneNpcFile(int index, int packed, int priority);
+    static void tryDropEneNpcFile(int index, u32 packed);
+    static bool arePcFilesRead();
+    static int getResState(u32 packed);
+    static void* tryGetResData(u32 packed, int* out);
+    static int tryPreload(u32 packed, int priority);
+    static int tryLoad(int packed, int priority);
     static ResInfoEntry* tryGetPcEntry(int pc, int type);
     // The same entries of the singleton, null when no CfRes exists. slot: place in
     // the party's rows; index: 0..7 for the enemy and npc models of the field.
@@ -204,22 +202,24 @@ public:
     static ResInfoEntry* tryGetMapObjEntry();
     static ResInfoEntry* tryGetTboxEntry();
     static ResInfoEntry* tryGetEffectEntry();
-    static void initResEntries(u32 index);
-    static void initTblEntries(u32 index);
-    static int findResByHandle(int handle);
-    static bool hasTblHandle(int handle);
-    static int registerTblHandle(int handle);
-    static void rolloverResFields();
-    static int acquireSlot(int id, int incRef, int incCount);
-    static void decTblRefByIdx(int idx);
-    static void decResRefByHandle(int handle);
-    static void setTblHandle(int index, int handle);
+    static void initPcSlots(u32 index);
+    static void initBattleMotions(u32 index);
+    // The seven rows of entries for player characters and who has them (mPcSlots), and the battle motions in memory
+    // (mBattleMotions). name-guess for all functions.
+    static int findPcSlot(int charaId);
+    static bool hasBattleMotion(int packed);
+    static int acquireBattleMotion(int packed);
+    static void dropPreloadRefs();
+    static int acquirePcSlot(int id, int addRef, int isPreload);
+    static void releaseBattleMotion(int idx);
+    static void releasePcSlot(int charaId);
+    static void setBattleMotion(int index, int packed);
     // Size of the file a packed resource token names (-1 when missing).
     static int getResFileSize(u32 packed);
 
     /* 0x04 */ ResInfoTable mTable;
-    /* 0x1ED8 */ mtl::fixed_array<CfResSlot, 3> mTable3;
-    /* 0x1EFC */ mtl::fixed_array<CfResSlot, 7> mTable7;
+    /* 0x1ED8 */ mtl::fixed_array<CfResSlot, 3> mBattleMotions; // name-guess
+    /* 0x1EFC */ mtl::fixed_array<CfResSlot, 7> mPcSlots; // name-guess: the characters with a row of entries
 };
 
 // The task that holds the CfRes.

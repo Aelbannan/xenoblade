@@ -36,8 +36,8 @@ public:
     virtual void UpdateFrame();
     virtual void DrawFrame();
     virtual void AttachQueued();
-    virtual void AddPair(IScnRenderPair* cb, u32 frame);
-    virtual void RemovePair(IScnRenderPair* cb, s32 frame);
+    virtual void AddPair(IScnRenderPair* cb, u32 group);
+    virtual void RemovePair(IScnRenderPair* cb, s32 group);
     virtual u32 getGroupHandle();
     virtual u32 getBaseHandle() { return mGroup[0].mHandle; }
     virtual u32 getAllocHandle();
@@ -49,7 +49,7 @@ public:
     nw4r::g3d::ScnRoot* getScnRoot() const { return mScnRoot; }
     s32 addModel(CScnItemModelNw4r* model);
     s32 removeModel(CScnItemModelNw4r* model);
-    void DrawDispatch(int flag);
+    void DrawDispatch(int phase);
     MEMAllocator* getAlloc();
     MEMAllocator* getAllocP();
     MEMAllocator* getAllocS();
@@ -61,12 +61,12 @@ public:
     u8 mFrameDone;                    // +0x18
     u8 mInBloomPass;                  // +0x19
     u8 mRedrawReq;                    // +0x1A (bloom pass wanted)
-    u32 mFrame;                       // +0x1C (groups calculated in this frame)
-    IScnRenderPair* mRenderPairs[4];             // +0x20 (called when the group with that number is calculated)
-    s32 mRenderPairFrames[4];                     // +0x30
+    u32 mGroupNo;                     // +0x1C (number of the group that is calculated next)
+    IScnRenderPair* mRenderPairs[4];  // +0x20 (called when the group with that number is calculated)
+    s32 mRenderPairGroups[4];         // +0x30
     u32 mPairCount;                   // +0x40
-    CScnItemModelNw4r* mQueuedModels[256];                    // +0x44 (not in a draw group yet)
-    int mQueuedCount;                     // +0x444
+    CScnItemModelNw4r* mQueuedModels[256]; // +0x44 (not in a draw group yet)
+    int mQueuedCount;                 // +0x444
     u8 mAllocTail;                    // +0x448 (allocate from the region tail)
     MEMAllocator mAlloc[6];           // +0x44C the four regions of mGroup, MEM1, MEM2
     GroupAlloc mGroup[4];             // +0x4AC "NW4R Mem", (P), (S), (A)

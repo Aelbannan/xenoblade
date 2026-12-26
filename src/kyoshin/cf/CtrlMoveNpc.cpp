@@ -35,7 +35,7 @@ void CtrlMoveNpc::beginMove(const ml::CVec3* vec, f32 time, f32 headAngleDeg) {
     mHeadAngleDeg = headAngleDeg;
 
     mRunSpeed = *mCtrl->mMoveObj->getRunSpeed();
-    mStartFrame = gCfTEventFrameCounter;
+    mStartFrame = gCfTSceneFrames;
     mApproachSpeed = 0.1f;
     mCtrl->mMoveRate = 0.0f;
 

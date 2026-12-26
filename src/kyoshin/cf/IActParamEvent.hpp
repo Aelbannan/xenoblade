@@ -16,7 +16,7 @@ struct ActParamRequestRec {
     ActParamRecHead mHead;
     u16 mFrame;                   // 0x08 frame it fires at, 0 = the end of the animation
     u8 mMode;
-    u8 mEffectFlags; // 0x0B flags of the effect (CCharEffect::registerSlot)
+    u8 mEffectFlags; // 0x0B flags of the effect (CCharEffect::startEffect)
     f32 mValue;                   // 0x0C name-guess: REQUEST_WEAPON_EFFECT_3: 0 none, 2 also stops or restarts the first effects
     Vec mPos;                     // 0x10 point that touches the ground, local to the node below
     char mName[8];                // 0x1c node name (empty = the model's own matrix), number or command word

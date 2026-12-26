@@ -7,7 +7,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-// name-guess: per-slot effect ids (same encoding as sEneEffectIds).
+// name-guess: default effect of each slot, numbered as sEneEffectIds.
 static const u16 sPcEffectIds[44] = {
     0x007B, 0x0051, 0x0065, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
     0x0000, 0x0000, 0x020B, 0x020B, 0x0215, 0x0215, 0x0229, 0x0229,
@@ -19,7 +19,7 @@ static const u16 sPcEffectIds[44] = {
 
 namespace cf {
 
-CfObjectEff* CCharEffectPc::getObj(u32 idx, s32 id) {
+CfObjectEff* CCharEffectPc::createEffect(u32 idx, s32 id) {
     CfObjectEff* obj = nullptr;
     if (id < 0) {
         u16 entry = sPcEffectIds[idx];
@@ -39,20 +39,18 @@ CfObjectEff* CCharEffectPc::getObj(u32 idx, s32 id) {
     return obj;
 }
 
-// Binds a party member's effect: the partner effect act comes from the
-// weapon model matching the effect type (right: 0xA/0xC/0xE/0x19 or subtype
-// 2, left: 0xB/0xD/0xF or subtype 3).
-void CCharEffectPc::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
+// Sets up a new effect for a party member. The slots of the weapons and the attach points 2 and 3 tie it to a weapon.
+void CCharEffectPc::applyEffect(CfObjectEff* eff, u32 idx, u32 flags) {
     IEffectAct* act;
     if (mManager->mModel == nullptr) return;
     u32 lock = (flags >> 7) & 1;
-    u32 subtype = flags & 0x7F;
+    u32 point = flags & 0x7F;
     act = nullptr;
     CfObjectActor* actor = static_cast<CfObjectActor*>(mManager);
     CScnItemModel* model = nullptr;
-    if (type == 0xA || type == 0xC || type == 0xE || type == 0x19 || subtype == 2) {
+    if (idx == 0xA || idx == 0xC || idx == 0xE || idx == 0x19 || point == 2) {
         model = actor->mWeaponModels[0];
-    } else if (type == 0xB || type == 0xD || type == 0xF || subtype == 3) {
+    } else if (idx == 0xB || idx == 0xD || idx == 0xF || point == 3) {
         model = actor->mWeaponModels[1];
     }
     if (model != nullptr) {

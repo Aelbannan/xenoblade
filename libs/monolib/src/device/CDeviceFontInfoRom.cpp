@@ -10,10 +10,10 @@
 CDeviceFontInfoRom* spDeviceFontInfoRom;
 
 CDeviceFontInfoRom::CDeviceFontInfoRom(void)
-    : mFlags(0),
+    : mFontId(0),
       mFontData(nullptr),
       mFontInfo(nullptr),
-      mState(0),
+      mDeleteStep(0),
       mRomFont(),
       mFontBuffer(nullptr) {
     mFontData = static_cast<OSFontHeader*>(mtl::MemManager::allocate_tail(
@@ -57,25 +57,25 @@ CDeviceFontInfoRom* CDeviceFontInfoRom::create() {
     return new (font->mAllocHandle) CDeviceFontInfoRom();
 }
 
-void CDeviceFontInfoRom::advanceState(void) {
-    // Increment mState when it is 1 or 2 (unsigned range check)
-    if (mState - 1 <= 1) {
-        mState++;
+void CDeviceFontInfoRom::stepDelete(void) {
+    // Increment mDeleteStep when it is 1 or 2 (unsigned range check)
+    if (mDeleteStep - 1 <= 1) {
+        mDeleteStep++;
     }
 }
 
-void CDeviceFontInfoRom::initState(void) {
-    if (mState == 0) {
-        mState++;
+void CDeviceFontInfoRom::requestDelete(void) {
+    if (mDeleteStep == 0) {
+        mDeleteStep++;
     }
 }
 
-bool CDeviceFontInfoRom::isStateNonZero() {
-    return mState != 0;
+bool CDeviceFontInfoRom::isDeleteRequested() {
+    return mDeleteStep != 0;
 }
 
-bool CDeviceFontInfoRom::isStateReady(void) {
-    return (int)mState >= 3;
+bool CDeviceFontInfoRom::isDeleteReady(void) {
+    return (int)mDeleteStep >= 3;
 }
 
 nw4r::ut::Font* CDeviceFontInfoRom::getFont() { return &mRomFont; }
@@ -98,8 +98,8 @@ u32 CDeviceFontInfoRom::getTexWidth() {
     return mFontInfo->sheetWidth;
 }
 
-s32 CDeviceFontInfoRom::getFlags() {
-    return mFlags;
+s32 CDeviceFontInfoRom::getFontId() {
+    return mFontId;
 }
 
 // name-guess: nothing reads it.

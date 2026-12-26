@@ -134,16 +134,16 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
 
     mScnMdl->SetScnObjCallback(this);
     mScnMdl->EnableScnObjCallbackTiming(nw4r::g3d::ScnObj::CALLBACK_TIMING_A);
-    mScnMdl->EnableScnObjCallbackTiming((nw4r::g3d::ScnObj::Timing)4);
+    mScnMdl->EnableScnObjCallbackTiming(nw4r::g3d::ScnObj::CALLBACK_TIMING_C);
     mScnMdl->EnableScnObjCallbackExecOp(nw4r::g3d::ScnObj::EXECOP_DRAW_OPA);
     mScnMdl->EnableScnObjCallbackExecOp(nw4r::g3d::ScnObj::EXECOP_DRAW_XLU);
     mScnMdl->EnableScnObjCallbackExecOp(nw4r::g3d::ScnObj::EXECOP_CALC_WORLD);
 
     mPoolUsed += mCallbackNodes.attach(&mPool[mPoolUsed], 8);
     mScnMdl->SetScnMdlCallback(this);
-    mScnMdl->EnableScnMdlCallbackTiming((nw4r::g3d::ScnObj::Timing)1);
-    mScnMdl->EnableScnMdlCallbackTiming((nw4r::g3d::ScnObj::Timing)2);
-    mScnMdl->EnableScnMdlCallbackTiming((nw4r::g3d::ScnObj::Timing)4);
+    mScnMdl->EnableScnMdlCallbackTiming(nw4r::g3d::ScnObj::CALLBACK_TIMING_A);
+    mScnMdl->EnableScnMdlCallbackTiming(nw4r::g3d::ScnObj::CALLBACK_TIMING_B);
+    mScnMdl->EnableScnMdlCallbackTiming(nw4r::g3d::ScnObj::CALLBACK_TIMING_C);
     mScnMdl->SetScnObjOption(nw4r::g3d::ScnMdl::OPTID_VISBUFFER_REFRESH_NEEDED, 0);
     mScnMdl->SetScnObjOption(nw4r::g3d::ScnObj::OPTID_ENABLE_CULLING, 0);
 
@@ -658,27 +658,27 @@ void CScnItemModelNw4r::update() {
     if (mFlags.test(SCN_MODEL_IN_DRAW_GROUP)) {
         mAnmEye.update();
         mMouth.applyToMaterial();
-        f32 fade = mParent->mFrame->mElapsed;
-        f32 f = getAnimSpeed();
+        f32 step = mParent->mFrame->mElapsed;
+        f32 speed = getAnimSpeed();
         if (mFlags2.test(SCN_MODEL2_PARTS_FULL_SPEED)) {
-            f = 1.0f;
+            speed = 1.0f;
         }
         if (mAnmScn != nullptr) {
-            mAnmScn->SetUpdateRate(fade);
+            mAnmScn->SetUpdateRate(step);
         }
         // When the animation speed comes back from zero, one step uses the time step of the last
         // frame it stood still.
-        if (0.0f != fade && 0.0f == f) {
-            mPausedStep = fade;
+        if (0.0f != step && 0.0f == speed) {
+            mPausedStep = step;
         } else {
             if (0.0f != mPausedStep) {
-                if (0.0f != f) {
-                    fade = mPausedStep;
+                if (0.0f != speed) {
+                    step = mPausedStep;
                 }
                 mPausedStep = 0.0f;
             }
         }
-        f32 rate = fade * f;
+        f32 rate = step * speed;
         if (rate < 0.001f) {
             rate = 0.0f;
         }
@@ -1135,7 +1135,7 @@ void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing timing,
     if (count == 0) {
         mDepthDrawCount = count + 1;
         GXSetColorUpdate(GX_FALSE);
-        pObj->G3dProc(6, param, pInfo);
+        pObj->G3dProc(nw4r::g3d::G3dObj::G3DPROC_DRAW_OPA, param, pInfo);
         GXSetColorUpdate(GX_TRUE);
     }
 }
@@ -1184,7 +1184,7 @@ CScnItemModelNw4r* createScnItemModelNw4r(CScn* scn, nw4r::g3d::ResFileData* res
         flags |= CScnItemModelNw4r::BUILD_IN_SCENE;
     }
     handle = scn->getBaseHandle();
-    if (mtl::MemManager::getMaxAllocSize(handle) < 0x3038) {
+    if (mtl::MemManager::getMaxAllocSize(handle) < sizeof(CScnItemModelNw4r) * 2) {
         model = new (mtl::MemManager::getHandleMEM2(), -0x20)
             CScnItemModelNw4r(scn, resFile.GetResMdl(index), resFileData, drawGroup, flags);
     } else {
@@ -1194,9 +1194,9 @@ CScnItemModelNw4r* createScnItemModelNw4r(CScn* scn, nw4r::g3d::ResFileData* res
     if (model == nullptr) {
         return nullptr;
     }
-    pool = scn->mItemPool;  // retail loads the pool before the vtable call
+    pool = scn->mItemPool;
     const char* name = model->getName();
-    pool->registerOtherList(model, name);
+    pool->registerItem(model, name);
     if (!bound) {
         model->mFlags.set(SCN_MODEL_BIND_FAILED);
     } else {
@@ -1233,7 +1233,7 @@ IEffectAct* createEffectActNw4r(CScn* scn, nw4r::g3d::ResFileData* resFileData,
         return nullptr;
     }
     handle = scn->getBaseHandle();
-    if (mtl::MemManager::getMaxAllocSize(handle) < 0x3038) {
+    if (mtl::MemManager::getMaxAllocSize(handle) < sizeof(CScnItemModelNw4r) * 2) {
         return nullptr;
     }
     model = new (handle) CScnItemModelNw4r(scn, resFile.GetResMdl(0), resFileData, drawGroup,
@@ -1242,7 +1242,7 @@ IEffectAct* createEffectActNw4r(CScn* scn, nw4r::g3d::ResFileData* resFileData,
         return nullptr;
     }
     pool = scn->mItemPool;
-    pool->registerOtherList(model, model->getName());
+    pool->registerItem(model, model->getName());
     model->mFlags.set(SCN_MODEL_BIND_FAILED, bound == 0);
     model->mFlags2.set(SCN_MODEL2_TEX_OWN_SPEED);
     return model->getEffectAct();
@@ -1261,9 +1261,9 @@ int CScnItemModelNw4r::linkToNode(CScnItemModel* model, u32 nodeId, const ml::CM
     bool pushed = mExpandGroup->PushBack(scnObj, nodeId);
     if (pushed) {
         if (mtx != nullptr) {
-            ml::CAttrTransform* act = &other->mTransform;
-            act->mMtx = *mtx;
-            act->mFlags |= ml::CAttrTransform::FLAG_USE_MTX;
+            ml::CAttrTransform* transform = &other->mTransform;
+            transform->mMtx = *mtx;
+            transform->mFlags |= ml::CAttrTransform::FLAG_USE_MTX;
         } else {
             other->mTransform.clear();
         }

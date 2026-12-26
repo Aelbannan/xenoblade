@@ -21,8 +21,8 @@ typedef _reslist_node<CScnItem*> CScnItemNode;
 //   0x00: IWorkEvent base, 0x04: CDeviceVICb base, 0x08: scene
 //   0x0C..0xCC: six reslist sub-pools (0x20 bytes each), by item kind:
 //     1 models, 2 anims, 3 lights, 4 cameras, 5 ids; 0xAC = deferred deletes
-//   0xCC/0xD0: anim slot pool (flags / 0x58-byte CScnItemAnim slots)
-//   0xD4/0xD8: camera slot pool (flags / 0x3A8-byte CScnItemCameraNw4r slots)
+//   0xCC/0xD0: memory of the animations (flags / slots)
+//   0xD4/0xD8: memory of the cameras (flags / slots)
 // CScn::initSubsystems constructs it by placement new.
 class CScnItemPool : public IWorkEvent, public CDeviceVICb {
 public:
@@ -41,16 +41,16 @@ public:
     void releaseItemByKind(CScnItem* item);
     bool unlinkAndReleaseItem(CScnItem* item);
     void drainSubPool(int kind);
-    void releaseItemByKey(IEffectAct* act);
+    void releaseModelByEffectAct(IEffectAct* act);
     void releaseChrAnims(CScnItemAnim* anim);
     void clearModelRefs(CScnItemModel* node);
     void drainAllSubPools();
     void applyAll();
     bool hasFreeSlot(s32 kind);
-    u32 registerOtherList(CScnItem* item, const void* key);
+    u32 registerItem(CScnItem* item, const void* key);
     void pushToList(CScnItemList* list, CScnItem* item);
-    CScnItemCameraNw4r* allocBigSlot();
-    CScnItemAnim* allocSmallSlot();
+    CScnItemCameraNw4r* allocCameraSlot();
+    CScnItemAnim* allocAnimSlot();
 
     CScn* mScene;                  // 0x08
     reslist<CScnItem*> mModels;    // 0x0C

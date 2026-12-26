@@ -9,8 +9,8 @@
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 
 cf::CCharVoice::CCharVoice()
-    : mOwner(nullptr), mVoiceId(-1), mPriorityCheck(-1), mSoundHandle(-1), mFileName(""), mVoiceNoPos(0),
-      mBattleSndHandle(0xFFFF) {}
+    : mOwner(nullptr), mVoiceId(-1), mPriority(-1), mSoundHandle(-1), mFileName(""), mVoiceNoPos(0),
+      mEnemySoundHandle(0xFFFF) {}
 
 void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
 {
@@ -24,27 +24,27 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
 
         u32 py;
         u32 px;
-        u32 posType;
+        u32 character;
         u32 pz;
         unpackToken(owner->mResToken,
-                      &pz, &posType, &px, &py);
+                      &pz, &character, &px, &py);
 
-        if (posType == 8) posType = 3;
+        if (character == 8) character = 3;
 
         char* vp = sVoicePathTemplates[0];
         mFileName = vp;
 
-        mFileName.mString[0x0A] = '0' + (posType / 10);
-        mFileName.mString[0x0B] = '0' + (posType % 10);
-        mFileName.mString[0x0F] = '0' + (posType / 10);
-        mFileName.mString[0x10] = '0' + (posType % 10);
+        mFileName.mString[0x0A] = '0' + (character / 10);
+        mFileName.mString[0x0B] = '0' + (character % 10);
+        mFileName.mString[0x0F] = '0' + (character / 10);
+        mFileName.mString[0x10] = '0' + (character % 10);
 
         mVoiceNoPos     = 0x12;
         mSoundHandle = -1;
 
     } else if (flags & cf::CfObject::KIND_ENE) {
         mOwner           = owner;
-        mBattleSndHandle = 0xFFFF;
+        mEnemySoundHandle = 0xFFFF;
     }
 }
 
@@ -53,16 +53,15 @@ bool formatVoiceFilePath(ml::FixStr<32>& path, int index, int value)
     if (index < 1 || index > 13) return false;
     if (value < 0 || value > 9999) return false;
 
-    // Index 8 (battle-end) maps to category 3.
+    // Both forms of Fiora share their files.
     if (index == 8) {
         index = 3;
     }
 
-    // Copy the template and store its length.
     char* src = sVoicePathTemplates[0];
     path = src;
 
-    // index digit pair (written at two pc slots), then value 4-wide.
+    // Writes the character twice, then the number in two halves.
     int idxTens = index / 10;
     path.mString[0x0A] = '0' + idxTens;
     path.mString[0x0F] = '0' + idxTens;
@@ -118,17 +117,17 @@ void cf::CCharVoice::updatePosition()
                       10.0f, 40.0f, 0.5f);
 
     } else if (flags & cf::CfObject::KIND_ENE) {
-        if (mBattleSndHandle == 0xFFFF) return;
+        if (mEnemySoundHandle == 0xFFFF) return;
 
-        if (CfSoundMan::touchSlotById(mBattleSndHandle) == nullptr) {
+        if (CfSoundMan::getSlotById(mEnemySoundHandle) == nullptr) {
             mVoiceId          = -1;
-            mBattleSndHandle  = 0xFFFF;
+            mEnemySoundHandle  = 0xFFFF;
             return;
         }
 
         ml::CVec3 pos = getSoundPos();
 
-        CfSoundMan::writeSlotParam(mBattleSndHandle, &pos);
+        CfSoundMan::setSlotPosition(mEnemySoundHandle, &pos);
     }
 }
 
@@ -144,17 +143,17 @@ inline void cf::CCharVoice::stopCurrent()  // name-guess
             mSoundHandle = -1;
         }
     } else if (mOwner->mKindFlags & cf::CfObject::KIND_ENE) {
-        u16 bh = mBattleSndHandle;
+        u16 bh = mEnemySoundHandle;
         if (bh != 0xFFFF) {
             int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
-            CfSoundMan::applySlotStop(slot, bh, 0);
+            CfSoundMan::stopSlot(slot, bh, 0);
             mVoiceId          = -1;
-            mBattleSndHandle  = 0xFFFF;
+            mEnemySoundHandle  = 0xFFFF;
         }
     }
 }
 
-void cf::CCharVoice::stopVoiceA()
+void cf::CCharVoice::release()
 {
     stopCurrent();
 }
@@ -168,13 +167,13 @@ bool cf::CCharVoice::playGated(float volume,
                                 int voiceId, int priority)
 {
     if (mOwner == nullptr) return false;
-    if (mVoiceId < 0) mPriorityCheck = -1;
+    if (mVoiceId < 0) mPriority = -1;
     // Reject a line with a lower priority (a larger number) than the one being played.
-    if (priority >= 0 && mPriorityCheck >= 0
-        && mPriorityCheck <= priority)
+    if (priority >= 0 && mPriority >= 0
+        && mPriority <= priority)
         return false;
 
-    mPriorityCheck = priority;
+    mPriority = priority;
 
     stopCurrent();
 
@@ -209,8 +208,8 @@ bool cf::CCharVoice::playGated(float volume,
         int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
         if (slot < 0) return false;
 
-        u16 h = cf::CfSoundMan::playActorSound(slot, voiceId, 0, 0, volume);
-        mBattleSndHandle = h;
+        u16 h = cf::CfSoundMan::playSound(slot, voiceId, 0, 0, volume);
+        mEnemySoundHandle = h;
 
         if (h != 0xFFFF) {
             mVoiceId = voiceId;
@@ -223,7 +222,7 @@ bool cf::CCharVoice::playGated(float volume,
     return false;
 }
 
-void cf::CCharVoice::stopVoiceB()
+void cf::CCharVoice::stop()
 {
     stopCurrent();
 }

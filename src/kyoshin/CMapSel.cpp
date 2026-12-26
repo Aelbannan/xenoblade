@@ -13,23 +13,22 @@
 
 // Collects the maps that can be shown.
 CMapSel::CMapSel()
-    : mFileHandle(nullptr), mFileHandle2(nullptr), mArcAccessor(nullptr),
-      mAllocatedMem(nullptr), mLayout(nullptr), mAnimIn(nullptr),
-      mAnimInfoIn(nullptr), mActive(0), mState(MAP_SEL_STATE_UNINITIALIZED), mVisible(0),
-      mInitFlag(1), mScrollBar(0), mCursor(nullptr) {
+    : mFileHandle(nullptr), mImageFile(nullptr), mArcAccessor(nullptr),
+      mImage(nullptr), mLayout(nullptr), mAnimIn(nullptr),
+      mAnimInfoIn(nullptr), mActive(0), mState(MAP_SEL_STATE_CLOSED), mLoaded(0),
+      mIdle(1), mScrollBar(0), mCursor(nullptr) {
     float timer = 0.0f;
-    mSelY = 0;
-    mSelX = 0;
+    mCursorRow = 0;
+    mTop = 0;
     mCount = 0;
     mImagePending = 0;
-    mTimer = timer;
+    mImageDelay = timer;
     {
         CScrollBar bar(1);
         mScrollBar = bar;
     }
 
-    // Build the map grid from the visited maps, leaving out the ids that are not
-    // selectable.
+    // All maps with a landmark that the player knows. A few ids are left out.
     BdatHeader* mapTable = ::cf::CfBdat::spLandmarkListFileData;
     BdatHeader* orderTable = ::cf::CfBdat::spFldMapListFileData;
     int mapCount = CBdat::getMaxRow(mapTable);
@@ -43,7 +42,7 @@ CMapSel::CMapSel()
             u8 id = BdatGetU8Direct(mapTable, "mapID", j);
             if (id == mapId) {
                 if (getGameFlag(j + FLAG_LANDMARK) != 0) {
-                    mGrid[mCount++] = mapId;
+                    mMapIds[mCount++] = mapId;
                     break;
                 }
             }
@@ -54,13 +53,13 @@ CMapSel::CMapSel()
     for (u8 pass = 0; pass < mCount; pass++) {
         int swapped = 0;
         for (u8 k = 0; k < mCount - 1 - pass; k++) {
-            u8 b = mGrid[k + 1];
-            u8 keyA = BdatGetU8Direct(orderTable, "index", mGrid[k]);
+            u8 b = mMapIds[k + 1];
+            u8 keyA = BdatGetU8Direct(orderTable, "index", mMapIds[k]);
             u8 keyB = BdatGetU8Direct(orderTable, "index", b);
             if (keyA > keyB) {
-                mGrid[k] ^= mGrid[k + 1];
-                mGrid[k + 1] ^= mGrid[k];
-                mGrid[k] ^= mGrid[k + 1];
+                mMapIds[k] ^= mMapIds[k + 1];
+                mMapIds[k + 1] ^= mMapIds[k];
+                mMapIds[k] ^= mMapIds[k + 1];
                 swapped = 1;
             }
         }
@@ -69,13 +68,13 @@ CMapSel::CMapSel()
 
     // Place the selection on the current map.
     for (u8 i = 0; i < mCount; i++) {
-        if (mGrid[i] == curMap) {
-            mSelY = i + 1;
-            if (mSelY >= 10) {
-                mSelX = mSelY - 10;
-                mSelY = 9;
+        if (mMapIds[i] == curMap) {
+            mCursorRow = i + 1;
+            if (mCursorRow >= 10) {
+                mTop = mCursorRow - 10;
+                mCursorRow = 9;
             } else {
-                mSelY = mSelY - 1;
+                mCursorRow = mCursorRow - 1;
             }
             break;
         }
@@ -89,28 +88,28 @@ void CMapSel::startLoad() {
         mtl::MemManager::getHandleMEM2(), "menu/jp/MapSel.arc",
         this, 0, 0);
     mImagePending = 1;
-    loadSelectedMapResource();
+    loadImage();
     mScrollBar.loadLayoutArc();
 }
 
 void CMapSel::update() {
-    if (mActive != 0 && mState != MAP_SEL_STATE_UNINITIALIZED) {
+    if (mActive != 0 && mState != MAP_SEL_STATE_CLOSED) {
         switch (mState) {
-        case MAP_SEL_STATE_LOADING:
+        case MAP_SEL_STATE_OPENING:
             tickOpen();
             break;
-        case MAP_SEL_STATE_VISIBLE:
-            tickOpenIn();
+        case MAP_SEL_STATE_OPENING_LIST:
+            tickOpenList();
             break;
-        case MAP_SEL_STATE_TRANSITION_OUT:
-            loadSelectedMapResource();
+        case MAP_SEL_STATE_OPEN:
+            loadImage();
             refreshImage();
+            break;
+        case MAP_SEL_STATE_CLOSING_LIST:
+            tickCloseList();
             break;
         case MAP_SEL_STATE_CLOSING:
             tickClose();
-            break;
-        case MAP_SEL_STATE_POST_CLOSE:
-            tickCloseEnd();
             break;
         }
         mLayout->Animate(0);
@@ -120,7 +119,7 @@ void CMapSel::update() {
 }
 
 void CMapSel::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mActive != 0 && mState != MAP_SEL_STATE_UNINITIALIZED) {
+    if (mActive != 0 && mState != MAP_SEL_STATE_CLOSED) {
         drawLayout(mLayout, drawInfo, 0, 1);
         mScrollBar.draw(drawInfo);
         mCursor.DrawLayout(drawInfo);
@@ -129,16 +128,16 @@ void CMapSel::draw(nw4r::lyt::DrawInfo* drawInfo) {
 
 void CMapSel::term() {
     closeFileHandle(&mFileHandle);
-    closeFileHandle(&mFileHandle2);
+    closeFileHandle(&mImageFile);
     mActive = 0;
     CDeviceVI::waitForDrawDone();
     if (mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
     }
-    if (mAllocatedMem != nullptr) {
-        mtl::MemManager::deallocate(mAllocatedMem);
-        mAllocatedMem = nullptr;
+    if (mImage != nullptr) {
+        mtl::MemManager::deallocate(mImage);
+        mImage = nullptr;
     }
     releaseArcResourceAccessor(mArcAccessor);
     mMemRegion.deleteRegion();
@@ -146,30 +145,30 @@ void CMapSel::term() {
     mCursor.cleanup();
 }
 
-int CMapSel::getVisibleFlag() {
+int CMapSel::isLoaded() {
     if (mScrollBar.isReady()) {
-        return mVisible;
+        return mLoaded;
     }
     return 0;
 }
 
-int CMapSel::getInitFlag() {
-    return mInitFlag;
+int CMapSel::isIdle() {
+    return mIdle;
 }
 
 void CMapSel::init() {
-    if (mState == MAP_SEL_STATE_UNINITIALIZED) {
-        mState = MAP_SEL_STATE_LOADING;
-        mInitFlag = 0;
-        refreshGridText();
+    if (mState == MAP_SEL_STATE_CLOSED) {
+        mState = MAP_SEL_STATE_OPENING;
+        mIdle = 0;
+        refreshList();
         updateCursor();
     }
 }
 
 void CMapSel::beginClose() {
-    if (mState == MAP_SEL_STATE_TRANSITION_OUT) {
-        mState = MAP_SEL_STATE_CLOSING;
-        mInitFlag = 0;
+    if (mState == MAP_SEL_STATE_OPEN) {
+        mState = MAP_SEL_STATE_CLOSING_LIST;
+        mIdle = 0;
         mCursor.SetVisible(0);
         playUISound(6);
     }
@@ -177,24 +176,24 @@ void CMapSel::beginClose() {
 
 // One row up; before the first map comes the last one.
 void CMapSel::moveUp() {
-    mSelY--;
-    if (mSelY < 0) {
-        mSelY = 0;
-        mSelX--;
-        if (mSelX < 0) {
+    mCursorRow--;
+    if (mCursorRow < 0) {
+        mCursorRow = 0;
+        mTop--;
+        if (mTop < 0) {
             if (mCount >= 10) {
-                mSelY = 9;
-                mSelX = mCount - 10;
+                mCursorRow = 9;
+                mTop = mCount - 10;
             } else {
-                mSelY = mCount - 1;
-                mSelX = 0;
-                if (mSelY < 0) mSelY = 0;
+                mCursorRow = mCount - 1;
+                mTop = 0;
+                if (mCursorRow < 0) mCursorRow = 0;
             }
         }
     }
-    refreshGridText();
+    refreshList();
     updateCursor();
-    mScrollBar.PlaceThumb(mSelX);
+    mScrollBar.PlaceThumb(mTop);
     requestImage();
     playUISound(1);
 }
@@ -202,25 +201,25 @@ void CMapSel::moveUp() {
 // One row down; after the last map comes the first one.
 void CMapSel::moveDown() {
     if (mCount >= 10) {
-        mSelY++;
-        if (mSelY >= 10) {
-            mSelY = 9;
-            mSelX++;
-            if (mSelX > (mCount - 10)) {
-                mSelY = 0;
-                mSelX = 0;
+        mCursorRow++;
+        if (mCursorRow >= 10) {
+            mCursorRow = 9;
+            mTop++;
+            if (mTop > (mCount - 10)) {
+                mCursorRow = 0;
+                mTop = 0;
             }
         }
     } else {
-        mSelY++;
-        if (mSelY >= mCount) {
-            mSelY = 0;
-            mSelX = 0;
+        mCursorRow++;
+        if (mCursorRow >= mCount) {
+            mCursorRow = 0;
+            mTop = 0;
         }
     }
-    refreshGridText();
+    refreshList();
     updateCursor();
-    mScrollBar.PlaceThumb(mSelX);
+    mScrollBar.PlaceThumb(mTop);
     requestImage();
     playUISound(1);
 }
@@ -228,19 +227,19 @@ void CMapSel::moveDown() {
 // Ten maps back.
 void CMapSel::movePageUp() {
     if (mCount >= 10) {
-        mSelX -= 10;
-        if (mSelX < 0) {
-            mSelY = mSelX + 9;
-            mSelX = 0;
-            if (mSelY < 0) mSelY = 0;
+        mTop -= 10;
+        if (mTop < 0) {
+            mCursorRow = mTop + 9;
+            mTop = 0;
+            if (mCursorRow < 0) mCursorRow = 0;
         }
     } else {
-        mSelY = 0;
-        mSelX = 0;
+        mCursorRow = 0;
+        mTop = 0;
     }
-    refreshGridText();
+    refreshList();
     updateCursor();
-    mScrollBar.PlaceThumb(mSelX);
+    mScrollBar.PlaceThumb(mTop);
     requestImage();
     playUISound(1);
 }
@@ -248,28 +247,26 @@ void CMapSel::movePageUp() {
 // Ten maps on.
 void CMapSel::movePageDown() {
     if (mCount >= 10) {
-        mSelX += 10;
-        if (mSelX > mCount - 10) {
-            mSelY = mSelX - (mCount - 10);
-            mSelX = mCount - 10;
-            if (mSelY >= 10) mSelY = 9;
+        mTop += 10;
+        if (mTop > mCount - 10) {
+            mCursorRow = mTop - (mCount - 10);
+            mTop = mCount - 10;
+            if (mCursorRow >= 10) mCursorRow = 9;
         }
     } else {
-        // Store the raw (unclipped) difference; recompute the u8-truncated
-        // form only for the sign test.
-        mSelY = mCount - 1;
-        mSelX = 0;
-        if (mSelY < 0) mSelY = 0;
+        mCursorRow = mCount - 1;
+        mTop = 0;
+        if (mCursorRow < 0) mCursorRow = 0;
     }
-    refreshGridText();
+    refreshList();
     updateCursor();
-    mScrollBar.PlaceThumb(mSelX);
+    mScrollBar.PlaceThumb(mTop);
     requestImage();
     playUISound(1);
 }
 
-u8 CMapSel::getMapGridCell() {
-    return mGrid[mSelX + mSelY];
+u8 CMapSel::getSelectedMap() {
+    return mMapIds[mTop + mCursorRow];
 }
 
 // The window has come in: now the list.
@@ -277,58 +274,58 @@ void CMapSel::tickOpen() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mLayout->SetAnimationEnable(mAnimIn, false);
         mLayout->SetAnimationEnable(mAnimInfoIn, true);
-        mState = MAP_SEL_STATE_VISIBLE;
+        mState = MAP_SEL_STATE_OPENING_LIST;
         nw4r::math::VEC3 pos(-56.0f, 123.0f, 0.0f);
         mScrollBar.setRootPaneTranslate(&pos);
         mScrollBar.UpdateThumb(10, mCount);
-        mScrollBar.PlaceThumb(mSelX);
+        mScrollBar.PlaceThumb(mTop);
         mScrollBar.requestScrollIn();
     }
 }
 
 // The list is there: input starts.
-void CMapSel::tickOpenIn() {
+void CMapSel::tickOpenList() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
-        mState = MAP_SEL_STATE_TRANSITION_OUT;
-        mInitFlag = 1;
+        mState = MAP_SEL_STATE_OPEN;
+        mIdle = 1;
         mCursor.SetVisible(1);
         updateCursor();
     }
 }
 
-void CMapSel::tickClose() {
+void CMapSel::tickCloseList() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         mLayout->SetAnimationEnable(mAnimInfoIn, false);
         mLayout->SetAnimationEnable(mAnimIn, true);
-        mState = MAP_SEL_STATE_POST_CLOSE;
+        mState = MAP_SEL_STATE_CLOSING;
         mScrollBar.requestScrollOut();
     }
 }
 
-void CMapSel::tickCloseEnd() {
+void CMapSel::tickClose() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
-        mInitFlag = 1;
-        mState = MAP_SEL_STATE_UNINITIALIZED;
+        mIdle = 1;
+        mState = MAP_SEL_STATE_CLOSED;
     }
 }
 
 void CMapSel::activate() {
     if (mLayout != nullptr) {
-        refreshGridText();
-        mVisible = 1;
+        refreshList();
+        mLoaded = 1;
         mActive = 1;
     }
 }
 
-void CMapSel::refreshGridText() {
+void CMapSel::refreshList() {
     for (u32 i = 0; i < 10; i++) {
         char buf[32];
         sprintf(buf, "txt_map%02d", (u8)i + 1);
-        if (mSelX + (u8)i < mCount) {
-            u8 g = mGrid[mSelX + (u8)i];
+        if (mTop + (u8)i < mCount) {
+            u8 g = mMapIds[mTop + (u8)i];
             char* res = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", g);
             LayoutSetTextBoxFmtValue(mLayout, buf, res, nullptr);
-            if (mSelY == (u8)i) {
+            if (mCursorRow == (u8)i) {
                 LayoutSetTextBoxFmtValue(mLayout, "txt_map00", res, nullptr);
                 char* res2 = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "map_caption", g);
                 LayoutSetTextBoxFmtValue(mLayout, "txt_comment", res2, nullptr);
@@ -341,7 +338,7 @@ void CMapSel::refreshGridText() {
 
 // Shows the picture of the selected map once it is loaded, until then an empty one.
 void CMapSel::refreshImage() {
-    if (mFileHandle2 != nullptr || mAllocatedMem == nullptr ||
+    if (mImageFile != nullptr || mImage == nullptr ||
         mImagePending != 0) {
         TPLPalette* res = static_cast<TPLPalette*>(mArcAccessor->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
@@ -350,45 +347,45 @@ void CMapSel::refreshImage() {
         }
         return;
     }
-    PaneSetTexPaletteByName(mLayout, "pic_map", mAllocatedMem);
+    PaneSetTexPaletteByName(mLayout, "pic_map", mImage);
     nw4r::lyt::Pane* pane =
         mLayout->GetRootPane()->FindPaneByName("pic_map", true);
     pane->SetVisible(true);
 }
 
 // Loads the picture of the selected map after a short delay.
-void CMapSel::loadSelectedMapResource() {
+void CMapSel::loadImage() {
     CDeviceVI::waitForDrawDone();
-    if (mTimer > 0.0f) {
-        mTimer -= 1.0f;
+    if (mImageDelay > 0.0f) {
+        mImageDelay -= 1.0f;
         return;
     }
     if (mImagePending == 0) return;
     mImagePending = 0;
-    closeFileHandle(&mFileHandle2);
-    if (mAllocatedMem != nullptr) {
-        mtl::MemManager::deallocate(mAllocatedMem);
-        mAllocatedMem = nullptr;
+    closeFileHandle(&mImageFile);
+    if (mImage != nullptr) {
+        mtl::MemManager::deallocate(mImage);
+        mImage = nullptr;
     }
-    u8 idx = mGrid[mSelX + mSelY];
+    u8 idx = mMapIds[mTop + mCursorRow];
     u16 res = BdatGetU16Direct(::cf::CfBdat::spFldMapListFileData, "map_fileID", idx);
     char* name = MakeTplNameSysFile(res);
     char buf[64];
     sprintf(buf, "menu/jp/tpl/%s", name);
-    mFileHandle2 = CDeviceFile::readFile(
+    mImageFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), buf,
         this, 0, 0);
 }
 
 void CMapSel::requestImage() {
     mImagePending = 1;
-    mTimer = 1.0f;
+    mImageDelay = 1.0f;
     mLayout->GetRootPane()->FindPaneByName("pic_map", true)->SetVisible(false);
 }
 
 void CMapSel::updateCursor() {
     char buf[32];
-    sprintf(buf, "txt_map%02d", mSelY + 1);
+    sprintf(buf, "txt_map%02d", mCursorRow + 1);
     nw4r::lyt::Pane* pane1 =
         mLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(
@@ -427,10 +424,10 @@ bool CMapSel::OnFileEvent(CEventFile* event) {
         return true;
     }
 
-    if (mFileHandle2 == event->mFileHandle) {
-        TPLPalette* data = reinterpret_cast<TPLPalette*>(mFileHandle2->getData());
-        mAllocatedMem = data;
-        mFileHandle2 = nullptr;
+    if (mImageFile == event->mFileHandle) {
+        TPLPalette* data = reinterpret_cast<TPLPalette*>(mImageFile->getData());
+        mImage = data;
+        mImageFile = nullptr;
         return true;
     }
     return false;

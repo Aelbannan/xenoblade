@@ -109,7 +109,7 @@ void cf::CfObjectImplPc::updateBattle()
             cf::BATTLE_STATUS_ELEMENT_AURA_ICE, cf::BATTLE_STATUS_ELEMENT_AURA_WIND, cf::BATTLE_STATUS_ELEMENT_AURA_EARTH,
             cf::BATTLE_STATUS_ELEMENT_AURA_WATER};
         for (int i = 0; i < 3; i++) {
-            switch (CPcEffect07::getType(i)) {
+            switch (CPcEffect07::getElement(i)) {
             case cf::ELEMENT_ELECTRIC:
                 counts[0]++;
                 break;
@@ -661,8 +661,8 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
                 cf::CBattleManager::getInstance()->mPartyGauge.addClamped(-dmg);
                 cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
-                CCharVoiceMan::enqueueGaugeResultVoice(mActor, res);
-                tickAwardCounter23();
+                CCharVoiceMan::enqueueReviveVoice(mActor, res);
+                countRevival();
                 break;
             }
 
@@ -724,7 +724,7 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
                 if (mActor->mDataIndex > 8) {
                     break;
                 }
-                CTaskGameEff::bindIndexedEffect(tbl[mActor->mDataIndex], obj);
+                CTaskGameEff::createCasterEffect(tbl[mActor->mDataIndex], obj);
                 break;
             }
         } while (0);
@@ -744,7 +744,7 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
     }
     res = mActor->getMove();
     sub = res->mArts;
-    cf::CtrlObjectParamArtsBlock* info = CtrlObjectParamWork::getCharEntry(mActor->mDataIndex)->equip.getStats(5);
+    cf::CtrlObjectParamItemStats* info = CtrlObjectParamWork::getCharEntry(mActor->mDataIndex)->equip.getStats(5);
     if (info->wpnType != 0) {
         return;
     }
@@ -757,7 +757,7 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
     if ((res->mFlags[0].flags & 0x62) != 0) {
         return;
     }
-    CUICfManager::queueZealMenu(4, 1.0f);
+    CUICfManager::createZealMenu(4, 1.0f);
 }
 
 // The action of the character has changed to `kind`. The weapons follow the body. After
@@ -842,15 +842,15 @@ void cf::CfObjectImplPc::onTransition(CActParamAnim* src, u32 kind, const CActPa
     case cf::ACTION_BATTLE_END:
     case cf::ACTION_FALL_DOWN:
     case cf::ACTION_BREAK_OFF:
-        CfSoundMan::stopSlotByMode(0, 0x1bb, 0);
+        CfSoundMan::stopSound(0, 0x1bb, 0);
         break;
     case cf::ACTION_CAST:
-        cf::CfSoundMan::playActorSound(0, 0x1bb, 0, 0, 1.0f);
+        cf::CfSoundMan::playSound(0, 0x1bb, 0, 0, 1.0f);
         break;
     case cf::ACTION_JUMP:
         if (mActor->mTarget[0] != nullptr && (mActor->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
             mActor->setActorStatus(cf::ACTOR_STATE_JUMP);
-            CCharVoiceMan::enqueuePcActionVoice(getObjectActor(mMoveObject));
+            CCharVoiceMan::enqueueJumpVoice(getObjectActor(mMoveObject));
         }
         break;
     case cf::ACTION_KNOCK_BACK:
@@ -1222,7 +1222,7 @@ void cf::CfObjectImplPc::onLeaveBattle()
 // A status of the character begins. mActor and the entry are read again at every use, locals change the code.
 void cf::CfObjectImplPc::onStatusStart(const cf::CBattleStateEntry* entry)
 {
-    if (isBattleEventKind1(entry->mId) && (entry->mGroup == 0 ||
+    if (isDebuffExceptDown(entry->mId) && (entry->mGroup == 0 ||
         (entry->mFlags & cf::CBattleStateEntry::FLAG_GROUP_MAIN) != 0)) {
             cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, cf::CBattleManager::TENSION_EVENT_DEBUFF, 0);
     }
@@ -1263,7 +1263,7 @@ void cf::CfObjectImplPc::onStatusStart(const cf::CBattleStateEntry* entry)
     // Counted for actors that are already in the chain, too.
     s32 gauge;
     if (mActor->getStatusTable() != nullptr && mActor->getStatusTable()->GetSum(0x63, &gauge) &&
-        isBattleStatusKind3(entry->mId)) {
+        isHeldStatus(entry->mId)) {
         cf::CBattleManager::getInstance()->mPartyGauge.addClamped(gauge);
     }
     CfObjectImplMove::onStatusStart(entry);
@@ -1308,7 +1308,7 @@ void cf::CfObjectImplPc::onStatusEnd(const cf::CBattleStateEntry* entry)
         cf::CfObjectMove& sub = *mActor;
         if (sub.mDataIndex == cf::CHARA_SHARLA && sub.mTarget[0]->mMoveState != 0xb) {
             sub.startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
-            CCharVoiceMan::enqueuePcStateVoice(mActor);
+            CCharVoiceMan::enqueueCoolOffVoice(mActor);
         }
         break;
     }
@@ -1454,7 +1454,7 @@ int cf::CfObjectImplPc::countAttackers()
         mActor->killEffect(0x11);
         mActor->startEffect(0x11, nullptr, -1, 0, 0);
         if (v == 0) {
-            cf::CfSoundMan::playActorSound(0, 0x5c, 0, 0, 1.0f);
+            cf::CfSoundMan::playSound(0, 0x5c, 0, 0, 1.0f);
         }
         return 1;
     }

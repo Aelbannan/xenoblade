@@ -178,7 +178,7 @@ bool CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 
     bool found = false;
     query.SetRadius(*centre, radius);
 
-    // The nodes with centre higher low x; the box test sorts out the rest.
+    // The nodes after the owner in the sorted list, with a higher low x; the box test sorts out the rest.
     CColiNode* n = owner->mpNext;
     while (n != nullptr) {
         if (!(mask & n->mFilter)) {
@@ -262,7 +262,7 @@ bool CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, cons
     bool found = false;
     query.SetMinMax(*start, *end);
 
-    // The nodes with start higher low x; the box test sorts out the rest.
+    // The nodes after the owner in the sorted list, with a higher low x; the box test sorts out the rest.
     CColiNode* n = owner->mpNext;
     while (n != nullptr) {
         if (!(mask & n->mFilter)) {

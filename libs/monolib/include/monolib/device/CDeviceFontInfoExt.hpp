@@ -9,16 +9,16 @@ extern const char sNoGlyphGroups[4];
 
 class CDeviceFontInfoExt : public IDeviceFontInfo {
 public:
-    CDeviceFontInfoExt(u32 flags, void* pData);
+    CDeviceFontInfoExt(u32 fontId, void* pData);
     virtual ~CDeviceFontInfoExt();
 
     virtual const char* getCharGlyph(const char* pStr, void** ppTexture, u32* pCellX,
                                      u32* pCellY, u32* pGlyphWidth);
-    static CDeviceFontInfoExt* create(u32 flags, void* pData);
-    virtual void advanceState();
-    virtual void initState();
-    virtual bool isStateNonZero();
-    virtual bool isStateReady();
+    static CDeviceFontInfoExt* create(u32 fontId, void* pData);
+    virtual void stepDelete();
+    virtual void requestDelete();
+    virtual bool isDeleteRequested();
+    virtual bool isDeleteReady();
 
     virtual nw4r::ut::Font* getFont();
     virtual const nw4r::ut::Font* getFontConst();
@@ -26,9 +26,9 @@ public:
     virtual u32 getTexFormat();
     virtual u32 getTexHeight();
     virtual u32 getTexWidth();
-    virtual s32 getFlags();
+    virtual s32 getFontId();
 
-    u32 mFlags;
+    u32 mFontId; // name-guess
     void* mFontData;
     void* mFontInfo;
     u16 mTexWidth;
@@ -41,5 +41,5 @@ public:
     u32 mTexFormat;
     u16 mLineHeight;
     u16 pad_5E;
-    u32 mState;
+    u32 mDeleteStep; // 0 in use, 1 to 3 since requestDelete(), 3 may be deleted (name-guess)
 };

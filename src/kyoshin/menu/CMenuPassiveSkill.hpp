@@ -27,10 +27,10 @@ public:
     static CMenuPassiveSkill* create(CProcess* parent, CScn* scene);
     static bool isCreated();
 
-    void pollReady();
-    void update();
-    void dispatchInput();
-    void markClosing();
+    void beginOpen();
+    void waitOpen();
+    void handleInput();
+    void waitClose();
     void cancel();
     void trySwitchPage();
     void exitMenus();
@@ -45,17 +45,16 @@ public:
     f32 mIdleTimer;             // 0x2B0 - idle timer, seeded with 0.0f, ticked +1.0f/frame clamped at 10.0f
 
     enum State {
-        PASSIVE_SKILL_MENU_STATE_POLL_READY = 0,
-        PASSIVE_SKILL_MENU_STATE_UPDATE = 1,
+        PASSIVE_SKILL_MENU_STATE_LOADING = 0,
+        PASSIVE_SKILL_MENU_STATE_OPENING = 1,
         PASSIVE_SKILL_MENU_STATE_INPUT = 2,
-        PASSIVE_SKILL_MENU_STATE_SET_READY = 3,
+        PASSIVE_SKILL_MENU_STATE_CLOSING = 3,
         PASSIVE_SKILL_MENU_STATE_CLOSED = 4
     };
 };
 
 #include "kyoshin/MenuUtil.hpp"
 
-// mIdleTimer is seeded with 0.0f by the constructor.
 
 
 #include "kyoshin/cf/CfGameManagerData.hpp"

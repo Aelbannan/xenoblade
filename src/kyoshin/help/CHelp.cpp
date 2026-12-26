@@ -13,7 +13,7 @@ CHelp::CHelp(u32 seenFlag, u32 tutorialId) {
 void CHelp::dispatchHelp() {
     bool force = isForced();
     CScn* scene = getScene();
-    CUICfManager::queueTutorialMenu(static_cast<u8>(mTutorialId), scene, force);
+    CUICfManager::createTutorialMenu(static_cast<u8>(mTutorialId), scene, force);
     setGameFlag(mSeenFlag, 1);
 }
 

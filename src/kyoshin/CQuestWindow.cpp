@@ -95,7 +95,7 @@ u32 gQuestWindowRefCount;
 CQuestWindow* spQuestWindow;
 
 // Counts the window, leaves only the window's own buttons enabled and waits in
-// installMoveHook until it may open.
+// waitUntilReady until it may open.
 CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     : mpScn(scn), mMemRegion(), mpWindowArcFile(nullptr), mpCommonArcFile(nullptr), mpTagProcessor(nullptr),
       mpArcAccessor(nullptr), mAnimIn(nullptr), mAnimLoop(nullptr), mCursor() {
@@ -120,13 +120,16 @@ CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     pushMenuDepth();
     mSavedPadFlags = cf::CfGameManager::getEnabledInputFlags();
 
-    // Classic-pad pad-flag mask when the detected pad type is CLASSIC.
+    // Only up, down, A and B.
     s32 isClassic = cf::CfGameManager::isClassicController(-1);
-    u32 padFlags = isClassic != 0 ? 0x61800C : 0x1803C;
+    u32 padFlags = isClassic != 0 ? PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_UP |
+                                        PAD_INPUT_FLAG_LSTICK_DOWN | PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B
+                                  : PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_UP |
+                                        PAD_INPUT_FLAG_LSTICK_DOWN | PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B;
     cf::CfGameManager::enablePadFlags(-1, 0);
     cf::CfGameManager::enablePadFlags(padFlags, 1);
 
-    mMoveFunc = static_cast<MoveFunc>(&CQuestWindow::installMoveHook);
+    mMoveFunc = static_cast<MoveFunc>(&CQuestWindow::waitUntilReady);
 }
 
 // Keeps the game's input off a little longer.
@@ -134,7 +137,7 @@ CQuestWindow::~CQuestWindow() {
     cf::CfPadTask::setInputDisableTime(2.0f);
 }
 
-u32 getQuestWindow(void) {
+u32 getQuestWindowCount(void) {
     return gQuestWindowRefCount;
 }
 
@@ -142,8 +145,8 @@ bool hasQuestWindow() { return gQuestWindowRefCount != 0; }
 
 void resetQuestWindow(){ gQuestWindowRefCount = 0; }
 
-// Whether the quest window's state byte is non-zero.
-bool CQuestWindow::isOpen() {
+// Whether the quest that is reported gives items.
+bool CQuestWindow::hasRewards() {
     if (spQuestWindow != nullptr) {
         return spQuestWindow->mRewardItemCount != 0;
     }
@@ -193,7 +196,7 @@ void CQuestWindow::Term() {
 
 // Installs the Move hook only while no party change notice or party state menu is open
 // and the window has nothing left to load.
-void CQuestWindow::installMoveHook() {
+void CQuestWindow::waitUntilReady() {
     if (!CMenuPTChangeNotice::isCreated() && !CMenuPTState::isCreated() &&
         mpWindowArcFile == nullptr && mpCommonArcFile == nullptr) {
         mMoveFunc = static_cast<MoveFunc>(&CQuestWindow::updateWindow);
@@ -338,9 +341,9 @@ void CQuestWindow::handleQuestInput() {
         const CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 confirm;
         if (cf::CfGameManager::isClassicController(-1)) {
-            confirm = (pad->mPressedButtonFlags >> 21) & 1;
+            confirm = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
         } else {
-            confirm = (pad->mPressedButtonFlags >> 4) & 1;
+            confirm = (pad->mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
         }
         if (confirm) {
             enableAnimIn();
@@ -357,11 +360,11 @@ void CQuestWindow::handleQuestInput() {
         if (cf::CfGameManager::isClassicController(-1)) {
             up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-            confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+            confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
         } else {
             up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-            confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+            confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
         }
         if (confirm) {
             if (mCursorIndex >= 0) {
@@ -398,11 +401,11 @@ void CQuestWindow::handleQuestInput() {
         if (cf::CfGameManager::isClassicController(-1)) {
             up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-            confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+            confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
         } else {
             up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-            confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+            confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
         }
         if (confirm) {
             if (mCursorIndex >= 0) {
@@ -438,7 +441,7 @@ void CQuestWindow::handleQuestInput() {
 void CQuestWindow::close() {
     if (AnimRewindFrame(mAnimIn, 1.0f) == 0) return;
     if ((s32)mCloseEffectIndex > 0) {
-        CTaskGameEff::bindIndexedEffect(mCloseEffectIndex, cf::CfGameManager::getPlayer(0));
+        CTaskGameEff::createCasterEffect(mCloseEffectIndex, cf::CfGameManager::getPlayer(0));
     }
     mRemoveRequest = true;
     if (mReportOnly == 0) return;

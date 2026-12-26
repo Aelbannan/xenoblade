@@ -7,24 +7,25 @@
 
 namespace cf {
 
-// Voice thread for the "Hage" lines. The two slots hold the speakers.
+// Voice thread for the lines when a member encourages another one ("hage" is short for the Japanese hagemasu, name-guess):
+// the one who encourages speaks, then the other one answers.
 class CVS_THREAD_HAGE : public CVS_THREAD {
 public:
-    CVS_THREAD_HAGE(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2)
-        : slot1(owner1), slot2(owner2) {}
+    CVS_THREAD_HAGE(cf::CfObjectActor* speaker, cf::CfObjectActor* answerer)
+        : mSpeaker(speaker), mAnswerer(answerer) {}
 
-    static CVS_THREAD_HAGE* create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2);
+    static CVS_THREAD_HAGE* create(cf::CfObjectActor* speaker, cf::CfObjectActor* answerer);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
-    // The steps of the voice, one for each character.
-    void advanceSlot1();
-    void advanceSlot2();
-    void onComplete();
+    // The steps, values of mState. name-guess
+    void speak();
+    void answer();
+    void waitEnd();
 
-    cf::CfObjectActor* slot1;  // 0x20: owner-1 voice handle (slot 1)
-    cf::CfObjectActor* slot2;  // 0x24: owner-2 voice handle (slot 2)
+    cf::CfObjectActor* mSpeaker;  // 0x20
+    cf::CfObjectActor* mAnswerer;  // 0x24
 };
 
 } // namespace cf

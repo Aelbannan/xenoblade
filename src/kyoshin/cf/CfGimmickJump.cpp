@@ -12,7 +12,7 @@
 
 // Motion-state handlers, indexed by mState.
 static void (cf::CfGimmickJump::*sStateFuncs[])() = {
-    &cf::CfGimmickJump::tryFire,
+    &cf::CfGimmickJump::waitArmed,
     &cf::CfGimmickJump::startLift,
     &cf::CfGimmickJump::waitLift,
     &cf::CfGimmickJump::runLift,
@@ -51,11 +51,11 @@ inline void CfGimmickJump::calcLiftSoundPos(ml::CVec3* pos) {
 
 inline void CfGimmickJump::updateLiftSound() {
     if (mSoundHandle != 0) {
-        if (CfSoundMan::touchSlotById(mSoundHandle) != nullptr) {
+        if (CfSoundMan::getSlotById(mSoundHandle) != nullptr) {
             ml::CVec3 pos;
             pos.set(mPos);
             calcLiftSoundPos(&pos);
-            CfSoundMan::writeSlotParam(mSoundHandle, &pos);
+            CfSoundMan::setSlotPosition(mSoundHandle, &pos);
         } else {
             mSoundHandle = 0;
         }
@@ -122,13 +122,13 @@ CfGimmickJump::CfGimmickJump(int row) {
     }
 
     mTimer = 0.0f;
-    mState = STATE_TRY_FIRE;
+    mState = STATE_WAIT_ARMED;
     updateColliderMatrix();
 }
 
 CfGimmickJump::~CfGimmickJump() {
     releaseEffectObj();
-    mMarker.UnregisterSpawnedObject();
+    mMarker.remove();
 }
 
 void CfGimmickJump::updateColliderMatrix() {
@@ -149,11 +149,11 @@ void CfGimmickJump::update() {
 
     if ((mStateFlags & FLAG_SHOW_MARKER) != 0) {
         if ((mRectype & RECT_TOUCH) != 0) {
-            mMarker.UpdateProximity(&mPos, mMsgId, 5.0f, 0, 0);
+            mMarker.updateNearPlayer(&mPos, mMsgId, 5.0f, 0, 0);
         }
         mStateFlags &= ~FLAG_SHOW_MARKER;
     } else {
-        mMarker.UnregisterSpawnedObject();
+        mMarker.remove();
     }
 }
 
@@ -208,7 +208,7 @@ void CfGimmickJump::moveRiders() {
 }
 
 // State 0: wait until the pad is armed.
-void CfGimmickJump::tryFire() {
+void CfGimmickJump::waitArmed() {
     mTimer = 0.0f;
     if ((mRectype & RECT_TOUCH) != 0) {
         if ((mStateFlags & FLAG_MESSAGE) != 0) {
@@ -276,7 +276,7 @@ void CfGimmickJump::startLift() {
         }
 
         if (mSoundHandle != 0) {
-            CfSoundMan::applySlotStop(1, mSoundHandle, 10);
+            CfSoundMan::stopSlot(1, mSoundHandle, 10);
         }
         if (mJumpSe != 0) {
             ml::CVec3 pos;
@@ -375,7 +375,7 @@ void CfGimmickJump::runLift() {
         mState = STATE_START_LIFT;
         mTimer = 0.0f;
         if (mSoundHandle != 0) {
-            CfSoundMan::applySlotStop(1, mSoundHandle, 10);
+            CfSoundMan::stopSlot(1, mSoundHandle, 10);
             mSoundHandle = 0;
         }
         for (int i = 0; i < 3; i++) {

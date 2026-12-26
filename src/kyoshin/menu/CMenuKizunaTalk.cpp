@@ -26,26 +26,26 @@
 #include "kyoshin/CUICfManager.hpp"
 
 CMenuKizunaTalk* CMenuKizunaTalk::sInstance;
-BdatHeader* sKizunaBdatTable;  // BDAT character table (JNL_kizunalist)
+BdatHeader* sKizunaBdatTable;  // JNL_kizunalist, a row for each talk
 
-CMenuKizunaTalk::CMenuKizunaTalk(CScn* scene, u32 charId)
-    : mScene(scene), mMemRegion(), mFile1(nullptr), mFile2(nullptr), mArcAccessor(nullptr),
-      mAnim(nullptr), mCharId(charId), mPage(1), mMoveState(MOVE_STATE_INIT), mWindowState(KIZUNA_TALK_WINDOW_STATE_TALK), mCur(),
+CMenuKizunaTalk::CMenuKizunaTalk(CScn* scene, u32 talkId)
+    : mScene(scene), mMemRegion(), mArcFile(nullptr), mBdatFile(nullptr), mArcAccessor(nullptr),
+      mAnim(nullptr), mTalkId(talkId), mAnswer(1), mMoveState(MOVE_STATE_INIT), mWindowState(KIZUNA_TALK_TOO_EARLY), mCur(),
       mSysWin(0) {}
 
 CMenuKizunaTalk::~CMenuKizunaTalk() {}
 
 void CMenuKizunaTalk::Init() {
-    mFile2 = CDeviceFile::readCommonArchiveFile(
+    mBdatFile = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_kzn.bin", this, 0, 0);
-    setGameFlag(mCharId + FLAG_KIZUNA_TALK, 1);
+    setGameFlag(mTalkId + FLAG_KIZUNA_TALK, 1);
 }
 
 void CMenuKizunaTalk::Term() {
     CDeviceVI::waitForDrawDone();
     CBdat::clearEntry(2);
-    closeFileHandle(&mFile1);
-    closeFileHandle(&mFile2);
+    closeFileHandle(&mArcFile);
+    closeFileHandle(&mBdatFile);
 
     mScene->removeRenderCB(this);
 
@@ -73,31 +73,30 @@ void CMenuKizunaTalk::Move() {
 
     switch (mMoveState) {
     case MOVE_STATE_INIT:
-        kickoffWindow();
+        load();
         break;
     case MOVE_STATE_LOADING:
-        updateWindow();
+        beginOpen();
         break;
     case MOVE_STATE_OPENING:
-        advanceWindow();
+        waitOpen();
         break;
     case MOVE_STATE_INPUT:
-        drivePad();
+        handleInput();
         break;
     case MOVE_STATE_CLOSING:
-        pollReady();
+        waitClose();
         break;
     }
 
     if (mMoveState == MOVE_STATE_LOADING)
         return;
-    // The talk layout animates itself once built; until then the system
-    // window (and its cursor on the choice page) runs instead.
+    // The conditions have a layout of their own, the others use the system window.
     if (mLayout != nullptr) {
         mLayout->Animate();
     } else {
         mSysWin.dispatchPhase();
-        if (mWindowState == KIZUNA_TALK_WINDOW_STATE_LEAVE)
+        if (mWindowState == KIZUNA_TALK_QUESTION)
             mCur.Update();
     }
 }
@@ -115,45 +114,43 @@ void CMenuKizunaTalk::cbRenderBefore(CScn*) {
         drawLayout(mLayout, &drawInfo, 0, 1);
     } else {
         mSysWin.drawLayout(&drawInfo);
-        if (mWindowState == KIZUNA_TALK_WINDOW_STATE_LEAVE && mPage >= 0)
+        if (mWindowState == KIZUNA_TALK_QUESTION && mAnswer >= 0)
             mCur.DrawLayout(&drawInfo);
     }
 }
 
-CMenuKizunaTalk* CMenuKizunaTalk::create(CProcess* parent, CScn* scene, u32 charId) {
+CMenuKizunaTalk* CMenuKizunaTalk::create(CProcess* parent, CScn* scene, u32 talkId) {
     if (sInstance != nullptr) {
         return nullptr;
     }
     mtl::ALLOC_HANDLE mem = CWorkThreadSystem::getWorkMem();
-    CMenuKizunaTalk::sInstance = new (mem) CMenuKizunaTalk(scene, charId);
+    CMenuKizunaTalk::sInstance = new (mem) CMenuKizunaTalk(scene, talkId);
     sInstance->Regist(parent, false);
     return CMenuKizunaTalk::sInstance;
 }
 
 bool CMenuKizunaTalk::isCreated() { return sInstance != nullptr; }
 
-// Loads what the state needs: a window with a message, the picture of the conditions, or a window with a choice.
-void CMenuKizunaTalk::kickoffWindow() {
+// Loads what is shown: a message, the picture of the conditions, or a question.
+void CMenuKizunaTalk::load() {
     if (sKizunaBdatTable == nullptr) {
         return;
     }
     mMoveState = MOVE_STATE_LOADING;
-    checkGate();
+    checkConditions();
     switch (mWindowState) {
-    case KIZUNA_TALK_WINDOW_STATE_TALK:
+    case KIZUNA_TALK_TOO_EARLY:
         mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
         mSysWin.loadSystemArc();
         break;
-    case KIZUNA_TALK_WINDOW_STATE_LOAD: {
-        mFile1 =
+    case KIZUNA_TALK_CONDITIONS: {
+        mArcFile =
             CDeviceFile::readFile(
                 mtl::MemManager::getHandleMEM2(), "menu/jp/KizunaTalk.arc",
                 this, 0, 0);
         break;
     }
-    case KIZUNA_TALK_WINDOW_STATE_LEAVE: {
-        // Direction 3: same construct/copy/destroy cycle, followed by
-        // seeding the cursor from the shared arc resource accessor.
+    case KIZUNA_TALK_QUESTION: {
         mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_DOUBLE);
         mSysWin.loadSystemArc();
 
@@ -165,9 +162,9 @@ void CMenuKizunaTalk::kickoffWindow() {
 }
 
 // Opens it.
-void CMenuKizunaTalk::updateWindow() {
+void CMenuKizunaTalk::beginOpen() {
     switch (mWindowState) {
-    case KIZUNA_TALK_WINDOW_STATE_TALK:
+    case KIZUNA_TALK_TOO_EARLY:
         if (!mSysWin.isReady()) {
             return;
         }
@@ -175,18 +172,18 @@ void CMenuKizunaTalk::updateWindow() {
         mSysWin.applyKind(1);
         mSysWin.open();
         break;
-    case KIZUNA_TALK_WINDOW_STATE_LOAD:
+    case KIZUNA_TALK_CONDITIONS:
         if (mLayout == nullptr) {
             return;
         }
         playUISound(0xd);
         break;
-    case KIZUNA_TALK_WINDOW_STATE_LEAVE:
+    case KIZUNA_TALK_QUESTION:
         if (!mSysWin.isReady()) {
             return;
         }
         char* kindText = BdatGetStrByTableKey("MNU_sysmes", "name", 0x2a);
-        char* titleText = BdatGetStrDirect(sKizunaBdatTable, "title", mCharId);
+        char* titleText = BdatGetStrDirect(sKizunaBdatTable, "title", mTalkId);
         char* choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x2c);
         char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x2d);
         mSysWin.setKindContent(kindText, titleText);
@@ -200,30 +197,30 @@ void CMenuKizunaTalk::updateWindow() {
 }
 
 // Waits until it is open.
-void CMenuKizunaTalk::advanceWindow() {
+void CMenuKizunaTalk::waitOpen() {
     switch (mWindowState) {
-    case KIZUNA_TALK_WINDOW_STATE_TALK:
+    case KIZUNA_TALK_TOO_EARLY:
         if (mSysWin.isIdle()) {
             mMoveState = MOVE_STATE_INPUT;
         }
         break;
-    case KIZUNA_TALK_WINDOW_STATE_LOAD:
+    case KIZUNA_TALK_CONDITIONS:
         if (advanceAnimTransform(mAnim, 1.0f) != 0) {
             mMoveState = MOVE_STATE_INPUT;
         }
         break;
-    case KIZUNA_TALK_WINDOW_STATE_LEAVE:
+    case KIZUNA_TALK_QUESTION:
         if (mSysWin.isIdle()) {
             mMoveState = MOVE_STATE_INPUT;
             mCur.SetVisible(1);
-            mCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage));
+            mCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, (u8)mAnswer));
         }
         break;
     }
 }
 
-// Input while it is open; the choice has two answers.
-void CMenuKizunaTalk::drivePad() {
+// Input while it is open; the question has two answers.
+void CMenuKizunaTalk::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 up, down, confirm, cancel;
     if (cf::CfGameManager::isClassicController(-1)) {
@@ -243,7 +240,7 @@ void CMenuKizunaTalk::drivePad() {
     }
 
     switch (mWindowState) {
-    case KIZUNA_TALK_WINDOW_STATE_TALK:
+    case KIZUNA_TALK_TOO_EARLY:
         if (confirm != 0) {
             mSelectNum = 2;
             playUISound(3);
@@ -256,7 +253,7 @@ void CMenuKizunaTalk::drivePad() {
             mSysWin.close();
         }
         break;
-    case KIZUNA_TALK_WINDOW_STATE_LOAD:
+    case KIZUNA_TALK_CONDITIONS:
         if (confirm != 0) {
             mSelectNum = 2;
             playUISound(3);
@@ -267,22 +264,22 @@ void CMenuKizunaTalk::drivePad() {
             playUISound(6);
         }
         break;
-    case KIZUNA_TALK_WINDOW_STATE_LEAVE:
+    case KIZUNA_TALK_QUESTION:
         if (up != 0) {
-            mPage = (s8)(mPage - 1);
-            if (mPage < 0) mPage = 1;
+            mAnswer = (s8)(mAnswer - 1);
+            if (mAnswer < 0) mAnswer = 1;
             playUISound(1);
-            nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage);
+            nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, (u8)mAnswer);
             mCur.setRootPaneTranslate(&cursorPos);
         } else if (down != 0) {
-            mPage = (s8)(mPage + 1);
-            if (mPage > 1) mPage = 0;
+            mAnswer = (s8)(mAnswer + 1);
+            if (mAnswer > 1) mAnswer = 0;
             playUISound(1);
-            nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage);
+            nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, (u8)mAnswer);
             mCur.setRootPaneTranslate(&cursorPos);
         } else if (confirm != 0) {
-            mSelectNum = mPage + 1;
-            if (mPage == 0) {
+            mSelectNum = mAnswer + 1;
+            if (mAnswer == 0) {
                 playUISound(0x37);
             } else {
                 playUISound(3);
@@ -302,19 +299,19 @@ void CMenuKizunaTalk::drivePad() {
 }
 
 // Waits until it has closed.
-void CMenuKizunaTalk::pollReady() {
+void CMenuKizunaTalk::waitClose() {
     switch (mWindowState) {
-    case KIZUNA_TALK_WINDOW_STATE_TALK:
+    case KIZUNA_TALK_TOO_EARLY:
         if (mSysWin.isIdle()) {
             mRemoveRequest = true;
         }
         break;
-    case KIZUNA_TALK_WINDOW_STATE_LOAD:
+    case KIZUNA_TALK_CONDITIONS:
         if (AnimRewindFrame(mAnim, 1.0f) != 0) {
             mRemoveRequest = true;
         }
         break;
-    case KIZUNA_TALK_WINDOW_STATE_LEAVE:
+    case KIZUNA_TALK_QUESTION:
         if (mSysWin.isIdle()) {
             mRemoveRequest = true;
         }
@@ -323,18 +320,18 @@ void CMenuKizunaTalk::pollReady() {
 }
 
 // Whether the talk can start: the story is far enough, both characters are in front, their affinity is high
-// enough and it is the right time of day. Character 8 takes the place of character 3 late in the story.
-void CMenuKizunaTalk::checkGate() {
-    u16 total = BdatGetU16Direct(sKizunaBdatTable, "flag", mCharId);
-    if ((u32)(u16)total <= getGameFlag(FLAG_SCENARIO)) {
+// enough and it is the right time of day. Late in the story the Mechon Fiora takes the place of Fiora.
+void CMenuKizunaTalk::checkConditions() {
+    u16 scenario = BdatGetU16Direct(sKizunaBdatTable, "flag", mTalkId);
+    if ((u32)(u16)scenario <= getGameFlag(FLAG_SCENARIO)) {
         u32 firstInParty = 0, secondInParty = 0, affinityReached = 0, timeFits = 0;
-        u8 pcId1 = BdatGetU8Direct(sKizunaBdatTable, "chara_01", mCharId);
-        u8 pcId2 = BdatGetU8Direct(sKizunaBdatTable, "chara_02", mCharId);
-        u16 neededAffinity = BdatGetU16Direct(sKizunaBdatTable, "friendly", mCharId);
-        u8 timeOfDay = BdatGetU8Direct(sKizunaBdatTable, "time", mCharId);
+        u8 pcId1 = BdatGetU8Direct(sKizunaBdatTable, "chara_01", mTalkId);
+        u8 pcId2 = BdatGetU8Direct(sKizunaBdatTable, "chara_02", mTalkId);
+        u16 neededAffinity = BdatGetU16Direct(sKizunaBdatTable, "friendly", mTalkId);
+        u8 timeOfDay = BdatGetU8Direct(sKizunaBdatTable, "time", mTalkId);
         if (getGameFlag(FLAG_SCENARIO) >= 0x113) {
-            if ((u8)pcId1 == 3) pcId1 = 8;
-            if ((u8)pcId2 == 3) pcId2 = 8;
+            if ((u8)pcId1 == cf::CHARA_FIORA) pcId1 = cf::CHARA_FIORA_MECHON;
+            if ((u8)pcId2 == cf::CHARA_FIORA) pcId2 = cf::CHARA_FIORA_MECHON;
         }
         int* list = cf::CtrlObjectParamWork::getSlots()->ids.battle;
         for (u32 i = 0; i < 3; i++) {
@@ -349,24 +346,24 @@ void CMenuKizunaTalk::checkGate() {
         u8 cur = (u8)getClockTimeOfDay();
         if ((u8)timeOfDay == 0 || (u8)timeOfDay == cur) timeFits = 1;
         if (firstInParty != 0 && secondInParty != 0 && affinityReached != 0 && timeFits != 0) {
-            mWindowState = KIZUNA_TALK_WINDOW_STATE_LEAVE;
+            mWindowState = KIZUNA_TALK_QUESTION;
         } else {
-            mWindowState = KIZUNA_TALK_WINDOW_STATE_LOAD;
+            mWindowState = KIZUNA_TALK_CONDITIONS;
         }
     } else {
-        mWindowState = KIZUNA_TALK_WINDOW_STATE_TALK;
+        mWindowState = KIZUNA_TALK_TOO_EARLY;
     }
 }
 
 // The picture of the conditions, then the table of the talks.
 bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
     CFileHandle* handle = evt->mFileHandle;
-    if (mFile1 == handle) {
+    if (mArcFile == handle) {
         mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(
             mem2, 0x2000, "CMenuKizunaTalk", 0);
         CLayoutRegionScope regionHandle(&mMemRegion);
-        u8* data = mFile1->getData();
+        u8* data = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcAccessor = CLibLayout::createArcResourceAccessor();
         mArcAccessor->Attach(data, "arc");
@@ -377,10 +374,10 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
-        u8 charName = BdatGetU8Direct(sKizunaBdatTable, "chara_01", mCharId);
-        u8 charName2 = BdatGetU8Direct(sKizunaBdatTable, "chara_02", mCharId);
-        u16 rank = BdatGetU16Direct(sKizunaBdatTable, "friendly", mCharId);
-        u8 affinity = BdatGetU8Direct(sKizunaBdatTable, "time", mCharId);
+        u8 pcId1 = BdatGetU8Direct(sKizunaBdatTable, "chara_01", mTalkId);
+        u8 pcId2 = BdatGetU8Direct(sKizunaBdatTable, "chara_02", mTalkId);
+        u16 neededAffinity = BdatGetU16Direct(sKizunaBdatTable, "friendly", mTalkId);
+        u8 timeOfDay = BdatGetU8Direct(sKizunaBdatTable, "time", mTalkId);
 
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01",
                       BdatGetStrByTableKey("MNU_sysmes", "name", 0x25), nullptr);
@@ -390,35 +387,35 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
                       BdatGetStrByTableKey("MNU_sysmes", "name", 0x28), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04",
                       BdatGetStrByTableKey("MNU_sysmes", "name", 0x27), nullptr);
-        char* text = BdatGetStrByTableKey("BTL_pclist", "name", charName);
+        char* text = BdatGetStrByTableKey("BTL_pclist", "name", pcId1);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", text, nullptr);
-        text = BdatGetStrByTableKey("BTL_pclist", "name", charName2);
+        text = BdatGetStrByTableKey("BTL_pclist", "name", pcId2);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", text, nullptr);
 
-        // Rank text ladder: pick the portrait texture by the rank value.
-        TPLPalette* rankTex;
-        if (rank < 0x3e8) {
-            rankTex = static_cast<TPLPalette*>(
+        // The picture of the timeOfDay that is needed.
+        TPLPalette* affinityTex;
+        if (neededAffinity < 0x3e8) {
+            affinityTex = static_cast<TPLPalette*>(
                 mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_e00.tpl", nullptr));
-        } else if (rank < 0x7d0) {
-            rankTex = static_cast<TPLPalette*>(
+        } else if (neededAffinity < 0x7d0) {
+            affinityTex = static_cast<TPLPalette*>(
                 mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_d00.tpl", nullptr));
-        } else if (rank < 0xbb8) {
-            rankTex = static_cast<TPLPalette*>(
+        } else if (neededAffinity < 0xbb8) {
+            affinityTex = static_cast<TPLPalette*>(
                 mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_c00.tpl", nullptr));
-        } else if (rank < 0x1388) {
-            rankTex = static_cast<TPLPalette*>(
+        } else if (neededAffinity < 0x1388) {
+            affinityTex = static_cast<TPLPalette*>(
                 mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_b00.tpl", nullptr));
         } else {
-            rankTex = static_cast<TPLPalette*>(
+            affinityTex = static_cast<TPLPalette*>(
                 mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_a00.tpl", nullptr));
         }
-        if (rankTex != nullptr) {
-            PaneSetTexPaletteByName(mLayout, "pic_kizicon", rankTex);
+        if (affinityTex != nullptr) {
+            PaneSetTexPaletteByName(mLayout, "pic_kizicon", affinityTex);
         }
 
-        // Affinity rank name text.
-        switch (affinity) {
+        // The time of day.
+        switch (timeOfDay) {
         case 0: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x23); break;
         case 1: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x1f); break;
         case 2: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x20); break;
@@ -427,13 +424,13 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         }
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", text, nullptr);
 
-        char* talkText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2c);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_close00", talkText, nullptr);
+        char* closeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2c);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_close00", closeText, nullptr);
 
         // The classic controller has its own picture.
         const char* name = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
-        u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", name, 0x2c);
-        char* texName = MakeTplNameSysFile((u32)msgId);
+        u16 fileId = BdatGetU16ByTableKey("MNU_kyeassign", name, 0x2c);
+        char* texName = MakeTplNameSysFile((u32)fileId);
         nw4r::lyt::ArcResourceAccessor* sys = CUICfManager::getArcResourceAccessor();
         TPLPalette* tex = static_cast<TPLPalette*>(
             sys->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
@@ -443,7 +440,6 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
             u16 h = tex->descriptorArray[0].textureHeader->height;
             nw4r::lyt::Pane* picPane = mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
             if (picPane != nullptr) {
-                // Size the picture pane from the texture's u16 dimensions.
                 nw4r::lyt::Size size;
                 size.width = (f32)w;
                 size.height = (f32)h;
@@ -453,15 +449,15 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
 
         mAnim->SetFrame(0.0f);
         mLayout->Animate(0);
-        mFile1 = nullptr;
+        mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
     }
-    if (mFile2 == handle) {
-        u8* bdatData = mFile2->getData();
+    if (mBdatFile == handle) {
+        u8* bdatData = mBdatFile->getData();
         CBdat::setBdatEntry(2, bdatData);
         sKizunaBdatTable = CBdat::getInstance()->getFP("JNL_kizunalist");
-        mFile2 = nullptr;
+        mBdatFile = nullptr;
         return true;
     }
     return false;

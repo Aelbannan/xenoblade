@@ -35,7 +35,7 @@ enum ActParamFlag {
     ACT_FLAG_NO_FACE_AFTER = 0x200000,
     ACT_FLAG_NO_TALK_VOICE = 0x400000,
     ACT_FLAG_BLENDING = 0x800000,
-    ACT_FLAG_SET_GATE = 0x1000000       // calls CActParamAnim::setAnimGate on every update
+    ACT_FLAG_FORBID_VISION = 0x1000000       // no vision starts while it plays
 };
 
 // Type of a record (ActParamRecHead::mType). name-guess
@@ -413,9 +413,16 @@ int actStartIfAction28(CActParamAnim*, u32);
 int actStartIfAction29(CActParamAnim*, u32);
 int actStartIfAction31(CActParamAnim*, u32);
 
-// Handlers of the record types, called as (when, data, track, record). `when` has one bit set per use:
-// 1 check of the running action, 2 before the start, 4 at the start, 8 every update. Each returns 1 when it
-// started another action.
+// When the records of an action are run; the handlers get it as bits. name-guess
+enum ActParamWhen {
+    ACT_WHEN_CONDITION = 0x1, // every update, for the conditions
+    ACT_WHEN_BEFORE_START = 0x2,
+    ACT_WHEN_START = 0x4,
+    ACT_WHEN_UPDATE = 0x8 // every update, for the events
+};
+
+// Handlers of the record types, called as (when, data, track, record). `when` has bits of ActParamWhen. Each returns 1
+// when it started another action.
 typedef int (*ActParamRecFn)(u32, CActParamData*, CActParamTrack*, const ActParamRecHead*);
 extern ActParamRecFn sActParamRecFns[ACT_REC_TYPE_COUNT];
 int actParamZero1(u32, CActParamData*, CActParamTrack*, const ActParamRecHead*);

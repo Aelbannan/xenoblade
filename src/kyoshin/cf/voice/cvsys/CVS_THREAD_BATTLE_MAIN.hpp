@@ -7,26 +7,26 @@ namespace cf {
 // Voice thread for the lines during a battle.
 class CVS_THREAD_BATTLE_MAIN : public CVS_THREAD {
 public:
-    CVS_THREAD_BATTLE_MAIN(int isGaugeReady) : mIsGaugeReady(isGaugeReady) {}
+    CVS_THREAD_BATTLE_MAIN(int isWinning) : mIsWinning(isWinning) {}
 
-    static CVS_THREAD_BATTLE_MAIN* create(int isGaugeReady);
+    static CVS_THREAD_BATTLE_MAIN* create(int isWinning);
 
     virtual int GetPriority();
 
-    // Voice-event state handlers installed into the inherited state member.
-    void refreshBase();
-    void refreshRemap();
-    void dispatchUpdate();
+    // The steps, values of mState. name-guess
+    void speak();
+    void answer();
+    void waitEnd();
 
-    u8 mIsGaugeReady; // 0x20 1 = the party gauge became ready, 0 = the idle members are low on hp
+    u8 mIsWinning;  // 0x20 the battle goes well, otherwise the party is in trouble
 };
 
 } // namespace cf
 
-// Requests that play a line without a thread; they always return NULL.
-cf::CVS_THREAD* playBattleVoiceA0(cf::CfObjectActor* owner);
-cf::CVS_THREAD* playBattleVoice12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id);
-cf::CVS_THREAD* playBattleVoice0A(cf::CfObjectActor* owner);
-cf::CVS_THREAD* playBattleVoiceB4(cf::CfObjectActor* owner, int change);
-cf::CVS_THREAD* playBattleVoice32(cf::CfObjectActor* owner);
-cf::CVS_THREAD* playGatedBattleVoice(cf::CfObjectActor* owner, int voiceId, int size);
+// These play a line without a thread and always return nullptr. name-guess
+cf::CVS_THREAD* playEnemyArtsVoice(cf::CfObjectActor* owner);
+cf::CVS_THREAD* playEnemyHitVoice(cf::CfObjectActor* owner, cf::CfObjectActor* attacker, int heavy);
+cf::CVS_THREAD* playEnemyDeathVoice(cf::CfObjectActor* owner);
+cf::CVS_THREAD* playEnemyHpVoice(cf::CfObjectActor* owner, int change);
+cf::CVS_THREAD* playEnemyVisionBreakVoice(cf::CfObjectActor* owner);
+cf::CVS_THREAD* playMemberVoice(cf::CfObjectActor* owner, int voiceId, int priority);

@@ -153,7 +153,7 @@ public:
         FOLLOW_GROUNDED = 0x4,
         FOLLOW_ON_VOLUME = 0x8,
         FOLLOW_JUMPING = 0x10,
-        FOLLOW_FLAGGED_FLOOR = 0x20, // MOVE_FLAGGED_FLOOR; never tested
+        FOLLOW_OUTDOORS = 0x20, // never tested
         FOLLOW_IN_WATER = 0x40,
         FOLLOW_ON_GROUND = 0x80, // ANIM_ON_GROUND
         FOLLOW_STANDS_STILL = 0x100,

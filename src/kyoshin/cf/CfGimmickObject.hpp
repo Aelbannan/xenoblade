@@ -52,7 +52,7 @@ class CfGimmickObject : public CfGimmick {
 public:
     CfGimmickObject(s32 row, CfGimmickObject** tail, int count, u32* flagWords);
     virtual ~CfGimmickObject();
-    virtual void update();                // +0x10 step-machine driver
+    virtual void update();                // +0x10
     virtual void scriptStart();                      // +0x14
     virtual void scriptStop();                   // +0x18
     virtual void scriptFinish();                      // +0x1C
@@ -180,7 +180,7 @@ public:
     void applyStepLod(u8 lod, const CfGimmickObjectStep* step);
     int waitTouchSe();
     bool isPcLocked();
-    void startLodTimer(u8 lod, int mode);
+    void startLodTimer(u8 lod, int forward);
     void refreshLods(f32 alpha);
     void scrollLods(f32 step);
     void resetLods();

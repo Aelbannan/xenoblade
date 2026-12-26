@@ -31,7 +31,7 @@ public:
     void waitOpen();
     void handleInput();
     void beginOpen();
-    void markClosing();
+    void waitClose();
 
     CScn* mScene;                 // 0x5C: owning scene
     CBgTex mBgTex;                // 0x60
@@ -41,10 +41,10 @@ public:
     f32 mTimer;                   // 0x29B8
 
     enum State { // name-guess
-        COLLEPEDIA_STATE_BEGIN_OPEN = 0,
-        COLLEPEDIA_STATE_WAIT_OPEN = 1,
-        COLLEPEDIA_STATE_HANDLE_INPUT = 2,
-        COLLEPEDIA_STATE_MARK_CLOSING = 3,
+        COLLEPEDIA_STATE_LOADING = 0,
+        COLLEPEDIA_STATE_OPENING = 1,
+        COLLEPEDIA_STATE_INPUT = 2,
+        COLLEPEDIA_STATE_CLOSING = 3,
         COLLEPEDIA_STATE_CLOSED = 4
     };
 

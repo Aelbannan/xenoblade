@@ -33,31 +33,31 @@ public:
     void updateOpen();
     void showTalentText();
     void showSlotHelp();
-    void updatePageMode();
+    void stepConfirmAnim();
     void placeCursor(nw4r::lyt::Pane* pane);
     bool isTalentGaugeReady();
     void cancelSelect();
     void showModeText();
     void showArtText();
-    void handleConfirm();
-    void advanceConfirmState();
-    void driveArtsGauge();
+    void selectTarget();
+    void stepConfirmed();
+    void stepGaugeFill();
     void updateSlotRecast(s32 i);
-    void driveTalentGauge();
+    void stepGaugeFull();
     void updateSlotGauge(s32 index);
     void updateSlotHighlight(s32 index);
-    void advanceSlotToggle(s32 index);
-    void refreshHelpText();
-    void refreshPaneTextures();
+    void stepLock(s32 index);
+    void showTalentArtText();
+    void updateTalentIcon();
     bool isSlotOutOfRange(s32 index);
-    int checkSlotUsable(s32 index);
-    void updateSlotStates();
-    void bindEntryPanes();
+    int checkSlotBlocked(s32 index); // nonzero when the slot is blocked
+    void updateArts();
+    void findPanes();
     bool shouldClose();
-    int checkArtUsable();
+    int checkRecast();
     int checkTalentUse();
 
-    static void clearArtsRef();
+    static void clearGaugeEffect();
     static CMenuArtsSelect* create(CProcess* parent, CScn* scn);
     static void setDisabled();
     static bool isFinished();
@@ -66,9 +66,9 @@ public:
     static bool isAvailable();
     static bool isInteractable();
     static CArtsSelectState* getSelectState();
-    static void createArtsRef();
-    static bool isNotReady();
-    static void resetSlotAnims();
+    static void createGaugeEffect();
+    static bool isGaugeEffectGone();
+    static void playGlow();
 
     CScn* mScn; // 0x64
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x68 the common UI archive
@@ -92,7 +92,7 @@ public:
     nw4r::lyt::AnimTransform* mLockAnimOut[9]; // 0x14C
     nw4r::lyt::Layout* mRangeLayouts[9]; // 0x170 the target is out of range
     nw4r::lyt::AnimTransform* mRangeAnimIn[9]; // 0x194
-    nw4r::lyt::Layout* mKizunaLayouts[9]; // 0x1B8 glow of all slots (CMenuArtsSelect::resetSlotAnims)
+    nw4r::lyt::Layout* mKizunaLayouts[9]; // 0x1B8 glow of all slots (CMenuArtsSelect::playGlow)
     nw4r::lyt::AnimTransform* mKizunaAnim[9]; // 0x1DC
     nw4r::lyt::Pane* mArtsPanes[9]; // 0x200 entry 0 is the talent slot
     nw4r::lyt::Pane* mIconPanes[9]; // 0x224
@@ -132,10 +132,10 @@ public:
     u32 unk32C; // 0x32C
     s32 mTargetIndex; // 0x330 (name-guess)
     bool mOpenMainMenu; // 0x334 the button for the main menu was pressed: the palette closes (name-guess)
-    u8 mHasStatusEA; // 0x335 character 1 has battle state 0xEA
+    u8 mHasMonadoArts; // 0x335 Shulk's Monado arts are out (name-guess)
     bool mDisabled; // 0x336 set by CMenuArtsSelect::setDisabled: the palette closes (name-guess)
     u8 mSlotRecharged[0x340 - 0x337]; // name-guess
-    u16 mMonadoArtsId; // 0x340 the art of character 1 whose Monado arts are shown (name-guess)
+    u16 mMonadoArtsId; // 0x340 the art of Shulk whose Monado arts are shown (name-guess)
     u8 pad_342[0x344 - 0x342];
     f32 mConfirmTimer; // 0x344 frames in ARTS_SELECT_CONFIRMED (name-guess)
     u8 mBattleStarted; // 0x348 battle state 0x803 has been seen (name-guess)
@@ -175,6 +175,9 @@ public:
         ARTS_SELECT_RANGE_ON = 18,
         ARTS_SELECT_RANGE_OUT = 19 // "_in" backwards
     };
+
+    // mSlot of the talent art in the middle; the arts after it are one lower in the set.
+    enum { SLOT_TALENT = 4 };
 
     static CMenuArtsSelect* spInstance;
     // The gauge effect while it lives.

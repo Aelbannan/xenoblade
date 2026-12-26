@@ -14,9 +14,9 @@ void SchedList_CreateList(int alternate);
 void SchedList_TeardownAll(u32 both);
 void SchedList_ResetBoth();
 void SchedList_StepBoth(f32 dt);
-void SchedList_AdvanceBoth();
+void SchedList_UpdateNodesBoth(); // name-guess
 // Adds the schedules of `scene` to the draw list.
-void SchedList_FindBoth(CScn* scene);
+void SchedList_AddToDrawListBoth(CScn* scene); // name-guess
 CSchedule* SchedList_RouteAddReq(ScheduleEntry* entries, u8* data, CResEntry* resource, u32 autoDelete, u32 flag, CScn* scene);
 void SchedList_DropBoth(CSchedule* sched);
 u32 SchedList_TallyBoth();

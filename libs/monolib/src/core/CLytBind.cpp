@@ -26,7 +26,7 @@
 #include "monolib/effect/CESinCos.hpp"
 
 // Marker-fan vertex texcoords (centre + ring).
-ml::CVec3 sMarkerFanVertexColors[10] = {
+ml::CVec3 sMarkerFanTexCoords[10] = { // name-guess
     ml::CVec3(0.5f, 0.5f, 0.0f),
     ml::CVec3(1.0f, 0.5f, 0.0f),
     ml::CVec3(1.0f, 1.0f, 0.0f),
@@ -337,7 +337,7 @@ void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const
     ml::CVec3 tex[10];
     makeMarkerTexCoords(tex, verts);
     ml::CVec3 tex2[10];
-    memcpy(tex2, sMarkerFanVertexColors, sizeof(tex2));
+    memcpy(tex2, sMarkerFanTexCoords, sizeof(tex2));
     if (clamp == 0) {
         clampMarkerFanAttrs(verts, tex, tex2);
     }

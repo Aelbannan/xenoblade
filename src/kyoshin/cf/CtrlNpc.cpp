@@ -416,7 +416,7 @@ void cf::CtrlNpc::startRun(const ml::CVec3* vec, f32 time, f32 angle) {
     this->mPoints[0] = *pos;
     this->mPoints[1] = *vec;
     this->mEndHeading = angle;
-    this->mWindowBegin = cf::CfGameManager::getEventFrameCount();
+    this->mWindowBegin = cf::CfGameManager::getSceneFrameCount();
     this->mPointIndex = 1;
     this->mPointCount = 2;
     ml::CVec3 v;
@@ -696,7 +696,7 @@ void cf::CtrlNpc::placeOnPath() {
     u16 minute;
     cf::CfGameManager::getClockTime(&hour, &minute);
     cf::CfGameManager::getTimeSpeed();
-    u32 tick = cf::CfGameManager::getEventFrameCount();
+    u32 tick = cf::CfGameManager::getSceneFrameCount();
     if (hour < mWindowBegin || hour >= mWindowEnd) {
         return;
     }

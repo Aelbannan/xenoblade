@@ -60,11 +60,7 @@ void CToken::clear() {
 }
 
 void CToken::findTokenName(char* pOutBuffer, int bufferLen, const char* pName) {
-    // Looks up a name in the format-string table (retail layout: pointer
-    // table sTokenFormatStrings + size table sTokenNameLengths, whose 12th
-    // entry (0) terminates the walk). If found, writes the matching index byte to
-    // pOutBuffer. If not found, copies the original name and null-terminates
-    // at the name's length.
+    // Writes the token type of a format identifier to pOutBuffer, or the word itself when it is none.
     const char** format = sTokenFormatStrings;
     const u32* length = sTokenNameLengths;
     int i = 0;
@@ -85,7 +81,7 @@ void CToken::findTokenName(char* pOutBuffer, int bufferLen, const char* pName) {
 
 char* CToken::extractWordAt(const char* pInput, int tokenIndex) {
     // Copies the tokenIndex-th whitespace-separated word of pInput into the
-    // 0x100-byte buffer at +0x4 and returns it (empty when out of range).
+    // word buffer and returns it (empty when out of range).
     int len = 0;
     m_word[0] = '\0';
     for (; tokenIndex >= 0; tokenIndex--) {

@@ -44,7 +44,7 @@ int cf::CfObjectModel::initialize(CfObjectImpl* impl) {
 
 cf::CfObjectModel::~CfObjectModel() {
     if (mObjectFlags & OBJ_IN_SCRIPT) {
-        CArtsSelectContainer::getInstance()->remove(this);
+        CScriptObjectTable::getInstance()->remove(this);
     }
     release();
     if (mRes != nullptr) {
@@ -596,7 +596,7 @@ int findWeaponMount(const char* name) {
 }
 
 const char* getWeaponMountName(u16 index) {
-    return cf::CfBdat::getBdatStringEntry(index);
+    return cf::CfBdat::getExwpTag(index);
 }
 
 cf::CfObjectMove* getMoveObject(cf::CfObject* object) {

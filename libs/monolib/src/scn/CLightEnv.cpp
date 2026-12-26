@@ -141,7 +141,7 @@ void CLightEnv::upload(int idx) {
         }
         count += mSlotMax[k];
     }
-    nw4r::g3d::G3DState::Invalidate(0x200);
+    nw4r::g3d::G3DState::Invalidate(nw4r::g3d::G3DState::INVALIDATE_LIGHT);
     pLight = &mGxLights[count];
     int lightIdx = count;
     for (int i = 0; i < (int)bound; i++) {

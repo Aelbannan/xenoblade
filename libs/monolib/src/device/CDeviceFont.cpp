@@ -185,12 +185,12 @@ IDeviceFontInfo* CDeviceFont::getFontInfo(u32 fontId) {
     if (spDeviceFont == nullptr) return nullptr;
 
     for (reslist<IDeviceFontInfo*>::iterator it = spDeviceFont->mInfoList.begin(); it != spDeviceFont->mInfoList.end(); ++it) {
-        if (!(*it)->isStateNonZero() && (*it)->getFlags() == (s32)fontId) {
+        if (!(*it)->isDeleteRequested() && (*it)->getFontId() == (s32)fontId) {
             return *it;
         }
     }
     for (reslist<IDeviceFontInfo*>::iterator it = spDeviceFont->mInfoList.begin(); it != spDeviceFont->mInfoList.end(); ++it) {
-        if (!(*it)->isStateNonZero()) {
+        if (!(*it)->isDeleteRequested()) {
             return *it;
         }
     }
@@ -198,11 +198,11 @@ IDeviceFontInfo* CDeviceFont::getFontInfo(u32 fontId) {
 }
 
 // The usable font with this id, or null.
-IDeviceFontInfo* CDeviceFont::findFontByDevice(u32 id) {
+IDeviceFontInfo* CDeviceFont::findFontInfo(u32 id) {
     if (spDeviceFont == nullptr) return nullptr;
 
     for (reslist<IDeviceFontInfo*>::iterator it = spDeviceFont->mInfoList.begin(); it != spDeviceFont->mInfoList.end(); ++it) {
-        if (!(*it)->isStateNonZero() && (*it)->getFlags() == (s32)id) {
+        if (!(*it)->isDeleteRequested() && (*it)->getFontId() == (s32)id) {
             return *it;
         }
     }
@@ -218,22 +218,22 @@ void CDeviceFont::replayQueue(CFontLayer* owner, int flush) {
     layer->replayQueue(flush);
 }
 
-// Adds a font from font file data; wkUpdate then sets it up (mFontState = FONT_STATE_SET_UP).
+// Adds a font from font file data; wkUpdate then drops the font of the ROM.
 u32 CDeviceFont::createFontInfo(u32 id, void* pData) {
     if (spDeviceFont == nullptr) return 0;
 
     IDeviceFontInfo* info = CDeviceFontInfoExt::create(id, pData);
     spDeviceFont->mInfoList.push_back(info);
-    spDeviceFont->mFontState = FONT_STATE_SET_UP;
+    spDeviceFont->mFontState = FONT_STATE_DROP_ROM_FONT;
     return 1;
 }
 
 void CDeviceFont::wkUpdate() {
     for (reslist<IDeviceFontInfo*>::iterator it = mInfoList.begin(); it != mInfoList.end(); ++it) {
-        (*it)->advanceState();
+        (*it)->stepDelete();
     }
     for (reslist<IDeviceFontInfo*>::iterator it = mInfoList.begin(); it != mInfoList.end(); ++it) {
-        if ((*it)->isStateReady()) {
+        if ((*it)->isDeleteReady()) {
             if (*it != nullptr) {
                 delete *it;
                 *it = nullptr;
@@ -255,11 +255,11 @@ void CDeviceFont::wkUpdate() {
             mFontState = FONT_STATE_LOADING;
         }
         break;
-    case FONT_STATE_SET_UP:
+    case FONT_STATE_DROP_ROM_FONT:
         if (CWorkRoot::getException() == nullptr) {
             for (reslist<IDeviceFontInfo*>::iterator it = spDeviceFont->mInfoList.begin(); it != spDeviceFont->mInfoList.end(); ++it) {
-                if ((*it)->getFlags() == 0) {
-                    (*it)->initState();
+                if ((*it)->getFontId() == 0) {
+                    (*it)->requestDelete();
                     break;
                 }
             }
@@ -269,9 +269,7 @@ void CDeviceFont::wkUpdate() {
     }
 }
 
-// Draws the text of the exception that this device shows: it fades in, centred on a dark quad,
-// with a black outline.
-
+// Draws the shared text, with a black outline and a changing brightness.
 void CDeviceFont::wkRender() {
     // Drops the exception once the counter turns positive.
     if (CDesktop::getInstance() != nullptr) {
@@ -294,7 +292,7 @@ void CDeviceFont::wkRender() {
         sDeviceFontFrameCount = 0;
     }
 
-    // Fade-in alpha ramp over the first 1000 counted frames.
+    // Brightness of the text: full for a third of the 2000 frames, then low and slowly up again.
     f32 fade = 1.0f;
     fade = 0.6f * (static_cast<s32>(sDeviceFontFrameCount - 1000) / 1000.0f) + 0.4f;
     if (fade < 0.0f) {
@@ -344,9 +342,8 @@ void CDeviceFont::wkRender() {
     C_MTXOrtho(mtx, 0.0f, CDeviceVI::getRenderModeObj()->efbHeight, 0.0f, width, 0.0f, -16777216.0f);
     GXSetProjection(mtx, GX_ORTHOGRAPHIC);
 
-    // Shadow pass: four black copies around the final position.
+    // Outline: four black copies around the final position.
     writer.SetTextColor(nw4r::ut::Color(0, 0, 0, 255));
-
 
     writer.SetCursor(scaledW - 1.0f, scaledH - 1.0f,
                      -1.0f);
@@ -364,7 +361,7 @@ void CDeviceFont::wkRender() {
                      -1.0f);
     writer.Print(sDeviceFontUtf16Buf);
 
-    // Centre pass: gray level and alpha both follow the fade.
+    // The text itself, in the grey of the moment.
     u8 r;
     u8 g;
     u8 b;
@@ -398,7 +395,6 @@ bool CDeviceFont::wkStandbyLogin() {
 }
 
 bool CDeviceFont::wkStandbyLogout() {
-    // Delete the exception font layer (0x1E8) if one was created.
     if (mFontLayer != nullptr) {
         delete mFontLayer;
         mFontLayer = nullptr;

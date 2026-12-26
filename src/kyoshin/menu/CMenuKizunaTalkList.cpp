@@ -1,4 +1,4 @@
-// The list of the kizuna talks.
+// The screen with the list of the heart-to-hearts.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
@@ -23,7 +23,7 @@
 #include "kyoshin/cf/CfPadData.hpp"
 
 CMenuKizunaTalkList::CMenuKizunaTalkList(CScn* scene)
-    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mKizunaTalkList(0), mState(KIZUNA_TALK_LIST_STATE_SHOW) {}
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mKizunaTalkList(0), mState(KIZUNA_TALK_LIST_STATE_LOADING) {}
 
 CMenuKizunaTalkList::~CMenuKizunaTalkList() {}
 
@@ -40,7 +40,7 @@ void CMenuKizunaTalkList::Init() {
 
     mKizunaTalkList = CKizunaTalkList(0);
 
-    mKizunaTalkList.initTalkList();
+    mKizunaTalkList.load();
 
     mScene->addRenderCB(this, 0xd, 0);
 }
@@ -52,7 +52,7 @@ void CMenuKizunaTalkList::Term() {
 
     mBgTex.release();
     mTitleAHelp.teardown();
-    mKizunaTalkList.teardownTalkList();
+    mKizunaTalkList.teardown();
 
     sInstance = nullptr;
     cf::CfGameManager::setTimeStop(0);
@@ -83,23 +83,23 @@ void CMenuKizunaTalkList::Move() {
     }
 
     switch (mState) {
-    case KIZUNA_TALK_LIST_STATE_SHOW:
-        show();
+    case KIZUNA_TALK_LIST_STATE_LOADING:
+        beginOpen();
         break;
-    case KIZUNA_TALK_LIST_STATE_WAIT_OPEN:
+    case KIZUNA_TALK_LIST_STATE_OPENING:
         waitOpen();
         break;
     case KIZUNA_TALK_LIST_STATE_INPUT:
         handleInput();
         break;
-    case KIZUNA_TALK_LIST_STATE_FINISH:
-        finish();
+    case KIZUNA_TALK_LIST_STATE_CLOSING:
+        waitClose();
         break;
     }
 
     mBgTex.update();
     mTitleAHelp.updateHelp();
-    mKizunaTalkList.updateTalkList();
+    mKizunaTalkList.update();
 }
 
 void CMenuKizunaTalkList::cbRenderBefore(CScn*) {
@@ -112,14 +112,13 @@ void CMenuKizunaTalkList::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     mBgTex.draw(&drawInfo);
-    mKizunaTalkList.drawTalkList(&drawInfo);
+    mKizunaTalkList.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
 CMenuKizunaTalkList* CMenuKizunaTalkList::sInstance;
 
-// Only one kizuna talk-list screen exists at a time. Returns the stored
-// instance (or 0 if one already exists).
+// nullptr when the screen is open already.
 CMenuKizunaTalkList* CMenuKizunaTalkList::create(CProcess* registParent, CScn* scene) {
     if (sInstance != nullptr) {
         return nullptr;
@@ -134,21 +133,21 @@ CMenuKizunaTalkList* CMenuKizunaTalkList::create(CProcess* registParent, CScn* s
 bool CMenuKizunaTalkList::isCreated() { return sInstance != nullptr; }
 
 // Everything has loaded: open.
-void CMenuKizunaTalkList::show() {
+void CMenuKizunaTalkList::beginOpen() {
     if (mBgTex.isLoaded() &&
         mTitleAHelp.isInitialized() &&
-        mKizunaTalkList.hasVisibleTalks()) {
+        mKizunaTalkList.isReady()) {
         mTitleAHelp.beginOpen();
-        mKizunaTalkList.showTalkList();
-        mState = KIZUNA_TALK_LIST_STATE_WAIT_OPEN;
+        mKizunaTalkList.beginOpen();
+        mState = KIZUNA_TALK_LIST_STATE_OPENING;
         playUISound(0x6d);
     }
 }
 
-// Starts the input once everything is open. name-guess
+// Starts the input once everything is open.
 void CMenuKizunaTalkList::waitOpen() {
     if (mTitleAHelp.isIdle() &&
-        mKizunaTalkList.needsTalkRebuild() != 0) {
+        mKizunaTalkList.isIdle()) {
         mState = KIZUNA_TALK_LIST_STATE_INPUT;
     }
 }
@@ -182,22 +181,23 @@ void CMenuKizunaTalkList::handleInput() {
 
     if (cancel) {
         mTitleAHelp.beginClose();
-        mKizunaTalkList.hideTalkList();
-        mState = KIZUNA_TALK_LIST_STATE_FINISH;
+        mKizunaTalkList.beginClose();
+        mState = KIZUNA_TALK_LIST_STATE_CLOSING;
     } else if (up) {
-        mKizunaTalkList.scrollTalkListUp();
+        mKizunaTalkList.cursorUp();
     } else if (down) {
-        mKizunaTalkList.scrollTalkListDown();
+        mKizunaTalkList.cursorDown();
     } else if (pageUp) {
-        mKizunaTalkList.pageTalkListUp();
+        mKizunaTalkList.pageUp();
     } else if (pageDown) {
-        mKizunaTalkList.pageTalkListDown();
+        mKizunaTalkList.pageDown();
     }
 }
 
-void CMenuKizunaTalkList::finish() {
+// Closed: the screen goes away.
+void CMenuKizunaTalkList::waitClose() {
     if (mTitleAHelp.isIdle() &&
-        mKizunaTalkList.needsTalkRebuild() != 0) {
+        mKizunaTalkList.isIdle()) {
         mRemoveRequest = true;
     }
 }

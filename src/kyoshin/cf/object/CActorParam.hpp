@@ -56,12 +56,12 @@ namespace cf {
         DAMAGE_TYPE_DOT = 1,       // damage over time
         DAMAGE_TYPE_SPIKE = 2,
         DAMAGE_TYPE_RECOVERY = 3,
-        DAMAGE_TYPE_4 = 4,
-        DAMAGE_TYPE_5 = 5,
-        DAMAGE_TYPE_6 = 6,
-        DAMAGE_TYPE_7 = 7,
-        DAMAGE_TYPE_8 = 8,
-        DAMAGE_TYPE_9 = 9,
+        DAMAGE_TYPE_MISS = 4,      // from here to 9 the label has a word of the table MNU_battle; 4, 8 and 9 have no number
+        DAMAGE_TYPE_GUARDED = 5,
+        DAMAGE_TYPE_RESISTED = 6,  // the damage counts, but the status was warded off
+        DAMAGE_TYPE_IMMUNE = 7,
+        DAMAGE_TYPE_ONLY_RESISTED = 8,
+        DAMAGE_TYPE_ONLY_IMMUNE = 9,
         DAMAGE_TYPE_ADD = 10
     };
 
@@ -196,9 +196,9 @@ namespace cf {
         // Damage-display type of the hit, from its flags.
         DamageType getDamageType() const {
             DamageType type = DAMAGE_TYPE_HIT;
-            if (mFlags[0].flags & cf::CActorMove::RESULT_IMMUNE) type = DAMAGE_TYPE_7;
-            else if (mFlags[0].flags & cf::CActorMove::RESULT_GUARDED) type = DAMAGE_TYPE_5;
-            else if (mFlags[0].flags & cf::CActorMove::RESULT_STATUS_RESISTED) type = DAMAGE_TYPE_6;
+            if (mFlags[0].flags & cf::CActorMove::RESULT_IMMUNE) type = DAMAGE_TYPE_IMMUNE;
+            else if (mFlags[0].flags & cf::CActorMove::RESULT_GUARDED) type = DAMAGE_TYPE_GUARDED;
+            else if (mFlags[0].flags & cf::CActorMove::RESULT_STATUS_RESISTED) type = DAMAGE_TYPE_RESISTED;
             else if (mFlags[0].flags & cf::CActorMove::RESULT_ABSORBED) type = DAMAGE_TYPE_RECOVERY;
             return type;
         }
@@ -220,10 +220,11 @@ namespace cf {
             return false;
         }
 
-        bool isArtsActive() {
+        // name-guess: whether the art gives a buff or heals.
+        bool isSupportArts() {
             CAttackParam* arts = mArts;
             if (arts != nullptr) {
-                return isBattleStatusKind0(arts->mStType) || isArtsUsable(arts->mStType, 1);
+                return isBuffStatus(arts->mStType) || isHealingStatus(arts->mStType, 1);
             }
             return false;
         }
@@ -416,7 +417,7 @@ namespace cf {
         virtual const char* getObjectName();   //0x98 (actor name; also overrides CObjectParam +0x40 in CfObjectActor)
         virtual CfObjectActor* getOwner();   //0x9C (base returns NULL; actors return self)
         virtual const CfObjectActor* getOwner() const;   //0xA0
-        virtual void updateStats(CtrlObjectParamEntry* arts);   //0xA4: current stats = table stats + equipment + skills + statuses
+        virtual void updateStats(CtrlObjectParamEntry* chara);   //0xA4: current stats = table stats + equipment + skills + statuses
         virtual void fillHpAndValue08(int flag);   //0xA8: sets (flag != 0) or adds the maximum
         virtual void revive(int val);   //0xAC: back to life with val hp, 0 = full
         virtual void clearRecasts();   //0xB0: recast time of every arts
@@ -601,7 +602,7 @@ namespace cf {
         virtual float getFrontAngle(); //0x340
         virtual u32 getDropVlb(); //0x344
         virtual void onStatsUpdate(); //0x348: empty in every class; called when the stats are updated
-        virtual void addEquipStats(CtrlObjectParamEntry* arts); //0x34C
+        virtual void addEquipStats(CtrlObjectParamEntry* chara); //0x34C
         virtual void updateHateEntries(float dt); //0x350
         virtual void updateRecasts(float step); //0x354: counts cast and recast times down
         virtual void updateStatusEntries(float dt); //0x358
@@ -715,14 +716,20 @@ inline bool toleratesElement(const cf::CActorStats* bs, int idx, int cat) {
     default: return false;
     }
 }
+// name-guess: columns of CActorStats::elemTol, what an element does to the actor.
+enum ToleranceColumn {
+    TOLERANCE_HALVES = 0,
+    TOLERANCE_IMMUNE = 1,
+    TOLERANCE_ABSORBS = 2
+};
 // The same, or the resistance has reached `threshold`.
-inline int resistsElement(const cf::CActorStats* bs, int idx, int cat, int threshold) {
-    switch (cat) {
-    case 1: case 2: case 3: return toleratesElement(bs, idx, cat);
+inline int resistsElement(const cf::CActorStats* bs, int column, int element, int threshold) {
+    switch (element) {
+    case 1: case 2: case 3: return toleratesElement(bs, column, element);
     case cf::ELEMENT_NONE: return 0;
     default:
-        if (getElementResist(bs, cat) >= threshold) return 1;
-        return toleratesElement(bs, idx, cat);
+        if (getElementResist(bs, element) >= threshold) return 1;
+        return toleratesElement(bs, column, element);
     }
 }
 // Effect of a hit by an element.

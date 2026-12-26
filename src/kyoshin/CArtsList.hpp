@@ -79,6 +79,9 @@ extern u8 sArtsFirstPalette;
 // The eight arts set for the character and its talent art in the middle. Class name is a name-guess.
 class CArtsSlots {
 public:
+    // The places of the slots: four arts, the talent art, four arts.
+    enum { SLOT_TALENT = 4 };
+
     CArtsSlots(nw4r::lyt::Layout* label, nw4r::lyt::ArcResourceAccessor* accessor);
     ~CArtsSlots();
 
@@ -87,11 +90,11 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo* info);
     void setCursorVisible(bool val);
-    void cursorDown(int skipEmpty);
-    void cursorUp(int skipEmpty);
+    void cursorDown(int skipTalentArt);
+    void cursorUp(int skipTalentArt);
     void syncSlots(u8 charId);
-    void showPrimary();
-    void setArts(s32 val);
+    void dropPick();
+    void setArts(s32 arts);
     bool isFirstPalette() const { return sArtsFirstPalette != 0 || mPcId != cf::CHARA_SHULK; }
     u8 getSelectedArts();
     u8 getSelectedLevel();
@@ -113,7 +116,7 @@ public:
     nw4r::lyt::Layout* mPickLayout; // 0x14 second cursor, shown while an art is picked up (name-guess)
     nw4r::lyt::AnimTransform* mPickAnimLoop; // 0x18 "_roop"
     nw4r::lyt::AnimTransform* mPickAnimOn; // 0x1C "_on"
-    s8 mSlot; // 0x20 0 to 8; 4 is the talent art in the middle
+    s8 mSlot; // 0x20 0 to 8
     s8 mPickSlot; // 0x21 slot the picked art comes from (name-guess)
     u8 mActive; // 0x22 the cursor is among the slots (name-guess)
     bool mIdle; // 0x23 no "on" animation is running
@@ -140,14 +143,14 @@ public:
     void pageDown();
     void fill(u8 charId);
     u8 getSelectedArts();
-    u8 getLevel(int key);
-    u16 getNeedAp(int key);
-    void levelUp(int key);
-    bool isLevelCapped(int key);
+    u8 getLevel(int arts);
+    u16 getNeedAp(int arts);
+    void levelUp(int arts);
+    bool isLevelCapped(int arts);
     bool isAtTop();
     bool isAtBottom();
-    void resetCursor();
-    void clampCursor();
+    void cursorToFirst();
+    void cursorToLast();
     void togglePick();
     void stepCursorLoop();
     void stepCursorOn();

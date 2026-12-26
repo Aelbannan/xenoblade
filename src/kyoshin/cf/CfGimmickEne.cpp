@@ -148,7 +148,7 @@ void CfGimmickEne::unbindActor(CfObjectEne* actor) {
         mActor = nullptr;
         mStateFlags &= ~FLAG_ARTS_RUNNING;
         if (mEnvSe != 0 && gGimmickEnvSound != 0) {
-            CfSoundMan::applySlotStop(1, gGimmickEnvSound, 10);
+            CfSoundMan::stopSlot(1, gGimmickEnvSound, 10);
             gGimmickEnvSound = 0;
         }
     }
@@ -175,7 +175,7 @@ void CfGimmickEne::start() {
         }
     }
     if (mSe != 0) {
-        CfSoundMan::playActorSound(1, mSe, 0, 0, 1.0f);
+        CfSoundMan::playSound(1, mSe, 0, 0, 1.0f);
     }
     mPhase = 0;
     mMode = MODE_RUN_PHASES;
@@ -423,9 +423,9 @@ void CfGimmickEne::runPhases() {
             }
             if (mEnvSe != 0) {
                 if (gGimmickEnvSound != 0) {
-                    CfSoundMan::applySlotStop(1, gGimmickEnvSound, 10);
+                    CfSoundMan::stopSlot(1, gGimmickEnvSound, 10);
                 }
-                gGimmickEnvSound = CfSoundMan::playActorSound(1, mEnvSe, 0, 0, 1.0f);
+                gGimmickEnvSound = CfSoundMan::playSound(1, mEnvSe, 0, 0, 1.0f);
             }
         }
         mPhase = phase;

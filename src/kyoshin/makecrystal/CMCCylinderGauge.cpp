@@ -135,15 +135,15 @@ void CMCCylinderGauge::updateIn() {
 
 void CMCCylinderGauge::updateFill() {
     // The bar rises to mFill. At the top the level goes up by one with its own animation, 9 at most.
-    float fVar1 = mFill;
-    if(fVar1 > 1.0f) {
-        fVar1 = 1.0f;
+    float fill = mFill;
+    if(fill > 1.0f) {
+        fill = 1.0f;
     }
-    float fVar2 = 1.0f + mAnimUp->GetFrame();
+    float frame = 1.0f + mAnimUp->GetFrame();
     u16 frameSize = mAnimUp->GetFrameSize();
-    float fVar3 = fVar1 * ((float)frameSize - 1.0f);
-    if(fVar2 > fVar3) {
-        fVar2 = fVar3;
+    float topFrame = fill * ((float)frameSize - 1.0f);
+    if(frame > topFrame) {
+        frame = topFrame;
         if(mFill >= 1.0f) {
             if(mLevel < 9) {
                 mLevel++;
@@ -162,7 +162,7 @@ void CMCCylinderGauge::updateFill() {
             }
         }
     }
-    mAnimUp->SetFrame(fVar2);
+    mAnimUp->SetFrame(frame);
     mLayout->Animate(0);
 }
 

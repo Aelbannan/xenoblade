@@ -24,7 +24,7 @@ bool CHelp_LearnArts::isTriggered() {
         return false;
     }
     if (hasQuestWindow()) {
-        mLearnArtsFlag = CQuestWindow::isOpen();
+        mLearnArtsFlag = CQuestWindow::hasRewards();
         return false;
     }
     if (CMenuGetItemMulti::isActive()) {

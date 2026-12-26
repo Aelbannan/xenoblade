@@ -79,9 +79,9 @@ void CScnEnvLgtCtrlResList::enableFilters(int enable) {
             mOwner->mFilterMan->appendFilter(filter);
             mFlags.set(FLAG_FILTERS);
             resetFilters();
-            mSceneBloom->mFlags &= ~1;
-            mBlend->mFlags.reset(2);
-            mBloom->mFlags.reset(2);
+            mSceneBloom->mFlags &= ~CScnBloomView::FLAG_ON;
+            mBlend->mFlags.reset(CScnFilter::FLAG_DRAW);
+            mBloom->mFlags.reset(CScnFilter::FLAG_DRAW);
         }
     } else {
         if (mFlags.test(FLAG_FILTERS)) {
@@ -101,21 +101,23 @@ void CScnEnvLgtCtrlResList::enableFilters(int enable) {
         }
     }
 }
+
 void CScnEnvLgtCtrlResList::showBlend(int show) {
     CScnBlend* blend = mBlend;
     if (blend == nullptr) return;
     if (show != 0)
-        blend->mFlags.set(2);
+        blend->mFlags.set(CScnFilter::FLAG_DRAW);
     else
-        blend->mFlags.reset(2);
+        blend->mFlags.reset(CScnFilter::FLAG_DRAW);
 }
+
 void CScnEnvLgtCtrlResList::showSceneBloom(int show) {
     CScnBloomView* bloom = mSceneBloom;
     if (bloom == nullptr) return;
     if (show != 0)
-        bloom->mFlags |= 1;
+        bloom->mFlags |= CScnBloomView::FLAG_ON;
     else
-        bloom->mFlags &= ~1;
+        bloom->mFlags &= ~CScnBloomView::FLAG_ON;
 }
 
 // Steps every controller. Returns whether there is one.
@@ -185,7 +187,7 @@ void CScnEnvLgtCtrlResList::exportToModel(CScnEnvLgtData* data, const ml::CVec3*
     data->mLightCount = count;
 }
 
-// Sets the time of day, in frames.
+// Sets the time of day, in seconds.
 void CScnEnvLgtCtrlResList::setTime(u32 time) {
     for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
         (*it)->setTime(time);
@@ -224,7 +226,7 @@ void CScnEnvLgtCtrlResList::loadSceneLights() {
     if (mFlags.test(FLAG_FOG_30)) {
         GXColor col = {0xFF, 0xFF, 0xFF, 0xFF};
         nw4r::g3d::Fog fog = getScnG3dRoot(mOwner)
-                ->GetFog(0x1e);
+                ->GetFog(30);
         fog.SetFogType(GX_FOG_NONE);
         GXColor colParam = col;
         fog.SetFogColor(colParam);
@@ -280,7 +282,7 @@ void CScnEnvLgtCtrlResList::blendFogs(float indoorRate) {
 }
 
 // Creates the controller of an 'STGL' resource. An exclusive one suspends the controllers that do not
-// have FLAG_KEEP; the only controller gets the light that the flash follows.
+// have FLAG_KEEP; one that is created alone gets a sun.
 IScnEnvCtl* CScnEnvLgtCtrlResList::createController(void* data, s32 lightCap) {
     reslist<IScnEnvCtl*>* list = &mCtrls;
     IScnEnvCtl* obj = createEnvLgtCtrl(
@@ -299,7 +301,7 @@ IScnEnvCtl* CScnEnvLgtCtrlResList::createController(void* data, s32 lightCap) {
     resetFilters();
     if (list->size() == 1) {
         for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
-            (*it)->pickFlashLight(1);
+            (*it)->pickSunLight(1);
         }
     }
     return obj;
@@ -307,12 +309,12 @@ IScnEnvCtl* CScnEnvLgtCtrlResList::createController(void* data, s32 lightCap) {
 
 // Deletes a controller. The others resume when no exclusive controller is left.
 void CScnEnvLgtCtrlResList::removeController(IScnEnvCtl* target) {
-    bool freed = false;
+    bool resume = false;
     if (target != nullptr) {
         reslist<IScnEnvCtl*>::iterator it = mCtrls.find(target);
         if (it != mCtrls.end()) {
             if ((*it)->isExclusive()) {
-                freed = true;
+                resume = true;
             }
             if (*it != nullptr) {
                 delete *it;
@@ -321,14 +323,14 @@ void CScnEnvLgtCtrlResList::removeController(IScnEnvCtl* target) {
             mCtrls.erase(it);
         }
     }
-    if (freed) {
+    if (resume) {
         for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
             if ((*it)->isExclusive()) {
-                freed = false;
+                resume = false;
                 break;
             }
         }
-        if (freed) {
+        if (resume) {
             for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
                 (*it)->setSuspended(0);
             }
@@ -340,46 +342,45 @@ void CScnEnvLgtCtrlResList::removeController(IScnEnvCtl* target) {
     resetFilters();
 }
 
-// Blends to flash slot `slot` - 1, or back when it is 0, over `duration` frames.
-void CScnEnvLgtCtrlResList::setFlash(s32 slot, float duration) {
-    if (slot != 0) {
+// Changes to the weather of an area (WEATHER_AREA_*) over `frames` frames; WEATHER_AREA_NONE is the
+// normal one.
+void CScnEnvLgtCtrlResList::setWeather(s32 weather, float frames) {
+    if (weather != 0) {
         for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
             if ((*it)->isRunning()) {
-                (*it)->setFlash(1, slot - 1, duration);
+                (*it)->setWeather(1, weather - 1, frames);
             }
         }
     } else {
         for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
             if ((*it)->isRunning()) {
-                (*it)->setFlash(0, 0, duration);
+                (*it)->setWeather(0, 0, frames);
             }
         }
     }
 }
 
-// Switches a light on (`clear`) or off.
-void CScnEnvLgtCtrlResList::setLightBit(int bit, int clear) {
+void CScnEnvLgtCtrlResList::enableLight(int id, int enable) {
     for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
-        (*it)->enableLight(bit, clear);
+        (*it)->enableLight(id, enable);
     }
 }
 
-// Fades a light in (`dir`) or out over `duration` frames.
-void CScnEnvLgtCtrlResList::startLightFade(int slot, int dir, float duration) {
+// Fades a light in or out over `frames` frames.
+void CScnEnvLgtCtrlResList::fadeLight(int id, int fadeIn, float frames) {
     for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
-        (*it)->fadeLight(slot, dir, duration);
+        (*it)->fadeLight(id, fadeIn, frames);
     }
 }
 
-// Raises and lowers the blend with the time of day, eases both
-// levels towards their targets and gives them to the blend filter: the sign of the
-// second one picks the blend mode.
+// Raises and lowers the tint of the blend with the time of day, eases tint and level towards their
+// targets and gives them to the blend filter: the sign of the level picks the blend mode.
 void CScnEnvLgtCtrlResList::updateBlend(int indoor) {
-    // The blend rises between the first two times and falls between the last two.
-    static int riseStart = 0x4650;
-    static int riseEnd = 0x5460;
-    static int fallStart = 0x10428;
-    static int fallEnd = 0x10B30;
+    // The tint rises between the first two times and falls between the last two.
+    static int riseStart = 5 * 3600;             // 5:00
+    static int riseEnd = 6 * 3600;               // 6:00
+    static int fallStart = 18 * 3600 + 30 * 60;  // 18:30
+    static int fallEnd = 19 * 3600;              // 19:00
 
     f32 speed = 0.06f;
     f32 level = 0.5f;
@@ -401,21 +402,20 @@ void CScnEnvLgtCtrlResList::updateBlend(int indoor) {
     mBlendTint += speed * (tint - mBlendTint);
     f32 alpha;
     if (mBlendLevel < 0.0f) {
-        mBlend->mBlendType = 3;
+        mBlend->mBlendType = GX_BM_SUBTRACT;
         alpha = -mBlendLevel;
     } else {
-        mBlend->mBlendType = 1;
+        mBlend->mBlendType = GX_BM_BLEND;
         alpha = mBlendLevel;
     }
     ml::CCol3 tintColor(mBlendTint, mBlendTint, mBlendTint);
-    mBlend->mRect.color = ml::CCol4(1.0f, 1.0f, 1.0f, alpha);
-    mBlend->mRect.tint = tintColor;
+    mBlend->mColors.color = ml::CCol4(1.0f, 1.0f, 1.0f, alpha);
+    mBlend->mColors.tint = tintColor;
 }
 
 // A ray down from the camera tells whether it is indoors; the state follows after more than five
-// frames of the other answer. Then
-// every light resource in use sets up the filters and the fog, and filters nobody uses are
-// turned off.
+// frames of the other answer. Then every controller in use sets up the filters and the fog, and
+// filters nobody uses are turned off.
 void CScnEnvLgtCtrlResList::updateFilters() {
     if (mFlags.test(FLAG_ADVANCED)) {
         mOwner->mFogMan->setMode(CScnFogMan::MODE_LIGHT);
@@ -464,15 +464,15 @@ void CScnEnvLgtCtrlResList::updateFilters() {
     }
 
     indoor = isIndoor();
-    bool hitA = false;
-    bool hitB = false;
+    bool hasBlend = false;
+    bool hasBloom = false;
     mOwner->mVirtualLight->blendIndoor(indoor);
     u32 fog = 0;
     for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
         if ((*it)->isRunning()) {
-            hitA = hitA | (*it)->applyBlend(mBlend, indoor);
+            hasBlend = hasBlend | (*it)->applyBlend(mBlend, indoor);
             (*it)->applySceneBloom(mSceneBloom, indoor);
-            hitB = hitB | (*it)->applyBloom(mBloom, indoor);
+            hasBloom = hasBloom | (*it)->applyBloom(mBloom, indoor);
             (*it)->getActiveFog(&fog);
         }
     }
@@ -483,16 +483,16 @@ void CScnEnvLgtCtrlResList::updateFilters() {
         fog = 30;
     }
     mOwner->mFogMan->mActiveFog = fog;
-    if (hitB == 0) {
-        mBloom->mFlags.reset(2);
+    if (hasBloom == 0) {
+        mBloom->mFlags.reset(CScnFilter::FLAG_DRAW);
     }
-    if (hitA == 0) {
+    if (hasBlend == 0) {
         if (mFlags.test(FLAG_TEST_INDOOR)) {
             updateBlend(indoor);
-            hitA = 1;
+            hasBlend = 1;
         }
-        if (hitA == 0) {
-            mBlend->mFlags.reset(2);
+        if (hasBlend == 0) {
+            mBlend->mFlags.reset(CScnFilter::FLAG_DRAW);
         }
     }
 }
@@ -522,7 +522,7 @@ void CScnEnvLgtCtrlResList::resetFilters() {
     mSceneBloom->mColor = ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f);
     mSceneBloom->mBlurColor = ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f);
     mSceneBloom->mBlurTint = ml::CVec3(0.5f, 0.5f, 0.5f);
-    mSceneBloom->mFlags &= ~4;
+    mSceneBloom->mFlags &= ~CScnBloomView::FLAG_BLUR_PASS;
     mSceneBloom->mFourTap = one;
     mSceneBloom->mBlurStep = 2.0f;
     mSceneBloom->mPassNum = 3;
@@ -544,8 +544,8 @@ void CScnEnvLgtCtrlResList::resetFilters() {
     mBlend->setRenderToTexture(1);
     mBlend->mTexFormat = four;
     mBlend->setHalfSize(1);
-    mBlend->mRect.color = ml::CCol4(1.0f, 1.0f, 1.0f, 0.5f);
-    mBlend->mRect.tint = ml::CCol3(0.4f, 0.4f, 0.4f);
+    mBlend->mColors.color = ml::CCol4(1.0f, 1.0f, 1.0f, 0.5f);
+    mBlend->mColors.tint = ml::CCol3(0.4f, 0.4f, 0.4f);
 
     mBloom->mBlendType = one;
     mBloom->mBlendSrc = four;

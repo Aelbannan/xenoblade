@@ -7,8 +7,8 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-// name-guess: per-slot effect ids. Below 0x200 an id is an NPC actor; from
-// 0x200 up it is a manager resource (id - 0x200).
+// name-guess: default effect of each slot, 0 = none. Below 0x200 it is a common effect, from there on effect id - 0x200 of
+// the character.
 static const u16 sEneEffectIds[44] = {
     0x0079, 0x0051, 0x0065, 0x0201, 0x0202, 0x0203, 0x0204, 0x0205,
     0x0206, 0x020F, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
@@ -21,10 +21,10 @@ static const u16 sEneEffectIds[44] = {
 namespace cf {
 
 CCharEffectEne::CCharEffectEne() {
-    mFlags |= 1;
+    mFlags |= FLAG_ENEMY;
 }
 
-CfObjectEff* CCharEffectEne::getObj(u32 idx, s32 id) {
+CfObjectEff* CCharEffectEne::createEffect(u32 idx, s32 id) {
     CfObjectEff* result = nullptr;
     if (id < 0) {
         u16 entry = sEneEffectIds[idx];

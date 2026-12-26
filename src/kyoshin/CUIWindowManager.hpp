@@ -70,9 +70,9 @@ public:
                                          bool hasItemData, bool force, bool pauseItemMenu, bool hasSpecialItem);
     static IUIWindow* createGetItemMulti(CItemFour* box, u32 force);
     static IUIWindow* createKizunaTalk(u32 charId);
-    // The two differ in the kind of the target.
-    static IUIWindow* createQstCnt0(u32 questId, u32 targetId, u32 count, u32 goal);
-    static IUIWindow* createQstCnt1(u32 questId, u32 targetId, u32 count, u32 goal);
+    // How many of the enemies or items a quest asks for are done.
+    static IUIWindow* createQstCntEnemy(u32 questId, u32 targetId, u32 count, u32 goal);
+    static IUIWindow* createQstCntItem(u32 questId, u32 targetId, u32 count, u32 goal);
     static IUIWindow* createBattleEnd(u32 id);
     static IUIWindow* createPTChangeNotice(u32 force);
     static IUIWindow* createSysWinSave();

@@ -488,7 +488,7 @@ void CCol6System::showCursor(CCur18& cursor) {
 inline void CCol6System::openMessage(char* text) {
     mMessageWin.setKindContent(text, nullptr);
     mMessageWin.open();
-    cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
+    cf::CfSoundMan::playSound(1, 0x134, 0, 0, 1.0f);
 }
 
 inline void CCol6System::closeMessageOnButton() {
@@ -506,7 +506,7 @@ inline void CCol6System::closeMessageOnButton() {
 
 inline void CCol6System::fadeOut() {
     mState = STATE_FADE_OUT;
-    CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+    CUICfManager::createFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
 }
 
 inline void CCol6System::playMoveStart(CCol6CameraMove& move) {
@@ -685,7 +685,7 @@ void CCol6System::Move() {
         if (!mConfirmWin.isIdle()) break;
         if (mConfirmRow == 0) {
             mState = STATE_REBUILD;
-            CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+            CUICfManager::createFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
             payMaterials(mCursorRow);
         } else {
             mState = STATE_CATEGORY;
@@ -704,9 +704,9 @@ void CCol6System::Move() {
         break;
 
     case STATE_REBUILD_SOUND:
-        if (cf::CfSoundMan::touchSlotById(mSoundId) != nullptr) break;
+        if (cf::CfSoundMan::getSlotById(mSoundId) != nullptr) break;
         mState = STATE_REBUILD_MOVE1;
-        CUICfManager::queueFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
+        CUICfManager::createFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
         playMoveStart(mScene.mMove1);
         break;
 
@@ -743,7 +743,7 @@ void CCol6System::Move() {
             if (fade->isActive()) break;
         }
         mState = STATE_END;
-        CUICfManager::queueFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
+        CUICfManager::createFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
         cf::CfGameManager::createFollowCamera(0, 0, 0);
         break;
 
@@ -1061,7 +1061,7 @@ void CCol6System::updateCategory(s32 category) {
                     int need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, row);
                     LayoutSetTextBoxFmtValue(mLayout, namePane, name, nullptr);
                     setLayoutTextBoxNumber(mLayout, needPane, need);
-                    setLayoutTextBoxNumber(mLayout, ownedPane, CItemBlock::getFamilyCount(item));
+                    setLayoutTextBoxNumber(mLayout, ownedPane, CItemBlock::countItem(item));
                 } else {
                     LayoutSetTextBoxFmtValue(mLayout, namePane, "", nullptr);
                     LayoutSetTextBoxFmtValue(mLayout, needPane, "", nullptr);
@@ -1127,13 +1127,13 @@ void CCol6System::payMaterials(s32 category) {
         char countColumn[0x20];
         sprintf(countColumn, "number%d", number);
         int need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, row);
-        CItemData* item = CItemBlock::findItemByFamily(id);
+        CItemData* item = CItemBlock::findItem(id);
         if (item == nullptr) continue;
-        s32 count = CItemBlock::getFamilyCount(id);
+        s32 count = CItemBlock::countItem(id);
         if (count == need) {
             item->getImpl()->clear(item);
         } else {
-            item->initFromFamily(id, count - need);
+            item->initItem(id, count - need);
         }
     }
 }
@@ -1155,8 +1155,8 @@ bool CCol6System::canPayMaterials() {
         char countColumn[0x20];
         sprintf(countColumn, "number%d", number);
         u8 need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, level + mCursorRow * 5 + 1);
-        if (CItemBlock::findItemByFamily(id) == nullptr) return false;
-        if ((s32)CItemBlock::getFamilyCount(id) < need) return false;
+        if (CItemBlock::findItem(id) == nullptr) return false;
+        if ((s32)CItemBlock::countItem(id) < need) return false;
     }
     return true;
 }
@@ -1457,7 +1457,7 @@ void CCol6System::rebuild() {
     u16 questFlag = BdatGetU16ByTableKey("CL6_uplist", "rev_qstflag", row);
     if (questFlag != 0) setGameFlag(questFlag + FLAG_QUEST, QUEST_STATE_CLOSED);
     u16 sound = BdatGetU16ByTableKey("CL6_uplist", "rev_sound", row);
-    mSoundId = cf::CfSoundMan::playActorSound(1, sound, 0, 0, 1.0f);
+    mSoundId = cf::CfSoundMan::playSound(1, sound, 0, 0, 1.0f);
 
     mScene.load(row);
     updateSummary();
@@ -1525,7 +1525,7 @@ void CCol6System::showResult() {
     mMessageWin.setKindContent(text.mString, nullptr);
     mMessageWin.applyKind(1);
     mMessageWin.open();
-    cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
+    cf::CfSoundMan::playSound(1, 0x134, 0, 0, 1.0f);
 }
 
 // Scene for the new level of the whole colony, once the screen is black.
@@ -1539,7 +1539,7 @@ void CCol6System::startLevelScene() {
     }
 
     mState = STATE_LEVEL_MOVE1;
-    CUICfManager::queueFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
+    CUICfManager::createFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
     playMoveStart(mScene.mMove1);
 
     u8 level = getGameFlag(FLAG_COL6_TOTAL_LEVEL);
@@ -1589,7 +1589,7 @@ void CCol6System::checkLevel() {
 
         if (isNewLevel != 0) {
             mState = STATE_LEVEL_START;
-            CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+            CUICfManager::createFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         } else if (isFinished != 0) {
             mState = STATE_CATEGORY_REWARD_MESSAGE;
             char* line1 = BdatGetStrByTableKey("MNU_col6", "name", mCursorRow + 0x72);

@@ -14,59 +14,59 @@
 #include "libs/monolib/src/lod/LODObjectDraw.hpp"
 #include "monolib/effect/EffectScene.hpp"
 
-const u32 sLodMask = 0xFE;
+const u32 sLodHideFlags = 0xFE;
 
-LODFileHeader* LodBufferBase;  // current file
+LODFileHeader* LodFile;
 LOD::LodDrawObject* LodCurrentObject;
 u8* LodTexCoordArray;
 u8* LodColorArray;
 LODTypeDesc* LodTypeDescs;
 LODElemDesc* LodElemDescs;
 nw4r::g3d::ResFile* LodCurrentResFile;
-LOD::LODG3dMgr* LodObjectRecords;
-const u16* LodMatrixIndexTable;
-LODAnimElem* LodMatrixDataTable;
-s32 LodTexcoordHighWater;
-s32 LodObjectIndex;
-s32 LodMatrixCacheSlot;
-const Mtx* LodMatrixCachePtr;
-s32 LodMatrixSlotBias;
+LOD::LODG3dMgr* LodG3dMgr;
+const u16* LodAnimIndices;
+LODAnimElem* LodAnimElems;
+s32 LodTexCoordArrayCount;
+s32 LodDrawChain;
+s32 LodSwingMtxChain;
+const Mtx* LodSwingMtxBase;
+s32 LodElemIndex;
 f32 LodNodeMtxFrame;
-s32 LodFadeAlpha;
-LOD::LODSwing* LodMatrixRecordBase;
+s32 LodNearAlpha;
+LOD::LODSwing* LodSwings;
 u32 LodStateFlags;
-u32 LodCurrentRecordId;
+u32 LodCurrentTypeData;
 s32 LodTimeOfDay;
-u32 LodFadeGroupA;
-u32 LodFadeGroupB;
-u32 LodFadeGroupValue;
+u32 LodGroup;
+u32 LodPrevGroup;
+u32 LodGroupFrame;
 s16 LodNormalStride;
 
-ml::CVec3 sLodCameraRight;            // camera right axis (x axis in view space)
-ml::CVec3 sLodCameraUp;           // camera up axis (y axis in view space)
-ml::CVec3 sLodCameraEyePos;          // camera position
-ml::CMat34 sLodFixedViewMatrix;      // inverse of the camera matrix
-ml::CMat34 LodViewMatrix;
-f32 LodFadeScalars[4];
-ml::CMat34 LodMatrixWorkArea[8];
-ml::CMat34 LodBillboardMatrixTable[8]; // normal matrices of the current record
+ml::CVec3 sLodCameraRight;
+ml::CVec3 sLodCameraUp;
+ml::CVec3 sLodCameraEyePos;
+ml::CMat34 sLodViewMtx;      // world to camera
+ml::CMat34 LodElemMtx;
+f32 LodWeatherAlphas[4];
+ml::CMat34 LodNodeMtxs[8];
+ml::CMat34 LodInvNodeMtxs[8]; // camera to node
 
 // Tests whether the draw data of a type is shown at the current time of day.
-typedef s32 (*LodPickFn)(void*);
+typedef s32 (*LodShownFn)(void*);
 
 // By LODTypeDesc::mKind - 2.
-LOD::LodDrawFn LodDrawDispatchTable[3] = {
-    (LOD::LodDrawFn)&LOD::LODBillboard::drawLodRecordExt,
-    (LOD::LodDrawFn)&LOD::LODObjectDraw::dispatchLodRecord,
-    (LOD::LodDrawFn)&LOD::LODBillboard::drawLodRecord,
+LOD::LodDrawFn LodDrawTable[3] = {
+    (LOD::LodDrawFn)&LOD::LODBillboard::drawFacing,
+    (LOD::LodDrawFn)&LOD::LODObjectDraw::drawObject,
+    (LOD::LodDrawFn)&LOD::LODBillboard::drawUpright,
 };
-LodPickFn LodPickDispatchTable[3] = {
-    (LodPickFn)&LOD::LODElemDraw::isRecordVisible,
-    (LodPickFn)&LOD::LODObjectDraw::dispatchLodRecords,
-    (LodPickFn)&LOD::LODElemDraw::isRecordVisible,
+LodShownFn LodShownTable[3] = {
+    (LodShownFn)&LOD::LODElemDraw::isBillboardShown,
+    (LodShownFn)&LOD::LODObjectDraw::isObjectShown,
+    (LodShownFn)&LOD::LODElemDraw::isBillboardShown,
 };
 
-// Normalize a view axis; a zero-length axis becomes ml::CVec3::zero.
+// Normalizes an axis; a null one stays null.
 static inline void normalizeLodAxis(ml::CVec3& axis) {
     if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z == 0.0f) {
         axis.setZero();
@@ -76,31 +76,31 @@ static inline void normalizeLodAxis(ml::CVec3& axis) {
 }
 
 // Start of a draw pass.
-void LOD::LODElemDraw::setupLodFrame(
-    const Mtx* input, LODTypeDesc* types, LODG3dMgr* g3dMgr, u8* texCoords,
-    u8* colors, LODSwing* swings, LODElemDesc* elems, LODAnimElem* outs, const u16* outIndices) {
+void LOD::LODElemDraw::beginDraw(
+    const Mtx* cameraMtx, LODTypeDesc* types, LODG3dMgr* g3dMgr, u8* texCoords,
+    u8* colors, LODSwing* swings, LODElemDesc* elems, LODAnimElem* animElems, const u16* animIndices) {
     LodTypeDescs = types;
     LodStateFlags = 0;
-    sLodFixedViewMatrix = *(const ml::CMat34*)input;
-    LodObjectRecords = g3dMgr;
+    sLodViewMtx = *(const ml::CMat34*)cameraMtx;
+    LodG3dMgr = g3dMgr;
     LodTexCoordArray = texCoords;
     LodColorArray = colors;
-    LodMatrixRecordBase = swings;
+    LodSwings = swings;
     LodElemDescs = elems;
-    LodMatrixIndexTable = outIndices;
-    LodMatrixDataTable = outs;
+    LodAnimIndices = animIndices;
+    LodAnimElems = animElems;
 
-    sLodFixedViewMatrix.invert(&sLodFixedViewMatrix);
+    sLodViewMtx.invert(&sLodViewMtx);
     GXSetCurrentMtx(GX_PNMTX0);
-    LODFileHeader* file = LodBufferBase;
-    LOD::LODElemDraw::selectLinearLookup();
+    LODFileHeader* file = LodFile;
+    LOD::LODElemDraw::selectLinearCurves();
 
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-    if (file->mVersion >= 0x3EE) {
+    if (file->mVersion >= 1006) {
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_NRM, GX_NRM_XYZ, GX_S16, 14);
         LodNormalStride = 6;
-        if (file->mVersion >= 0x3EF) {
-            LOD::LODElemDraw::selectCubicLookup();
+        if (file->mVersion >= 1007) {
+            LOD::LODElemDraw::selectHermiteCurves();
         }
     } else {
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_NRM, GX_NRM_XYZ, GX_F32, 0);
@@ -122,9 +122,8 @@ void LOD::LODElemDraw::setupLodFrame(
     GXSetChanCtrl(GX_ALPHA0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
     GXSetChanCtrl(GX_COLOR1A1, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
 
-    // Split the camera matrix into its position and rotation parts, then rotate
-    // the x/y axes into view space.
-    ml::CMat34 rot = *(const ml::CMat34*)input;
+    // Position of the camera, and its x and y axes in the world.
+    ml::CMat34 rot = *(const ml::CMat34*)cameraMtx;
     sLodCameraEyePos.x = rot.m[0][3];
     sLodCameraEyePos.y = rot.m[1][3];
     sLodCameraEyePos.z = rot.m[2][3];
@@ -139,85 +138,85 @@ void LOD::LODElemDraw::setupLodFrame(
     normalizeLodAxis(sLodCameraRight);
     normalizeLodAxis(sLodCameraUp);
 
-    LodCurrentRecordId = (u32)-1;
+    LodCurrentTypeData = (u32)-1;
     LodNodeMtxFrame = 1000000.0f;
-    GXLoadPosMtxImm(sLodFixedViewMatrix.mtx, GX_PNMTX0);
+    GXLoadPosMtxImm(sLodViewMtx.mtx, GX_PNMTX0);
 }
 
 // Loads the matrices of something that swings: the fixed point of the chain and its
 // two moving points.
-void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
-    s32 slot = (index << 3) + ((LodMatrixSlotBias + offset) & 7);
+void loadLodSwingMtx(s32 set, s32 chain, const Mtx* mtx) {
+    s32 slot = (set << 3) + ((LodElemIndex + chain) & 7);
 
-    if ((LodStateFlags & LOD_STATE_SWING_MTX) && LodMatrixCacheSlot == slot &&
-        LodMatrixCachePtr == mtx) {
+    if ((LodStateFlags & LOD_STATE_SWING_MTX) && LodSwingMtxChain == slot &&
+        LodSwingMtxBase == mtx) {
         return;
     }
 
-    const LOD::LODSwingChain* record = &LodMatrixRecordBase->mElems[slot];
+    const LOD::LODSwingChain* swing = &LodSwings->mChains[slot];
     ml::CMat34 work[3];
-    PSMTXConcat(LodViewMatrix.mtx, *mtx, work[0].mtx);
-    ml::CMat34::mul(work[1], record->mMtxB, work[0]);
-    ml::CMat34::mul(work[2], record->mMtxA, work[0]);
+    PSMTXConcat(LodElemMtx.mtx, *mtx, work[0].mtx);
+    ml::CMat34::mul(work[1], swing->mMidMtx, work[0]);
+    ml::CMat34::mul(work[2], swing->mTipMtx, work[0]);
 
     u32 mtxId = 6;
     for (int i = 0; i < 3; i++) {
         ml::CMat34 t;
-        ml::CMat34::mul(t, work[i], sLodFixedViewMatrix);
+        ml::CMat34::mul(t, work[i], sLodViewMtx);
         GXLoadPosMtxImm(t.mtx, mtxId);
-        ml::CMat34& normal = LodBillboardMatrixTable[i];
-        PSMTXInverse(t.mtx, normal.mtx);
-        PSMTXTranspose(normal.mtx, t.mtx);
+        ml::CMat34& inv = LodInvNodeMtxs[i];
+        PSMTXInverse(t.mtx, inv.mtx);
+        PSMTXTranspose(inv.mtx, t.mtx);
         GXLoadNrmMtxImm(t.mtx, mtxId);
         mtxId += 3;
     }
 
-    LodMatrixCacheSlot = slot;
-    LodMatrixCachePtr = mtx;
+    LodSwingMtxChain = slot;
+    LodSwingMtxBase = mtx;
     LodStateFlags |= LOD_STATE_SWING_MTX;
 }
 
 // Draws an element of the file.
-void LOD::LODElemDraw::dispatchLodDraw(LODElem* p) {
+void LOD::LODElemDraw::drawElement(LODElem* p) {
     LODTypeDesc* rec = &LodTypeDescs[p->mSlot];
 
-    if (LodCurrentRecordId != rec->mData) {
+    if (LodCurrentTypeData != rec->mData) {
         LodStateFlags |= LOD_STATE_NEW_OBJECT;
         LodStateFlags &= ~(LOD_STATE_ARRAYS | LOD_STATE_GROUP_FADE | LOD_STATE_GROUP_FADING);
     } else {
         LodStateFlags &= ~(LOD_STATE_NEW_OBJECT | LOD_STATE_GROUP_FADE | LOD_STATE_GROUP_FADING);
     }
 
-    LodMatrixSlotBias = p->mIndex;
-    LodFadeAlpha = p->mNearAlpha;
-    setLodColorFactor(p->mAlpha);
+    LodElemIndex = p->mIndex;
+    LodNearAlpha = p->mNearAlpha;
+    setLodElementAlpha(p->mAlpha);
 
     if (p->mFlags & LODElem::FLAG_HAS_GROUPS) {
-        LodFadeGroupA = p->mGroup;
+        LodGroup = p->mGroup;
         if (p->mFlags & LODElem::FLAG_GROUP_FADE) {
-            LodFadeGroupB = p->mPrevGroup;
-            LodFadeGroupValue = p->mGroupFrame;
+            LodPrevGroup = p->mPrevGroup;
+            LodGroupFrame = p->mGroupFrame;
             LodStateFlags |= LOD_STATE_GROUP_FADE;
         }
-        LodDrawDispatchTable[rec->mKind - 2](LodBufferBase->getData<void>(rec->mData),
+        LodDrawTable[rec->mKind - 2](LodFile->getData<void>(rec->mData),
                                        &LodElemDescs[p->mIndex]);
         if ((LodStateFlags & LOD_STATE_GROUP_FADE) && !(LodStateFlags & LOD_STATE_GROUP_FADING)) {
             p->mFlags &= ~LODElem::FLAG_GROUP_FADE;
         }
     } else {
-        LodDrawDispatchTable[rec->mKind - 2](LodBufferBase->getData<void>(rec->mData),
+        LodDrawTable[rec->mKind - 2](LodFile->getData<void>(rec->mData),
                                        &LodElemDescs[p->mIndex]);
     }
 
-    LodCurrentRecordId = rec->mData;
+    LodCurrentTypeData = rec->mData;
 }
 
 // Draws an element of a block.
-void LOD::LODElemDraw::bindLodCache(u32 index, u32 value, f32 scale) {
+void LOD::LODElemDraw::drawBlockElement(u32 slot, u32 elemIndex, f32 scale) {
     LodStateFlags |= LOD_STATE_NEW_OBJECT | LOD_STATE_ARRAYS;
-    LodCurrentResFile = &LodObjectRecords->mChildren[index].mResFile;
+    LodCurrentResFile = &LodG3dMgr->mBlocks[slot].mResFile;
 
-    LODBlockHeader* block = LodObjectRecords->mChildren[index].mBlock;
+    LODBlockHeader* block = LodG3dMgr->mBlocks[slot].mBlock;
     LodIndTexMtxEntry* indTexMtx = block->getData<LodIndTexMtxEntry>(block->mIndTexMtxOffset);
     LodTexSel* texSel = block->getData<LodTexSel>(block->mTexSelOffset);
     LodStateRec* state = block->getData<LodStateRec>(block->mStateOffset);
@@ -225,33 +224,33 @@ void LOD::LODElemDraw::bindLodCache(u32 index, u32 value, f32 scale) {
     LodTexSelRecords = texSel;
     LodIndTexMtxRecords = indTexMtx;
 
-    LOD::LODCurve::initLodTables(block->getData<LOD::LODCacheHeader>(block->mCurveOffset));
+    LOD::LODCurve::setTables(block->getData<LOD::LODCacheHeader>(block->mCurveOffset));
 
-    LodMatrixSlotBias = value;
-    LodDrawDispatchTable[1](block->getData<void>(block->mDrawObjOffset), &LodElemDescs[value]);
+    LodElemIndex = elemIndex;
+    LodDrawTable[1](block->getData<void>(block->mDrawObjOffset), &LodElemDescs[elemIndex]);
 }
 
-s32 LOD::LODElemDraw::dispatchLodPick(const LODTypeDesc* obj) {
-    return LodPickDispatchTable[obj->mKind - 2](LodBufferBase->getData<void>(obj->mData));
+s32 LOD::LODElemDraw::isTypeShown(const LODTypeDesc* obj) {
+    return LodShownTable[obj->mKind - 2](LodFile->getData<void>(obj->mData));
 }
 
-void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c) {
-    if (0.0f != a) {
-        LodFadeScalars[0] = a;
-        LodStateFlags |= LOD_STATE_LOOK_1;
+void setLodWeatherAlphas(s16 mode, f32 weatherA, f32 weatherB, f32 any) {
+    if (0.0f != weatherA) {
+        LodWeatherAlphas[0] = weatherA;
+        LodStateFlags |= LOD_STATE_WEATHER_A;
     }
-    if (0.0f != b) {
-        LodStateFlags |= LOD_STATE_LOOK_2;
-        LodFadeScalars[1] = b;
+    if (0.0f != weatherB) {
+        LodStateFlags |= LOD_STATE_WEATHER_B;
+        LodWeatherAlphas[1] = weatherB;
     }
-    if (0.0f == c) {
+    if (0.0f == any) {
         return;
     }
-    LodStateFlags |= LOD_STATE_LOOK_ANY;
-    LodFadeScalars[2] = c;
+    LodStateFlags |= LOD_STATE_WEATHER_ANY;
+    LodWeatherAlphas[2] = any;
 }
 
-bool LOD::LODElemDraw::isRecordVisible(const LOD::LODBillboard* rec) {
+bool LOD::LODElemDraw::isBillboardShown(const LOD::LODBillboard* rec) {
     if (rec->mFlags & LOD_COMMAND_TIME_RANGE) {
         return isLodTimeInRange(rec->mStartMinute * 60, rec->mEndMinute * 60);
     }
@@ -267,155 +266,157 @@ void bindLodVertexArrays(s32 count) {
             GXSetArray((GXAttr)(GX_VA_TEX0 + i), LodTexCoordArray, 8);
             ++i;
         }
-        LodTexcoordHighWater = count;
+        LodTexCoordArrayCount = count;
     } else {
-        s32 i = LodTexcoordHighWater;
+        s32 i = LodTexCoordArrayCount;
         while (i < count) {
             GXSetArray((GXAttr)(GX_VA_TEX0 + i), LodTexCoordArray, 8);
             ++i;
         }
-        if (LodTexcoordHighWater < count) {
-            LodTexcoordHighWater = count;
+        if (LodTexCoordArrayCount < count) {
+            LodTexCoordArrayCount = count;
         }
     }
     GXSetCullMode(GX_CULL_NONE);
 }
 
-// Fades by the closeness of the camera and by the look of the map the command
-// belongs to. True when it is not shown.
-s32 updateLodFade(u32 flags) {
+// Fades by the closeness of the camera and by the weather the
+// command is for (LOD_COMMAND_WEATHER_A).
+bool applyLodWeatherFade(u32 flags) {
     if (flags & LOD_COMMAND_NEAR_FADE) {
-        s32 v = LodFadeAlpha;
+        s32 v = LodNearAlpha;
         if (v == 0) {
-            return 1;
+            return true;
         }
         if (v != 0xFF) {
             setLodFadeAlpha(v);
         }
     }
 
-    if (LodStateFlags & (LOD_STATE_LOOK_1 | LOD_STATE_LOOK_2 | LOD_STATE_LOOK_ANY)) {
-        if (flags & (LOD_COMMAND_NOT_LOOK_1 | LOD_COMMAND_NOT_LOOK_2 | LOD_COMMAND_LOOK_1 | LOD_COMMAND_LOOK_2)) {
-            if ((flags & (LOD_COMMAND_NOT_LOOK_1 | LOD_COMMAND_NOT_LOOK_2)) ==
-                (LOD_COMMAND_NOT_LOOK_1 | LOD_COMMAND_NOT_LOOK_2)) {
-                if (1.0f == LodFadeScalars[2]) {
-                    return 1;
+    if (LodStateFlags & (LOD_STATE_WEATHER_A | LOD_STATE_WEATHER_B | LOD_STATE_WEATHER_ANY)) {
+        if (flags & (LOD_COMMAND_NOT_WEATHER_A | LOD_COMMAND_NOT_WEATHER_B |
+                     LOD_COMMAND_WEATHER_A | LOD_COMMAND_WEATHER_B)) {
+            if ((flags & (LOD_COMMAND_NOT_WEATHER_A | LOD_COMMAND_NOT_WEATHER_B)) ==
+                (LOD_COMMAND_NOT_WEATHER_A | LOD_COMMAND_NOT_WEATHER_B)) {
+                if (1.0f == LodWeatherAlphas[2]) {
+                    return true;
                 }
-                scaleLodFadeAlpha(1.0f - LodFadeScalars[2]);
-                return 0;
+                scaleLodFadeAlpha(1.0f - LodWeatherAlphas[2]);
+                return false;
             }
-            if ((flags & (LOD_COMMAND_LOOK_1 | LOD_COMMAND_LOOK_2)) == (LOD_COMMAND_LOOK_1 | LOD_COMMAND_LOOK_2)) {
-                if (1.0f != LodFadeScalars[2]) {
-                    scaleLodFadeAlpha(LodFadeScalars[2]);
+            if ((flags & (LOD_COMMAND_WEATHER_A | LOD_COMMAND_WEATHER_B)) ==
+                (LOD_COMMAND_WEATHER_A | LOD_COMMAND_WEATHER_B)) {
+                if (1.0f != LodWeatherAlphas[2]) {
+                    scaleLodFadeAlpha(LodWeatherAlphas[2]);
                 }
-                return 0;
+                return false;
             }
             for (s32 i = 0; i < 2; ++i) {
-                if (LodStateFlags & (LOD_STATE_LOOK_1 << i)) {
-                    if (flags & (LOD_COMMAND_NOT_LOOK_1 << i)) {
-                        if (1.0f == LodFadeScalars[i]) {
-                            return 1;
+                if (LodStateFlags & (LOD_STATE_WEATHER_A << i)) {
+                    if (flags & (LOD_COMMAND_NOT_WEATHER_A << i)) {
+                        if (1.0f == LodWeatherAlphas[i]) {
+                            return true;
                         }
-                        scaleLodFadeAlpha(1.0f - LodFadeScalars[i]);
-                        return 0;
+                        scaleLodFadeAlpha(1.0f - LodWeatherAlphas[i]);
+                        return false;
                     }
-                    if (flags & (LOD_COMMAND_LOOK_1 << i)) {
-                        if (1.0f != LodFadeScalars[i]) {
-                            scaleLodFadeAlpha(LodFadeScalars[i]);
+                    if (flags & (LOD_COMMAND_WEATHER_A << i)) {
+                        if (1.0f != LodWeatherAlphas[i]) {
+                            scaleLodFadeAlpha(LodWeatherAlphas[i]);
                         }
-                        return 0;
+                        return false;
                     }
-                } else if (flags & (LOD_COMMAND_LOOK_1 << i)) {
-                    return 1;
+                } else if (flags & (LOD_COMMAND_WEATHER_A << i)) {
+                    return true;
                 }
             }
         }
-    } else if (flags & (LOD_COMMAND_LOOK_1 | LOD_COMMAND_LOOK_2)) {
-        return 1;
+    } else if (flags & (LOD_COMMAND_WEATHER_A | LOD_COMMAND_WEATHER_B)) {
+        return true;
     }
-    return 0;
+    return false;
 }
 
-// Fades by the group of the element. True when it is not shown.
-s32 getLodFadeRatio(s32 a, u32 b) {
+// Fades in the current group of the element and fades out the one before it.
+bool applyLodGroupFade(s32 group, u32 frames) {
     if (LodStateFlags & LOD_STATE_GROUP_FADE) {
-        if ((s32)LodFadeGroupA == a) {
-            if ((s32)LodFadeGroupValue >= (s32)b || b == 0) {
-                return 0;
+        if ((s32)LodGroup == group) {
+            if ((s32)LodGroupFrame >= (s32)frames || frames == 0) {
+                return false;
             }
             LodStateFlags |= LOD_STATE_GROUP_FADING;
-            scaleLodFadeAlpha((f32)(s32)LodFadeGroupValue / (f32)(s32)b);
-        } else if ((s32)LodFadeGroupB == a) {
-            if ((s32)LodFadeGroupValue >= (s32)b || b == 0) {
-                return 1;
+            scaleLodFadeAlpha((f32)(s32)LodGroupFrame / (f32)(s32)frames);
+        } else if ((s32)LodPrevGroup == group) {
+            if ((s32)LodGroupFrame >= (s32)frames || frames == 0) {
+                return true;
             }
             LodStateFlags |= LOD_STATE_GROUP_FADING;
-            scaleLodFadeAlpha(1.0f - (f32)(s32)LodFadeGroupValue / (f32)(s32)b);
+            scaleLodFadeAlpha(1.0f - (f32)(s32)LodGroupFrame / (f32)(s32)frames);
         } else {
-            return 1;
-        }
-    } else if ((s32)LodFadeGroupA != a) {
-        return 1;
-    }
-    return 0;
-}
-
-// Fades by the time of day. True when it is not shown.
-s32 applyLodTimeFade(s32 a, s32 b, s32 da, s32 db) {
-    if (a > b) {
-        if (a <= LodTimeOfDay) {
-            if (da != 0) {
-                if (a + da > LodTimeOfDay) {
-                    setLodFadeAlpha(255 - ((a + da - LodTimeOfDay) * 255) / da);
-                } else {
-                    LOD::LODBillboard::resetLodFlags();
-                }
-            } else {
-                LOD::LODBillboard::resetLodFlags();
-            }
-            return 0;
-        }
-        if (b >= LodTimeOfDay) {
-            if (db != 0) {
-                if (b - db < LodTimeOfDay) {
-                    setLodFadeAlpha(((b - LodTimeOfDay) * 255) / db);
-                } else {
-                    LOD::LODBillboard::resetLodFlags();
-                }
-            } else {
-                LOD::LODBillboard::resetLodFlags();
-            }
-            return 0;
-        }
-    } else if (a <= LodTimeOfDay && b >= LodTimeOfDay) {
-        if (da != 0 && a + da > LodTimeOfDay) {
-            setLodFadeAlpha(255 - ((a + da - LodTimeOfDay) * 255) / da);
-            return 0;
-        }
-        if (db != 0 && b - db < LodTimeOfDay) {
-            setLodFadeAlpha(((b - LodTimeOfDay) * 255) / db);
-            return 0;
-        }
-        LOD::LODBillboard::resetLodFlags();
-        return 0;
-    }
-    return 1;
-}
-
-bool isLodTimeInRange(s32 a, s32 b) {
-    s32 lim;
-    if (a > b) {
-        lim = LodTimeOfDay;
-        if (a <= lim) {
             return true;
         }
-        if (b >= lim) {
+    } else if ((s32)LodGroup != group) {
+        return true;
+    }
+    return false;
+}
+
+// Fades by the time of day.
+bool applyLodTimeFade(s32 start, s32 end, s32 fadeIn, s32 fadeOut) {
+    if (start > end) {
+        if (start <= LodTimeOfDay) {
+            if (fadeIn != 0) {
+                if (start + fadeIn > LodTimeOfDay) {
+                    setLodFadeAlpha(255 - ((start + fadeIn - LodTimeOfDay) * 255) / fadeIn);
+                } else {
+                    LOD::LODBillboard::clearFade();
+                }
+            } else {
+                LOD::LODBillboard::clearFade();
+            }
+            return false;
+        }
+        if (end >= LodTimeOfDay) {
+            if (fadeOut != 0) {
+                if (end - fadeOut < LodTimeOfDay) {
+                    setLodFadeAlpha(((end - LodTimeOfDay) * 255) / fadeOut);
+                } else {
+                    LOD::LODBillboard::clearFade();
+                }
+            } else {
+                LOD::LODBillboard::clearFade();
+            }
+            return false;
+        }
+    } else if (start <= LodTimeOfDay && end >= LodTimeOfDay) {
+        if (fadeIn != 0 && start + fadeIn > LodTimeOfDay) {
+            setLodFadeAlpha(255 - ((start + fadeIn - LodTimeOfDay) * 255) / fadeIn);
+            return false;
+        }
+        if (fadeOut != 0 && end - fadeOut < LodTimeOfDay) {
+            setLodFadeAlpha(((end - LodTimeOfDay) * 255) / fadeOut);
+            return false;
+        }
+        LOD::LODBillboard::clearFade();
+        return false;
+    }
+    return true;
+}
+
+bool isLodTimeInRange(s32 start, s32 end) {
+    s32 now;
+    if (start > end) {
+        now = LodTimeOfDay;
+        if (start <= now) {
+            return true;
+        }
+        if (end >= now) {
             return true;
         }
     } else {
-        lim = LodTimeOfDay;
-        if (a <= lim) {
-            if (b >= lim) {
+        now = LodTimeOfDay;
+        if (start <= now) {
+            if (end >= now) {
                 return true;
             }
         }

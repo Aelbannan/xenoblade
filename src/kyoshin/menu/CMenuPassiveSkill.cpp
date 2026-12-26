@@ -15,7 +15,7 @@
 
 CMenuPassiveSkill::CMenuPassiveSkill(CScn* scene)
     : mScnRef(scene), mBgTex(0), mTitleAHelp(nullptr, 0) {
-    mState = PASSIVE_SKILL_MENU_STATE_POLL_READY;
+    mState = PASSIVE_SKILL_MENU_STATE_LOADING;
     mIdleTimer = 0.0f;
 }
 
@@ -58,17 +58,17 @@ void CMenuPassiveSkill::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     switch (mState) {
-    case PASSIVE_SKILL_MENU_STATE_POLL_READY:
-        pollReady();
+    case PASSIVE_SKILL_MENU_STATE_LOADING:
+        beginOpen();
         break;
-    case PASSIVE_SKILL_MENU_STATE_UPDATE:
-        update();
+    case PASSIVE_SKILL_MENU_STATE_OPENING:
+        waitOpen();
         break;
     case PASSIVE_SKILL_MENU_STATE_INPUT:
-        dispatchInput();
+        handleInput();
         break;
-    case PASSIVE_SKILL_MENU_STATE_SET_READY:
-        markClosing();
+    case PASSIVE_SKILL_MENU_STATE_CLOSING:
+        waitClose();
         break;
     }
     mBgTex.update();
@@ -107,31 +107,31 @@ CMenuPassiveSkill* CMenuPassiveSkill::create(CProcess* parent, CScn* scene) {
 bool CMenuPassiveSkill::isCreated() { return sInstance != nullptr; }
 
 // Everything has loaded: open.
-void CMenuPassiveSkill::pollReady() {
+void CMenuPassiveSkill::beginOpen() {
     if (mBgTex.isLoaded() && mTitleAHelp.isInitialized() &&
         mPassiveSkill.isReady()) {
         mTitleAHelp.beginOpen();
         mPassiveSkill.open();
-        mState = PASSIVE_SKILL_MENU_STATE_UPDATE;
+        mState = PASSIVE_SKILL_MENU_STATE_OPENING;
 
         playUISound(0x6d);
 
-        u8 curState = mPassiveSkill.pickOpenState();
-        mTitleAHelp.layoutHelpRow(curState);
+        u8 helpId = mPassiveSkill.getKeyHelpId();
+        mTitleAHelp.layoutHelpRow(helpId);
     }
 }
 
 void stub_us_80265db4() {}
 
 // The menu is open.
-void CMenuPassiveSkill::update() {
+void CMenuPassiveSkill::waitOpen() {
     if (mTitleAHelp.isIdle() && mPassiveSkill.isIdle()) {
         mState = PASSIVE_SKILL_MENU_STATE_INPUT;
     }
 }
 
 // Input while the menu is open.
-void CMenuPassiveSkill::dispatchInput() {
+void CMenuPassiveSkill::handleInput() {
     if (!mPassiveSkill.isIdle()) {
         return;
     }
@@ -151,21 +151,20 @@ void CMenuPassiveSkill::dispatchInput() {
     int isClassic = cf::CfGameManager::isClassicController(-1);
 
     if (isClassic != 0) {
-        // -- classic-controller chain --
-        int special = 0;
+        int canChangePc = 0;
         if (getPartyCount() > 1 && !mPassiveSkill.isSysWinOrChoice()) {
-            special = 1;
+            canChangePc = 1;
         }
         mPassiveSkill.setArrowsVisible(0);
         u32 turbo = pad->mTurboPressButtonFlags;
-        if ((turbo & PAD_INPUT_FLAG_CLASSIC_L) != 0 && special != 0) {
-            mPassiveSkill.decCharIdx();
-        } else if ((turbo & PAD_INPUT_FLAG_CLASSIC_R) != 0 && special != 0) {
-            mPassiveSkill.incCharIdx();
+        if ((turbo & PAD_INPUT_FLAG_CLASSIC_L) != 0 && canChangePc != 0) {
+            mPassiveSkill.prevMember();
+        } else if ((turbo & PAD_INPUT_FLAG_CLASSIC_R) != 0 && canChangePc != 0) {
+            mPassiveSkill.nextMember();
         } else {
             u32 pressed = pad->mPad.mPressedButtonFlags;
             if ((pressed & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
-                mPassiveSkill.handleInput();
+                mPassiveSkill.confirm();
             } else if ((pressed & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
                 cancel();
             } else if ((turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
@@ -179,13 +178,12 @@ void CMenuPassiveSkill::dispatchInput() {
             } else if ((pressed & PAD_INPUT_FLAG_MINUS) != 0) {
                 trySwitchPage();
             } else if ((pressed & PAD_INPUT_FLAG_CLASSIC_ZR) != 0) {
-                mPassiveSkill.confirmAcquire();
+                mPassiveSkill.unlink();
             } else if ((pressed & PAD_INPUT_FLAG_CLASSIC_X) != 0) {
                 exitMenus();
             }
         }
     } else {
-        // -- Wii chain --
         mPassiveSkill.setArrowsVisible(0);
         if ((pad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && getPartyCount() > 1 &&
             !mPassiveSkill.isSysWinOrChoice()) {
@@ -196,14 +194,14 @@ void CMenuPassiveSkill::dispatchInput() {
             mPassiveSkill.setArrowsVisible(1);
             u32 turboNow = pad->mTurboPressButtonFlags;
             if ((turboNow & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
-                mPassiveSkill.decCharIdx();
+                mPassiveSkill.prevMember();
             } else if ((turboNow & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
-                mPassiveSkill.incCharIdx();
+                mPassiveSkill.nextMember();
             }
         } else {
             u32 pressed = pad->mPad.mPressedButtonFlags;
             if ((pressed & PAD_INPUT_FLAG_CORE_A) != 0) {
-                mPassiveSkill.handleInput();
+                mPassiveSkill.confirm();
             } else if ((pressed & PAD_INPUT_FLAG_CORE_B) != 0) {
                 cancel();
             } else {
@@ -219,7 +217,7 @@ void CMenuPassiveSkill::dispatchInput() {
                 } else if ((pressed & PAD_INPUT_FLAG_1) != 0) {
                     trySwitchPage();
                 } else if ((pressed & PAD_INPUT_FLAG_2) != 0) {
-                    mPassiveSkill.confirmAcquire();
+                    mPassiveSkill.unlink();
                 } else if ((pressed & PAD_INPUT_FLAG_MINUS) != 0) {
                     exitMenus();
                 }
@@ -227,12 +225,12 @@ void CMenuPassiveSkill::dispatchInput() {
         }
     }
 
-    u8 curState = mPassiveSkill.pickOpenState();
-    mTitleAHelp.layoutHelpRow(curState);
+    u8 helpId = mPassiveSkill.getKeyHelpId();
+    mTitleAHelp.layoutHelpRow(helpId);
 }
 
-// The menu has closed.
-void CMenuPassiveSkill::markClosing() {
+// Closed: the screen goes away.
+void CMenuPassiveSkill::waitClose() {
     if (mTitleAHelp.isIdle() && mPassiveSkill.isIdle()) {
         mRemoveRequest = true;
     }
@@ -244,7 +242,7 @@ void CMenuPassiveSkill::cancel() {
     } else {
         mTitleAHelp.beginClose();
         mPassiveSkill.close();
-        mState = PASSIVE_SKILL_MENU_STATE_SET_READY;
+        mState = PASSIVE_SKILL_MENU_STATE_CLOSING;
     }
 }
 

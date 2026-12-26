@@ -25,10 +25,10 @@ public:
     static bool isCreated();
     static CMenuShopSell* sInstance;
 
-    void HandlePhase0();
-    void HandlePhase1();
-    void HandlePhase2();
-    void markClosing();
+    void beginOpen();
+    void waitOpen();
+    void handleInput();
+    void waitClose();
 
     CScn* mScene;                    // 0x5C
     CBgTex mBgTex;                   // 0x60
@@ -37,10 +37,10 @@ public:
     u8 mState;                       // 0x4AC4
 
     enum State {
-        SHOP_SELL_STATE_HANDLE_PHASE0 = 0,
-        SHOP_SELL_STATE_HANDLE_PHASE1 = 1,
-        SHOP_SELL_STATE_HANDLE_PHASE2 = 2,
-        SHOP_SELL_STATE_HANDLE_PHASE3 = 3
+        SHOP_SELL_STATE_LOADING = 0,
+        SHOP_SELL_STATE_OPENING = 1,
+        SHOP_SELL_STATE_INPUT = 2,
+        SHOP_SELL_STATE_CLOSING = 3
     };
 };
 

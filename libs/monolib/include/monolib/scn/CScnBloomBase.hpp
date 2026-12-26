@@ -18,7 +18,7 @@ public:
 
     void initParams();
     int extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, int maxBufs, const ml::CRect16* rect,
-                      u32 flag);
+                      u32 cutLevels);
 
     ml::CCol4 mColor;    // 0x00 colour of the bloom layers
     u8 mMinLevel;        // 0x10 grey levels kept by the bright pass (name-guess)

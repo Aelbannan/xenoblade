@@ -30,11 +30,11 @@ public:
     static CMenuSelectShop* getInstance();
     static CMenuSelectShop* sInstance;
 
-    // name-guess: the steps of Move.
-    void State0Show();
-    void State1Cursor();
-    void State2Input();
-    void State3Done();
+    // The steps of Move.
+    void beginOpen();
+    void waitOpen();
+    void handleInput();
+    void waitClose();
     CScn* mScene;                   // 0x74
     CLayoutRegion mMemRegion;   // 0x78
     CSelShopWin mSelShop;           // 0x88
@@ -45,8 +45,8 @@ public:
     u32 mShopListId;              // 0xD0 id of the shop
 
     enum State {
-        SHOP_SELECT_STATE_SHOW = 0,
-        SHOP_SELECT_STATE_CURSOR = 1,
+        SHOP_SELECT_STATE_LOADING = 0,
+        SHOP_SELECT_STATE_OPENING = 1,
         SHOP_SELECT_STATE_INPUT = 2,
         SHOP_SELECT_STATE_CLOSING = 3,
         SHOP_SELECT_STATE_CLOSED = 4

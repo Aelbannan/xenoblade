@@ -131,7 +131,7 @@ static inline void rejectByStatus(bool& rejected, cf::CfObjectActor* actor, u32 
     if (!rejected && (options & cf::CfObjEnumList::ENUM_OPT_SKIP_E6)) {
         if (actor->isStatusActive(0xE6)) {
             rejected = true;
-        } else if (actor->mTarget[0] == nullptr || !actor->mTarget[0]->isSpeedAbove()) {
+        } else if (actor->mTarget[0] == nullptr || !actor->mTarget[0]->isRunning()) {
             rejected = true;
         }
     }

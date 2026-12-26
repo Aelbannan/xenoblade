@@ -29,47 +29,48 @@
 
 using namespace LOD;
 
-// What is set in GX now, so that it is set only when it changes.
-ml::CCol4 sAmbientScaleLut;
-ml::CCol4 sAmbientAltScaleLut;
+// Light and matrices of the scene, and what is set in GX now, so that it is set only
+// when it changes.
+ml::CCol4 sLodMapAmbient;
+ml::CCol4 sLodIndoorAmbient;
 int sLodAttnFnTable[3];
 int sLodDiffuseFnTable[3];
-ml::CMat34 sLodFogRamp(0.5f, 0.0f, 0.0f, 0.5f,
+ml::CMat34 sLodEnvMapMtx(0.5f, 0.0f, 0.0f, 0.5f,
                        0.0f, -0.5f, 0.0f, 0.5f,
                        0.0f, 0.0f, 0.0f, 1.0f);
-ml::CMat34 sLodFixedTexMtx;
+ml::CMat34 sLodProjTexMtx;
 
-s32 sLastTexCoordSel;
+s32 sLastVtxLayout;
 s32 sLastStateRec;
 s32 sLastBlendRec;
 s32 sLastColorChanMode;
 s32 sLastAlphaChanMode;
-f32 sAmbientIntensityScale;
+f32 sLodAmbientScale;
 u32 sLodDrawFlags;
-u32 sLodLightMask0;
-u32 sLodLightMask1;
-u32 sLodLightMask2;
+u32 sLodMapAmbientLightMask;
+u32 sLodMapLightMask;
+u32 sLodIndoorLightMask;
 u32 sLodTevStageMask;
 s32 sLastFogIndex;
 f32 sLastLodFrame;
-u32 sLodTexCoordFnBase;
-f32 sAmbientAlphaScale;
+u32 sLodAmbColorBase;
+f32 sLodElementAlpha;
 const nw4r::g3d::ResTexPlttInfo* sLodTexPlttInfo;
 LOD::LODG3dMgr* sLodG3dMgr;
-s32 sAmbientAlpha;
+s32 sLodFadeAlpha;
 s32 sCachedCurrentMtx;
 LodStateRec* LodStateRecords;
 LodTexSel* LodTexSelRecords;
 LodIndTexMtxEntry* LodIndTexMtxRecords;
 
-typedef void (*LodTexCoordSetup)(GXAttrType, s32);
+typedef void (*LodVtxLayoutFn)(GXAttrType, s32);
 typedef void (*LodCallFn)();
 typedef u32 (*LodTevStageFn)(GXTevStageID, GXTevRegID, GXTevScale, GXTevKColorSel);
 typedef void (*LodTexGenFn)(GXTexCoordID, const LodTexSel*);
 typedef void (*LodAmbColorFn)(GXColor*);
 
-// Vertex-descriptor setup per texcoord layout (selectLodTexCoord).
-static LodTexCoordSetup sLodTexCoordSetupTable[13] = {
+// Vertex descriptors, by vertex layout (selectLodVtxLayout).
+static LodVtxLayoutFn sLodVtxLayoutTable[13] = {
     &LODGXState::setupVtxDescPosTex,
     &LODGXState::setupVtxDescPosClrTex,
     &LODGXState::setupVtxDescPosNrmTex,
@@ -85,7 +86,7 @@ static LodTexCoordSetup sLodTexCoordSetupTable[13] = {
     &LODGXState::setupVtxDescPnPosNrmClrTex3
 };
 
-// TEV stage setup per texture selector (setupLodTev).
+// By LodTexSel::mTevSetup.
 static LodTevStageFn sLodTevStageSetupTable[15] = {
     &LODGXState::tevStageTexRasc,
     &LODGXState::tevStageTexC0AlphaA0,
@@ -104,7 +105,7 @@ static LodTevStageFn sLodTevStageSetupTable[15] = {
     &LODGXState::tevStageRascTexSubC0
 };
 
-// Alpha-compare mode per record (applyLodRecState).
+// By LodStateRec::mAlphaCompare.
 static LodCallFn sLodAlphaCompareTable[4] = {
     &LODGXState::setAlphaCompareAlways,
     &LODGXState::setAlphaCompareGe80,
@@ -112,56 +113,56 @@ static LodCallFn sLodAlphaCompareTable[4] = {
     nullptr
 };
 
-// Tex-gen setup per texture selector (setupLodTev).
+// By LodTexSel::mTexGen.
 static LodTexGenFn sLodTexGenTable[6] = {
-    &LODGXState::setTexGenMtx2x4Field,
-    &LODGXState::setTexGenMtx3x4Nrm,
-    &LODGXState::setTexGenMtx3x4Nrm,
-    &LODGXState::setTexGenMtx3x4Nrm,
-    &LODGXState::setTexGenMtx3x4Pos,
-    &LODGXState::loadTexMtxAndSetGen
+    &LODGXState::setTexGenTexCoord,
+    &LODGXState::setTexGenEnvMap,
+    &LODGXState::setTexGenEnvMap,
+    &LODGXState::setTexGenEnvMap,
+    &LODGXState::setTexGenProjected,
+    &LODGXState::setTexGenAnimated
 };
 
-// Blend mode per record (applyLodRecState).
+// By LodStateRec::mBlendMode.
 static LodCallFn sLodBlendModeTable[6] = {
     &LODGXState::setBlendModeNone,
     &LODGXState::setBlendModeBlend,
     &LODGXState::setBlendModeAdd,
-    &LODGXState::setBlendModeReplace,
+    &LODGXState::setBlendModeMultiply,
     &LODGXState::setBlendModeSubtract,
     nullptr
 };
 
-// Ambient colour setters: six plain, six alpha-faded (sLodTexCoordFnBase).
+// By LodStateRec::mAmbientMode; the last six for an element with an alpha of its own
+// (sLodAmbColorBase).
 static LodAmbColorFn sLodAmbColorTable[12] = {
-    &LODGXState::setAmbColorScaled1,
-    &LODGXState::setAmbColorDirect,
-    &LODGXState::setAmbColorScaled2,
-    &LODGXState::setAmbColorScaledAlpha1,
-    &LODGXState::setAmbColorAlphaSimple,
-    &LODGXState::setAmbColorScaledAlpha2,
-    &LODGXState::setAmbColorWithAlpha1,
-    &LODGXState::setAmbColorWithAlpha0,
-    &LODGXState::setAmbColorWithAlpha2,
-    &LODGXState::setAmbColorComposite1,
-    &LODGXState::setAmbColorComposite2,
-    &LODGXState::setAmbColorComposite3
+    &LODGXState::setAmbColorMap,
+    &LODGXState::setAmbColorPlain,
+    &LODGXState::setAmbColorIndoor,
+    &LODGXState::setAmbColorMapDark,
+    &LODGXState::setAmbColorPlainDark,
+    &LODGXState::setAmbColorIndoorDark,
+    &LODGXState::setAmbColorMapAlpha,
+    &LODGXState::setAmbColorPlainAlpha,
+    &LODGXState::setAmbColorIndoorAlpha,
+    &LODGXState::setAmbColorMapAlphaDark,
+    &LODGXState::setAmbColorPlainAlphaDark,
+    &LODGXState::setAmbColorIndoorAlphaDark
 };
 
-// Colour-channel control per record.
+// By LodStateRec::mLightMode, like the next two.
 static LodCallFn sLodColorChanTable[9] = {
-    &LODGXState::setColorChanRegReg1,
-    &LODGXState::setColorChanRegReg2,
-    &LODGXState::setColorChanRegReg1,
-    &LODGXState::setColorChanRegVtx1,
-    &LODGXState::setColorChanRegVtx2,
-    &LODGXState::setColorChanRegVtx1,
-    &LODGXState::setColorChanRegReg3,
-    &LODGXState::setColorChanRegVtx3,
-    &LODGXState::setColorChanDisable
+    &LODGXState::setColorChanMap,
+    &LODGXState::setColorChanMapAmbient,
+    &LODGXState::setColorChanMap,
+    &LODGXState::setColorChanMapVtx,
+    &LODGXState::setColorChanMapAmbientVtx,
+    &LODGXState::setColorChanMapVtx,
+    &LODGXState::setColorChanIndoor,
+    &LODGXState::setColorChanIndoorVtx,
+    &LODGXState::setColorChanUnlit
 };
 
-// Alpha-channel control per record.
 static LodCallFn sLodAlphaChanTable[9] = {
     &LODGXState::setAlphaChanReg,
     &LODGXState::setAlphaChanReg,
@@ -174,16 +175,16 @@ static LodCallFn sLodAlphaChanTable[9] = {
     &LODGXState::setAlphaChanVtx
 };
 
-// GX light count per record.
-static s32 sLodLightCountTable[9] = { 1, 0, 1, 1, 0, 1, 2, 2, -1 };
+// Light group (LODG3dMgr::loadLights): 0 ambient of the map, 1 map, 2 indoor, -1 none.
+static s32 sLodLightGroupTable[9] = { 1, 0, 1, 1, 0, 1, 2, 2, -1 };
 
 // Start of a draw pass.
-void LOD::LODBillboard::setupLodTexFog(CScn* item, LODG3dMgr* lights) {
+void LOD::LODBillboard::beginDraw(CScn* item, LODG3dMgr* lights) {
     const CLightEnv& env = item->mLightMan->mLight->mEnv;
-    sAmbientScaleLut = env.mSlotColors[1];
-    sAmbientAltScaleLut = env.mSlotColors[3];
+    sLodMapAmbient = env.mSlotColors[1];
+    sLodIndoorAmbient = env.mSlotColors[3];
 
-    sLastTexCoordSel = -1;
+    sLastVtxLayout = -1;
     sLastStateRec = -1;
     sLastBlendRec = -1;
     sLastColorChanMode = -1;
@@ -191,24 +192,24 @@ void LOD::LODBillboard::setupLodTexFog(CScn* item, LODG3dMgr* lights) {
     sLodTevStageMask = -1;
     sCachedCurrentMtx = 0;
     sLastLodFrame = (-1.0f);
-    sLodTexCoordFnBase = 0;
+    sLodAmbColorBase = 0;
     sLodTexPlttInfo = nullptr;
     sLodDrawFlags = 0;
-    sAmbientAlpha = 0xFF;
+    sLodFadeAlpha = 0xFF;
 
     Vec v;
     v.x = 10000.0f;
     v.y = 10000.0f;
     v.z = 0.0f;
-    PSMTXMultVec(sLodFixedViewMatrix.m, &v, &v);
+    PSMTXMultVec(sLodViewMtx.m, &v, &v);
 
-    sLodLightMask0 = lights->mChildLights[0].mDoneMask;
-    sLodLightMask1 = lights->mChildLights[1].mDoneMask;
-    sLodLightMask2 = lights->mChildLights[2].mDoneMask;
-    GXLoadTexMtxImm(sLodFogRamp.m, GX_PTTEXMTX0, GX_MTX_3x4);
+    sLodMapAmbientLightMask = lights->mLightGroups[0].mLightMask;
+    sLodMapLightMask = lights->mLightGroups[1].mLightMask;
+    sLodIndoorLightMask = lights->mLightGroups[2].mLightMask;
+    GXLoadTexMtxImm(sLodEnvMapMtx.m, GX_PTTEXMTX0, GX_MTX_3x4);
 
     nw4r::g3d::Camera cam = getScnG3dRoot(item)->GetCurrentCamera();
-    cam.GetProjectionTexMtx(sLodFixedTexMtx);
+    cam.GetProjectionTexMtx(sLodProjTexMtx);
 
     item->mLgtCtrl->useOutdoorFog();
     sLastFogIndex = 1;
@@ -217,50 +218,50 @@ void LOD::LODBillboard::setupLodTexFog(CScn* item, LODG3dMgr* lights) {
 }
 
 // Reset all four TEV swap-mode tables to the identity RGBA mapping.
-void LOD::LODBillboard::updateLodState() {
+void LOD::LODBillboard::resetTevSwap() {
     GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
     GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
     GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
     GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
 }
 
-void selectLodTexCoord(s32 value) {
-    if (sLastTexCoordSel == value) {
+void selectLodVtxLayout(s32 layout) {
+    if (sLastVtxLayout == layout) {
         return;
     }
 
-    s32 lowBit = value & 1;
-    LodTexCoordSetup handler = sLodTexCoordSetupTable[((u32)value >> 1) & 0x1F];
-    s32 highByte = value >> 8;
-    sLastTexCoordSel = value;
-    handler((GXAttrType)(lowBit + GX_INDEX8), highByte);
+    s32 wideIndex = layout & 1;
+    LodVtxLayoutFn handler = sLodVtxLayoutTable[((u32)layout >> 1) & 0x1F];
+    s32 texCount = layout >> 8;
+    sLastVtxLayout = layout;
+    handler((GXAttrType)(GX_INDEX8 + wideIndex), texCount);
 }
 
-// Sets up the state of a record.
-void LOD::LODBillboard::applyLodRecState(s32 value) {
+// Sets up a state record.
+void LOD::LODBillboard::applyState(s32 value) {
     LodStateRec* rec = &LodStateRecords[value];
 
     if ((rec->mFlags & LodStateRec::FLAG_ALPHA_CURVE) != 0) {
-        f32 cur = LOD::LODElemDraw::getLodCacheObject(rec->mAlphaCurve);
+        f32 cur = LOD::LODElemDraw::getCurveValue(rec->mAlphaCurve);
         f32 delta = 1.0f - cur;
         if (1.0f != delta) {
-            s32 fade = sAmbientAlpha;
-            sAmbientAlpha = (s32)((f32)fade * delta);
+            s32 fade = sLodFadeAlpha;
+            sLodFadeAlpha = (s32)((f32)fade * delta);
             sLodDrawFlags |= LOD_DRAW_FADED;
         }
     }
 
-    sLodAmbColorTable[sLodTexCoordFnBase + rec->mAmbientMode](&rec->mAmbColor);
-    int lightIdx = sLodLightCountTable[rec->mLightMode];
-    sLodG3dMgr->reloadChildGxLights(lightIdx);
+    sLodAmbColorTable[sLodAmbColorBase + rec->mAmbientMode](&rec->mAmbColor);
+    int lightIdx = sLodLightGroupTable[rec->mLightMode];
+    sLodG3dMgr->loadLights(lightIdx);
 
     // A record that is already loaded is set up again only when it follows the
     // animation frame and that has changed.
     if ((sLodDrawFlags & (LOD_DRAW_FADED | LOD_DRAW_ELEMENT_ALPHA)) != 0) {
         if (sLastBlendRec == value + 3000) {
             if ((rec->mFlags & LodStateRec::FLAG_ANIMATED) != 0) {
-                f32 dist = sLodFrame;
-                if (sLastLodFrame == dist) return;
+                f32 frame = sLodFrame;
+                if (sLastLodFrame == frame) return;
             } else {
                 return;
             }
@@ -275,8 +276,8 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
             sLastBlendRec = value + 3000;
             if (sLastStateRec == value) {
                 if ((rec->mFlags & LodStateRec::FLAG_ANIMATED) != 0) {
-                    f32 dist = sLodFrame;
-                    if (sLastLodFrame == dist) return;
+                    f32 frame = sLodFrame;
+                    if (sLastLodFrame == frame) return;
                 } else {
                     return;
                 }
@@ -285,8 +286,8 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
     } else {
         if (sLastBlendRec == value) {
             if ((rec->mFlags & LodStateRec::FLAG_ANIMATED) != 0) {
-                f32 dist = sLodFrame;
-                if (sLastLodFrame == dist) return;
+                f32 frame = sLodFrame;
+                if (sLastLodFrame == frame) return;
             } else {
                 return;
             }
@@ -300,8 +301,8 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
             sLastBlendRec = value;
             if (sLastStateRec == value) {
                 if ((rec->mFlags & LodStateRec::FLAG_ANIMATED) != 0) {
-                    f32 dist = sLodFrame;
-                    if (sLastLodFrame == dist) return;
+                    f32 frame = sLodFrame;
+                    if (sLastLodFrame == frame) return;
                 } else {
                     return;
                 }
@@ -322,7 +323,7 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
         nw4r::g3d::G3DState::LoadFog(0x40);
     }
     sLodColorChanTable[rec->mLightMode]();
-    LODBillboard::setupLodTev(rec);
+    LODBillboard::setupTev(rec);
 
     u16 zFlags = rec->mFlags;
     GXSetZMode((GXBool)((zFlags >> 1) & 1), GX_LEQUAL, (GXBool)(zFlags & 1));
@@ -332,7 +333,7 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
     sLastLodFrame = sLodFrame;
 }
 
-void LOD::LODBillboard::refreshLodView() {
+void LOD::LODBillboard::bindArrays() {
     if ((sLodDrawFlags & LOD_DRAW_ARRAYS) == 0) {
         if (sCachedCurrentMtx != 0) {
             sCachedCurrentMtx = 0;
@@ -347,72 +348,72 @@ void LOD::LODBillboard::refreshLodView() {
 
 // Set the pending fade alpha and mark the ambient colour dirty.
 void setLodFadeAlpha(s32 value) {
-    sAmbientAlpha = value;
+    sLodFadeAlpha = value;
     sLodDrawFlags |= LOD_DRAW_FADED;
 }
 
 // Fully visible again.
-void LOD::LODBillboard::resetLodFlags() {
-    sAmbientAlpha = 0xFF;
+void LOD::LODBillboard::clearFade() {
+    sLodFadeAlpha = 0xFF;
     sLodDrawFlags &= ~LOD_DRAW_FADED;
 }
 
 // Fades the pending alpha further.
 void scaleLodFadeAlpha(f32 scale) {
-    s32 value = sAmbientAlpha;
+    s32 value = sLodFadeAlpha;
     f32 fv = (f32)value;
     sLodDrawFlags |= LOD_DRAW_FADED;
-    sAmbientAlpha = (s32)(fv * scale);
+    sLodFadeAlpha = (s32)(fv * scale);
 }
 
 // Alpha of the element (255: opaque).
-void setLodColorFactor(s32 value) {
+void setLodElementAlpha(s32 value) {
     if (value == 0xFF) {
         sLodDrawFlags &= ~LOD_DRAW_ELEMENT_ALPHA;
-        sLodTexCoordFnBase = 0;
+        sLodAmbColorBase = 0;
         return;
     }
 
     sLodDrawFlags |= LOD_DRAW_ELEMENT_ALPHA;
-    sLodTexCoordFnBase = 6;
-    sAmbientAlphaScale = 0.003921569f * (f32)value;
+    sLodAmbColorBase = 6;
+    sLodElementAlpha = 0.003921569f * (f32)value;
 }
 
 void LOD::LODBillboard::setAmbientScale(s16 value) {
     s16 local = value;
-    OSs16tof32(&local, &sAmbientIntensityScale);
+    OSs16tof32(&local, &sLodAmbientScale);
 }
 
 // Loads the texture of a selector.
-void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
+void LOD::LODBillboard::loadTexture(LodTexSel* sel, GXTexMapID map,
                                             f32 lodBias) {
-    int idxA;
-    int idxB;
+    int texIndex;
+    int plttIndex;
     nw4r::g3d::ResTex tex;
 
     if ((sel->mFlags & LodTexSel::FLAG_ANIMATED) != 0) {
         // Animated texture.
-        LODCurve::getTexKey(&idxA, &idxB, sel->mTexAnim);
+        LODCurve::getTexKey(&texIndex, &plttIndex, sel->mTexAnim);
         if ((sel->mFlags & LodTexSel::FLAG_NAMED) != 0) {
             if (sLodTexPlttInfo != nullptr) {
-                tex = sLodTexPlttInfo[idxA].GetResTex();
+                tex = sLodTexPlttInfo[texIndex].GetResTex();
             } else {
                 tex = LodCurrentResFile->GetResTex(0);
             }
         } else {
-            tex = LodCurrentResFile->GetResTex(idxA);
+            tex = LodCurrentResFile->GetResTex(texIndex);
         }
     } else {
-        idxA = sel->mTexIndex;
-        idxB = sel->mPlttIndex;
+        texIndex = sel->mTexIndex;
+        plttIndex = sel->mPlttIndex;
         if ((sel->mFlags & LodTexSel::FLAG_NAMED) != 0) {
             if (sLodTexPlttInfo != nullptr) {
-                tex = sLodTexPlttInfo[idxA].GetResTex();
+                tex = sLodTexPlttInfo[texIndex].GetResTex();
             } else {
                 tex = LodCurrentResFile->GetResTex(0);
             }
         } else {
-            tex = LodCurrentResFile->GetResTex(idxA);
+            tex = LodCurrentResFile->GetResTex(texIndex);
         }
     }
 
@@ -421,17 +422,16 @@ void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
     f32 maxLod;
     GXBool mipMap;
     if (tex.IsCIFmt()) {
-        // Colour-index textures: fetch/refresh the palette, then build a CI
-        // texture object with the shared TLUT slot.
+        // Texture with a palette.
         nw4r::g3d::ResPltt pltt;
         if ((sel->mFlags & LodTexSel::FLAG_NAMED) != 0) {
             if (sLodTexPlttInfo != nullptr) {
-                tex = sLodTexPlttInfo[idxA].GetResTex();
+                tex = sLodTexPlttInfo[texIndex].GetResTex();
             } else {
                 pltt = tex.GetParent().GetResPltt(0);
             }
         } else {
-            pltt = tex.GetParent().GetResPltt(idxB);
+            pltt = tex.GetParent().GetResPltt(plttIndex);
         }
 
         void* image;
@@ -472,7 +472,7 @@ void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
     GXLoadTexObj(&texObj, map);
 }
 
-// Extra stage that multiplies the previous register-0 result by the lit colour.
+// Stage that multiplies the result in register 0 by the light colour.
 static inline void setupRascReg0Stage(GXTevStageID stage, GXTevScale scale) {
     GXSetTevOrder(stage, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
     GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_C0, GX_CC_ZERO);
@@ -481,7 +481,7 @@ static inline void setupRascReg0Stage(GXTevStageID stage, GXTevScale scale) {
     GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
 }
 
-void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
+void LOD::LODBillboard::setupTev(LodStateRec* rec) {
     u32 numTexGens = 0;
     u32 numTevStages = 0;
     u32 numIndStages = 0;
@@ -498,7 +498,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
                 if ((tex[i].mFlags & LodTexSel::FLAG_INDIRECT) != 0) {
                     GXSetIndTexOrder((GXIndTexStageID)numIndStages, (GXTexCoordID)i, (GXTexMapID)i);
                     sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
-                    buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
+                    loadTexture(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
                     sLodTevStageMask |= 1u << (numTevStages - 1);
                     GXSetTevIndWarp((GXTevStageID)(numTevStages - 1),
                                     (GXIndTexStageID)numIndStages, GX_TRUE,
@@ -517,7 +517,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
                 } else {
                     sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
                     GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i, (GXTexMapID)i, GX_COLOR0A0);
-                    buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
+                    loadTexture(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
                     if ((tex[i + 1].mFlags & LodTexSel::FLAG_INDIRECT) != 0) {
                         if (i == last && (rec->mFlags & LodStateRec::FLAG_LIGHT_LAST) == 0) {
                             LodTevStageFn fn = sLodTevStageSetupTable[tex[i].mTevSetup];
@@ -551,7 +551,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
             GXSetIndTexOrder((GXIndTexStageID)numIndStages, (GXTexCoordID)i, (GXTexMapID)i);
             sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
             GXSetIndTexCoordScale((GXIndTexStageID)numIndStages, GX_ITS_1, GX_ITS_1);
-            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
+            loadTexture(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
             sLodTevStageMask |= 1u << (numTevStages - 1);
             GXSetTevIndWarp((GXTevStageID)(numTevStages - 1),
                             (GXIndTexStageID)numIndStages, GX_TRUE, GX_FALSE,
@@ -588,7 +588,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
             numTevStages++;
             sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
             GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i, (GXTexMapID)i, GX_COLOR0A0);
-            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
+            loadTexture(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
             if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                 sLodTevStageMask &= ~(1u << numTevStages);
                 GXSetTevDirect((GXTevStageID)numTevStages);
@@ -601,7 +601,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
         } else {
             sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
             GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i, (GXTexMapID)i, GX_COLOR0A0);
-            buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
+            loadTexture(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
             if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                 sLodTevStageMask &= ~(1u << numTevStages);
                 GXSetTevDirect((GXTevStageID)numTevStages);
@@ -643,61 +643,61 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
     GXSetNumIndStages((u8)numIndStages);
 }
 
-void LOD::LODGXState::setColorChanRegReg1() {
+void LOD::LODGXState::setColorChanMap() {
     if (sLastColorChanMode != 1) {
         sLastColorChanMode = 1;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG,
-                      (GXLightID)sLodLightMask1, (GXDiffuseFn)sLodDiffuseFnTable[1],
+                      (GXLightID)sLodMapLightMask, (GXDiffuseFn)sLodDiffuseFnTable[1],
                       (GXAttnFn)sLodAttnFnTable[1]);
     }
 }
 
-void LOD::LODGXState::setColorChanRegReg2() {
+void LOD::LODGXState::setColorChanMapAmbient() {
     if (sLastColorChanMode != 2) {
         sLastColorChanMode = 2;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG,
-                      (GXLightID)sLodLightMask0, (GXDiffuseFn)sLodDiffuseFnTable[0],
+                      (GXLightID)sLodMapAmbientLightMask, (GXDiffuseFn)sLodDiffuseFnTable[0],
                       (GXAttnFn)sLodAttnFnTable[0]);
     }
 }
 
-void LOD::LODGXState::setColorChanRegVtx1() {
+void LOD::LODGXState::setColorChanMapVtx() {
     if (sLastColorChanMode != 3) {
         sLastColorChanMode = 3;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX,
-                      (GXLightID)sLodLightMask1, (GXDiffuseFn)sLodDiffuseFnTable[1],
+                      (GXLightID)sLodMapLightMask, (GXDiffuseFn)sLodDiffuseFnTable[1],
                       (GXAttnFn)sLodAttnFnTable[1]);
     }
 }
 
-void LOD::LODGXState::setColorChanRegVtx2() {
+void LOD::LODGXState::setColorChanMapAmbientVtx() {
     if (sLastColorChanMode != 4) {
         sLastColorChanMode = 4;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX,
-                      (GXLightID)sLodLightMask0, (GXDiffuseFn)sLodDiffuseFnTable[0],
+                      (GXLightID)sLodMapAmbientLightMask, (GXDiffuseFn)sLodDiffuseFnTable[0],
                       (GXAttnFn)sLodAttnFnTable[0]);
     }
 }
 
-void LOD::LODGXState::setColorChanRegReg3() {
+void LOD::LODGXState::setColorChanIndoor() {
     if (sLastColorChanMode != 5) {
         sLastColorChanMode = 5;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG,
-                      (GXLightID)sLodLightMask2, (GXDiffuseFn)sLodDiffuseFnTable[2],
+                      (GXLightID)sLodIndoorLightMask, (GXDiffuseFn)sLodDiffuseFnTable[2],
                       (GXAttnFn)sLodAttnFnTable[2]);
     }
 }
 
-void LOD::LODGXState::setColorChanRegVtx3() {
+void LOD::LODGXState::setColorChanIndoorVtx() {
     if (sLastColorChanMode != 6) {
         sLastColorChanMode = 6;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX,
-                      (GXLightID)sLodLightMask2, (GXDiffuseFn)sLodDiffuseFnTable[2],
+                      (GXLightID)sLodIndoorLightMask, (GXDiffuseFn)sLodDiffuseFnTable[2],
                       (GXAttnFn)sLodAttnFnTable[2]);
     }
 }
 
-void LOD::LODGXState::setColorChanDisable() {
+void LOD::LODGXState::setColorChanUnlit() {
     if (sLastColorChanMode != 7) {
         sLastColorChanMode = 7;
         GXSetChanCtrl(GX_COLOR0, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
@@ -845,6 +845,9 @@ u32 LOD::LODGXState::tevStageRascTexSubC0(GXTevStageID stage, GXTevRegID out, GX
     return 1;
 }
 
+// Vertex descriptors: Pos, Nrm, Clr and Tex name the attributes, Pn that every vertex
+// chooses its matrix. All use `attrType`, but the vertices of the billboards bring their
+// position (setupVtxDescPosClrIndexed).
 void LOD::LODGXState::setupVtxDescPosTex(GXAttrType attrType, s32 count) {
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, attrType);
@@ -901,7 +904,6 @@ void LOD::LODGXState::setupVtxDescPosNrmClrTex2(GXAttrType attrType, s32 count) 
 }
 
 void LOD::LODGXState::setupVtxDescPosClrIndexed(GXAttrType attrType, s32 count) {
-    // stream types and a run of indexed texcoords.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
     GXSetVtxDesc(GX_VA_CLR0, GX_INDEX16);
@@ -911,8 +913,6 @@ void LOD::LODGXState::setupVtxDescPosClrIndexed(GXAttrType attrType, s32 count) 
 }
 
 void LOD::LODGXState::setupVtxDescPnPosTex(GXAttrType attrType, s32 count) {
-    // index (direct) plus position and a run of texcoords fed directly from
-    // this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
     GXSetVtxDesc(GX_VA_POS, attrType);
@@ -922,8 +922,6 @@ void LOD::LODGXState::setupVtxDescPnPosTex(GXAttrType attrType, s32 count) {
 }
 
 void LOD::LODGXState::setupVtxDescPnPosClrTex(GXAttrType attrType, s32 count) {
-    // index (direct), position + color0 fed directly from this object's
-    // attribute data, and a run of texcoords.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
     GXSetVtxDesc(GX_VA_POS, attrType);
@@ -934,8 +932,6 @@ void LOD::LODGXState::setupVtxDescPnPosClrTex(GXAttrType attrType, s32 count) {
 }
 
 void LOD::LODGXState::setupVtxDescPnPosNrmTex(GXAttrType attrType, s32 count) {
-    // index (direct), position + normal fed directly from this object's
-    // attribute data, and a run of texcoords.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
     GXSetVtxDesc(GX_VA_POS, attrType);
@@ -946,7 +942,6 @@ void LOD::LODGXState::setupVtxDescPnPosNrmTex(GXAttrType attrType, s32 count) {
 }
 
 void LOD::LODGXState::setupVtxDescPnPosNrmClrTex(GXAttrType attrType, s32 count) {
-    // index (direct), position, normal, color0 and a run of texcoords,
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
     GXSetVtxDesc(GX_VA_POS, attrType);
@@ -958,8 +953,6 @@ void LOD::LODGXState::setupVtxDescPnPosNrmClrTex(GXAttrType attrType, s32 count)
 }
 
 void LOD::LODGXState::setupVtxDescPnPosNrmTex3(GXAttrType attrType, s32 count) {
-    // index (direct), position + normal fed directly from this object's
-    // attribute data, and a run of texcoords.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
     GXSetVtxDesc(GX_VA_POS, attrType);
@@ -970,8 +963,6 @@ void LOD::LODGXState::setupVtxDescPnPosNrmTex3(GXAttrType attrType, s32 count) {
 }
 
 void LOD::LODGXState::setupVtxDescPnPosNrmClrTex3(GXAttrType attrType, s32 count) {
-    // index (direct), position, normal, color0 and a run of texcoords, all
-    // fed directly from this object's attribute data.
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_PNMTXIDX, GX_DIRECT);
     GXSetVtxDesc(GX_VA_POS, attrType);
@@ -1012,118 +1003,117 @@ void LOD::LODGXState::setBlendModeAdd() {
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_NOOP);
 }
 
-void LOD::LODGXState::setBlendModeReplace() {
-    // Blend: src colour replaces dst (src * srcColor).
-    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCCLR, GX_BL_ZERO, GX_LO_NOOP);
+void LOD::LODGXState::setBlendModeMultiply() {
+    // Blend: multiply (src * dst).
+    GXSetBlendMode(GX_BM_BLEND, GX_BL_DSTCLR, GX_BL_ZERO, GX_LO_NOOP);
 }
 
 void LOD::LODGXState::setBlendModeSubtract() {
-    // Blend: subtract (dst - src * srcAlpha).
+    // Blend: subtract (dst - src; the factors are not used).
     GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
 }
 
-void LOD::LODGXState::setTexGenMtx2x4Field(GXTexCoordID coord, const LodTexSel* sel) {
+void LOD::LODGXState::setTexGenTexCoord(GXTexCoordID coord, const LodTexSel* sel) {
     // The texture coordinate of the same number.
     GXSetTexCoordGen2(coord, GX_TG_MTX2x4, (GXTexGenSrc)(coord + GX_TG_TEX0), GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
 }
 
-void LOD::LODGXState::setTexGenMtx3x4Nrm(GXTexCoordID coord, const LodTexSel* sel) {
+void LOD::LODGXState::setTexGenEnvMap(GXTexCoordID coord, const LodTexSel* sel) {
     // The normal, normalized, then through the first post-transform matrix.
     GXSetTexCoordGen2(coord, GX_TG_MTX3x4, GX_TG_NRM, GX_TEXMTX0, GX_TRUE, GX_PTTEXMTX0);
 }
 
-void LOD::LODGXState::setTexGenMtx3x4Pos(GXTexCoordID coord, const LodTexSel* sel) {
+void LOD::LODGXState::setTexGenProjected(GXTexCoordID coord, const LodTexSel* sel) {
     // Projection of the position.
     GXSetTexCoordGen2(coord, GX_TG_MTX3x4, GX_TG_POS, GX_TEXMTX0, GX_FALSE, GX_PTIDENTITY);
 }
 
 // The texture coordinate through an animated matrix.
-void LOD::LODGXState::loadTexMtxAndSetGen(GXTexCoordID coord, const LodTexSel* sel) {
+void LOD::LODGXState::setTexGenAnimated(GXTexCoordID coord, const LodTexSel* sel) {
     Mtx mtx;
-    LODElemDraw::dispatchLodPair(mtx, sel->mTexMtx);
+    LODElemDraw::buildTexMtx(mtx, sel->mTexMtx);
     GXLoadTexMtxImm(mtx, GX_TEXMTX1, GX_MTX_2x4);
     GXSetTexCoordGen2(coord, GX_TG_MTX2x4, (GXTexGenSrc)(coord + GX_TG_TEX0), GX_TEXMTX1, GX_FALSE, GX_PTIDENTITY);
 }
 
-void LOD::LODGXState::loadTexMtxImmPos(const Mtx mtx) { GXLoadTexMtxImm(mtx, GX_TEXMTX0, GX_MTX_3x4); }
+void LOD::LODGXState::loadEnvMapTexMtx(const Mtx mtx) { GXLoadTexMtxImm(mtx, GX_TEXMTX0, GX_MTX_3x4); }
 
-void LOD::LODGXState::loadTexMtxConcat(const Mtx mtx) {
+void LOD::LODGXState::loadProjectedTexMtx(const Mtx mtx) {
     Mtx texMtx;
-    PSMTXConcat(sLodFixedTexMtx.m, mtx, texMtx);
+    PSMTXConcat(sLodProjTexMtx.m, mtx, texMtx);
     GXLoadTexMtxImm(texMtx, GX_TEXMTX0, GX_MTX_3x4);
 }
 
-// Ambient colour of a record: scaled by the light colour of the map or not, and
-// darkened by the fade alpha or not. The composite ones also apply the alpha of
-// the element.
-void LOD::LODGXState::setAmbColorScaled1(GXColor* color) {
-    s32 r = (s32)(sAmbientIntensityScale * ((f32)color->r * sAmbientScaleLut.r));
-    s32 g = (s32)(sAmbientIntensityScale * ((f32)color->g * sAmbientScaleLut.g));
-    s32 b = (s32)(sAmbientIntensityScale * ((f32)color->b * sAmbientScaleLut.b));
+// Ambient colour of a state record. Map, Indoor: times that light of the scene; Plain: as
+// it is. Alpha: with the alpha of the element. Dark: the fade also darkens the colour.
+void LOD::LODGXState::setAmbColorMap(GXColor* color) {
+    s32 r = (s32)(sLodAmbientScale * ((f32)color->r * sLodMapAmbient.r));
+    s32 g = (s32)(sLodAmbientScale * ((f32)color->g * sLodMapAmbient.g));
+    s32 b = (s32)(sLodAmbientScale * ((f32)color->b * sLodMapAmbient.b));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
-    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sAmbientAlpha };
+    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sLodFadeAlpha };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::LODGXState::setAmbColorDirect(GXColor* color) {
-    GXColor out = { color->r, color->g, color->b, (u8)sAmbientAlpha };
+void LOD::LODGXState::setAmbColorPlain(GXColor* color) {
+    GXColor out = { color->r, color->g, color->b, (u8)sLodFadeAlpha };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::LODGXState::setAmbColorScaled2(GXColor* color) {
-    s32 r = (s32)(sAmbientIntensityScale * ((f32)color->r * sAmbientAltScaleLut.r));
-    s32 g = (s32)(sAmbientIntensityScale * ((f32)color->g * sAmbientAltScaleLut.g));
-    s32 b = (s32)(sAmbientIntensityScale * ((f32)color->b * sAmbientAltScaleLut.b));
+void LOD::LODGXState::setAmbColorIndoor(GXColor* color) {
+    s32 r = (s32)(sLodAmbientScale * ((f32)color->r * sLodIndoorAmbient.r));
+    s32 g = (s32)(sLodAmbientScale * ((f32)color->g * sLodIndoorAmbient.g));
+    s32 b = (s32)(sLodAmbientScale * ((f32)color->b * sLodIndoorAmbient.b));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
-    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sAmbientAlpha };
+    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sLodFadeAlpha };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::LODGXState::setAmbColorScaledAlpha1(GXColor* color) {
-    f32 scale = 0.003921569f * (f32)sAmbientAlpha;
-    scale = scale * sAmbientIntensityScale;
-    s32 r = (s32)(scale * ((f32)color->r * sAmbientScaleLut.r));
-    s32 g = (s32)(scale * ((f32)color->g * sAmbientScaleLut.g));
-    s32 b = (s32)(scale * ((f32)color->b * sAmbientScaleLut.b));
+void LOD::LODGXState::setAmbColorMapDark(GXColor* color) {
+    f32 scale = 0.003921569f * (f32)sLodFadeAlpha;
+    scale = scale * sLodAmbientScale;
+    s32 r = (s32)(scale * ((f32)color->r * sLodMapAmbient.r));
+    s32 g = (s32)(scale * ((f32)color->g * sLodMapAmbient.g));
+    s32 b = (s32)(scale * ((f32)color->b * sLodMapAmbient.b));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
-    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sAmbientAlpha };
+    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sLodFadeAlpha };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::LODGXState::setAmbColorAlphaSimple(GXColor* color) {
-    f32 scale = 0.003921569f * (f32)sAmbientAlpha;
+void LOD::LODGXState::setAmbColorPlainDark(GXColor* color) {
+    f32 scale = 0.003921569f * (f32)sLodFadeAlpha;
     GXColor out = {
         (u8)(s32)((f32)color->r * scale),
         (u8)(s32)((f32)color->g * scale),
         (u8)(s32)((f32)color->b * scale),
-        (u8)sAmbientAlpha,
+        (u8)sLodFadeAlpha,
     };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::LODGXState::setAmbColorScaledAlpha2(GXColor* color) {
-    f32 scale = 0.003921569f * (f32)sAmbientAlpha;
-    scale = scale * sAmbientIntensityScale;
-    s32 r = (s32)(scale * ((f32)color->r * sAmbientAltScaleLut.r));
-    s32 g = (s32)(scale * ((f32)color->g * sAmbientAltScaleLut.g));
-    s32 b = (s32)(scale * ((f32)color->b * sAmbientAltScaleLut.b));
+void LOD::LODGXState::setAmbColorIndoorDark(GXColor* color) {
+    f32 scale = 0.003921569f * (f32)sLodFadeAlpha;
+    scale = scale * sLodAmbientScale;
+    s32 r = (s32)(scale * ((f32)color->r * sLodIndoorAmbient.r));
+    s32 g = (s32)(scale * ((f32)color->g * sLodIndoorAmbient.g));
+    s32 b = (s32)(scale * ((f32)color->b * sLodIndoorAmbient.b));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
-    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sAmbientAlpha };
+    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sLodFadeAlpha };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::LODGXState::setAmbColorWithAlpha1(GXColor* color) {
-    s32 r = (s32)((f32)color->r * sAmbientScaleLut.r * sAmbientIntensityScale);
-    s32 g = (s32)((f32)color->g * sAmbientScaleLut.g * sAmbientIntensityScale);
-    s32 b = (s32)((f32)color->b * sAmbientScaleLut.b * sAmbientIntensityScale);
+void LOD::LODGXState::setAmbColorMapAlpha(GXColor* color) {
+    s32 r = (s32)((f32)color->r * sLodMapAmbient.r * sLodAmbientScale);
+    s32 g = (s32)((f32)color->g * sLodMapAmbient.g * sLodAmbientScale);
+    s32 b = (s32)((f32)color->b * sLodMapAmbient.b * sLodAmbientScale);
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
@@ -1131,14 +1121,14 @@ void LOD::LODGXState::setAmbColorWithAlpha1(GXColor* color) {
         (u8)r,
         (u8)g,
         (u8)b,
-        (u8)(s32)((f32)sAmbientAlpha * sAmbientAlphaScale),
+        (u8)(s32)((f32)sLodFadeAlpha * sLodElementAlpha),
     };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::LODGXState::setAmbColorWithAlpha0(GXColor* color) {
-    f32 conv = (f32)sAmbientAlpha;
-    f32 scaled = conv * sAmbientAlphaScale;
+void LOD::LODGXState::setAmbColorPlainAlpha(GXColor* color) {
+    f32 conv = (f32)sLodFadeAlpha;
+    f32 scaled = conv * sLodElementAlpha;
     GXColor out = {
         color->r,
         color->g,
@@ -1148,10 +1138,10 @@ void LOD::LODGXState::setAmbColorWithAlpha0(GXColor* color) {
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::LODGXState::setAmbColorWithAlpha2(GXColor* color) {
-    s32 r = (s32)((f32)color->r * sAmbientAltScaleLut.r * sAmbientIntensityScale);
-    s32 g = (s32)((f32)color->g * sAmbientAltScaleLut.g * sAmbientIntensityScale);
-    s32 b = (s32)((f32)color->b * sAmbientAltScaleLut.b * sAmbientIntensityScale);
+void LOD::LODGXState::setAmbColorIndoorAlpha(GXColor* color) {
+    s32 r = (s32)((f32)color->r * sLodIndoorAmbient.r * sLodAmbientScale);
+    s32 g = (s32)((f32)color->g * sLodIndoorAmbient.g * sLodAmbientScale);
+    s32 b = (s32)((f32)color->b * sLodIndoorAmbient.b * sLodAmbientScale);
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
@@ -1159,53 +1149,53 @@ void LOD::LODGXState::setAmbColorWithAlpha2(GXColor* color) {
         (u8)r,
         (u8)g,
         (u8)b,
-        (u8)(s32)((f32)sAmbientAlpha * sAmbientAlphaScale),
+        (u8)(s32)((f32)sLodFadeAlpha * sLodElementAlpha),
     };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::LODGXState::setAmbColorComposite1(GXColor* color) {
-    f32 scale = 0.003921569f * (f32)sAmbientAlpha;
-    scale = scale * sAmbientIntensityScale;
-    scale = sAmbientAlphaScale * scale;
-    s32 r = (s32)(scale * ((f32)color->r * sAmbientScaleLut.r));
-    s32 g = (s32)(scale * ((f32)color->g * sAmbientScaleLut.g));
-    s32 b = (s32)(scale * ((f32)color->b * sAmbientScaleLut.b));
+void LOD::LODGXState::setAmbColorMapAlphaDark(GXColor* color) {
+    f32 scale = 0.003921569f * (f32)sLodFadeAlpha;
+    scale = scale * sLodAmbientScale;
+    scale = sLodElementAlpha * scale;
+    s32 r = (s32)(scale * ((f32)color->r * sLodMapAmbient.r));
+    s32 g = (s32)(scale * ((f32)color->g * sLodMapAmbient.g));
+    s32 b = (s32)(scale * ((f32)color->b * sLodMapAmbient.b));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
-    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sAmbientAlpha };
+    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sLodFadeAlpha };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::LODGXState::setAmbColorComposite2(GXColor* color) {
-    f32 scale = 0.003921569f * (f32)sAmbientAlpha;
-    scale = scale * sAmbientAlphaScale;
+void LOD::LODGXState::setAmbColorPlainAlphaDark(GXColor* color) {
+    f32 scale = 0.003921569f * (f32)sLodFadeAlpha;
+    scale = scale * sLodElementAlpha;
     GXColor out = {
         (u8)(s32)((f32)color->r * scale),
         (u8)(s32)((f32)color->g * scale),
         (u8)(s32)((f32)color->b * scale),
-        (u8)sAmbientAlpha,
+        (u8)sLodFadeAlpha,
     };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
-void LOD::LODGXState::setAmbColorComposite3(GXColor* color) {
-    f32 scale = 0.003921569f * (f32)sAmbientAlpha;
-    scale = scale * sAmbientIntensityScale;
-    scale = sAmbientAlphaScale * scale;
-    s32 r = (s32)(scale * ((f32)color->r * sAmbientAltScaleLut.r));
-    s32 g = (s32)(scale * ((f32)color->g * sAmbientAltScaleLut.g));
-    s32 b = (s32)(scale * ((f32)color->b * sAmbientAltScaleLut.b));
+void LOD::LODGXState::setAmbColorIndoorAlphaDark(GXColor* color) {
+    f32 scale = 0.003921569f * (f32)sLodFadeAlpha;
+    scale = scale * sLodAmbientScale;
+    scale = sLodElementAlpha * scale;
+    s32 r = (s32)(scale * ((f32)color->r * sLodIndoorAmbient.r));
+    s32 g = (s32)(scale * ((f32)color->g * sLodIndoorAmbient.g));
+    s32 b = (s32)(scale * ((f32)color->b * sLodIndoorAmbient.b));
     if (r > 255) r = 255;
     if (g > 255) g = 255;
     if (b > 255) b = 255;
-    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sAmbientAlpha };
+    GXColor out = { (u8)r, (u8)g, (u8)b, (u8)sLodFadeAlpha };
     GXSetChanAmbColor(GX_COLOR0A0, out);
 }
 
 void LOD::LODGXState::setTevSwapRedAlpha() {
-    // Identity swap tables: every channel maps to red except alpha.
+    // Red in every channel but alpha.
     GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
     GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
     GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);

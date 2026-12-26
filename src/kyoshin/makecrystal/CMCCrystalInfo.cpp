@@ -26,15 +26,15 @@ CColorS10 sCursorSkillValueBlack(0xff, 0xff, 0xfa, 0);
 CColorS10 sCursorSkillValueWhite(0xd2, 0x28, 0x14, 0);
 
 CMCCrystalInfo::CMCCrystalInfo()
-    : mFileHandle1(nullptr), mFileHandle2(nullptr), mArcResAccessor(nullptr), mIconArcResAccessor(nullptr), mLayout(nullptr),
+    : mArcFile(nullptr), mIconFile(nullptr), mArcResAccessor(nullptr), mIconArcResAccessor(nullptr), mLayout(nullptr),
       mAnimIn(nullptr), mAnimInfoIn(nullptr), mAnimBox(nullptr), mAnimOut(nullptr),
       mLoaded(0), mState(CRYSTAL_INFO_CLOSED), mReady(false), mIdle(true) {}
 CMCCrystalInfo::~CMCCrystalInfo() {}
 void CMCCrystalInfo::LoadLayouts() {
     u32 handle = (u32)mtl::MemManager::getHandleMEM2();
-    mFileHandle1 = CDeviceFile::readFile(handle, "menu/jp/McCrystalInfo.arc", this, 0, 0);
+    mArcFile = CDeviceFile::readFile(handle, "menu/jp/McCrystalInfo.arc", this, 0, 0);
     handle = (u32)mtl::MemManager::getHandleMEM2();
-    mFileHandle2 = CDeviceFile::readFile(handle, "menu/jp/tpl/CrystalIcon.arc", this, 0, 0);
+    mIconFile = CDeviceFile::readFile(handle, "menu/jp/tpl/CrystalIcon.arc", this, 0, 0);
 }
 
 void CMCCrystalInfo::StepState() {
@@ -74,8 +74,8 @@ void CMCCrystalInfo::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 }
 
 void CMCCrystalInfo::Teardown() {
-    closeFileHandle(&mFileHandle1);
-    closeFileHandle(&mFileHandle2);
+    closeFileHandle(&mArcFile);
+    closeFileHandle(&mIconFile);
     mLoaded = 0;
     if (mLayout != nullptr) {
         delete mLayout;
@@ -83,8 +83,8 @@ void CMCCrystalInfo::Teardown() {
     }
     releaseArcResourceAccessor(mArcResAccessor);
     releaseArcResourceAccessor(mIconArcResAccessor);
-    mMemRegion1.deleteRegion();
-    mMemRegion2.deleteRegion();
+    mMemRegion.deleteRegion();
+    mIconMemRegion.deleteRegion();
 }
 
 bool CMCCrystalInfo::isReady() const {
@@ -139,8 +139,8 @@ void CMCCrystalInfo::ShowItem(u16 itemNo, CItemData* item) {
         type = ITEM_KIND_CRYSTAL;
     }
     switch (type) {
-    case 9: // crystal
-        ShowSlots(no, item);
+    case ITEM_KIND_CRYSTAL:
+        ShowCrystal(no, item);
         break;
     default:
         ClearTexts();
@@ -148,7 +148,7 @@ void CMCCrystalInfo::ShowItem(u16 itemNo, CItemData* item) {
     }
 }
 
-void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 fromCursor) {
+void CMCCrystalInfo::SetSkill(u8 idxBase, u16 skillId, u16 value, u8 fromCursor) {
     u32 idx;
 
     // Name of the skill.
@@ -223,7 +223,7 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 fromCursor)
 }
 
 // Empties the eight skill rows.
-void CMCCrystalInfo::ClearSlots() {
+void CMCCrystalInfo::ClearSkills() {
     for (u8 i = 1; i <= 8; i++) {
         char buf[0x20];
         sprintf(buf, "txt_listname%02d", i);
@@ -242,7 +242,7 @@ void CMCCrystalInfo::ClearSlots() {
     }
 }
 // Place of a list row on the screen.
-nw4r::math::VEC3 CMCCrystalInfo::GetListPanePos(u32 paneIdx) {
+nw4r::math::VEC3 CMCCrystalInfo::GetListPos(u32 paneIdx) {
     char buf[0x20];
     sprintf(buf, "nul_list%02d", paneIdx + 1);
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -301,55 +301,55 @@ void CMCCrystalInfo::StepBoxBack() {
 }
 
 // Collects the rank name and the skills of a crystal.
-CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u16 data, CItemData* item)
+CMCCrystalInfoRec CMCCrystalInfo::BuildCrystalRec(u16 itemNo, CItemData* item)
 {
-    CrystalItemBuf buf;
-    CItemData* item2;
+    CMCCrystalInfoRec rec;
+    CItemData* crystal;
     if (item != nullptr) {
-        item2 = item;
+        crystal = item;
     } else {
-        item2 = nullptr;
+        crystal = nullptr;
     }
-    BdatGetItemType(data);
-    BdatGetItemId(data);
-    CItemImpl* inst = item2->getImpl();
-    buf.count = (u8)inst->getRank(item2);
-    buf.str = BdatGetStrByTableKey("MNU_item", "name",
-                                   0x1e - (buf.count - 1));
-    buf.storedEntryCount = 0;
+    BdatGetItemType(itemNo);
+    BdatGetItemId(itemNo);
+    CItemImpl* inst = crystal->getImpl();
+    rec.rank = (u8)inst->getRank(crystal);
+    rec.rankName = BdatGetStrByTableKey("MNU_item", "name",
+                                   0x1e - (rec.rank - 1));
+    rec.skillCount = 0;
     for (u32 i = 0; i < 4; i++) {
-        CItemImpl* inst2 = item2->getImpl();
-        s32 n = (s32)(u16)inst2->getSlotSkillId(item2, (u8)i);
-        if (n > 0) {
-            buf.names[buf.storedEntryCount] = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData,
-                                                   "name", (u16)n);
-            CItemImpl* inst3 = item2->getImpl();
-            buf.flags[buf.storedEntryCount] = (u8)inst3->getSlotSkillValue(item2, (u8)i);
-            buf.storedEntryCount++;
+        CItemImpl* inst2 = crystal->getImpl();
+        s32 skillId = (s32)(u16)inst2->getSlotSkillId(crystal, (u8)i);
+        if (skillId > 0) {
+            rec.skillNames[rec.skillCount] = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData,
+                                                   "name", (u16)skillId);
+            CItemImpl* inst3 = crystal->getImpl();
+            rec.skillValues[rec.skillCount] = (u8)inst3->getSlotSkillValue(crystal, (u8)i);
+            rec.skillCount++;
         }
     }
-    return buf;
+    return rec;
 }
 
 // Shows the rank name and up to four skills of a crystal.
-void CMCCrystalInfo::ShowSlots(u16 itemId, CItemData* item) {
+void CMCCrystalInfo::ShowCrystal(u16 itemId, CItemData* item) {
     ClearTexts();
-    CrystalItemBuf slots = BuildItemBuf(itemId, item);
+    CMCCrystalInfoRec rec = BuildCrystalRec(itemId, item);
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30",
-                  slots.str, nullptr);
-    for (u8 i = 0; i < slots.storedEntryCount; i++) {
+                  rec.rankName, nullptr);
+    for (u8 i = 0; i < rec.skillCount; i++) {
         char buf[0x20];
         sprintf(buf, "txt_para%02d", (i * 2) + 0x1f);
-        LayoutSetTextBoxFmtValue(mLayout, buf, slots.names[i], nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, buf, rec.skillNames[i], nullptr);
         sprintf(buf, "txt_value%02d", i + 0x1f);
-        setLayoutTextBoxNumber(mLayout, buf, slots.flags[i]);
+        setLayoutTextBoxNumber(mLayout, buf, rec.skillValues[i]);
         sprintf(buf, "txt_para%02d", (i * 2) + 0x20);
         char* s = BdatGetStrByTableKey("MNU_item", "name", 0x21);
         LayoutSetTextBoxFmtValue(mLayout, buf, s, nullptr);
     }
 }
 
-// Empties the texts that ShowSlots fills.
+// Empties the texts that ShowCrystal fills.
 void CMCCrystalInfo::ClearTexts() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30",
                   "", nullptr);
@@ -365,7 +365,7 @@ void CMCCrystalInfo::ClearTexts() {
 }
 
 // name-guess
-void CMCCrystalInfo::activateIfReady() {
+void CMCCrystalInfo::OnFileLoaded() {
     if (mLayout == nullptr || mIconArcResAccessor == nullptr) return;
     mReady = true;
     mLoaded = 1;
@@ -401,13 +401,13 @@ void CMCCrystalInfo::BindOutAnim() {
 
 bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
 {
-    if (mFileHandle1 == pEventFile->mFileHandle) {
-        mMemRegion1.createRegion(
+    if (mArcFile == pEventFile->mFileHandle) {
+        mMemRegion.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x18000,
             "CMCCrystalInfo", 0);
-        CLayoutRegionScope regionGuard1(&mMemRegion1);
+        CLayoutRegionScope regionGuard1(&mMemRegion);
 
-        u8* fileData = mFileHandle1->getData();
+        u8* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mArcResAccessor = CLibLayout::createArcResourceAccessor();
@@ -457,7 +457,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         LayoutSetTextBoxFmtValue(mLayout, "txt_listvalue00",
             strListVal, nullptr);
 
-        ClearSlots();
+        ClearSkills();
 
         // The two text colours of the list come from its first row.
         nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()
@@ -474,25 +474,25 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         sCursorSkillValueBlack.a = sSkillValueBlack.a;
         sCursorSkillValueWhite.a = sSkillValueWhite.a;
 
-        activateIfReady();
-        mFileHandle1 = nullptr;
-        mMemRegion1.validateHeap();
+        OnFileLoaded();
+        mArcFile = nullptr;
+        mMemRegion.validateHeap();
         return true;
-    } else if (mFileHandle2 == pEventFile->mFileHandle) {
-        mMemRegion2.createRegion(
+    } else if (mIconFile == pEventFile->mFileHandle) {
+        mIconMemRegion.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxInfoTex", 0);
-        CLayoutRegionScope regionGuard2(&mMemRegion2);
+        CLayoutRegionScope regionGuard2(&mIconMemRegion);
 
-        u8* fileData = mFileHandle2->getData();
+        u8* fileData = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mIconArcResAccessor = CLibLayout::createArcResourceAccessor();
         mIconArcResAccessor
             ->Attach(fileData, "arc");
 
-        activateIfReady();
-        mFileHandle2 = nullptr;
-        mMemRegion2.validateHeap();
+        OnFileLoaded();
+        mIconFile = nullptr;
+        mIconMemRegion.validateHeap();
         return true;
     }
 

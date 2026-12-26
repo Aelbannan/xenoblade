@@ -22,7 +22,7 @@
 CMenuMapSelect* CMenuMapSelect::sInstance;
 
 inline CMenuMapSelect::CMenuMapSelect(CScn* scene)
-    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mState(MAP_SELECT_STATE_WAIT_RESOURCES), mTimer(0.0f) {}
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mState(MAP_SELECT_STATE_LOADING), mTimer(0.0f) {}
 
 CMenuMapSelect::~CMenuMapSelect() {}
 
@@ -69,21 +69,21 @@ void CMenuMapSelect::Move() {
     }
 
     switch (mState) {
-    case MAP_SELECT_STATE_WAIT_RESOURCES:
+    case MAP_SELECT_STATE_LOADING:
         if (!mBgTex.isLoaded()) break;
         if (!mTitleAHelp.isInitialized()) break;
-        if (mMapSel.getVisibleFlag() == 0) break;
+        if (mMapSel.isLoaded() == 0) break;
         mTitleAHelp.beginOpen();
         mMapSel.init();
-        mState = MAP_SELECT_STATE_WAIT_MAP;
+        mState = MAP_SELECT_STATE_OPENING;
         playUISound(0x6d);
         CUIWindowManager::closeAll(1, 0);
         mScene->setDrawEnabled(0);
         break;
 
-    case MAP_SELECT_STATE_WAIT_MAP:
+    case MAP_SELECT_STATE_OPENING:
         if (!mTitleAHelp.isIdle()) break;
-        if (mMapSel.getInitFlag() == 0) break;
+        if (mMapSel.isIdle() == 0) break;
         mState = MAP_SELECT_STATE_WORLD_MAP;
         break;
 
@@ -91,9 +91,9 @@ void CMenuMapSelect::Move() {
         handleWorldMapInput();
         break;
 
-    case MAP_SELECT_STATE_FLAG_READY:
+    case MAP_SELECT_STATE_CLOSING:
         if (!mTitleAHelp.isIdle()) break;
-        if (mMapSel.getInitFlag() == 0) break;
+        if (mMapSel.isIdle() == 0) break;
         mRemoveRequest = true;
         break;
 
@@ -140,16 +140,16 @@ void CMenuMapSelect::Move() {
         mState = MAP_SELECT_STATE_WORLD_MAP;
         break;
 
-    case MAP_SELECT_STATE_EXIT_SCENE:
+    case MAP_SELECT_STATE_JUMP:
         if (!mFade.IsIdle()) break;
         cf::CfGameManager::warpToLandmark(mFloorMap.GetSelectedLandmark(), 0);
-        mState = MAP_SELECT_STATE_COMPLETE;
+        mState = MAP_SELECT_STATE_DONE;
         if (CMainMenu::isOpen()) {
             CMainMenu::getInstance()->requestClose();
         }
         break;
 
-    case MAP_SELECT_STATE_COMPLETE:
+    case MAP_SELECT_STATE_DONE:
         mRemoveRequest = true;
         break;
     }
@@ -166,7 +166,7 @@ void CMenuMapSelect::Move() {
 void CMenuMapSelect::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (!isMenuEnabled()) return;
-    if (mState >= MAP_SELECT_STATE_COMPLETE) return;
+    if (mState >= MAP_SELECT_STATE_DONE) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -231,7 +231,7 @@ void CMenuMapSelect::handleWorldMapInput() {
     } else if (cancel) {
         mTitleAHelp.beginClose();
         mMapSel.beginClose();
-        mState = MAP_SELECT_STATE_FLAG_READY;
+        mState = MAP_SELECT_STATE_CLOSING;
     } else if (up) {
         mMapSel.moveUp();
     } else if (down) {
@@ -250,7 +250,7 @@ void CMenuMapSelect::setupFloorMap() {
     if (mFade.IsIdle()) {
         mFloorMap = CFloorMap();
 
-        u8 sel = mMapSel.getMapGridCell();
+        u8 sel = mMapSel.getSelectedMap();
         mFloorMap.SetMapTable(sel);
         mFloorMap.LoadMapFiles();
         mState = MAP_SELECT_STATE_FLOOR_LOAD;
@@ -260,13 +260,13 @@ void CMenuMapSelect::setupFloorMap() {
 // name-guess: updateHelpRow. The help for the list and the cursor.
 inline void CMenuMapSelect::updateHelpRow() {
     if (mFloorMap.HasCursorRow()) {
-        if (mFloorMap.GetBdatMaxRow() > 1 && mFloorMap.IsListVisible()) {
+        if (mFloorMap.GetFloorCount() > 1 && mFloorMap.IsListVisible()) {
             mTitleAHelp.layoutHelpRow(0x4b);
         } else {
             mTitleAHelp.layoutHelpRow(0x4c);
         }
     } else {
-        if (mFloorMap.GetBdatMaxRow() > 1 && mFloorMap.IsListVisible()) {
+        if (mFloorMap.GetFloorCount() > 1 && mFloorMap.IsListVisible()) {
             mTitleAHelp.layoutHelpRow(0x4d);
         } else {
             mTitleAHelp.layoutHelpRow(0x4e);
@@ -305,15 +305,15 @@ inline void CMenuMapSelect::closeMainMenu() {
         mainMenu->requestClose();
         playUISound(6);
     }
-    mState = MAP_SELECT_STATE_COMPLETE;
+    mState = MAP_SELECT_STATE_DONE;
 }
 
 // name-guess: decide. Answers the open window or opens that of the row, and leaves when a landmark was chosen.
 inline void CMenuMapSelect::decide() {
-    mFloorMap.OpenRowWindow();
+    mFloorMap.Confirm();
     if (mFloorMap.GetSelectedLandmark() != 0) {
         mFade.FadeIn();
-        mState = MAP_SELECT_STATE_EXIT_SCENE;
+        mState = MAP_SELECT_STATE_JUMP;
     }
 }
 
@@ -326,7 +326,7 @@ inline void CMenuMapSelect::cancel() {
         mState = MAP_SELECT_STATE_FLOOR_EXIT;
         playUISound(6);
     } else {
-        mFloorMap.OpenRowWindow();
+        mFloorMap.Confirm();
     }
 }
 
@@ -345,24 +345,24 @@ void CMenuMapSelect::handleFloorMapInput() {
         // Classic controller layout.
         updateHelpRow();
 
-        // Zoom is only allowed while the floor map is fully shown and idle.
-        u32 zoomReady = 0;
-        u32 zooming = 0;
-        if (mFloorMap.GetBdatMaxRow() > 1 && mFloorMap.IsListActive()) {
-            zooming = 1;
+        // L and R change the floor while the list is there and no window is open.
+        u32 canChangeFloor = 0;
+        u32 hasFloors = 0;
+        if (mFloorMap.GetFloorCount() > 1 && mFloorMap.IsListActive()) {
+            hasFloors = 1;
         }
-        if (zooming != 0 && !mFloorMap.IsSysWinBusy()) {
-            zoomReady = 1;
+        if (hasFloors != 0 && !mFloorMap.IsSysWinBusy()) {
+            canChangeFloor = 1;
         }
 
         mFloorMap.SetFloorArrowVisible(0);
 
         CPad* pad = cf::CfGameManager::getCurrentPad();
-        if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) != 0 && zoomReady != 0) {
+        if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) != 0 && canChangeFloor != 0) {
             mFloorMap.ShowPrevFloor();
             return;
         }
-        if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) != 0 && zoomReady != 0) {
+        if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) != 0 && canChangeFloor != 0) {
             mFloorMap.ShowNextFloor();
             return;
         }
@@ -400,9 +400,9 @@ void CMenuMapSelect::handleFloorMapInput() {
         mFloorMap.SetFloorArrowVisible(0);
 
         CPad* pad = cf::CfGameManager::getCurrentPad();
-        if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && mFloorMap.GetBdatMaxRow() > 1 &&
+        if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && mFloorMap.GetFloorCount() > 1 &&
             mFloorMap.IsListActive() && !mFloorMap.IsSysWinBusy()) {
-            // Zoom: hold the trigger and use the d-pad to change rows/floors.
+            // The d-pad changes the floor while Z is held.
             mTitleAHelp.layoutHelpRow(0x4f);
             if (mTimer > 1.0f) {
                 playUISound(2);

@@ -41,16 +41,16 @@ namespace cf {
         int lookupSoundByParam(s32 target);
         u32 startSlotSound(s32 id, float volume, u32 fadeFrames, CfSoundSlot* slotParam);
         u32 startRecordSound(s32 sound, float volume, u32 fadeFrames);
-        u32 startTableSound(u32 sound, const ml::CVec3* pos, float volume, float range);
-        u32 playSoundSimple(s32 sound, u32 objectId, float volume, float range);
+        u32 startSoundAt(u32 sound, const ml::CVec3* pos, float volume, float range);
+        u32 startSoundAtObject(s32 sound, u32 objectId, float volume, float range);
         void pauseRecordVoices(bool pause, int fade);
-        void stopRecordVoices(s32 mode);
+        void stopRecordVoices(s32 fadeFrames);
         void setSoundVolume(u32 slotId, u32 fadeFrames, float volume);
         void stopRecordSounds(s32 sound, u32 fadeFrames);
-        void stopSound(u32 slotId, s32 fadeFrames);
+        void stopSlot(u32 slotId, s32 fadeFrames);
         void pauseRecordSounds(s32 sound, u32 pauseFlag, u32 fadeFrames);
         void setSoundPan(u32 slotId, float pan);
-        void applySlotGain(u32 slotId, u32 flags);
+        void setSlotFlags(u32 slotId, u32 flags);
     };
 
     class CfSoundMan;
@@ -71,13 +71,13 @@ namespace cf {
             return gSoundManInstance ? &gSoundManInstance->mFx : nullptr;
         }
 
-        static u32 playActorSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEvent, float volume);
+        static u32 playSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEvent, float volume);
 
-        static void stopSlotsByMask(u32 mask, int stopFlag);
+        static void stopSlotsByMask(u32 mask, int fadeFrames);
         static CfSoundSlot* findSlotById(u32 id);
         static void sweepIdleSlots();
-        static void resetAllSlots(s32 stopFlag);
-        static void stopSlotsOfSound(u32 objectId, s32 fadeFrames);
+        static void resetAllSlots(s32 fadeFrames);
+        static void stopSlotsOfObject(u32 objectId, s32 fadeFrames);
         // Called when a sound cannot be started; does nothing.
         static void playFailHook();
         static void pauseMatchingSlot(nw4r::snd::SoundHandle& handle);
@@ -87,25 +87,27 @@ namespace cf {
         static void closeRecord(u32 idx);
         static void openRecordPlayer(u32 idx, u32 playableCount, void* work, u32 workSize);
         static bool isRecordActive(u32 idx);
-        static CfSoundSlot* touchSlotById(u32 id);
-        // Sets the world position of a playing slot.
-        static void writeSlotParam(u32 id, const ml::CVec3* pos);
-        static u32 playRequest(u32 idx, u32 sound, u32 fadeFrames, float volume);
-        static u32 playLinkedParam(u32 idx, u32 sound, const ml::CVec3* pos, float volume, float range);
-        // Plays sound `a` on record `idx` for the actor with id `b`; returns the slot id.
-        static u32 playActorParam(u32 idx, u32 sound, u32 objectId, float volume, float range);
+        static CfSoundSlot* getSlotById(u32 id);
+        static void setSlotPosition(u32 id, const ml::CVec3* pos);
+        // These start a sound of a record and return the id of its slot, 0xFFFF when there is none. playSound makes it
+        // quieter by the fade of the screen; the last two place it in the world, silent beyond `range`.
+        static u32 playSystemSound(u32 idx, u32 sound, u32 fadeFrames, float volume);
+        static u32 playSoundAt(u32 idx, u32 sound, const ml::CVec3* pos, float volume, float range);
+        static u32 playSoundAtObject(u32 idx, u32 sound, u32 objectId, float volume, float range);
         static void setSlotVolume(s32 idx, u32 slotId, u32 fadeFrames, float volume);
-        static void stopSlotByMode(s32 idx, s32 sound, u32 fadeFrames);
-        static void applySlotStop(s32 idx, u32 slotId, u32 fadeFrames);
-        static void stopSoundSlots(u32 idx, u32 objectId, s32 fadeFrames);
-        static void pauseSlotByMode(u32 idx, s32 sound, bool pause, u32 fadeFrames);
+        // These take the number of a sound, -1 for all of the record.
+        static void stopSound(s32 idx, s32 sound, u32 fadeFrames);
+        static void stopSlot(s32 idx, u32 slotId, u32 fadeFrames);
+        static void stopObjectSounds(u32 idx, u32 objectId, s32 fadeFrames);
+        static void pauseSound(u32 idx, s32 sound, bool pause, u32 fadeFrames);
         static void setSlotPan(s32 idx, u32 slotId, float pan);
-        static void writeSlotGain(s32 idx, u32 slotId, u32 flags);
+        // Adds SlotFlag bits.
+        static void setSlotFlags(s32 idx, u32 slotId, u32 flags);
         // Fades to the volume over fadeTime seconds.
         static void setMasterVolume(float volume, float fadeTime);
         static float getMasterVolume();
-        static void stopAllModes(s32 mode);
-        static void stopMaskedSlots(u32 mask, int stopFlag);
+        static void stopAllSounds(s32 fadeFrames);
+        static void stopMaskedSlots(u32 mask, int fadeFrames);
         static void pauseAllRecords(bool pause, int fade);
         static void applyFxSendAll(int idx, int fxType, float volume);
         static void clearFxEffect(u32 index, u32 frame);
@@ -133,13 +135,13 @@ namespace cf {
         /* 0x04 */ u16 mId;
         u8 pad_06[0x02];
         /* 0x08 */ ml::CVec3 mPos;
-        /* 0x14 */ u32 mSoundId; // id of the object the sound belongs to
+        /* 0x14 */ u32 mObjectId; // object the sound belongs to, 0 = none
         /* 0x18 */ f32 mRange;           // silent beyond this distance
         /* 0x1C */ f32 mVolume;
         /* 0x20 */ CfSoundRecord* mRecord;
         /* 0x24 */ u32 mSoundIndex;       // in the archive of mRecord
         /* 0x28 */ u16 pad_28;
-        /* 0x2A */ u16 mFlags; // 1 positional, 2 on an object, 4 on its point, 8 fixed, 0x10 looping
+        /* 0x2A */ u16 mFlags; // SlotFlag
         /* 0x2C */ u16 mPointId;          // effect point of the object, 0 = none
         /* 0x2E */ s16 mRecordIndex;
 
@@ -165,12 +167,10 @@ namespace cf {
 }
 extern cf::CfSoundSlotTable gCfSoundSlots;
 
-
-
 extern cf::CfSoundPauseParam gCfSoundPauseParam;
 extern float gSoundMasterVolume;
 extern u16 gSoundSlotIdCounter;
-extern u8 gSoundSystemInitFlag;
+extern u8 gSoundIsPositionalOff;
 
 
 class CScn;

@@ -17,7 +17,7 @@ namespace ml { struct CMat34; }
 namespace cf { class CfObjectActor; }
 
 // The part of a CfObject that differs by its kind; it also receives the events of its actions
-// (CfObject::attachEffect):
+// (CActParamAnim::setEventReceiver):
 // CfObjectImpl : IActParamEvent
 // CfObjectImplMove : also IScnItemModelCallback (private) and IObjectInfo
 // CfObjectImplPc, CfObjectImplWalker : Pc

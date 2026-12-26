@@ -31,7 +31,7 @@ struct CREvtLightParam : CREvtRecord {};
 // resource in the step's data table (-1 = none).
 struct EvtSeqCamBind {     // cameras
     u32 mDataIdx;
-    u32 mFlags;            // nonzero: the camera follows the event (CREvtCamera::mFollowsEvent)
+    u32 mFlags;            // nonzero: the step after this one goes on without a cut (CREvtCamera::mIsSameShot)
 };
 struct EvtSeqModelBind {   // models
     u32 mDataIdx;

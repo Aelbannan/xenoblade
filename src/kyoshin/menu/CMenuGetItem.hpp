@@ -25,19 +25,19 @@ enum GetItemType {
     kGetItemAward,  // JNL_playaward row
 };
 
-// One line of the message.
+// One message that waits.
 struct GetItemEntry {
     u8 type;         // 0x00 GetItemType
-    char name[0x40]; // 0x01 sprintf target
-    u8 bdatId;       // 0x41 BDAT row id (AppendEntry arg0; 0 for type-1)
+    char name[0x40]; // 0x01 the text
+    u8 rowId;        // 0x41 row for the name, 0 for kGetItemItem
 }; // 0x42 bytes
 
 // The message that tells what was received.
 class CMenuGetItem : public IUICf, public IWorkEvent, public IScnRender {
 public:
-    CMenuGetItem(CScn* parent, u32 itemId);                    // single: one item, mType = 1
-    CMenuGetItem(CScn* parent, const char* text);           // variant: text -> mText, mType = 1
-    CMenuGetItem(CScn* parent, u32 rowId, u32 isAward);         // multi: args -> mRowId/9D, mType = 0
+    CMenuGetItem(CScn* parent, u32 itemId); // an item
+    CMenuGetItem(CScn* parent, const char* text); // a text
+    CMenuGetItem(CScn* parent, u32 rowId, u32 isAward); // a play award or a battle message
     virtual ~CMenuGetItem();
 
     virtual void Init();
@@ -45,16 +45,16 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuGetItem* createSingle(CProcess* registParent, CScn* parent, u32 itemId);
+    static CMenuGetItem* createItem(CProcess* registParent, CScn* parent, u32 itemId);
     static CMenuGetItem* createText(CProcess* registParent, CScn* parent, const char* text);
-    static CMenuGetItem* createMulti(CProcess* registParent, CScn* parent, u32 rowId, u32 isAward);
+    static CMenuGetItem* createRow(CProcess* registParent, CScn* parent, u32 rowId, u32 isAward);
     static bool isCreated();
     static CMenuGetItem* sInstance;
 
-    void RefreshSingle(u32 itemId);
-    void RefreshVariant(const char* text);
-    void AppendEntry(int rowId, int isAward);
-    void TickDisplay();
+    void addItem(u32 itemId);
+    void addText(const char* text);
+    void addRow(int rowId, int isAward);
+    void stepOut();
 
     static bool isWaiting();
     static void requestRemove();
@@ -67,9 +67,9 @@ public:
     /* 0x88 */ u8 mState; // a State
     /* 0x8C */ f32 mTimer;
     /* 0x90 */ bool mWaitSideInfo; // name-guess
-    /* 0x94 */ u32 mItemId; // given to createSingle
+    /* 0x94 */ u32 mItemId; // given to createItem
     /* 0x98 */ const char* mText; // given to createText
-    /* 0x9C */ u8 mRowId; // row for the name, given to createMulti
+    /* 0x9C */ u8 mRowId; // row for the name, given to createRow
     /* 0x9D */ u8 mIsAward; // the row is one of JNL_playaward instead of MNU_battle
     /* 0x9E */ GetItemEntry mItems[8];
     /* 0x2AE */ u8 mItemCount;

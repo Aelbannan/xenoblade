@@ -94,8 +94,8 @@ public:
     virtual bool WorkEvent3(CEventScript* pEvent);
     CScnRoot* getRoot() { return mRoot; }
     // Scene-root relays (mRoot, CScnRoot virtuals +0x20..+0x34).
-    void addRenderPair(IScnRenderPair* cb, u32 frame);
-    void removeRenderPair(IScnRenderPair* cb, s32 frame);
+    void addRenderPair(IScnRenderPair* cb, u32 group);
+    void removeRenderPair(IScnRenderPair* cb, s32 group);
     u32 getBaseHandle();
     u32 getAllocHandle();
     u32 getGroupHandle();

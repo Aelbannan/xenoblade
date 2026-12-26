@@ -60,9 +60,9 @@ f32 cf::CVisionSub::getRatio() {
 // Forgets the vision. The hits 5 to 9 are not cleared.
 void cf::CVisionSub::reset() {
     if (mFlags & VISION_FATAL) {
-        if (CFlagBuffer::queryPageFlag(0x375) == 0) {
+        if (CQuestData::isFinished(0x375) == 0) {
             setGameFlag(0x30e3, 0);
-            CFlagBuffer::build(0x375)->forget();
+            CQuestData::loadById(0x375)->forget();
         }
     }
     mTargetId = 0;

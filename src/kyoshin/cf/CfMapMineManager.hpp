@@ -31,17 +31,13 @@ class CScn;
 class CfObjectManager;
 struct CfSpawnRecord;
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-// One on-screen mine message (ring-buffer slot, 0x48 bytes).
+// The name of a mined crystal, announced a little later.
 struct MineMsg {
     ml::FixStr<64> mText; // 0x00
     f32 mTime;            // 0x44
 };
 
-// Sound-effect timeout entry.
+// A sound to be played a little later.
 struct MineSoundTimer {
     MineSoundTimer() : mId(0), mTime(0.0f) {}
 
@@ -54,24 +50,23 @@ struct MineSaveRecord {
     u16 mTimer; // 0x0
     u8 mCount;  // 0x2
     u8 mRow;    // 0x3  0 ends the list
-    u8 mArea;   // 0x4
-    u8 mSub;    // 0x5
+    u8 mMapId;  // 0x4
+    u8 mAreaId; // 0x5
 };
-
 
 namespace cf {
 
 class CfMapMineManager {
 public:
-    // One place of ether crystals or items on the map.
+    // One place where crystals are mined.
     struct MinePoint {
         MinePoint() : mEffect(nullptr), mPointObject(nullptr), mResetTimer(0.0f), mItemId(0), mMapObjId(0) {
-            mFlagId = 0;
-            mFlagCount = 0;
+            mRow = 0;
+            mCount = 0;
         }
 
-        bool isLod() const { return mFlagLod; }
-        bool canMine() const { return mFlagNearby && mFlagCount != 0; }
+        bool isRare() const { return mIsRare; }
+        bool canMine() const { return mIsNear && mCount != 0; }
 
         // Drop the scene objects that are still alive.
         void release() {
@@ -88,8 +83,8 @@ public:
         }
         void show(u32 full) const;
 
-        cf::CfObjectEff* mEffect; // 0x00  point effect
-        cf::CfObjectPoint* mPointObject; // 0x04  point object (createObject 0x4000)
+        cf::CfObjectEff* mEffect; // 0x00
+        cf::CfObjectPoint* mPointObject; // 0x04  what the player selects
         ml::CVec3 mPos;   // 0x08
         f32 mResetTimer;  // 0x14  until it can be mined again ("reset_time")
         u16 mItemId;      // 0x18  "get_id"
@@ -97,14 +92,14 @@ public:
         u16 mMapObjId;    // 0x1C  "obj_id"
         u8 mMapId;        // 0x1E
         u8 mAreaId;       // 0x1F
-        u32 mFlagId : 10;     // 0x20  MNU mine list row
+        u32 mRow : 10;     // 0x20  of the mine list
         u32 mUnkFlag10 : 2;   // cleared when a save is loaded
         u32 mUnkFlag12 : 1;
-        u32 mFlagInRange : 1; // the party's progress is inside the row's sflg1..eflg1
-        u32 mFlagNearby : 1;  // the leader stands next to the point
-        u32 mFlagLod : 1;     // the point is shown through a LOD parameter (rare points)
-        u32 mFlagCount : 8;   // times it can still be mined
-        u32 mFlagLow : 8;
+        u32 mIsInStory : 1; // the story is between sflg1 and eflg1 of the row
+        u32 mIsNear : 1;  // the leader stands next to the point
+        u32 mIsRare : 1;     // mine_type 2: better crystals; its ore is a LOD group of the map
+        u32 mCount : 8;   // times it can still be mined
+        u32 mUnkFlag24 : 8;
     };
 
     CfMapMineManager();
@@ -118,13 +113,13 @@ public:
         mTime = 0.0f;
     }
 
-    // The point of list row `row` on map `area`/`sub`, or NULL.
-    _reslist_node<MinePoint>* findPoint(u16 row, u16 sub, u16 area) {
+    // The point of a row of the mine list, or null.
+    _reslist_node<MinePoint>* findPoint(u16 row, u16 areaId, u16 mapId) {
         _reslist_node<MinePoint>* node;
         for (node = mPoints.mStartNodePtr->mNext; node != mPoints.mStartNodePtr;
              node = node->mNext) {
-            if (row == node->mItem.mFlagId && area == node->mItem.mMapId &&
-                sub == node->mItem.mAreaId) {
+            if (row == node->mItem.mRow && mapId == node->mItem.mMapId &&
+                areaId == node->mItem.mAreaId) {
                 return node;
             }
         }
@@ -136,27 +131,28 @@ public:
     void ReleasePoints();
     int FillPointFromRow(u32 rowId, MinePoint* pt, int isNew);
     int RespawnPoint(MinePoint* pt);
-    int DropItem(MinePoint* pt, CItemData* item, u8* outFlag);
+    int MakeCrystal(MinePoint* pt, CItemData* item, u8* isGood);
     void UpdatePoint(MinePoint* pt);
     void UpdateMsgRing();
     void UpdateSounds();
     void UpdateAll();
     void ScanPoints();
-    reslist<MinePoint>::iterator findNearestPoint(reslist<MinePoint>& points,
+    reslist<MinePoint>::iterator findSelectedPoint(reslist<MinePoint>& points,
                                                   const ml::CVec3& pos);
-    void PlayCollectSfx(u32 kind, const ml::CVec3* pos);
+    void PlayMineEffect(u32 element, const ml::CVec3* pos);
 
     static void resetAll();
-    static bool hasNoActivePoint(u32 pointId, int area, int sub);
-    static void snapshotActivePoints(MineSaveRecord* records);
+    // Whether no rare point at this map object can be mined any more. name-guess
+    static bool isRareOreGone(u32 mapObjId, int mapId, int areaId);
+    static void saveToRecords(MineSaveRecord* records);
     static void loadFromSave(const MineSaveRecord* records);
 
     static CfMapMineManager* sInstance;
 
-    f32 mTime;                    // 0x000
-    reslist<MinePoint> mPoints;   // 0x004  (0x40 bytes -> ends at 0x44)
-    mtl::fixed_ring<MineMsg, 16> mMsgs; // 0x044  (0x490 bytes -> ends at 0x4D4)
-    mtl::fixed_array<MineSoundTimer, 16> mSnd; // 0x4D4..0x554
+    f32 mTime;                    // 0x000  until the next point can be mined
+    reslist<MinePoint> mPoints;   // 0x004
+    mtl::fixed_ring<MineMsg, 16> mMsgs; // 0x044
+    mtl::fixed_array<MineSoundTimer, 16> mSnd; // 0x4D4
 };
 
 }  // namespace cf

@@ -18,7 +18,7 @@ void CMCCrystalSupport::BuildLayout() {
     mLoaded = 1;
 }
 
-void CMCCrystalSupport::TickAnim() {
+void CMCCrystalSupport::Update() {
     if (mLoaded != 0) {
         if (mState == 1) {
             AdvanceAnim();
@@ -35,7 +35,7 @@ void CMCCrystalSupport::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
         mLayout, drawInfo, 0, 1);
 }
 
-void CMCCrystalSupport::UnloadLayout() {
+void CMCCrystalSupport::Unload() {
     mLoaded = 0;
     if (mLayout != nullptr) {
         delete mLayout;
@@ -43,16 +43,16 @@ void CMCCrystalSupport::UnloadLayout() {
     }
 }
 
-void CMCCrystalSupport::StartState() {
+void CMCCrystalSupport::Play() {
     mState = 1;
     mAnimTransform->SetFrame(0.0f);
     mFinished = 0;
     playUISound(0x8e);
 }
 
-void CMCCrystalSupport::SetTexByIndex(u16 index) {
-    u16 key = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type3", index);
-    char* name = MakeTplNameSysFile(key);
+void CMCCrystalSupport::SetFace(u16 pcId) {
+    u16 icon = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type3", pcId);
+    char* name = MakeTplNameSysFile(icon);
     TPLPalette* palette = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
     if (palette != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_pcface01", palette);

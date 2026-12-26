@@ -4,11 +4,11 @@
 
 namespace cf { class CfObjectActor; }
 
-// Voice lines of battle_voice for the state an actor is in.
-int findBattleVoiceA(cf::CfObjectActor* owner);
-int findGatedBattleVoice(cf::CfObjectActor* thread, cf::CfObjectActor* handle, int id);
-int findBattleVoiceB(cf::CfObjectActor* owner);
-int findEquipBattleVoice(cf::CfObjectActor* owner);
-int findRatioBattleVoice(cf::CfObjectActor* owner, int change);
-int findBattleVoiceC(cf::CfObjectActor* owner);
-bool hasBattleVoice(cf::CfObjectActor* owner);
+// The voice id of an enemy for an event, or -1. name-guess
+int findEnemyBattleBeginVoice(cf::CfObjectActor* owner);
+int findEnemyHitVoice(cf::CfObjectActor* owner, cf::CfObjectActor* attacker, int heavy);
+int findEnemyDeathVoice(cf::CfObjectActor* owner);
+int findEnemyArtsVoice(cf::CfObjectActor* owner);
+int findEnemyHpVoice(cf::CfObjectActor* owner, int change);
+int findEnemyVisionBreakVoice(cf::CfObjectActor* owner);
+bool hasEnemyVoices(cf::CfObjectActor* owner);

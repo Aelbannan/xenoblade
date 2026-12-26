@@ -291,7 +291,7 @@ void CTitleAHelp::layoutHelpRow(u8 index) {
     }
 
     // Puts the texts side by side, each behind its button.
-    u16 someWidth = 0;
+    u16 usedWidth = 0;
 
     for (u8 i = 0; i < 6; i++) {
         char buf3[0x20];
@@ -306,7 +306,7 @@ void CTitleAHelp::layoutHelpRow(u8 index) {
         }
 
         nw4r::math::VEC3 newVec = oldVec;
-        newVec.x -= (f32)someWidth;
+        newVec.x -= (f32)usedWidth;
         textBox->SetTranslate(newVec);
 
         const nw4r::ut::Font* font = textBox->GetFont();
@@ -314,20 +314,20 @@ void CTitleAHelp::layoutHelpRow(u8 index) {
 
         u8 j = 0;
         while (text[j] != 0) {
-            someWidth += font->GetCharWidth(text[j]);
+            usedWidth += font->GetCharWidth(text[j]);
             j++;
         }
-        someWidth -= 4;
+        usedWidth -= 4;
 
         char buf4[0x20];
         sprintf(buf4, "pic_btn%02d", i);
         nw4r::lyt::Pane* picPane = mLayout->GetRootPane()->FindPaneByName(buf4, true);
 
         newVec = oldVec;
-        newVec.x -= (f32)someWidth;
+        newVec.x -= (f32)usedWidth;
         picPane->SetTranslate(newVec);
 
-        someWidth = (f32)someWidth + picPane->GetSize().width;
+        usedWidth = (f32)usedWidth + picPane->GetSize().width;
 
         if (i < 5) {
             sprintf(buf3, "txt_hlp%02d", i + 1);
@@ -336,10 +336,10 @@ void CTitleAHelp::layoutHelpRow(u8 index) {
 
             wchar_t firstChar = ((nw4r::lyt::TextBox*)picPane)->GetString()[0];
             if (firstChar != 0x2b && firstChar != 0xff0b) {
-                someWidth += 0x10;
+                usedWidth += 0x10;
             }
         } else {
-            someWidth += 0x10;
+            usedWidth += 0x10;
         }
     }
 }

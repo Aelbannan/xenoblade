@@ -64,7 +64,7 @@ PadUpdateFunc CPadManager::initialize(mtl::ALLOC_HANDLE handle){
 
     spPadData->mConfig.mFlags = 0b11;
 
-    //Wait until the status isn't 3
+    //Wait until the library is set up
     while(WPADGetStatus() != WPAD_LIB_STATUS_3){}
 
     //Setup controller ports
@@ -301,7 +301,7 @@ u32 CPad::calculateFlagValue(CWpadStatus* pPadStatus, const PadButtonMapping* pC
                 }
             }
 
-            if(pPadStatus->hold & WPAD_BUTTON_CL_RIGHT) flagValue |= PAD_INPUT_FLAG_HOME;
+            if(pPadStatus->hold & WPAD_BUTTON_HOME) flagValue |= PAD_INPUT_FLAG_HOME;
             break;
         }
         case PAD_TYPE_CORE:
@@ -445,7 +445,7 @@ void CPadManager::updatePadInputs(){
             pad->mWpadErr = padStatus->wpad_err;
             s8 error = padStatus->wpad_err;
 
-            if(error == -7){
+            if(error == WPAD_ERR_CORRUPTED){
                 pad->mPadType = PAD_TYPE_CORE;
                 padStatus->hold &= ~(WPAD_BUTTON_FS_Z | WPAD_BUTTON_FS_C);
                 pad->mLStickYRaw = 0.0f;

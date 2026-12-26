@@ -32,9 +32,9 @@ nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 
 CEquipChange::CEquipChange()
     : mArcFile(nullptr), mIconFile(nullptr), mArcResAcc(nullptr), mIconArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr),
-      mAnimBoxIn(nullptr), mLoaded(0), mState(EQUIP_CHANGE_STATE_IDLE), mReady(false), mIdle(true), mCursor(CURSOR_WEAPON), mPartyIndex(0),
+      mAnimBoxIn(nullptr), mLoaded(0), mState(EQUIP_CHANGE_STATE_CLOSED), mReady(false), mIdle(true), mCursor(CURSOR_WEAPON), mPartyIndex(0),
       mItemBoxInfo(0, 0) {
-    mItemBoxInfo = CItemBoxInfo(4, 0);
+    mItemBoxInfo = CItemBoxInfo(CItemBoxInfo::KIND_EQUIP, 0);
     mEquipItemBox = CEquipItemBox();
 }
 
@@ -49,22 +49,22 @@ void CEquipChange::LoadFiles() {
                                                 "menu/jp/tpl/CrystalIcon.arc", this, 0, 0);
     CDeviceFile::setHandleTailAlloc(mIconFile);
     mItemBoxInfo.LoadFiles();
-    mEquipItemBox.loadEIBFiles();
+    mEquipItemBox.load();
 }
 
 // Steps the state of the page, its cursors and its windows.
-void CEquipChange::AdvanceScreen() {
+void CEquipChange::Update() {
     if (mLoaded == 0)
         return;
     switch (mState) {
-    case EQUIP_CHANGE_STATE_INIT: TickOpenAnim(); break;
-    case EQUIP_CHANGE_STATE_OPEN_ANIM: TickInfoOpenAnim(); break;
-    case EQUIP_CHANGE_STATE_CLOSE_ANIM_A: TickInfoCloseAnim(); break;
-    case EQUIP_CHANGE_STATE_CLOSE_ANIM_B: TickCloseAnim(); break;
-    case EQUIP_CHANGE_STATE_CONFIRM_ANIM: TickBoxOpenAnim(); break;
-    case EQUIP_CHANGE_STATE_ITEM_BOX: OnItemBoxOpened(); break;
-    case EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING: OnItemBoxClosed(); break;
-    case EQUIP_CHANGE_STATE_APPLY_ANIM: TickBoxCloseAnim(); break;
+    case EQUIP_CHANGE_STATE_IN: StepIn(); break;
+    case EQUIP_CHANGE_STATE_INFO_IN: StepInfoIn(); break;
+    case EQUIP_CHANGE_STATE_INFO_OUT: StepInfoOut(); break;
+    case EQUIP_CHANGE_STATE_OUT: StepOut(); break;
+    case EQUIP_CHANGE_STATE_BOX_IN: StepBoxIn(); break;
+    case EQUIP_CHANGE_STATE_BOX_OPENING: StepBoxOpening(); break;
+    case EQUIP_CHANGE_STATE_BOX_CLOSING: StepBoxClosing(); break;
+    case EQUIP_CHANGE_STATE_BOX_OUT: StepBoxOut(); break;
     default:
         break;
     }
@@ -73,11 +73,11 @@ void CEquipChange::AdvanceScreen() {
     mCur15.Update();
     mSubCur.Update();
     mItemBoxInfo.UpdateAnims();
-    mEquipItemBox.updateEIBBox();
+    mEquipItemBox.update();
 }
 
 // Draws the page, its cursors while the member cursor is hidden, and the windows.
-void CEquipChange::DrawLayouts(nw4r::lyt::DrawInfo* drawInfo) {
+void CEquipChange::Draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mLoaded == 0)
         return;
     drawLayout(mpLayout, drawInfo, 0, 1);
@@ -90,11 +90,11 @@ void CEquipChange::DrawLayouts(nw4r::lyt::DrawInfo* drawInfo) {
     }
     mItemBoxInfo.DrawLayout(drawInfo);
     mSubCur.DrawLayout(drawInfo);
-    mEquipItemBox.drawEIBBox(drawInfo);
+    mEquipItemBox.draw(drawInfo);
 }
 
 // Unloads everything.
-void CEquipChange::CleanupFiles() {
+void CEquipChange::UnloadFiles() {
     closeFileHandle(&mArcFile);
     closeFileHandle(&mIconFile);
     mLoaded = 0;
@@ -110,55 +110,55 @@ void CEquipChange::CleanupFiles() {
     mCur15.cleanup();
     mSubCur.cleanup();
     mItemBoxInfo.UnloadFiles();
-    mEquipItemBox.closeEIBBox();
+    mEquipItemBox.unload();
 }
 
-// Read selection at 0xA4 unless the item box confirm op is busy.
+// Whether everything is loaded.
 bool CEquipChange::IsReady() {
-    if (mItemBoxInfo.GetState() == 0)
+    if (mItemBoxInfo.IsReady() == 0)
         return false;
-    if (mEquipItemBox.eibWindowsReady())
+    if (mEquipItemBox.isReady())
         return mReady;
     return false;
 }
 
 bool CEquipChange::IsIdle() { return mIdle; }
 
-bool CEquipChange::CheckBoxOpen() { return mEquipItemBox.getEIBOpenFlag(); }
+bool CEquipChange::IsItemBoxOpen() { return mEquipItemBox.isOpen(); }
 
-// Is either the sort menu or the sub-page current.
-bool CEquipChange::IsSortOrSubPage() {
-    return mEquipItemBox.eibMenuBusy() || mEquipItemBox.isEIBInSlotSelect();
+// Whether the sort menu, a question or the crystal slots have the input.
+bool CEquipChange::IsMenuOrSlotSelectOpen() {
+    return mEquipItemBox.isMenuOpen() || mEquipItemBox.isInSlotSelect();
 }
 
-// Item box ready and current selection is index 3.
-bool CEquipChange::IsWeaponRow() {
-    if (mEquipItemBox.getEIBOpenFlag() && (u8)MapCursorToCat() == 3)
+// Whether the item box is open for a crystal slot.
+bool CEquipChange::IsGemBoxOpen() {
+    if (mEquipItemBox.isOpen() && (u8)GetCursorKind() == ITEM_KIND_GEM)
         return true;
     return false;
 }
 
-bool CEquipChange::IsMenuBusy() { return mEquipItemBox.eibMenuBusy(); }
+bool CEquipChange::IsMenuBusy() { return mEquipItemBox.isMenuOpen(); }
 
-// Subcur visible, else rely on the item box.
-bool CEquipChange::IsSubcurBusy() {
+// Whether the member cursor or a message window is up.
+bool CEquipChange::IsBusy() {
     if (mSubCur.BothSubPanesOn())
         return true;
-    return mEquipItemBox.eibSysWinBusy();
+    return mEquipItemBox.isSysWinOpen();
 }
 
 // Opens the page.
-void CEquipChange::InitScreen() {
-    if (mState == EQUIP_CHANGE_STATE_IDLE) {
-        mState = EQUIP_CHANGE_STATE_INIT;
+void CEquipChange::Open() {
+    if (mState == EQUIP_CHANGE_STATE_CLOSED) {
+        mState = EQUIP_CHANGE_STATE_IN;
         mIdle = false;
         mItemBoxInfo.Open();
-        mItemBoxInfo.HidePanes((u8)MapCursorToCat());
+        mItemBoxInfo.ShowPanes((u8)GetCursorKind());
         u8 partyIndex = mPartyIndex;
-        u32 cursorCat = (u32)MapCursorToCat();
-        u32 cursorSlot = (u32)MapCursorToSlot();
-        CItemData* item = ResolveEquipItem();
-        u16 packed = (u16)(((cursorCat & 0xF) << 4) | (cursorSlot & 0xF));
+        u32 cursorKind = (u32)GetCursorKind();
+        u32 cursorSlot = (u32)GetCursorGemSlot();
+        CItemData* item = GetCursorItem();
+        u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
         packed = (u16)(packed | ((u32)partyIndex << 8));
         mItemBoxInfo.SetItem(packed, item, 1);
         playUISound(0x6d);
@@ -166,9 +166,9 @@ void CEquipChange::InitScreen() {
 }
 
 // Closes the page.
-void CEquipChange::CloseScreen() {
-    if ((s32)mState == EQUIP_CHANGE_STATE_ACTIVE) {
-        mState = EQUIP_CHANGE_STATE_CLOSE_ANIM_A;
+void CEquipChange::Close() {
+    if ((s32)mState == EQUIP_CHANGE_STATE_OPEN) {
+        mState = EQUIP_CHANGE_STATE_INFO_OUT;
         mIdle = false;
         mCur14.SetVisible(0);
         mCur15.SetVisible(0);
@@ -183,85 +183,85 @@ void CEquipChange::CloseScreen() {
 
 // Moves the cursor back, past crystal slots the equipment does not have, or moves the cursor of the item box.
 void CEquipChange::CursorUp() {
-    if (mEquipItemBox.getEIBOpenFlag()) {
-        if (mEquipItemBox.isEIBIdle())
-            mEquipItemBox.eibCursorUp();
+    if (mEquipItemBox.isOpen()) {
+        if (mEquipItemBox.isIdle())
+            mEquipItemBox.cursorUp();
         return;
     }
     u8 v = (u8)(mCursor - 1);
     mCursor = (s8)v;
     if ((s8)v < 0)
         mCursor = CURSOR_LEGG_GEM;
-    u8 idx = (u8)MapCursorToSlot();
-    if (idx != 0 && mSlotMarks[-1 + idx] == 0) {
+    u8 idx = (u8)GetCursorGemSlot();
+    if (idx != 0 && mSlotMarks[-1 + idx] == GEM_MARK_NONE) {
         mCursor = (s8)(mCursor - 1);
         while (true) {
             if (mCursor < 0)
                 mCursor = CURSOR_LEGG_GEM;
-            idx = (u8)MapCursorToSlot();
+            idx = (u8)GetCursorGemSlot();
             if (idx == 0)
                 break;
-            if (mSlotMarks[-1 + idx] != 0)
+            if (mSlotMarks[-1 + idx] != GEM_MARK_NONE)
                 break;
             mCursor = (s8)(mCursor - 1);
         }
     }
     RefreshCursorPos();
     u8 partyIndex = mPartyIndex;
-    u32 cursorCat = (u32)MapCursorToCat();
-    u32 cursorSlot = (u32)MapCursorToSlot();
-    CItemData* item = ResolveEquipItem();
-    u16 packed = (u16)(((cursorCat & 0xF) << 4) | (cursorSlot & 0xF));
+    u32 cursorKind = (u32)GetCursorKind();
+    u32 cursorSlot = (u32)GetCursorGemSlot();
+    CItemData* item = GetCursorItem();
+    u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, item, 1);
-    int category = MapCursorToCat();
-    mItemBoxInfo.HidePanes((u8)category);
+    int category = GetCursorKind();
+    mItemBoxInfo.ShowPanes((u8)category);
     playUISound(1);
 }
 
 // Moves the cursor on, past crystal slots the equipment does not have, or moves the cursor of the item box.
 void CEquipChange::CursorDown() {
-    if (mEquipItemBox.getEIBOpenFlag()) {
-        if (mEquipItemBox.isEIBIdle())
-            mEquipItemBox.eibCursorDown();
+    if (mEquipItemBox.isOpen()) {
+        if (mEquipItemBox.isIdle())
+            mEquipItemBox.cursorDown();
         return;
     }
     u8 v = (u8)(mCursor + 1);
     mCursor = (s8)v;
     if ((s8)v > CURSOR_LEGG_GEM)
         mCursor = CURSOR_WEAPON;
-    u8 idx = (u8)MapCursorToSlot();
-    if (idx != 0 && mSlotMarks[-1 + idx] == 0) {
+    u8 idx = (u8)GetCursorGemSlot();
+    if (idx != 0 && mSlotMarks[-1 + idx] == GEM_MARK_NONE) {
         mCursor = (s8)(mCursor + 1);
         while (true) {
             if (mCursor > CURSOR_LEGG_GEM)
                 mCursor = CURSOR_WEAPON;
-            idx = (u8)MapCursorToSlot();
+            idx = (u8)GetCursorGemSlot();
             if (idx == 0)
                 break;
-            if (mSlotMarks[-1 + idx] != 0)
+            if (mSlotMarks[-1 + idx] != GEM_MARK_NONE)
                 break;
             mCursor = (s8)(mCursor + 1);
         }
     }
     RefreshCursorPos();
     u8 partyIndex = mPartyIndex;
-    u32 cursorCat = (u32)MapCursorToCat();
-    u32 cursorSlot = (u32)MapCursorToSlot();
-    CItemData* item = ResolveEquipItem();
-    u16 packed = (u16)(((cursorCat & 0xF) << 4) | (cursorSlot & 0xF));
+    u32 cursorKind = (u32)GetCursorKind();
+    u32 cursorSlot = (u32)GetCursorGemSlot();
+    CItemData* item = GetCursorItem();
+    u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, item, 1);
-    int category = MapCursorToCat();
-    mItemBoxInfo.HidePanes((u8)category);
+    int category = GetCursorKind();
+    mItemBoxInfo.ShowPanes((u8)category);
     playUISound(1);
 }
 
 // Moves the cursor to the piece of equipment before, or that of the item box to the left.
 void CEquipChange::CursorLeft() {
-    if (mEquipItemBox.getEIBOpenFlag()) {
-        if (mEquipItemBox.isEIBIdle())
-            mEquipItemBox.eibCursorLeft();
+    if (mEquipItemBox.isOpen()) {
+        if (mEquipItemBox.isIdle())
+            mEquipItemBox.cursorLeft();
         return;
     }
     getPartyCount();
@@ -283,21 +283,21 @@ void CEquipChange::CursorLeft() {
     }
     RefreshCursorPos();
     u8 partyIndex = mPartyIndex;
-    u32 cursorCat = (u32)MapCursorToCat();
-    u32 cursorSlot = (u32)MapCursorToSlot();
-    CItemData* item = ResolveEquipItem();
-    u16 packed = (u16)(((cursorCat & 0xF) << 4) | (cursorSlot & 0xF));
+    u32 cursorKind = (u32)GetCursorKind();
+    u32 cursorSlot = (u32)GetCursorGemSlot();
+    CItemData* item = GetCursorItem();
+    u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, item, 1);
-    int category = MapCursorToCat();
-    mItemBoxInfo.HidePanes((u8)category);
+    int category = GetCursorKind();
+    mItemBoxInfo.ShowPanes((u8)category);
     playUISound(1);
 }
 
 void CEquipChange::CursorRight() {
-    if (mEquipItemBox.getEIBOpenFlag()) {
-        if (mEquipItemBox.isEIBIdle())
-            mEquipItemBox.eibCursorRight();
+    if (mEquipItemBox.isOpen()) {
+        if (mEquipItemBox.isIdle())
+            mEquipItemBox.cursorRight();
         return;
     }
     getPartyCount();
@@ -319,33 +319,33 @@ void CEquipChange::CursorRight() {
     }
     RefreshCursorPos();
     u8 partyIndex = mPartyIndex;
-    u32 cursorCat = (u32)MapCursorToCat();
-    u32 cursorSlot = (u32)MapCursorToSlot();
-    CItemData* item = ResolveEquipItem();
-    u16 packed = (u16)(((cursorCat & 0xF) << 4) | (cursorSlot & 0xF));
+    u32 cursorKind = (u32)GetCursorKind();
+    u32 cursorSlot = (u32)GetCursorGemSlot();
+    CItemData* item = GetCursorItem();
+    u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, item, 1);
-    int category = MapCursorToCat();
-    mItemBoxInfo.HidePanes((u8)category);
+    int category = GetCursorKind();
+    mItemBoxInfo.ShowPanes((u8)category);
     playUISound(1);
 }
 
 void CEquipChange::ToggleSortMenu() {
-    if (mEquipItemBox.getEIBOpenFlag() && mEquipItemBox.isEIBIdle())
-        mEquipItemBox.eibToggleSortMenu();
+    if (mEquipItemBox.isOpen() && mEquipItemBox.isIdle())
+        mEquipItemBox.toggleSortMenu();
 }
 
 // Back button in the item box: closes what is open on top of it, or the box itself.
 void CEquipChange::Cancel() {
-    if (!mEquipItemBox.getEIBOpenFlag())
+    if (!mEquipItemBox.isOpen())
         return;
-    if (!mEquipItemBox.isEIBIdle())
+    if (!mEquipItemBox.isIdle())
         return;
-    if (mEquipItemBox.eibInputBlocked()) {
-        mEquipItemBox.eibCancel(0);
+    if (mEquipItemBox.isCovered()) {
+        mEquipItemBox.cancel(0);
     } else {
-        mEquipItemBox.finishEIBEntry();
-        mState = EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING;
+        mEquipItemBox.close();
+        mState = EQUIP_CHANGE_STATE_BOX_CLOSING;
         mIdle = false;
     }
 }
@@ -353,46 +353,46 @@ void CEquipChange::Cancel() {
 // Confirm button: puts on the item chosen in the item box, or opens the item box for the place under the cursor. A
 // crystal slot must exist and be free to use.
 void CEquipChange::ConfirmSelect() {
-    if (mEquipItemBox.getEIBOpenFlag()) {
-        if (!mEquipItemBox.isEIBIdle())
+    if (mEquipItemBox.isOpen()) {
+        if (!mEquipItemBox.isIdle())
             return;
-        if (mEquipItemBox.isEIBInSlotSelect()) {
-            mEquipItemBox.stepEIBSysWin2();
+        if (mEquipItemBox.isInSlotSelect()) {
+            mEquipItemBox.closeMessage();
             return;
         }
-        if (!mEquipItemBox.canConfirmEIB()) {
+        if (!mEquipItemBox.canConfirm()) {
             playUISound(5);
             return;
         }
-        mEquipItemBox.handleEIBConfirm();
-        RebuildCursorList();
-        u8 cat = mPartyIndex;
-        int cursorCat = MapCursorToCat();
-        int cursorSlot = MapCursorToSlot();
-        CItemData* item = ResolveEquipItem();
-        u16 packed = (u16)(((cursorCat & 0xF) << 4) | (cursorSlot & 0xF));
-        packed = (u16)(packed | ((u32)cat << 8));
-        mEquipItemBox.eibApplySelect(packed, item);
-        RefreshCategory(mPartyIndex);
+        mEquipItemBox.confirm();
+        RefreshEquipment();
+        u8 partyIndex = mPartyIndex;
+        int cursorKind = GetCursorKind();
+        int cursorSlot = GetCursorGemSlot();
+        CItemData* item = GetCursorItem();
+        u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
+        packed = (u16)(packed | ((u32)partyIndex << 8));
+        mEquipItemBox.refreshGrid(packed, item);
+        ShowMember(mPartyIndex);
         return;
     }
     cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
     if (data->mParam.mNamed == 1) {
-        if ((u8)MapCursorToCat() == 3)
+        if ((u8)GetCursorKind() == ITEM_KIND_GEM)
             return;
         playUISound(5);
         return;
     }
-    if ((u8)MapCursorToCat() == 3) {
-        if (mSlotMarks[-1 + (u8)MapCursorToSlot()] == 0)
+    if ((u8)GetCursorKind() == ITEM_KIND_GEM) {
+        if (mSlotMarks[-1 + (u8)GetCursorGemSlot()] == GEM_MARK_NONE)
             return;
-        if ((u8)mSlotMarks[-1 + (u8)MapCursorToSlot()] == 2)
+        if ((u8)mSlotMarks[-1 + (u8)GetCursorGemSlot()] == GEM_MARK_FIXED)
             return;
     }
     mpLayout->SetAnimationEnable(mAnimInfoIn, 0);
     mpLayout->SetAnimationEnable(mAnimIn, 0);
     mpLayout->SetAnimationEnable(mAnimBoxIn, 1);
-    mState = EQUIP_CHANGE_STATE_CONFIRM_ANIM;
+    mState = EQUIP_CHANGE_STATE_BOX_IN;
     mIdle = false;
     mCur14.SetVisible(0);
     mCur15.SetVisible(0);
@@ -400,19 +400,19 @@ void CEquipChange::ConfirmSelect() {
 }
 
 // Shows another party member. When the crystal slot under the cursor does not exist for it, the cursor moves on.
-void CEquipChange::RefreshCategory(u8 cat) {
+void CEquipChange::ShowMember(u8 member) {
     s16 ids[5];
     int idx;
-    mPartyIndex = cat;
-    nw4r::math::VEC3 buf = mItemBoxInfo.GetSlotPos(cat);
+    mPartyIndex = member;
+    nw4r::math::VEC3 buf = mItemBoxInfo.GetSlotPos(member);
     mSubCur.setRootPaneTranslate(&buf);
     mSubCur.SetActive();
-    RebuildCursorList();
-    mItemBoxInfo.HidePanes((u8)MapCursorToCat());
+    RefreshEquipment();
+    mItemBoxInfo.ShowPanes((u8)GetCursorKind());
     u8 partyIndex = mPartyIndex;
-    int cursorCat = MapCursorToCat();
-    int cursorSlot = MapCursorToSlot();
-    if ((u8)cursorCat == 3) {
+    int cursorKind = GetCursorKind();
+    int cursorSlot = GetCursorGemSlot();
+    if ((u8)cursorKind == ITEM_KIND_GEM) {
         int flag = 0;
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
         CItemData* item;
@@ -452,23 +452,23 @@ void CEquipChange::RefreshCategory(u8 cat) {
                 mCursor = (s8)(idx * 2 + CURSOR_HEAD);
         }
         if (flag == 0) {
-            RebuildCursorList();
-            mItemBoxInfo.HidePanes((u8)MapCursorToCat());
+            RefreshEquipment();
+            mItemBoxInfo.ShowPanes((u8)GetCursorKind());
             RefreshCursorPos();
             partyIndex = mPartyIndex;
-            cursorCat = MapCursorToCat();
-            cursorSlot = MapCursorToSlot();
+            cursorKind = GetCursorKind();
+            cursorSlot = GetCursorGemSlot();
         }
     }
-    u16 packed = (u16)(((cursorCat & 0xF) << 4) | (cursorSlot & 0xF));
+    u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
-    mItemBoxInfo.SetItem(packed, ResolveEquipItem(), 1);
-    if (mEquipItemBox.getEIBOpenFlag())
-        mEquipItemBox.eibOpenPages(packed, nullptr, 1);
+    mItemBoxInfo.SetItem(packed, GetCursorItem(), 1);
+    if (mEquipItemBox.isOpen())
+        mEquipItemBox.setTarget(packed, nullptr, 1);
 }
 
 // The ItemKind of the place under the cursor; every gem slot is ITEM_KIND_GEM.
-int CEquipChange::MapCursorToCat() {
+int CEquipChange::GetCursorKind() {
     if (mCursor == CURSOR_WEAPON)
         return ITEM_KIND_WEAPON;
     if (mCursor == CURSOR_HEAD)
@@ -485,7 +485,7 @@ int CEquipChange::MapCursorToCat() {
 }
 
 // The GemSlot under the cursor, GEM_SLOT_NONE on a piece of equipment.
-int CEquipChange::MapCursorToSlot() {
+int CEquipChange::GetCursorGemSlot() {
     switch (mCursor) {
     case CURSOR_WEAPON_GEM_1: return GEM_SLOT_WEAPON_1;
     case CURSOR_WEAPON_GEM_2: return GEM_SLOT_WEAPON_2;
@@ -499,220 +499,218 @@ int CEquipChange::MapCursorToSlot() {
     }
 }
 
-// Takes off what the cursor is on. 0 when that is not possible.
-int CEquipChange::RunMainFlow() {
+// Takes off what the cursor is on. Returns a TakeOffResult.
+int CEquipChange::TakeOff() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
     if (obj->mParam.mNamed == 1) {
         if (mCursor == CURSOR_WEAPON || mCursor == CURSOR_HEAD || mCursor == CURSOR_BODY ||
             mCursor == CURSOR_ARM || mCursor == CURSOR_WAIST || mCursor == CURSOR_LEGG)
-            return 0;
+            return TAKE_OFF_NONE;
     }
-    if (!mEquipItemBox.getEIBOpenFlag() && mCursor == CURSOR_WEAPON)
-        return 0;
-    int cat = MapCursorToCat();
-    if (mEquipItemBox.getEIBOpenFlag()) {
-        if (mEquipItemBox.eibRowMatches() == 0)
-            return 0;
-        cat = mEquipItemBox.getEIBSelCat();
+    if (!mEquipItemBox.isOpen() && mCursor == CURSOR_WEAPON)
+        return TAKE_OFF_NONE;
+    int cat = GetCursorKind();
+    if (mEquipItemBox.isOpen()) {
+        if (mEquipItemBox.canTakeOff() == 0)
+            return TAKE_OFF_NONE;
+        cat = mEquipItemBox.getTabCategory();
     }
     if ((u8)cat != ITEM_KIND_GEM) {
-    switch ((u8)cat) {
-    case ITEM_KIND_WEAPON: {
-        s16 id = obj->equip.items[5];
-        if (id == -1)
-            return 0;
-        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, id);
-        if (item != nullptr && item->mBits != 0) {
-            bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
-                                          item->mWord.mId) == 1;
-            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
-                return 0;
+        switch ((u8)cat) {
+        case ITEM_KIND_WEAPON: {
+            s16 id = obj->equip.items[5];
+            if (id == -1)
+                return TAKE_OFF_NONE;
+            CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, id);
+            if (item != nullptr && item->mBits != 0) {
+                bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
+                                              item->mWord.mId) == 1;
+                if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
+                    return TAKE_OFF_NONE;
+            }
+            obj->setEquipSlot5(-1);
+            break;
         }
-        obj->setEquipSlot5(-1);
-        break;
-    }
-    case ITEM_KIND_HEAD: {
-        s16 id = obj->equip.items[0];
-        if (id == -1)
-            return 0;
-        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_HEAD, id);
-        if (item != nullptr && item->mBits != 0) {
-            bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
-                                          item->mWord.mId) == 1;
-            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
-                return 0;
+        case ITEM_KIND_HEAD: {
+            s16 id = obj->equip.items[0];
+            if (id == -1)
+                return TAKE_OFF_NONE;
+            CItemData* item = CItemBlock::getKindItem(ITEM_KIND_HEAD, id);
+            if (item != nullptr && item->mBits != 0) {
+                bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
+                                              item->mWord.mId) == 1;
+                if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
+                    return TAKE_OFF_NONE;
+            }
+            obj->setEquipSlot0(-1);
+            break;
         }
-        obj->setEquipSlot0(-1);
-        break;
-    }
-    case ITEM_KIND_BODY: {
-        s16 id = obj->equip.items[1];
-        if (id == -1)
-            return 0;
-        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_BODY, id);
-        if (item != nullptr && item->mBits != 0) {
-            bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
-                                          item->mWord.mId) == 1;
-            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
-                return 0;
+        case ITEM_KIND_BODY: {
+            s16 id = obj->equip.items[1];
+            if (id == -1)
+                return TAKE_OFF_NONE;
+            CItemData* item = CItemBlock::getKindItem(ITEM_KIND_BODY, id);
+            if (item != nullptr && item->mBits != 0) {
+                bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
+                                              item->mWord.mId) == 1;
+                if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
+                    return TAKE_OFF_NONE;
+            }
+            obj->setEquipSlot1(-1);
+            break;
         }
-        obj->setEquipSlot1(-1);
-        break;
-    }
-    case ITEM_KIND_ARM: {
-        s16 id = obj->equip.items[2];
-        if (id == -1)
-            return 0;
-        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_ARM, id);
-        if (item != nullptr && item->mBits != 0) {
-            bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
-                                          item->mWord.mId) == 1;
-            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
-                return 0;
+        case ITEM_KIND_ARM: {
+            s16 id = obj->equip.items[2];
+            if (id == -1)
+                return TAKE_OFF_NONE;
+            CItemData* item = CItemBlock::getKindItem(ITEM_KIND_ARM, id);
+            if (item != nullptr && item->mBits != 0) {
+                bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
+                                              item->mWord.mId) == 1;
+                if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
+                    return TAKE_OFF_NONE;
+            }
+            obj->setEquipSlot2(-1);
+            break;
         }
-        obj->setEquipSlot2(-1);
-        break;
-    }
-    case ITEM_KIND_WAIST: {
-        s16 id = obj->equip.items[3];
-        if (id == -1)
-            return 0;
-        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WAIST, id);
-        if (item != nullptr && item->mBits != 0) {
-            bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
-                                          item->mWord.mId) == 1;
-            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
-                return 0;
+        case ITEM_KIND_WAIST: {
+            s16 id = obj->equip.items[3];
+            if (id == -1)
+                return TAKE_OFF_NONE;
+            CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WAIST, id);
+            if (item != nullptr && item->mBits != 0) {
+                bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
+                                              item->mWord.mId) == 1;
+                if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
+                    return TAKE_OFF_NONE;
+            }
+            obj->setEquipSlot3(-1);
+            break;
         }
-        obj->setEquipSlot3(-1);
-        break;
-    }
-    case ITEM_KIND_LEGG: {
-        s16 id = obj->equip.items[4];
-        if (id == -1)
-            return 0;
-        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, id);
-        if (item != nullptr && item->mBits != 0) {
-            bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
-                                          item->mWord.mId) == 1;
-            if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
-                return 0;
+        case ITEM_KIND_LEGG: {
+            s16 id = obj->equip.items[4];
+            if (id == -1)
+                return TAKE_OFF_NONE;
+            CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, id);
+            if (item != nullptr && item->mBits != 0) {
+                bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
+                                              item->mWord.mId) == 1;
+                if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
+                    return TAKE_OFF_NONE;
+            }
+            obj->setEquipSlot4(-1);
+            break;
         }
-        obj->setEquipSlot4(-1);
-        break;
-    }
-    default:
-        break;
-    }
-    // shared refresh: wake the bdat row, filter the scene's enemy list and
-    // play the 0x76 sound.
-    obj->syncParamFromActor();
-    if (mPartyIndex < 3) {
-        // Enum type of each party member's object.
-        const u32 names[3] = { 0x10, 0x100000, 0x200000 };
-        CfEnumListHolder holder;
-        holder.get()->startEnumObjects(names[mPartyIndex], 0);
-        if (holder.get()->mObjList.mCount >= 1) {
-            cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
-            if (slot->object != nullptr) {
-                getCfObjectPc(slot->object)->setupFrame(0);
+        default:
+            break;
+        }
+        obj->copyParamToActor();
+        if (mPartyIndex < 3) {
+            const u32 names[3] = {cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2,
+                                  cf::CfObjEnumList::ENUM_MEMBER_3};
+            CfEnumListHolder holder;
+            holder.get()->startEnumObjects(names[mPartyIndex], 0);
+            if (holder.get()->mObjList.mCount >= 1) {
+                cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
+                if (slot->object != nullptr) {
+                    getCfObjectPc(slot->object)->setupFrame(0);
+                }
             }
         }
-    }
-    playUISound(0x76);
+        playUISound(0x76);
     } else {
-    // A crystal slot.
-    int v = MapCursorToSlot();
-    if (mEquipItemBox.getEIBOpenFlag())
-        v = mEquipItemBox.findEIBEquipSlot();
-    u8 cursor = (u8)v;
-    u8 slot = mSlotMarks[cursor - 1];
-    if (slot == 0)
-        return 0;
-    if (slot == 1)
-        return 0;
-    if (slot == 2) {
-        playUISound(5);
-        return 2;
+        // A crystal slot.
+        int gemSlot = GetCursorGemSlot();
+        if (mEquipItemBox.isOpen())
+            gemSlot = mEquipItemBox.findGemSlot();
+        u8 cursor = (u8)gemSlot;
+        u8 slot = mSlotMarks[cursor - 1];
+        if (slot == GEM_MARK_NONE)
+            return TAKE_OFF_NONE;
+        if (slot == GEM_MARK_EMPTY)
+            return TAKE_OFF_NONE;
+        if (slot == GEM_MARK_FIXED) {
+            playUISound(5);
+            return TAKE_OFF_FIXED_GEM;
+        }
+        switch (cursor) {
+        case GEM_SLOT_WEAPON_1: case GEM_SLOT_WEAPON_2: case GEM_SLOT_WEAPON_3:
+            cat = ITEM_KIND_WEAPON; break;
+        case GEM_SLOT_HEAD: cat = ITEM_KIND_HEAD; break;
+        case GEM_SLOT_BODY: cat = ITEM_KIND_BODY; break;
+        case GEM_SLOT_ARM: cat = ITEM_KIND_ARM; break;
+        case GEM_SLOT_WAIST: cat = ITEM_KIND_WAIST; break;
+        case GEM_SLOT_LEGG: cat = ITEM_KIND_LEGG; break;
+        }
+        int gem;
+        if ((u8)gemSlot == GEM_SLOT_WEAPON_2)
+            gem = 1;
+        else
+            gem = (u8)gemSlot == GEM_SLOT_WEAPON_3 ? 2 : 0;
+        s16 id = -1;
+        switch ((u8)cat) {
+        case ITEM_KIND_WEAPON: id = obj->equip.items[5]; break;
+        case ITEM_KIND_HEAD: id = obj->equip.items[0]; break;
+        case ITEM_KIND_BODY: id = obj->equip.items[1]; break;
+        case ITEM_KIND_ARM: id = obj->equip.items[2]; break;
+        case ITEM_KIND_WAIST: id = obj->equip.items[3]; break;
+        case ITEM_KIND_LEGG: id = obj->equip.items[4]; break;
+        default: break;
+        }
+        CItemData* item = CItemBlock::getKindItem((u8)cat, id);
+        if (item != nullptr && item->mBits != 0) {
+            CItemImpl* inst = item->getImpl();
+            inst->setSlotGemId(item, (u8)gem, -1);
+        }
+        RefreshEquipment();
+        mItemBoxInfo.ShowPanes((u8)GetCursorKind());
+        u8 partyIndex = mPartyIndex;
+        int cursorKind = GetCursorKind();
+        int cursorSlot = GetCursorGemSlot();
+        u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
+        packed = (u16)(packed | ((u32)partyIndex << 8));
+        mItemBoxInfo.SetItem(packed, GetCursorItem(), 1);
+        if (mEquipItemBox.isOpen())
+            mEquipItemBox.setTarget(packed, nullptr, 1);
+        playUISound(0x77);
+        return TAKE_OFF_GEM;
     }
-    switch (cursor) {
-    case GEM_SLOT_WEAPON_1: case GEM_SLOT_WEAPON_2: case GEM_SLOT_WEAPON_3:
-        cat = ITEM_KIND_WEAPON; break;
-    case GEM_SLOT_HEAD: cat = ITEM_KIND_HEAD; break;
-    case GEM_SLOT_BODY: cat = ITEM_KIND_BODY; break;
-    case GEM_SLOT_ARM: cat = ITEM_KIND_ARM; break;
-    case GEM_SLOT_WAIST: cat = ITEM_KIND_WAIST; break;
-    case GEM_SLOT_LEGG: cat = ITEM_KIND_LEGG; break;
-    }
-    int gem;
-    if ((u8)v == GEM_SLOT_WEAPON_2)
-        gem = 1;
-    else
-        gem = (u8)v == GEM_SLOT_WEAPON_3 ? 2 : 0;
-    s16 id = -1;
-    switch ((u8)cat) {
-    case ITEM_KIND_WEAPON: id = obj->equip.items[5]; break;
-    case ITEM_KIND_HEAD: id = obj->equip.items[0]; break;
-    case ITEM_KIND_BODY: id = obj->equip.items[1]; break;
-    case ITEM_KIND_ARM: id = obj->equip.items[2]; break;
-    case ITEM_KIND_WAIST: id = obj->equip.items[3]; break;
-    case ITEM_KIND_LEGG: id = obj->equip.items[4]; break;
-    default: break;
-    }
-    CItemData* item = CItemBlock::getKindItem((u8)cat, id);
-    if (item != nullptr && item->mBits != 0) {
-        CItemImpl* inst = item->getImpl();
-        inst->setSlotGemId(item, (u8)gem, -1);
-    }
-    RebuildCursorList();
-    mItemBoxInfo.HidePanes((u8)MapCursorToCat());
-    u8 partyIndex = mPartyIndex;
-    int cursorCat = MapCursorToCat();
-    int cursorSlot = MapCursorToSlot();
-    u16 packed = (u16)(((cursorCat & 0xF) << 4) | (cursorSlot & 0xF));
-    packed = (u16)(packed | ((u32)partyIndex << 8));
-    mItemBoxInfo.SetItem(packed, ResolveEquipItem(), 1);
-    if (mEquipItemBox.getEIBOpenFlag())
-        mEquipItemBox.eibOpenPages(packed, nullptr, 1);
-    playUISound(0x77);
-    return 3;
-    }
-    return 1;
+    return TAKE_OFF_EQUIPMENT;
 }
 
-// Raw box count, cleared when the current selection is 3.
-int CEquipChange::GetBoxCount() {
-    int result = mEquipItemBox.takeEIBAction();
-    if ((u8)MapCursorToCat() == 3)
+// Whether a piece of equipment was put on since the last call; crystals do not count.
+int CEquipChange::TakeEquipChanged() {
+    int result = mEquipItemBox.takeEquipChanged();
+    if ((u8)GetCursorKind() == ITEM_KIND_GEM)
         result = 0;
     return result;
 }
 
-void CEquipChange::ShowSubPanes(bool visible) { mSubCur.ShowTwoSubPanes(visible); }
+void CEquipChange::ShowMemberCursor(bool visible) { mSubCur.ShowTwoSubPanes(visible); }
 
-void CEquipChange::HandleEIBName() { mEquipItemBox.handleEIBNamePane(); }
+void CEquipChange::ShowDescription() { mEquipItemBox.showDescription(); }
 
-void CEquipChange::TryCloseEIBRow() { mEquipItemBox.eibTryCloseRow(); }
+void CEquipChange::CursorToTabs() { mEquipItemBox.cursorToTabs(); }
 
-// 2 when the crystal in the slot under the cursor cannot be taken out.
-int CEquipChange::GetLockedState() {
-    if ((u8)MapCursorToCat() == 3) {
-        u8 idx = (u8)MapCursorToSlot();
-        if (mSlotMarks[-1 + idx] == 2)
-            return 2;
+// GEM_MARK_FIXED when the crystal in the slot under the cursor cannot be taken out, else 0.
+int CEquipChange::GetCursorGemMark() {
+    if ((u8)GetCursorKind() == ITEM_KIND_GEM) {
+        u8 idx = (u8)GetCursorGemSlot();
+        if (mSlotMarks[-1 + idx] == GEM_MARK_FIXED)
+            return GEM_MARK_FIXED;
     }
     return 0;
 }
 
 // Number of the button help.
-int CEquipChange::GetMenuId() {
+int CEquipChange::GetHelpRow() {
     if (mSubCur.BothSubPanesOn())
         return 0x2E;
     u8 b = getPartyCount();
     int flag = b > 1;
-    if (mEquipItemBox.getEIBOpenFlag())
-        return mEquipItemBox.getEIBHelpRow();
-    if ((u8)MapCursorToCat() == 2) {
+    if (mEquipItemBox.isOpen())
+        return mEquipItemBox.getHelpRow();
+    if ((u8)GetCursorKind() == ITEM_KIND_WEAPON) {
         if (flag != 0)
             return 0x15;
         return 0x17;
@@ -723,12 +721,12 @@ int CEquipChange::GetMenuId() {
 }
 
 // Item number of the equipment under the cursor, in the page or in the item box.
-int CEquipChange::GetEquippedResId(u32 ignoreCategory) {
-    if (mEquipItemBox.getEIBOpenFlag()) {
-        if (ignoreCategory == 0 && !mEquipItemBox.isEIBCatMatch())
+int CEquipChange::GetEquippedItemNo(u32 ignoreCategory) {
+    if (mEquipItemBox.isOpen()) {
+        if (ignoreCategory == 0 && !mEquipItemBox.isOwnItem())
             return 0;
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
-        int selCat = (u8)mEquipItemBox.getEIBSelCat();
+        int selCat = (u8)mEquipItemBox.getTabCategory();
         CItemData* item;
         switch (selCat) {
         case ITEM_KIND_WEAPON: item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[5]); break;
@@ -764,26 +762,26 @@ int CEquipChange::GetEquippedResId(u32 ignoreCategory) {
 
 // Whether the worn item cannot be taken off.
 bool CEquipChange::IsEquipKept() {
-    if (mEquipItemBox.getEIBOpenFlag())
+    if (mEquipItemBox.isOpen())
         return mEquipItemBox.mIsEquipKept;
     return false;
 }
 
 // The page has come in: now the item window opens.
-void CEquipChange::TickOpenAnim() {
+void CEquipChange::StepIn() {
     if (advanceAnimTransform(mAnimIn, 1.0f) == 0)
         return;
     mpLayout->SetAnimationEnable(mAnimBoxIn, 0);
     mpLayout->SetAnimationEnable(mAnimIn, 0);
     mpLayout->SetAnimationEnable(mAnimInfoIn, 1);
-    mState = EQUIP_CHANGE_STATE_OPEN_ANIM;
+    mState = EQUIP_CHANGE_STATE_INFO_IN;
 }
 
 // The item window has come in: input starts.
-void CEquipChange::TickInfoOpenAnim() {
+void CEquipChange::StepInfoIn() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) == 0)
         return;
-    mState = EQUIP_CHANGE_STATE_ACTIVE;
+    mState = EQUIP_CHANGE_STATE_OPEN;
     mIdle = true;
     nw4r::math::VEC3 buf = mItemBoxInfo.GetSlotPos(mPartyIndex);
     mSubCur.setRootPaneTranslate(&buf);
@@ -792,75 +790,74 @@ void CEquipChange::TickInfoOpenAnim() {
 }
 
 // The item window has gone: now the page goes.
-void CEquipChange::TickInfoCloseAnim() {
+void CEquipChange::StepInfoOut() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) == 0)
         return;
     mpLayout->SetAnimationEnable(mAnimInfoIn, 0);
     mpLayout->SetAnimationEnable(mAnimBoxIn, 0);
     mpLayout->SetAnimationEnable(mAnimIn, 1);
-    mState = EQUIP_CHANGE_STATE_CLOSE_ANIM_B;
+    mState = EQUIP_CHANGE_STATE_OUT;
 }
 
-// When the 0x38 anim finishes, clear state 0x48 and flag 0x4D.
-void CEquipChange::TickCloseAnim() {
+void CEquipChange::StepOut() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mIdle = true;
-        mState = EQUIP_CHANGE_STATE_IDLE;
+        mState = EQUIP_CHANGE_STATE_CLOSED;
     }
 }
 
 // The item box has come in: it opens for the place under the cursor.
-void CEquipChange::TickBoxOpenAnim() {
+void CEquipChange::StepBoxIn() {
     if (advanceAnimTransform(mAnimBoxIn, 1.0f) == 0)
         return;
     u8 partyIndex = mPartyIndex;
-    int cursorCat = MapCursorToCat();
-    int cursorSlot = MapCursorToSlot();
-    mEquipItemBox.setEIBBoxInfo(&mItemBoxInfo);
-    CItemData* item = ResolveEquipItem();
-    u16 packed = (u16)(((cursorCat & 0xF) << 4) | (cursorSlot & 0xF));
+    int cursorKind = GetCursorKind();
+    int cursorSlot = GetCursorGemSlot();
+    mEquipItemBox.setItemBoxInfo(&mItemBoxInfo);
+    CItemData* item = GetCursorItem();
+    u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
-    mEquipItemBox.eibOpenPages(packed, item, 0);
-    mEquipItemBox.openEIBBox();
-    mState = EQUIP_CHANGE_STATE_ITEM_BOX;
+    mEquipItemBox.setTarget(packed, item, 0);
+    mEquipItemBox.open();
+    mState = EQUIP_CHANGE_STATE_BOX_OPENING;
 }
 
 // The item box has opened: its input starts.
-void CEquipChange::OnItemBoxOpened() {
-    if (mEquipItemBox.isEIBIdle()) {
-        mState = EQUIP_CHANGE_STATE_ITEM_BOX_ACTIVE;
+void CEquipChange::StepBoxOpening() {
+    if (mEquipItemBox.isIdle()) {
+        mState = EQUIP_CHANGE_STATE_BOX_OPEN;
         mIdle = true;
     }
 }
 
 // The item box is closing: the item window shows the worn item again.
-void CEquipChange::OnItemBoxClosed() {
-    if (!mEquipItemBox.isEIBIdle())
+void CEquipChange::StepBoxClosing() {
+    if (!mEquipItemBox.isIdle())
         return;
-    mState = EQUIP_CHANGE_STATE_APPLY_ANIM;
+    mState = EQUIP_CHANGE_STATE_BOX_OUT;
     u8 partyIndex = mPartyIndex;
-    int lo = MapCursorToCat();
-    int hi = MapCursorToSlot();
-    int packed = ((lo & 0xF) << 4) | (hi & 0xF);
-    CItemData* m = ResolveEquipItem();
-    mItemBoxInfo.SetItem((u16)(packed | ((u32)partyIndex << 8)), m, 1);
+    int cursorKind = GetCursorKind();
+    int cursorSlot = GetCursorGemSlot();
+    int packed = ((cursorKind & 0xF) << 4) | (cursorSlot & 0xF);
+    CItemData* item = GetCursorItem();
+    mItemBoxInfo.SetItem((u16)(packed | ((u32)partyIndex << 8)), item, 1);
 }
 
 // The item box has closed: back to the places of the equipment.
-void CEquipChange::TickBoxCloseAnim() {
+void CEquipChange::StepBoxOut() {
     if (AnimRewindFrame(mAnimBoxIn, 1.0f) != 0) {
-        mState = EQUIP_CHANGE_STATE_ACTIVE;
+        mState = EQUIP_CHANGE_STATE_OPEN;
         mIdle = true;
         RefreshCursorPos();
     }
 }
 
 // Fills the page once both archives are loaded.
-void CEquipChange::MaybeRebuild() {
+void CEquipChange::OnFileLoaded() {
     if (mpLayout == nullptr || mIconArcResAcc == nullptr) {
         return;
     }
-    RebuildCursorList();
+    RefreshEquipment();
     mReady = true;
     mLoaded = 1;
     mCursor = CURSOR_WEAPON;
@@ -900,12 +897,12 @@ void CEquipChange::RefreshCursorPos() {
 
 // Shows the equipment of the member: icon and name of the weapon and the five pieces of armour, and their crystals.
 // Remembers which crystal slots exist, for the cursor.
-void CEquipChange::RebuildCursorList() {
+void CEquipChange::RefreshEquipment() {
     s16 headId;
     s16 bodyId;
     s16 armId;
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
-    obj->syncParamFromActorEx(1);
+    obj->updateParam(1);
     obj->mParam.getCurrentStats();
     obj->equip.getStats(5);
 
@@ -965,7 +962,7 @@ void CEquipChange::RebuildCursorList() {
                 if (gemId != -1) {
                     CItemData* gem = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
                     if (gem != nullptr) {
-                        mSlotMarks[slotCount++] = 3;
+                        mSlotMarks[slotCount++] = GEM_MARK_SET;
                         recs[recCount++].set(CEqChCursorRec(BdatGetItemId(gem->mWord.mId),
                                                             gem->getImpl()->getSkillValue(gem)));
                         int rank = gem->getImpl()->getRank(gem);
@@ -990,7 +987,7 @@ void CEquipChange::RebuildCursorList() {
                         list = cf::CfBdat::spBtlSkillListFileData;
                         skillId = rec->mSlot.mId;
                         s16 value = rec->mWord.mValue;
-                        mSlotMarks[slotCount++] = 2;
+                        mSlotMarks[slotCount++] = GEM_MARK_FIXED;
                         recs[recCount++].set(CEqChCursorRec(skillId, value));
                         char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - (rec->mWord.mRank - 1));
                         sprintf(text, "%s%s", BdatGetStrDirect(list, "name", skillId), rankName);
@@ -1007,12 +1004,12 @@ void CEquipChange::RebuildCursorList() {
                         LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", getFixedGemMarkText(), nullptr);
                         PaneSetTevColorsByName(mpLayout, "txt_num00", &sEquipFixedGemMarkBlack, &sEquipFixedGemMarkWhite);
                     } else {
-                        mSlotMarks[slotCount++] = 1;
+                        mSlotMarks[slotCount++] = GEM_MARK_EMPTY;
                         sprintf(text, "%s", BdatGetStrByTableKey("MNU_item", "name", 42));
                     }
                 }
             } else {
-                mSlotMarks[slotCount++] = 0;
+                mSlotMarks[slotCount++] = GEM_MARK_NONE;
                 sprintf(text, "%s", BdatGetStrByTableKey("MNU_item", "name", 109));
                 pane->SetVisible(false);
             }
@@ -1059,7 +1056,7 @@ void CEquipChange::RebuildCursorList() {
                 if (gemId != -1) {
                     CItemData* gem = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
                     if (gem != nullptr) {
-                        mSlotMarks[slotCount++] = 3;
+                        mSlotMarks[slotCount++] = GEM_MARK_SET;
                         recs[recCount++].set(CEqChCursorRec(BdatGetItemId(gem->mWord.mId),
                                                             gem->getImpl()->getSkillValue(gem)));
                         int rank = gem->getImpl()->getRank(gem);
@@ -1084,7 +1081,7 @@ void CEquipChange::RebuildCursorList() {
                         list = cf::CfBdat::spBtlSkillListFileData;
                         skillId = rec->mSlot.mId;
                         s16 value = rec->mWord.mValue;
-                        mSlotMarks[slotCount++] = 2;
+                        mSlotMarks[slotCount++] = GEM_MARK_FIXED;
                         recs[recCount++].set(CEqChCursorRec(skillId, value));
                         char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - (rec->mWord.mRank - 1));
                         sprintf(text, "%s%s", BdatGetStrDirect(list, "name", skillId), rankName);
@@ -1101,12 +1098,12 @@ void CEquipChange::RebuildCursorList() {
                         LayoutSetTextBoxFmtValue(mpLayout, numPane, getFixedGemMarkText(), nullptr);
                         PaneSetTevColorsByName(mpLayout, numPane, &sEquipFixedGemMarkBlack, &sEquipFixedGemMarkWhite);
                     } else {
-                        mSlotMarks[slotCount++] = 1;
+                        mSlotMarks[slotCount++] = GEM_MARK_EMPTY;
                         sprintf(text, "%s", BdatGetStrByTableKey("MNU_item", "name", 42));
                     }
                 }
             } else {
-                mSlotMarks[slotCount++] = 0;
+                mSlotMarks[slotCount++] = GEM_MARK_NONE;
                 sprintf(text, "%s", BdatGetStrByTableKey("MNU_item", "name", 109));
                 pane->SetVisible(false);
             }
@@ -1114,7 +1111,7 @@ void CEquipChange::RebuildCursorList() {
             char* none = BdatGetStrByTableKey("MNU_item", "name", 109);
             LayoutSetTextBoxFmtValue(mpLayout, namePane, none, nullptr);
             LayoutSetTextBoxFmtValue(mpLayout, namePane1, none, nullptr);
-            mSlotMarks[slotCount++] = 0;
+            mSlotMarks[slotCount++] = GEM_MARK_NONE;
             sprintf(text, "%s", none);
             pane->SetVisible(false);
         }
@@ -1131,10 +1128,10 @@ void CEqChCursorRec::set(const CEqChCursorRec& other) {
 }
 
 // The item under the cursor.
-CItemData* CEquipChange::ResolveEquipItem() {
+CItemData* CEquipChange::GetCursorItem() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
     int gem;
-    int cat = MapCursorToCat();
+    int cat = GetCursorKind();
     if ((u8)cat != ITEM_KIND_GEM) {
         s16 id = -1;
         switch ((u8)cat) {
@@ -1148,12 +1145,12 @@ CItemData* CEquipChange::ResolveEquipItem() {
         return CItemBlock::getKindItem((u8)cat, id);
     }
 
-    int slot = MapCursorToSlot();
+    int slot = GetCursorGemSlot();
     u8 cursor = (u8)slot;
     u8 mark = mSlotMarks[cursor - 1];
-    if (mark == 0)
+    if (mark == GEM_MARK_NONE)
         return nullptr;
-    if (mark == 1)
+    if (mark == GEM_MARK_EMPTY)
         return nullptr;
     switch (cursor) {
     case GEM_SLOT_WEAPON_1: case GEM_SLOT_WEAPON_2: case GEM_SLOT_WEAPON_3:
@@ -1181,17 +1178,17 @@ CItemData* CEquipChange::ResolveEquipItem() {
     if (item != nullptr && item->mBits != 0) {
         CItemRec* rec = item->getImpl()->getSlotGem(item, (u8)gem);
         if (rec != nullptr && rec->mSlot.mEnabled == 0) {
-            // Socketed gem from the inventory.
+            // A gem of the inventory.
             u32 gemId = item->getImpl()->getSlotGemId(item, (u8)gem);
             return CItemBlock::getKindItem(ITEM_KIND_GEM, (s16)gemId);
         }
         if (rec != nullptr) {
-            // Fixed gem: rebuild it from its record on the first kessyou (kind 3) family.
+            // A fixed gem: made from its record as the last item of type 3.
             static CItemData sGem;
             BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
             u16 family;
             for (family = CBdat::getMaxRow(list) - 1; family != 0; family--) {
-                if (getBdatStringColumnValue(list, "itemType", family).h == 3)
+                if (getBdatStringColumnValue(list, "itemType", family).h == ITEM_KIND_GEM)
                     break;
             }
             sGem.initGem(family, rec->mSlot.mId, rec->mWord.mRank);
@@ -1221,7 +1218,6 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(root, fontObj->getFont());
 
-        // Seed the label textboxes with the shared text object.
         nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
         if (battleFont02 != nullptr) {
             setLayoutTextBoxFont(mpLayout, "txt_num00", battleFont02);
@@ -1258,7 +1254,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         mSubCur.initLayout();
 
         mSubCur.ShowTwoSubPanes(0);
-        MaybeRebuild();
+        OnFileLoaded();
         mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
@@ -1274,7 +1270,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         mIconArcResAcc = acc;
         acc->Attach(data, "arc");
         sEquipChangeAccessor = mIconArcResAcc;
-        MaybeRebuild();
+        OnFileLoaded();
         mIconFile = nullptr;
         mIconMemRegion.validateHeap();
         return true;

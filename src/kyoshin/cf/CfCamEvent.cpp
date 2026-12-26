@@ -230,7 +230,7 @@ inline CfCamEvent::CfCamEvent(CfObject* target, CScnItemCamera* camera)
     mCollision = 0;
     mType = TYPE_LOOKAT;
     mState.dir = ml::CVec3::zero;
-    copyCamState(CfGameManager::getActiveCameraObject());
+    copyCamState(CfGameManager::getFollowCamera());
     resetConsts();
     CfGameManager::markMapDirty();
 }

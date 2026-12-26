@@ -65,8 +65,8 @@ namespace ml{
     
         //Calculate the y angle
         if (m[2][0] > 1.0f || m[2][0] < -1.0f){
-            float dot = math::dot(m[2]);
-            angleY = math::asin(-m[2][0] / math::sqrt(dot));
+            float lenSq = math::lenSq(m[2]);
+            angleY = math::asin(-m[2][0] / math::sqrt(lenSq));
         }else{
             angleY = math::asin(-m[2][0]);
         }
@@ -82,46 +82,46 @@ namespace ml{
                 return true;
             }else{ 
                 //y < -pi/2
-                vec.x = -math::atan2Rad(m[0][1], m[1][1]);;
+                vec.x = -math::atan2Rad(m[0][1], m[1][1]);
                 vec.z = 0.0f;
                 return false;
             }
         }else{
             //y > pi/2
-            vec.x = math::atan2Rad(m[0][1], m[1][1]);;
+            vec.x = math::atan2Rad(m[0][1], m[1][1]);
             vec.z = 0.0f;
             return false;
         }
     }
 
     bool CMat34::getRotZXY(CVec3& vec) const {
-        float angleY;
+        float angleX;
     
-        //Calculate the y angle
+        //Calculate the x angle
         if (m[1][2] > 1.0f || m[1][2] < -1.0f){
-            float dot = math::dot(m[1]);
-            angleY = math::asin(-m[1][2] / math::sqrt(dot));
+            float lenSq = math::lenSq(m[1]);
+            angleX = math::asin(-m[1][2] / math::sqrt(lenSq));
         }else{
-            angleY = math::asin(-m[1][2]);
+            angleX = math::asin(-m[1][2]);
         }
 
-        vec.x = angleY;
+        vec.x = angleX;
         
-        //Calculate the x/z angles
-        if(angleY < halfpi){
-            if(angleY > -halfpi){
-                //-pi/2 < y < pi/2
+        //Calculate the y/z angles
+        if(angleX < halfpi){
+            if(angleX > -halfpi){
+                //-pi/2 < x < pi/2
                 vec.z = math::atan2Rad(m[1][0], m[1][1]);
                 vec.y = math::atan2Rad(m[0][2], m[2][2]);
                 return true;
             }else{ 
-                //y < -pi/2
+                //x < -pi/2
                 vec.z = -math::atan2Rad(m[2][0], m[0][0]);
                 vec.y = 0.0f;
                 return false;
             }
         }else{
-            //y > pi/2
+            //x > pi/2
             vec.z = math::atan2Rad(m[2][0], m[0][0]);
             vec.y = 0.0f;
             return false;
@@ -133,8 +133,8 @@ namespace ml{
     
         //Calculate the y angle
         if (m[0][2] > 1.0f || m[0][2] < -1.0f){
-            float dot = math::dot(m[0]);
-            angleY = math::asin(m[0][2] / math::sqrt(dot));
+            float lenSq = math::lenSq(m[0]);
+            angleY = math::asin(m[0][2] / math::sqrt(lenSq));
         }else{
             angleY = math::asin(m[0][2]);
         }

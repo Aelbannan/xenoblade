@@ -130,7 +130,7 @@ void cf::CfObjectImplEne::updateBattle() {
             mActor->setActorStatus(cf::ACTOR_STATE_ITEM_GIVEN);
         }
         if (*mActor->getAttackTimer() > 0.0f && !mActor->hasActorStatus(cf::ACTOR_STATE_DEFEAT_COUNTED)) {
-            CFlagBuffer::updateRecord(QUEST_GOAL_DEFEAT, mActor->mDataIndex, 0);
+            CQuestData::reportToQuests(QUEST_GOAL_DEFEAT, mActor->mDataIndex, 0);
             mActor->setActorStatus(cf::ACTOR_STATE_DEFEAT_COUNTED);
         }
 
@@ -204,10 +204,10 @@ void cf::CfObjectImplEne::onTransition(CActParamAnim* src, u32 kind, const CActP
     case cf::ACTION_DEFEATED:
     case cf::ACTION_BREAK_OFF:
     case cf::ACTION_ATTACK:
-        CfSoundMan::stopSlotByMode(0, 0x1bb, 0);
+        CfSoundMan::stopSound(0, 0x1bb, 0);
         break;
     case cf::ACTION_CAST:
-        cf::CfSoundMan::playActorSound(0, 0x1bb, 0, 0, 1.0f);
+        cf::CfSoundMan::playSound(0, 0x1bb, 0, 0, 1.0f);
         break;
     }
 }
@@ -282,7 +282,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int create) {
                         mArrowEffect->mPos = pos;
                         mArrowEffect->mRot = ml::CVec3(0.0f, angle, 0.0f);
                         mArrowEffect->Update(mActor->mModel->getAnimSpeed());
-                        mArrowEffect->ReleaseAllItems();
+                        mArrowEffect->UpdateNodes();
                     }
                     return 1;
                 }

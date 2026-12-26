@@ -20,15 +20,13 @@
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 
-// Global runtime-flag word
+CMapSounds* CMapSounds::spInstance;
 
-CtrlWork* CtrlWork::spInstance;
-
-// name-guess: CtrlState::clearHandle.
-CtrlState::CtrlState()
+// name-guess: CMapSound::clearHandle.
+CMapSound::CMapSound()
     : mWeight(1.0f), mPan(0.0f), mEventScale(1.0f), mSoundHandle(0xFFFF), mSeId(0), mRow(0), mFadeWait(0) {}
 
-void CtrlState::clearHandle() {
+void CMapSound::clearHandle() {
     mSoundHandle = 0xFFFF;
 }
 
@@ -37,16 +35,16 @@ void CtrlState::clearHandle() {
 void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
                    ml::CVec3* aimPoint, ml::CVec3* targetPos,
                    f32 innerRadius, f32 outerRadius) {
-    // Listener: halfway between the camera and the aim point; during an event the
-    // override pair's position, or the camera itself.
+    // The listener is halfway between the camera and the aim point; during an event it is where the event puts it, or
+    // at the camera.
     bool useOverride = false;
     bool eventScene = gmGameFlags & GAME_FLAG_EVENT_STARTED;
     ml::CVec3 aim;
     if (eventScene || CfCamEventManager::isResetPending()) {
-        CtrlWork* work = CtrlWork::spInstance;
-        if (work != nullptr && work->mPairValid != 0) {
+        CMapSounds* sounds = CMapSounds::spInstance;
+        if (sounds != nullptr && sounds->mHasListener != 0) {
             useOverride = true;
-            aim = work->mPos;
+            aim = sounds->mPos;
         } else {
             aim = camera->mTransform.mPrevPos;
         }
@@ -66,9 +64,9 @@ void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
     }
 
     if (useOverride) {
-        ml::CVec3 heading = CtrlWork::spInstance->mTarget - CtrlWork::spInstance->mPos;
+        ml::CVec3 heading = CMapSounds::spInstance->mTarget - CMapSounds::spInstance->mPos;
         f32 headingAngle = ml::math::atan2Rad(heading.x, heading.z);
-        ml::CVec3 toTarget = *targetPos - CtrlWork::spInstance->mTarget;
+        ml::CVec3 toTarget = *targetPos - CMapSounds::spInstance->mTarget;
         f32 delta = ml::math::atan2Rad(toTarget.x, toTarget.z) - headingAngle;
         while (ml::pi <= delta) delta -= ml::tau;
         while (delta < -ml::pi) delta += ml::tau;
@@ -86,7 +84,7 @@ void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
 #include <nw4r/snd/snd_BasicSound.h>
 class CScn;
 
-void CtrlState::tick(ml::CVec3* listenerPos, int fullVolume) {
+void CMapSound::tick(ml::CVec3* listenerPos, int fullVolume) {
     cf::CfCam* cam = cf::CfGameManager::getCamera();
     if (cam == nullptr) {
         return;
@@ -101,13 +99,12 @@ void CtrlState::tick(ml::CVec3* listenerPos, int fullVolume) {
         mPos = *obj->getModelPos();
     }
 
-    // Presentation bit 13 or the camera gate enables the shared-singleton
-    // aim override.
+    // During an event the listener is where the event puts it.
     bool eventScene = gmGameFlags & GAME_FLAG_EVENT_STARTED;
     if (eventScene || CfCamEventManager::isResetPending()) {
-        CtrlWork* tgt = CtrlWork::spInstance;
-        if (tgt != nullptr && tgt->mPairValid != 0) {
-            aim = tgt->mPos;
+        CMapSounds* sounds = CMapSounds::spInstance;
+        if (sounds != nullptr && sounds->mHasListener != 0) {
+            aim = sounds->mPos;
         }
     }
 
@@ -162,10 +159,10 @@ void CtrlState::tick(ml::CVec3* listenerPos, int fullVolume) {
             mWeight = 0.0f;
             prio = 0;
         }
-        u16 h = (u16)cf::CfSoundMan::playActorSound(1, mSeId, prio, 0,
+        u16 h = (u16)cf::CfSoundMan::playSound(1, mSeId, prio, 0,
                                                     mWeight);
         mSoundHandle = h;
-        cf::CfSoundSlot* slot = cf::CfSoundMan::touchSlotById(h);
+        cf::CfSoundSlot* slot = cf::CfSoundMan::getSlotById(h);
         if (slot != nullptr && slot->mHandle.IsAttachedSound()) {
             slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(0x50);
         }
@@ -176,7 +173,7 @@ void CtrlState::tick(ml::CVec3* listenerPos, int fullVolume) {
     }
 
     if (mFixed == 0) {
-        // Looping path: plain distance-attenuated volume updates.
+        // A sound without a place: only its volume changes.
         f32 vol = mVolume;
         CScn* scene = cf::CfRes::getScene();
         if (scene != nullptr) {
@@ -231,31 +228,31 @@ void CtrlState::tick(ml::CVec3* listenerPos, int fullVolume) {
     cf::CfSoundMan::setSlotPan(1, mSoundHandle, mPan);
 }
 
-// Rewind the cursor, drop the listener override and clear every sound handle.
-inline void CtrlWork::clear() {
+// Starts at the first row again, without a listener of an event, and forgets every sound handle.
+inline void CMapSounds::clear() {
     mCursor = 1;
-    mPairValid = 0;
-    std::for_each(mEntries.begin(), mEntries.end(), std::mem_fun_ref(&CtrlState::clearHandle));
+    mHasListener = 0;
+    std::for_each(mEntries.begin(), mEntries.end(), std::mem_fun_ref(&CMapSound::clearHandle));
 }
 
-CtrlWork::CtrlWork()
-    : mPos(0.0f, 1.0f, 0.0f), mTarget(0.0f, 0.0f, 0.0f), mPairValid(0), mGate(0),
-      mDisabled(0), mRestrict(0), mCursor(1) {
+CMapSounds::CMapSounds()
+    : mPos(0.0f, 1.0f, 0.0f), mTarget(0.0f, 0.0f, 0.0f), mHasListener(0), mMuted(0),
+      mDisabled(0), mKeepWeather(0), mCursor(1) {
     clear();
     spInstance = this;
 }
 
-CtrlWork::~CtrlWork() {
+CMapSounds::~CMapSounds() {
     spInstance = nullptr;
 }
 
-void CtrlWork::reset() {
+void CMapSounds::reset() {
     clear();
 }
 
 // Reads the sounds from the table of the map. Positions and volumes are in hundredths.
 
-void CtrlWork::fill() {
+void CMapSounds::fill() {
     BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
     s32 first = CBdat::getRowBase(tbl);
     s32 end = first + CBdat::getMaxRow(tbl);
@@ -264,7 +261,7 @@ void CtrlWork::fill() {
         pos.x = (f32)(s32)getBdatStringColumnValue(tbl, "posX", i).w * 0.01f;
         pos.y = (f32)(s32)getBdatStringColumnValue(tbl, "posY", i).w * 0.01f;
         pos.z = (f32)(s32)getBdatStringColumnValue(tbl, "posZ", i).w * 0.01f;
-        CtrlState& e = mEntries[i];
+        CMapSound& e = mEntries[i];
         e.mPos = pos;
         BdatValue radius = getBdatStringColumnValue(tbl, "Radius", i);
         mEntries[i].mRadius = (f32)radius.h;
@@ -289,7 +286,7 @@ void CtrlWork::fill() {
 
 // Decides for each sound whether it plays (weather, time of day, inside or outside, quests, story) and starts,
 // updates or stops it. Small tables are visited a third per frame.
-void CtrlWork::tick() {
+void CMapSounds::tick() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == nullptr) {
         return;
@@ -302,8 +299,8 @@ void CtrlWork::tick() {
         return;
     }
 
-    int phase = cf::CfGameManager::getTimeOfDay();
-    u16 area = cf::CfGameManager::getClockHour();
+    int timeOfDay = cf::CfGameManager::getTimeOfDay();
+    u16 hour = cf::CfGameManager::getClockHour();
     cf::CfGameManager::getClockMinute(); // the result is not used
 
     s32 first = CBdat::getRowBase(tbl);
@@ -312,21 +309,21 @@ void CtrlWork::tick() {
     u16 story = cf::CfGameManager::getStoryProgress();
 
     // The rain sounds 1-3 are kept on while the table has sound 0x65 or 0x66.
-    bool hasRainSe = checkEffectTableReady(0x65) || checkEffectTableReady(0x66);
+    bool hasRainSe = hasSound(0x65) || hasSound(0x66);
 
     u32 visited = 0;
-    bool gate = false;
+    bool muted = false;
     if (gmTestGameFlags(GAME_FLAG_EVENT)) {
-        gate = true;
+        muted = true;
         if (gmTestGameFlags(GAME_FLAG_EVENT_STARTED)) {
-            gate = false;
+            muted = false;
         }
     }
     if (cf::CfGameManager::isFadeOutDone()) {
-        gate = true;
+        muted = true;
     }
-    if (gate != mGate) {
-        mGate = gate;
+    if (muted != mMuted) {
+        mMuted = muted;
     }
 
     const BdatColEntry* colWeather = CBdat::findColumnEntry(tbl, "weather");
@@ -403,7 +400,7 @@ void CtrlWork::tick() {
                     if (times[i] == 0) {
                         match = 1;
                     } else {
-                        match = testModePhase(phase, area, times[i]);
+                        match = isInPlayTime(timeOfDay, hour, times[i]);
                     }
                     timeOk |= match;
                 }
@@ -442,8 +439,8 @@ void CtrlWork::tick() {
                 }
             }
         }
-        if (mGate) {
-            if (!mRestrict || 1 > seId || seId > 6) {
+        if (mMuted) {
+            if (!mKeepWeather || 1 > seId || seId > 6) {
                 play = false;
             }
         }
@@ -451,7 +448,7 @@ void CtrlWork::tick() {
         if (play) {
             mEntries[idx].tick(player->getPosVector(), fullVolume);
         } else {
-            CtrlState& state = mEntries[idx];
+            CMapSound& state = mEntries[idx];
             state.stop(60);
         }
 
@@ -462,25 +459,27 @@ void CtrlWork::tick() {
     }
 }
 
-int CtrlWork::testModePhase(int phase, int area, int mode) {
+// Whether it is a time of the columns playtime1 to playtime3: 1 to 4 is a time of day (getTimeOfDay), 5 to 12 are the
+// eight spans of three hours from midnight on.
+int CMapSounds::isInPlayTime(int timeOfDay, int hour, int playTime) {
     int result = 0;
-    if (mode == 1 && phase == 1) result = 1;
-    else if (mode == 2 && phase == 2) result = 1;
-    else if (mode == 3 && phase == 3) result = 1;
-    else if (mode == 4 && phase == 4) result = 1;
-    else if (mode == 5 && (unsigned int)area <= 2) result = 1;
-    else if (mode == 6 && (unsigned int)(area - 3) <= 2) result = 1;
-    else if (mode == 7 && (unsigned int)(area - 6) <= 2) result = 1;
-    else if (mode == 8 && (unsigned int)(area - 9) <= 2) result = 1;
-    else if (mode == 9 && (unsigned int)(area - 0xc) <= 2) result = 1;
-    else if (mode == 0xa && (unsigned int)(area - 0xf) <= 2) result = 1;
-    else if (mode == 0xb && (unsigned int)(area - 0x12) <= 2) result = 1;
-    else if (mode == 0xc && (unsigned int)(area - 0x15) <= 2) result = 1;
+    if (playTime == 1 && timeOfDay == 1) result = 1;
+    else if (playTime == 2 && timeOfDay == 2) result = 1;
+    else if (playTime == 3 && timeOfDay == 3) result = 1;
+    else if (playTime == 4 && timeOfDay == 4) result = 1;
+    else if (playTime == 5 && (unsigned int)hour <= 2) result = 1;
+    else if (playTime == 6 && (unsigned int)(hour - 3) <= 2) result = 1;
+    else if (playTime == 7 && (unsigned int)(hour - 6) <= 2) result = 1;
+    else if (playTime == 8 && (unsigned int)(hour - 9) <= 2) result = 1;
+    else if (playTime == 9 && (unsigned int)(hour - 12) <= 2) result = 1;
+    else if (playTime == 10 && (unsigned int)(hour - 15) <= 2) result = 1;
+    else if (playTime == 11 && (unsigned int)(hour - 18) <= 2) result = 1;
+    else if (playTime == 12 && (unsigned int)(hour - 21) <= 2) result = 1;
     return result;
 }
 
-// Whether one of the sounds has this id.
-bool CtrlWork::checkEffectTableReady(u32 id) {
+// Whether the table of the map has this sound (se_id).
+bool CMapSounds::hasSound(u32 seId) {
     if (!cf::CfGameManager::isMapReady()) {
         return false;
     }
@@ -490,17 +489,17 @@ bool CtrlWork::checkEffectTableReady(u32 id) {
     }
     s32 row = CBdat::getRowBase(table);
     s32 endRow = row + CBdat::getMaxRow(table);
-    CtrlState* entries = spInstance->mEntries.begin();
+    CMapSound* entries = spInstance->mEntries.begin();
     for (; row < endRow; row++) {
-        if (entries[row].mSeId == id) {
+        if (entries[row].mSeId == seId) {
             return true;
         }
     }
     return false;
 }
 
-// Changes the volume of the sounds with this id, or of all for 0.
-void CtrlWork::applyVolume(u32 id, u32 fadeFrames, int store, float scale) {
+// Changes the volume of the sound in this row of the table, or of all for 0. forEvent keeps it until the event is over.
+void CMapSounds::setVolume(u32 row, u32 fadeFrames, int forEvent, float scale) {
     if (!cf::CfGameManager::isMapReady()) {
         return;
     }
@@ -510,45 +509,45 @@ void CtrlWork::applyVolume(u32 id, u32 fadeFrames, int store, float scale) {
     }
     s32 first = CBdat::getRowBase(table);
     s32 endRow = first + CBdat::getMaxRow(table);
-    for (s32 row = first; row < endRow; row++) {
-        if (id != 0 &&
-            (s32)spInstance->mEntries[row].mRow != (s32)id) {
+    for (s32 i = first; i < endRow; i++) {
+        if (row != 0 &&
+            (s32)spInstance->mEntries[i].mRow != (s32)row) {
             continue;
         }
-        CtrlState& state = spInstance->mEntries[row];
+        CMapSound& state = spInstance->mEntries[i];
         if (state.isPlaying()) {
             cf::CfSoundMan::setSlotVolume(1, state.mSoundHandle, fadeFrames, scale * state.mVolume);
         }
-        if (store != 0) {
-            spInstance->mEntries[row].mEventScale = scale;
-            spInstance->mEntries[row].mFadeWait = fadeFrames;
+        if (forEvent != 0) {
+            spInstance->mEntries[i].mEventScale = scale;
+            spInstance->mEntries[i].mFadeWait = fadeFrames;
         }
     }
 }
 
-void CtrlWork::applyVolumeStore(u32 id, u32 fadeFrames, float scale) {
-    applyVolume(id, fadeFrames, 1, scale);
+void CMapSounds::setEventVolume(u32 row, u32 fadeFrames, float scale) {
+    setVolume(row, fadeFrames, 1, scale);
 }
 
-void CtrlWork::setDisabled(u8 v) {
+void CMapSounds::setDisabled(u8 disabled) {
     if (spInstance == nullptr) return;
-    spInstance->mDisabled = v;
-    if (v == 0) return;
-    applyVolume(0, 0, 0, 0.0f);
+    spInstance->mDisabled = disabled;
+    if (disabled == 0) return;
+    setVolume(0, 0, 0, 0.0f);
 }
 
-void CtrlWork::setRestrict(u8 v) {
-    if (spInstance) spInstance->mRestrict = v;
+void CMapSounds::setKeepWeather(u8 keep) {
+    if (spInstance) spInstance->mKeepWeather = keep;
 }
 
 // An event puts the listener somewhere else.
-void CtrlWork::setPair(const ml::CVec3& pos, const ml::CVec3& target) {
+void CMapSounds::setListener(const ml::CVec3& pos, const ml::CVec3& target) {
     if (spInstance == nullptr) return;
     spInstance->mPos = pos;
     spInstance->mTarget = target;
-    spInstance->mPairValid = 1;
+    spInstance->mHasListener = 1;
 }
 
-void CtrlWork::clearPair() {
-    if (spInstance) spInstance->mPairValid = 0;
+void CMapSounds::clearListener() {
+    if (spInstance) spInstance->mHasListener = 0;
 }

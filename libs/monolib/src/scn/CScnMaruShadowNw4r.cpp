@@ -23,7 +23,7 @@
 // Set by drawQuad for its MaruShadowStreamVerts callback (name-guess):
 // where the shadow is centred, and one over its width (texture units per world unit).
 static ml::CVec3 sMaruShadowCenter;
-static f32 sMaruShadowDepthScale;
+static f32 sMaruShadowTexScale;
 
 static const char* sMaruShadowTexName = "shadowTex_I4"; // in the "SHA" archive
 // User data keys of the model's nodes: size and kind of the shadow.
@@ -256,8 +256,8 @@ void MaruShadowStreamVerts(const ml::CVec3* verts, const ml::CVec3* normal, int 
     for (int i = 0; i < count; i++) {
         const ml::CVec3& vert = verts[i];
         GXPosition3f32(offset.x + vert.x, sMaruShadowLift + vert.y, offset.z + vert.z);
-        f32 s = sMaruShadowDepthScale * (vert.x - sMaruShadowCenter.x) + 0.5f;
-        f32 t = sMaruShadowDepthScale * (vert.z - sMaruShadowCenter.z) + 0.5f;
+        f32 s = sMaruShadowTexScale * (vert.x - sMaruShadowCenter.x) + 0.5f;
+        f32 t = sMaruShadowTexScale * (vert.z - sMaruShadowCenter.z) + 0.5f;
         GXTexCoord2f32(s, t);
     }
 }
@@ -272,7 +272,7 @@ void CScnMaruShadowNw4r::drawQuad(CScnItemModelNw4r* model, u32 nodeId, f32 radi
         ml::CVec3 center(nodeMtx->getTranslation().x, nodeMtx->getTranslation().y - 0.5f * depth,
                          nodeMtx->getTranslation().z);
         sMaruShadowCenter = center;
-        sMaruShadowDepthScale = 1.0f / (2.0f * radius);
+        sMaruShadowTexScale = 1.0f / (2.0f * radius);
 
         ml::CMat34 box;
         box.setTranslation(center);
@@ -352,8 +352,8 @@ void CScnMaruShadowNw4r::drawBillboard(CScnItemModelNw4r* model, f32 radius) {
     GXTexCoord2u8(0, 1);
 }
 
-void CScnMaruShadowNw4r::setFadeIn(int condition) {
-    if (condition != 0) {
+void CScnMaruShadowNw4r::setFadeIn(int enable) {
+    if (enable != 0) {
         mFadeStep = 0.1f;
         return;
     }

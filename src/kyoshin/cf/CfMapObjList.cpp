@@ -20,14 +20,13 @@ cf::CfMapObjList::CfMapObjList() {
     memset(mStates, 0, sizeof(mStates));
 }
 
-// Frees every object.
 cf::CfMapObjList::~CfMapObjList() {
-    freeSlots();
+    removeAll();
     spInstance = nullptr;
 }
 
-// Frees every object.
-void cf::CfMapObjList::freeSlots() {
+// Removes every object.
+void cf::CfMapObjList::removeAll() {
     // Only a slot in use is cleared.
     for (s32 i = 0; i < 64; i++) {
         if (mObjects[i] != nullptr) {
@@ -82,9 +81,9 @@ void cf::CfMapObjList::spawnRow(int row) {
     ml::CVec3 curPos = *mObjects[row]->getPosVector();
     mObjects[row]->setRot(&rot);
     mObjects[row]->setObjScale(scale);
-    int visible = (gravity == 0);
-    mObjects[row]->setGravityOff(visible);
-    mObjects[row]->setPosLocked(visible);
+    int isFixed = (gravity == 0);
+    mObjects[row]->setGravityOff(isFixed);
+    mObjects[row]->setPosLocked(isFixed);
 
     u8 disp = getBdatStringColumnValue(bdat, "disp", row).b;
     cf::CfObject* obj = mObjects[row];
@@ -98,7 +97,7 @@ void cf::CfMapObjList::spawnRow(int row) {
 // Whether the object of `row` is there at this point of the game: the progress of the quest in questCol, if there is
 // one, must be in its range, and the story progress in one of the two story ranges. An upper limit of 0 switches a
 // story range off.
-int cf::CfMapObjList::checkAvail(s32 row, const char* questCol, const char* questMinCol,
+int cf::CfMapObjList::isAvailable(s32 row, const char* questCol, const char* questMinCol,
                   const char* questMaxCol, const char* storyMin1Col, const char* storyMax1Col,
                   const char* storyMin2Col, const char* storyMax2Col) {
     u16 cur;
@@ -142,9 +141,9 @@ cf::CfObjectObj* cf::CfMapObjList::getEntry(int id) {
     return nullptr;
 }
 
-// Shows or hides the models of all objects of the list. An object without its enable flag stays hidden. The list is
-// fetched again for each slot.
-void cf::CfMapObjList::notifyAll(int enable) {
+// Lets the models whose row has `disp` disappear when they are culled, or ends that. The list is fetched again for each
+// slot.
+void cf::CfMapObjList::setHideWhenCulled(int enable) {
     if (spInstance != nullptr) {
         for (s32 i = 0; i < 64; i++) {
             cf::CfObjectObj** entries = spInstance->mObjects;
@@ -156,12 +155,12 @@ void cf::CfMapObjList::notifyAll(int enable) {
             if (model == nullptr) {
                 continue;
             }
-            int armed = 0;
+            int hide = 0;
             u32 loadFlags = object->mLoadFlags;
             if ((loadFlags & cf::CfObject::LOAD_HIDE_CULLED) != 0 && enable != 0) {
-                armed = 1;
+                hide = 1;
             }
-            model->setHideWhenCulled(armed);
+            model->setHideWhenCulled(hide);
         }
     }
 }
@@ -170,15 +169,15 @@ void cf::CfMapObjList::notifyAll(int enable) {
 // stripped. Evidence: its column names stand in the string pool in front of those of syncRows.
 void cf::CfMapObjList::updateRow(int row) {
     u32 action;
-    bool flag = (gmGameFlags & GAME_MASK_REALTIME_EVENT) != 0;
+    bool isEvent = (gmGameFlags & GAME_MASK_REALTIME_EVENT) != 0;
     BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
     if (getBdatStringColumnValue(bdat, "erase", row).b != 0) {
-        mObjects[row]->setVisible(!flag);
+        mObjects[row]->setVisible(!isEvent);
     }
-    if (!flag || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
+    if (!isEvent || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
         action = getBdatStringColumnValue(bdat, "action", row).b;
         if (action != 0 &&
-            checkAvail(row, "act_questID", "act_qst_sflg", "act_qst_eflg", "act_sflg1",
+            isAvailable(row, "act_questID", "act_qst_sflg", "act_qst_eflg", "act_sflg1",
                              "act_eflg1", "act_sflg2", "act_eflg2") != 0 &&
             action != mStates[row]) {
             mObjects[row]->startAct(action, 1, -1, 1);
@@ -193,7 +192,7 @@ void cf::CfMapObjList::syncRows() {
     int start = CBdat::getRowBase(bdat);
     int end = start + CBdat::getMaxRow(bdat);
     for (int row = start; row < end; row++) {
-        int avail = checkAvail(row, "pos_questID", "pos_qst_sflg", "pos_qst_eflg", "pos_sflg1",
+        int avail = isAvailable(row, "pos_questID", "pos_qst_sflg", "pos_qst_eflg", "pos_sflg1",
                                "pos_eflg1", "pos_sflg2", "pos_eflg2");
         cf::CfObject* entry = mObjects[row];
         if (entry == nullptr && avail != 0) {

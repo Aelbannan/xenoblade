@@ -1,9 +1,5 @@
-// High-level C++ decompilation for monolib/src/core/CScriptCode
-//
-// The script parser routines are static members (parseLines,
-// dispatchCommand, registerCmd, unregisterCmd) plus the splitSegments member
-// called on the singleton; command handlers are IWorkEvent objects whose
-// WorkEvent1 slot receives (token, key).
+// CScriptCode: runs the commands of script files. The handlers of the commands are IWorkEvent objects,
+// whose WorkEvent1 gets the parsed words and the format of the command.
 
 #include <types.h>
 #include <string.h>
@@ -21,9 +17,6 @@
 
 CScriptCode* CScriptCode::spInstance;
 
-// Frees both slot arrays, clears the singleton, then lets the generated
-// epilogue destroy the token member and the CWorkThread base (and delete the
-// object itself when the implicit free flag is set).
 CScriptCode::~CScriptCode() {
     for (s16 i = 0; i < m_cnt0; i++) {
         if (m_slot0[i] != nullptr) {
@@ -114,19 +107,16 @@ s16 CScriptCode::splitSegments(char* pOut, const char* pIn) {
     }
 }
 
-// Script-command dispatcher. Splits the input on '|' into commands; for each command
-// segment, searches the secondary slot array (then the primary, if
-// doSecondary) for an entry whose key string matches the segment, and
-// dispatches to the handler(s) found through vtable slot 3 with the token.
-// Returns 1 when no command matched.
-int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSecondary) {
+// Runs one line of a script. The parts between '|' are tried in turn; the first one that matches the
+// format of a command goes to pEvent and to the handler of the command, whose result is returned, 1 when
+// none matches. The commands of registerCmd count only when searchRegistered is set.
+int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int searchRegistered) {
     char buf[0x800];
     s16 segCount = CScriptCode::spInstance->splitSegments(buf, pData);
 
     for (s16 s = 0; s < segCount; s++) {
         const char* seg = &buf[s * 0x100];
 
-        // Search the secondary slot array (m_slot1)
         for (s16 i = 0; i < spInstance->m_cnt1; i++) {
             if (spInstance->m_token.matchKeyWords(spInstance->m_slot1[i]->key, seg)) {
                 int r = 0;
@@ -140,8 +130,7 @@ int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSe
             }
         }
 
-        if (doSecondary) {
-            // Search the primary slot array (m_slot0)
+        if (searchRegistered) {
             for (s16 i = 0; i < CScriptCode::spInstance->m_cnt0; i++) {
                 CScriptCodeEntry* entry = CScriptCode::spInstance->m_slot0[i];
                 if (CScriptCode::spInstance->m_token.matchKeyWords(entry->key, seg)) {
@@ -162,10 +151,7 @@ int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSe
     return 1;
 }
 
-// Unregisters the first slot entry whose key matches `pKey`:
-// frees the entry object, then compacts the array by shifting all later
-// entries down one slot and decrements the count. Searches the primary slot
-// array first, falling back to the secondary slot array.
+// Removes the command that was registered with this very string.
 void CScriptCode::unregisterCmd(const char* pKey) {
     for (s16 i = 0; i < spInstance->m_cnt0; i++) {
         if (spInstance->m_slot0[i]->key == pKey) {
@@ -196,17 +182,13 @@ void CScriptCode::unregisterCmd(const char* pKey) {
     }
 }
 
-// Registers a (key, handler) pair in the global ScriptCode
-// singleton's primary slot array. Does nothing if the key is already
-// registered.
+// Adds a command, unless it is registered already.
 void CScriptCode::registerCmd(char* pKey, IWorkEvent* pValue) {
-    // Search for an existing entry whose key matches `pKey`
     CScriptCode* inst = CScriptCode::spInstance;
     for (s16 i = 0; i < inst->m_cnt0; i++) {
         if (inst->m_slot0[i]->key == pKey) return;
     }
 
-    // Allocate and fill a new 8-byte entry
     mtl::ALLOC_HANDLE mem = CWorkSystem::getMem();
     CScriptCodeEntry* entry =
         (CScriptCodeEntry*)::operator new(8, mem);
@@ -214,7 +196,6 @@ void CScriptCode::registerCmd(char* pKey, IWorkEvent* pValue) {
     entry->key = pKey;
     entry->handler = pValue;
 
-    // Append to the global instance's primary array
     inst = CScriptCode::spInstance;
     inst->m_slot0[inst->m_cnt0++] = entry;
 }

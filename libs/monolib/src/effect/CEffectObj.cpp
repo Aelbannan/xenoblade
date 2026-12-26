@@ -628,8 +628,8 @@ void CEffectObj::pickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3
     }
 }
 
-// renderBase: bind-linked render pass. Runs only when both CLytBind links
-// resolve and flags1 has bits 5, 10 and 11 all clear.
+// Draws the nodes of an effect in the scene. This and the next three draw nothing for models, which draw
+// themselves, and none while a bind has nothing to follow.
 void CEffectObj::renderBase() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
@@ -639,9 +639,7 @@ void CEffectObj::renderBase() {
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
-// renderInScene: bind-linked render pass. Requires both links, bits 5 and 10
-// of flags1 clear and bit 11 set; skips the render when bit 7 is set on
-// either the effect or its owning schedule.
+// Draws the nodes of a screen effect, unless it or its schedule is to be on top.
 void CEffectObj::renderInScene() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
@@ -653,8 +651,7 @@ void CEffectObj::renderInScene() {
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
-// renderViewEffects (name-guess): bind-linked render pass. Runs when both links resolve and
-// flags1 has bit 5 set and bit 10 clear.
+// Draws an effect that draws the view again. (name-guess)
 void CEffectObj::renderViewEffects() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
@@ -663,8 +660,7 @@ void CEffectObj::renderViewEffects() {
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
-// renderOnTop: mirror of renderInScene - render only when the bit-7 hide
-// flag is clear on both the effect and its owning schedule.
+// Draws the nodes of a screen effect that is to be on top, or whose schedule is.
 void CEffectObj::renderOnTop() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;

@@ -299,8 +299,8 @@ void CfObjectManager::initManager() {
     mLowMemoryFrames = 0;
     sBecListNodeCount = 0;
     resetObjectSerial();
-    cf::CfRes::initResEntries(-1);
-    cf::CfRes::initTblEntries(-1);
+    cf::CfRes::initPcSlots(-1);
+    cf::CfRes::initBattleMotions(-1);
     setManagerFlags(MANAGER_FLAG_INITIALIZED);
     ensureFactoryPool();
 
@@ -550,7 +550,7 @@ void CfObjectManager::pickUpMapItems() {
         mValueItemManager->tryPickupMapItem();
     }
     if (mHikariItemManager != nullptr) {
-        mHikariItemManager->setFlagBit1();
+        mHikariItemManager->requestAdvance();
     }
 }
 
@@ -635,7 +635,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
         } else if (pcId == cf::CHARA_FIORA_MECHON && cf::CfGameManager::getStoryProgress() < 42) {
             needSlot = false;
         } else {
-            slot = cf::CfRes::acquireSlot(pcId, 1, 0);
+            slot = cf::CfRes::acquirePcSlot(pcId, 1, 0);
             if (slot < 0) {
                 cfResNopValueSink(0);
             }
@@ -645,8 +645,8 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
         int handle = -1;
         int wasLoaded = 0;
         if (res != nullptr && slot >= 0 && record->mIsNpc == 0) {
-            wasLoaded = cf::CfRes::hasTblHandle(resourceId);
-            handle = cf::CfRes::registerTblHandle(resourceId);
+            wasLoaded = cf::CfRes::hasBattleMotion(resourceId);
+            handle = cf::CfRes::acquireBattleMotion(resourceId);
             if (handle >= 0) {
                 entryIndex = cf::CfRes::getTable()->getPcEntryIndex(slot);
             }
@@ -913,12 +913,12 @@ void CfObjectManager::removeObject(cf::CfObject* obj) {
     }
     if (obj->isPcKind()) {
         s16 id = static_cast<cf::CfObjectMove*>(obj)->getSharedSlot();
-        cf::CfRes::decResRefByHandle(obj->getDataIndex());
+        cf::CfRes::releasePcSlot(obj->getDataIndex());
         if (id >= 0) {
-            cf::CfRes::decTblRefByIdx(id);
+            cf::CfRes::releaseBattleMotion(id);
         }
     } else if (obj->isHumanNpc()) {
-        cf::CfRes::decResRefByHandle(obj->getDataIndex());
+        cf::CfRes::releasePcSlot(obj->getDataIndex());
     } else if (obj->isEneKind()) {
         cf::CfObjectEne* enemy = static_cast<cf::CfObjectEne*>(obj);
         bool defeated = enemy->isDead() || enemy->isMarkedDefeated();
@@ -926,7 +926,7 @@ void CfObjectManager::removeObject(cf::CfObject* obj) {
             cf::CfPopManager::removeEnemy(enemy, 1);
         } else {
             if (enemy->getSoundRecord() >= 0) {
-                cf::CfSoundMan::stopSoundSlots(enemy->getSoundRecord(), enemy->getObjectId(), 10);
+                cf::CfSoundMan::stopObjectSounds(enemy->getSoundRecord(), enemy->getObjectId(), 10);
             }
             cf::CfPartyInfo* party = findPartyInfoOf(enemy);
             if (party != nullptr && party->findMemberId(enemy->getObjectId()) >= 0) {
@@ -1600,7 +1600,7 @@ void CfObjectManager::hideInArea(cf::CfObject* target, reslist<cf::CfObject*>* l
 void CfObjectManager::updateDispOffArea() {
     if (testManagerFlags(MANAGER_FLAG_DISP_OFF_AREA) == 0) return;
     if (cf::CfGameManager::isSceneStopped()) return;
-    cf::CfGameManager::setPartyPointsEnabled(0);
+    cf::CfGameManager::setPartyVisible(0);
     cf::CfObject* target = findObjectById(mDispOffId);
     float limit = mDispOffDistance;
     if (target != nullptr) {

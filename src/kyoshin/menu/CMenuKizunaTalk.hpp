@@ -24,11 +24,11 @@ class CEventFile;
 
 class CMenuKizunaTalk : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    static CMenuKizunaTalk* create(CProcess* parent, CScn* scene, u32 charId);
+    static CMenuKizunaTalk* create(CProcess* parent, CScn* scene, u32 talkId);
     static bool isCreated();
     static CMenuKizunaTalk* sInstance;
 
-    CMenuKizunaTalk(CScn* scene, u32 charId);
+    CMenuKizunaTalk(CScn* scene, u32 talkId);
     virtual ~CMenuKizunaTalk();
 
     virtual void Init();
@@ -37,21 +37,21 @@ public:
     virtual void cbRenderBefore(CScn* scene);
     virtual bool OnFileEvent(CEventFile* pEvent);
 
-    void kickoffWindow();
-    void updateWindow();
-    void advanceWindow();
-    void drivePad();
-    void pollReady();
-    void checkGate();
+    void load();
+    void beginOpen();
+    void waitOpen();
+    void handleInput();
+    void waitClose();
+    void checkConditions();
 
     CScn* mScene;                        // 0x74
     CLayoutRegion mMemRegion;        // 0x78
-    CFileHandle* mFile1;                 // 0x88
-    CFileHandle* mFile2;                 // 0x8C
+    CFileHandle* mArcFile;                 // 0x88
+    CFileHandle* mBdatFile;                 // 0x8C
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x90
     nw4r::lyt::AnimTransform* mAnim;     // 0x94
-    u32 mCharId;                         // 0x98
-    s8 mPage;                            // 0x9C page (0..1 pane index; wraps in CMenuKizunaTalk::drivePad)
+    u32 mTalkId;                         // 0x98
+    s8 mAnswer;                            // 0x9C chosen answer, 0 or 1
     // mMoveState (name-guess)
     enum MoveState {
         MOVE_STATE_INIT = 0,
@@ -62,15 +62,16 @@ public:
     };
 
     s32 mMoveState;                      // 0xA0 a MoveState
-    u8 mWindowState;                     // 0xA4 window state (0..2; set by CMenuKizunaTalk::checkGate)
+    u8 mWindowState;                     // 0xA4 a WindowState
     u8 _padA5[3];                        // 0xA5 - padding before mCur
     CCur18 mCur;                         // 0xA8
     CSysWin mSysWin;                     // 0xC0 - CSysWin panel storage
 
+    // What is shown. name-guess
     enum WindowState {
-        KIZUNA_TALK_WINDOW_STATE_TALK = 0,
-        KIZUNA_TALK_WINDOW_STATE_LOAD = 1,
-        KIZUNA_TALK_WINDOW_STATE_LEAVE = 2
+        KIZUNA_TALK_TOO_EARLY = 0, // a message: the story is not far enough
+        KIZUNA_TALK_CONDITIONS = 1, // what is missing
+        KIZUNA_TALK_QUESTION = 2 // whether to begin the talk
     };
 };
 

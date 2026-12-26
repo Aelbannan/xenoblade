@@ -21,7 +21,7 @@ CMenuOption* CMenuOption::sInstance = nullptr;
 
 CMenuOption::CMenuOption(CScn* scene, u32 kind)
     : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mOption(0) {
-    mState = MENU_OPTION_STATE_ADVANCE_PHASE1;
+    mState = MENU_OPTION_STATE_LOADING;
     mOptionKind = kind;
 }
 
@@ -38,7 +38,7 @@ void CMenuOption::Init() {
     mTitleAHelp.load();
 
     mOption = COption(mOptionKind);
-    mOption.rebuildWidgets();
+    mOption.load();
 
     mScene->addRenderCB(this, 0xd, 0);
 }
@@ -61,15 +61,15 @@ void CMenuOption::Move() {
         return;
 
     switch (mState) {
-    case MENU_OPTION_STATE_ADVANCE_PHASE1: advanceOptionPhase1(); break;
-    case MENU_OPTION_STATE_ADVANCE_PHASE2: advanceOptionPhase2(); break;
-    case MENU_OPTION_STATE_INPUT: handleOptionInput(); break;
-    case MENU_OPTION_STATE_FLAG_PHASE1: flagOptionPhase1(); break;
+    case MENU_OPTION_STATE_LOADING: beginOpen(); break;
+    case MENU_OPTION_STATE_OPENING: waitOpen(); break;
+    case MENU_OPTION_STATE_INPUT: handleInput(); break;
+    case MENU_OPTION_STATE_CLOSING: waitClose(); break;
     }
 
     mBgTex.update();
     mTitleAHelp.updateHelp();
-    mOption.tickState();
+    mOption.update();
 }
 
 void CMenuOption::cbRenderBefore(CScn*) {
@@ -100,38 +100,35 @@ CMenuOption* CMenuOption::create(CProcess* registParent, CScn* scene, u32 kind) 
 bool CMenuOption::isCreated() { return sInstance != nullptr; }
 
 // Everything has loaded: open.
-void CMenuOption::advanceOptionPhase1() {
+void CMenuOption::beginOpen() {
     if (mBgTex.isLoaded() && mTitleAHelp.isInitialized() &&
-        mOption.isWindowReady()) {
+        mOption.isReady()) {
         mTitleAHelp.beginOpen();
-        mOption.beginScrollSetup();
-        mState = MENU_OPTION_STATE_ADVANCE_PHASE2;
+        mOption.open();
+        mState = MENU_OPTION_STATE_OPENING;
         playUISound(0x6d);
     }
 }
 
 // The menu is open.
-void CMenuOption::advanceOptionPhase2() {
-    if (mTitleAHelp.isIdle() && mOption.getLiveFlag() != 0) {
+void CMenuOption::waitOpen() {
+    if (mTitleAHelp.isIdle() && mOption.isIdle()) {
         mState = MENU_OPTION_STATE_INPUT;
     }
 }
 
 // Input while the menu is open.
-void CMenuOption::handleOptionInput() {
-    if (!mOption.isWindowReady()) {
+void CMenuOption::handleInput() {
+    if (!mOption.isReady()) {
         return;
     }
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
-    // Classic controllers shift the directional/confirm trigger bits of the
-    // pressed flags; Wiimote/Nunchuk use different positions. The four
-    // directional buttons are read from the turbo-press flags.
     bool up;
     bool down;
-    bool pageUp;
-    bool pageDown;
+    bool left;
+    bool right;
     int leave;
     int confirm;
     int cancel;
@@ -141,8 +138,8 @@ void CMenuOption::handleOptionInput() {
         u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        left = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         confirm = (pressed >> 21) & 1;
         cancel = (pressed >> 22) & 1;
         reset = (pressed >> 28) & 1;
@@ -152,8 +149,8 @@ void CMenuOption::handleOptionInput() {
         u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
+        left = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
+        right = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         confirm = (pressed >> 4) & 1;
         cancel = (pressed >> 5) & 1;
         reset = (pressed >> 7) & 1;
@@ -168,21 +165,21 @@ void CMenuOption::handleOptionInput() {
         mOption.cursorUp();
     } else if (down) {
         mOption.cursorDown();
-    } else if (pageUp) {
-        mOption.pageUp();
-    } else if (pageDown) {
-        mOption.pageDown();
+    } else if (left) {
+        mOption.cursorLeft();
+    } else if (right) {
+        mOption.cursorRight();
     } else if (reset) {
-        mOption.openConfigDialog();
+        mOption.openResetDialog();
     } else if (leave) {
         mOption.cancel(1);
     }
 
-    int navCode = mOption.getNavCode();
-    mTitleAHelp.layoutHelpRow((u8)navCode);
+    int helpRow = mOption.getHelpRow();
+    mTitleAHelp.layoutHelpRow((u8)helpRow);
 
-    if (mOption.getConfirmGate() != 0) {
-        if (mOption.getSecondConfirm() != 0) {
+    if (mOption.isFinished()) {
+        if (mOption.isMainMenuClosing()) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != nullptr) {
                 mainMenu->requestClose();
@@ -191,15 +188,15 @@ void CMenuOption::handleOptionInput() {
             mRemoveRequest = true;
         } else {
             mTitleAHelp.beginClose();
-            mOption.confirmSelection();
-            mState = MENU_OPTION_STATE_FLAG_PHASE1;
+            mOption.close();
+            mState = MENU_OPTION_STATE_CLOSING;
         }
     }
 }
 
-// The menu has closed.
-void CMenuOption::flagOptionPhase1() {
-    if (mTitleAHelp.isIdle() && mOption.getLiveFlag() != 0) {
+// Closed: the screen goes away.
+void CMenuOption::waitClose() {
+    if (mTitleAHelp.isIdle() && mOption.isIdle()) {
         mRemoveRequest = true;
     }
 }

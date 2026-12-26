@@ -98,7 +98,7 @@ struct CMenuBattlePlayerStateSlot {
         mCautionState = STATE_CAUTION_OFF;
         mTensionMaxState = STATE_MAX_OFF;
         mSlotIndex = index;
-        mJingleGate = 0;
+        mWasVision = 0;
         mStatusIconTimer = 0.0f;
         mLastDebuffIconCursor = 0;
         mLastBuffIconCursor = 0;
@@ -160,7 +160,7 @@ struct CMenuBattlePlayerStateSlot {
     int mTensionMaxState; // +0x254: a State, MAX_*
     u32 mSlotIndex; // +0x258: slot index
     u32 mDrawFlags; // +0x25C: a DrawFlag set
-    u8 mJingleGate; // +0x260: no mark for a new tension (from GAME_FLAG_VISION_EVENT)
+    u8 mWasVision; // +0x260: no mark for a new tension (from GAME_FLAG_VISION_EVENT)
     f32 mStatusIconTimer; // +0x264
     u32 mLastDebuffIconCursor; // +0x268: status whose icon was shown last
     u32 mLastBuffIconCursor; // +0x26C: status whose icon was shown last
@@ -224,14 +224,14 @@ public:
     CScn* mScn; // 0x60
     CLayoutRegion mMemRegion; // 0x64
     CMenuBattlePlayerStateSlot mSlots[3]; // 0x74
-    f32 mFullHpTimer; // 0x7c4: full-HP hold timer
-    u8 mFullHpSoundPlayed; // +0x7C8: sound 0x9A has been played
-    u8 mSkipRender; // 0x7c9: cbRenderBefore early-out gate (skip render when nonzero)
+    f32 mIdleTimer; // 0x7C4 frames without a battle, a target or lost HP
+    u8 mHideAll; // 0x7C8 that lasted 6 seconds: the slots close
+    u8 mSkipRender; // 0x7C9 neither moves nor draws any more
     CPcSelectCursor01 mCursor; // 0x7cc
     void setSelectTarget(u8 target) { mCursor.setTarget(target); }
     void updateStatusIcons(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot);
-    void BpsStateActivateSlot(CMenuBattlePlayerStateSlot* slot, u32 index);
-    void BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slot);
+    void openSlot(CMenuBattlePlayerStateSlot* slot, u32 index);
+    void updateSlot(CMenuBattlePlayerStateSlot* slot);
     // name-guesses
     void refreshLevelText(CMenuBattlePlayerStateSlot* slot);
     void refreshHpText(CMenuBattlePlayerStateSlot* slot);

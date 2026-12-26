@@ -10,9 +10,9 @@ CTaskGameEvt::CTaskGameEvt(CScn* scene) : mScene(scene), mFlags(0) {}
 
 CTaskGameEvt::~CTaskGameEvt() {}
 
-void CTaskGameEvt::clearSeqState() { evtReleaseSeqStart(); }
+void CTaskGameEvt::releaseSeqStart() { evtReleaseSeqStart(); }
 
-void CTaskGameEvt::teardownSeq() { cf::CTaskREvent::endSequence(); }
+void CTaskGameEvt::endSeq() { cf::CTaskREvent::endSequence(); }
 
 void CTaskGameEvt::Init() {
     mScene->addRenderCB(this, 11, 0);

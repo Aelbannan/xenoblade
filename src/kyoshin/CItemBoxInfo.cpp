@@ -95,13 +95,13 @@ char* CItemBoxPage::GetItemName(u8 index) {
             case '1':
                 scan++;
                 switch (fmt) {
-                    case CItemBoxNameRecord::VALUE_NUMBER: sprintf(coloredText, "<col=red>%s<col=def>", buf); break;
-                    case CItemBoxNameRecord::VALUE_NUMBER_2: sprintf(coloredText, "<col=red>%s<col=def>", buf); break;
-                    case CItemBoxNameRecord::VALUE_PERCENT:
+                    case CItemBoxGemRec::VALUE_NUMBER: sprintf(coloredText, "<col=red>%s<col=def>", buf); break;
+                    case CItemBoxGemRec::VALUE_NUMBER_2: sprintf(coloredText, "<col=red>%s<col=def>", buf); break;
+                    case CItemBoxGemRec::VALUE_PERCENT:
                         if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def>", buf);
                         else sprintf(coloredText, "<col=red>%s%%<col=def>", buf);
                         break;
-                    case CItemBoxNameRecord::VALUE_PERCENT_2:
+                    case CItemBoxGemRec::VALUE_PERCENT_2:
                         if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def>", buf);
                         else sprintf(coloredText, "<col=red>%s%%<col=def>", buf);
                         break;
@@ -142,14 +142,14 @@ static inline u32 GetFilledItemId(const CItemData* item) {
 }
 
 CItemBoxInfo::CItemBoxInfo(u8 kind, u16 mode)
-    : mFileHandle1(nullptr), mFileHandle2(nullptr), mArcResAcc(nullptr), mTexArcResAcc(nullptr), mpLayout(nullptr),
+    : mArcFile(nullptr), mIconFile(nullptr), mArcResAcc(nullptr), mTexArcResAcc(nullptr), mpLayout(nullptr),
       mAnimIn(nullptr), mAnimInfoIn(nullptr),
-      mSlotPane0(nullptr), mSlotPane1(nullptr), mSlotPane2(nullptr), mSlotPane3(nullptr), mSlotPane4(nullptr),
-      mSlotPane5(nullptr), mSlotPane6(nullptr), mSlotPane7(nullptr), mSlotPane8(nullptr), mSlotPane9(nullptr),
-      mSlotPane10(nullptr), mSlotPane11(nullptr), mSlotPane12(nullptr), mSlotPane13(nullptr), mSlotPane14(nullptr),
-      mSlotPane15(nullptr), mSlotPane16(nullptr), mSlotPane17(nullptr), mSlotPane18(nullptr), mSlotPane19(nullptr),
-      mActive(0), mState(0), mCurrent(0), mVisible(1),
-      mKind(kind), mMode(mode), mFlagAE(0) {
+      mHpValue(nullptr), mHpLabel(nullptr), mMaxHpValue(nullptr), mHpSeparator(nullptr), mStrengthValue(nullptr),
+      mStrengthLabel(nullptr), mAgilityValue(nullptr), mAgilityLabel(nullptr), mEtherValue(nullptr), mEtherLabel(nullptr),
+      mAttackValue(nullptr), mAttackLabel(nullptr), mDefenseValue(nullptr), mDefenseLabel(nullptr), mEtherDefenseValue(nullptr),
+      mEtherDefenseLabel(nullptr), mCritRateValue(nullptr), mCritRateLabel(nullptr), mGuardRateValue(nullptr), mGuardRateLabel(nullptr),
+      mActive(0), mState(0), mReady(0), mIdle(1),
+      mKind(kind), mNpcId(mode), mShowItem(0) {
     mPage.Reset();
 }
 
@@ -165,21 +165,21 @@ CItemBoxInfo::~CItemBoxInfo() {}
 void CItemBoxInfo::LoadFiles() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     CFileHandle* layoutHandle = CDeviceFile::readFile(handle, "menu/jp/ItemBoxInfo.arc", this, 0, 0);
-    mFileHandle1 = layoutHandle;
+    mArcFile = layoutHandle;
     CDeviceFile::setHandleTailAlloc(layoutHandle);
     handle = mtl::MemManager::getHandleMEM2();
     CFileHandle* iconHandle = CDeviceFile::readFile(handle, "menu/jp/tpl/CrystalIcon.arc", this, 0, 0);
-    mFileHandle2 = iconHandle;
+    mIconFile = iconHandle;
     CDeviceFile::setHandleTailAlloc(iconHandle);
 }
 
 void CItemBoxInfo::UpdateAnims() {
     if (mActive != 0) {
         switch (mState) {
-            case STATE_OPENING: OpenPhase1(); break;
-            case STATE_OPENING_INFO: OpenPhase2(); break;
-            case STATE_CLOSING_INFO: ClosePhase1(); break;
-            case STATE_CLOSING: ClosePhase2(); break;
+            case STATE_OPENING: StepOpening(); break;
+            case STATE_OPENING_INFO: StepOpeningInfo(); break;
+            case STATE_CLOSING_INFO: StepClosingInfo(); break;
+            case STATE_CLOSING: StepClosing(); break;
         }
         mpLayout->Animate(0);
     }
@@ -192,8 +192,8 @@ void CItemBoxInfo::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 }
 
 void CItemBoxInfo::UnloadFiles() {
-    closeFileHandle(&mFileHandle1);
-    closeFileHandle(&mFileHandle2);
+    closeFileHandle(&mArcFile);
+    closeFileHandle(&mIconFile);
     mActive = 0;
     if (mpLayout != nullptr) {
         delete mpLayout;
@@ -205,29 +205,29 @@ void CItemBoxInfo::UnloadFiles() {
     releaseArcResourceAccessor(mTexArcResAcc);
     mArcResAcc = nullptr;
     mTexArcResAcc = nullptr;
-    mRegion1.deleteRegion();
-    mRegion2.deleteRegion();
+    mMemRegion.deleteRegion();
+    mIconMemRegion.deleteRegion();
 }
-u32 CItemBoxInfo::GetState() {
-    return mCurrent;
+u32 CItemBoxInfo::IsReady() {
+    return mReady;
 }
 
 void CItemBoxInfo::Open() {
     if (mState != STATE_CLOSED) return;
     mState = STATE_OPENING;
-    mVisible = 0;
-    StampSlotTex();
+    mIdle = 0;
+    ShowMembers();
 }
 
 void CItemBoxInfo::Close() {
     if (mState == STATE_OPEN) {
         mState = STATE_CLOSING_INFO;
-        mVisible = 0;
+        mIdle = 0;
     }
 }
 
-// Shows the parameter block that belongs to the item type.
-void CItemBoxInfo::HidePanes(u16 category) {
+// Shows the values that belong to the kind of the item and hides the others.
+void CItemBoxInfo::ShowPanes(u16 category) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(false);
@@ -237,8 +237,8 @@ void CItemBoxInfo::HidePanes(u16 category) {
     mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("nul_infbcln700", true)->SetVisible(false);
-    if (mKind == 4) {
-        if (mFlagAE == 0) {
+    if (mKind == KIND_EQUIP) {
+        if (mShowItem == 0) {
             mpLayout->GetRootPane()->FindPaneByName("nul_para_700", true)->SetVisible(true);
             mpLayout->GetRootPane()->FindPaneByName("nul_infbcln700", true)->SetVisible(true);
         } else {
@@ -301,51 +301,51 @@ void CItemBoxInfo::HidePanes(u16 category) {
     }
 }
 
-// Fills the box for an item: a candidate item counts before the plain id. Ends with
-// the money line.
+// Fills the box for an item. In the equipment menu the first parameter is the slot of the member (CEquipChange packs
+// it), else it is the number of the item.
 void CItemBoxInfo::SetItem(u16 itemOrTarget, CItemData* data, u32 canEquip) {
     mPage.Clear();
-    if (mKind == 4) {
-        SetupDetail(itemOrTarget, data, canEquip);
+    if (mKind == KIND_EQUIP) {
+        ShowMemberStats(itemOrTarget, data, canEquip);
     }
     CItemData* item = data != nullptr ? data : nullptr;
     u16 id = item != nullptr ? item->mWord.mId : 0;
-    u16 slot = mKind == 4 ? id : itemOrTarget;
+    u16 slot = mKind == KIND_EQUIP ? id : itemOrTarget;
     int kind = (u8)BdatGetItemType(slot);
     if (item != nullptr && (item->isDropCrystal() || item->isMadeCrystal())) {
         kind = ITEM_KIND_CRYSTAL;
     }
     switch (kind) {
     case ITEM_KIND_WEAPON:
-        RenderKind2(slot, data, (u16)(mKind > 2 ? (s32)itemOrTarget : -1));
+        ShowWeapon(slot, data, (u16)(mKind > KIND_BUY ? (s32)itemOrTarget : -1));
         break;
     case ITEM_KIND_GEM:
-        RenderKind3(slot, data, (u16)(mKind > 2 ? (s32)itemOrTarget : -1));
+        ShowGem(slot, data, (u16)(mKind > KIND_BUY ? (s32)itemOrTarget : -1));
         break;
     case ITEM_KIND_HEAD:
     case ITEM_KIND_BODY:
     case ITEM_KIND_ARM:
     case ITEM_KIND_WAIST:
     case ITEM_KIND_LEGG:
-        RenderDetail(slot, data, (u16)(mKind > 2 ? (s32)itemOrTarget : -1));
+        ShowArmour(slot, data, (u16)(mKind > KIND_BUY ? (s32)itemOrTarget : -1));
         break;
     case ITEM_KIND_CRYSTAL:
-        RenderSlotList(slot, data);
+        ShowCrystal(slot, data);
         break;
     case ITEM_KIND_COLLECT:
-        RenderLabels(slot);
+        ShowCollectable(slot);
         break;
     case ITEM_KIND_ARTS:
-        RefreshSlotRows(slot);
+        ShowArtsBook(slot);
         break;
     default:
-        SetupSlotPanes();
-        ResetRowPanes();
-        ClearTripleRows();
-        ApplySelColors();
-        ClearQuadTexts();
-        ClearPairTexts();
-        ClearSlotTexts();
+        ClearWeapon();
+        ClearArmour();
+        ClearGemSlots();
+        ClearArtsBook();
+        ClearGem();
+        ClearCollectable();
+        ClearCrystal();
         break;
     }
     char* label = BdatGetStrByTableKey("MNU_item", "name", 3);
@@ -354,7 +354,6 @@ void CItemBoxInfo::SetItem(u16 itemOrTarget, CItemData* data, u32 canEquip) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_gold01_00",
                   text.c_str(), nullptr);
 }
-//
 
 void CItemBoxInfo::SetNamedText(int index, char* text) {
     char buf[0x20];
@@ -378,14 +377,14 @@ void CItemBoxInfo::SetCounts(u8 count, u8 total) {
     }
 }
 
-void CItemBoxInfo::SetResultPane(bool visible) {
+void CItemBoxInfo::ShowCounts(bool visible) {
     if (mpLayout == nullptr) return;
     nw4r::lyt::Pane* child = mpLayout->GetRootPane();
     nw4r::lyt::Pane* result = child->FindPaneByName("nul_scnd", true);
     result->SetVisible(visible);
 }
 
-void CItemBoxInfo::OpenPhase1() {
+void CItemBoxInfo::StepOpening() {
     float frameStep = 1.0f;
     if (advanceAnimTransform(mAnimIn, frameStep) != 0) {
         mpLayout->SetAnimationEnable(mAnimIn, false);
@@ -394,14 +393,14 @@ void CItemBoxInfo::OpenPhase1() {
     }
 }
 
-void CItemBoxInfo::OpenPhase2() {
+void CItemBoxInfo::StepOpeningInfo() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = STATE_OPEN;
-        mVisible = 1;
+        mIdle = 1;
     }
 }
 
-void CItemBoxInfo::ClosePhase1() {
+void CItemBoxInfo::StepClosingInfo() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);
@@ -409,18 +408,18 @@ void CItemBoxInfo::ClosePhase1() {
     }
 }
 
-void CItemBoxInfo::ClosePhase2() {
+void CItemBoxInfo::StepClosing() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
-        mVisible = 1;
+        mIdle = 1;
         mState = STATE_CLOSED;
     }
 }
 
-CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u16 itemId) {
+CItemBoxWeaponRec CItemBoxInfo::BuildWeaponRec(u16 itemId) {
     BdatHeader* global = ::cf::CfBdat::getItmWpnList();
     BdatGetItemType(itemId);
     u16 id = BdatGetItemId(itemId);
-    CItemBoxCompRecord rec;
+    CItemBoxWeaponRec rec;
     rec.damageLow = BdatGetU16Direct(global, "dmg_low", id);
     rec.damageHigh = BdatGetU16Direct(global, "dmg_hi", id);
     rec.defense = BdatGetU8Direct(global, "arm_phy", id);
@@ -456,8 +455,8 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u16 itemId) {
         f32 slotRatio = calcDamageRate((u32)oldDamageLow, (u32)oldDamageHigh, 0, ratio);
         u8 armPhy = BdatGetU8Direct(global, "arm_phy", cat);
         u8 armEth = BdatGetU8Direct(global, "arm_eth", cat);
-        if (rec.blendScore > slotRatio) rec.flags[1][(u8)i] = 1;
-        else if (rec.blendScore < slotRatio) rec.flags[1][(u8)i] = 2;
+        if (rec.damageRate > slotRatio) rec.flags[1][(u8)i] = 1;
+        else if (rec.damageRate < slotRatio) rec.flags[1][(u8)i] = 2;
         else rec.flags[1][(u8)i] = 0;
         if (rec.defense > armPhy) rec.flags[2][(u8)i] = 1;
         else if (rec.defense < armPhy) rec.flags[2][(u8)i] = 2;
@@ -466,11 +465,11 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u16 itemId) {
         else if (rec.etherDefense < armEth) rec.flags[3][(u8)i] = 2;
         else rec.flags[3][(u8)i] = 0;
     }
-    rec.blendScore = calcDamageRate((u16)rec.damageLow, (u16)rec.damageHigh, 0, rec.interval);
+    rec.damageRate = calcDamageRate((u16)rec.damageLow, (u16)rec.damageHigh, 0, rec.interval);
     return rec;
 }
-CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u16 item) {
-    CItemBoxSlotFlags rec;
+CItemBoxArmourRec CItemBoxInfo::BuildArmourRec(u16 item) {
+    CItemBoxArmourRec rec;
     if (item == 0) {
         memset(&rec, 0, 0x1C);
         return rec;
@@ -478,9 +477,9 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u16 item) {
     BdatHeader* global = ::cf::CfBdat::getItmEquipList();
     u16 type = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
-    rec.v[0] = BdatGetU8Direct(global, "arm_phy", id);
-    rec.v[1] = BdatGetU8Direct(global, "arm_eth", id);
-    rec.v[2] = BdatGetU8Direct(global, "eva_rate", id);
+    rec.defense = BdatGetU8Direct(global, "arm_phy", id);
+    rec.etherDefense = BdatGetU8Direct(global, "arm_eth", id);
+    rec.weight = BdatGetU8Direct(global, "eva_rate", id);
     u8 reqKind = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", id);
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 slot = getPartyPcId(i);
@@ -516,16 +515,16 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u16 item) {
         u32 cat = BdatGetItemId(equipped->mWord.mId);
         u8 oldDefense = BdatGetU8Direct(global, "arm_phy", cat);
         u8 oldEtherDefense = BdatGetU8Direct(global, "arm_eth", cat);
-        if (rec.v[0] > oldDefense) rec.cmp0[(u8)i] = 1;
-        else if (rec.v[0] < oldDefense) rec.cmp0[(u8)i] = 2;
-        else rec.cmp0[(u8)i] = 0;
-        if (rec.v[1] > oldEtherDefense) rec.cmp1[(u8)i] = 1;
-        else if (rec.v[1] < oldEtherDefense) rec.cmp1[(u8)i] = 2;
-        else rec.cmp1[(u8)i] = 0;
+        if (rec.defense > oldDefense) rec.defenseChange[(u8)i] = 1;
+        else if (rec.defense < oldDefense) rec.defenseChange[(u8)i] = 2;
+        else rec.defenseChange[(u8)i] = 0;
+        if (rec.etherDefense > oldEtherDefense) rec.etherDefenseChange[(u8)i] = 1;
+        else if (rec.etherDefense < oldEtherDefense) rec.etherDefenseChange[(u8)i] = 2;
+        else rec.etherDefenseChange[(u8)i] = 0;
     }
     return rec;
 }
-CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u16 itemId, CItemData* data) {
+CItemBoxGemRec CItemBoxInfo::BuildGemRec(u16 itemId, CItemData* data) {
     u16 cat;
     u32 wide;
     CItemData* item = data != nullptr ? data : nullptr;
@@ -546,7 +545,7 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u16 itemId, CItemData* data) {
     } else {
         count = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", itemId);
     }
-    CItemBoxNameRecord rec;
+    CItemBoxGemRec rec;
     rec.rank = (u8)count;
     rec.rankName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - ((u8)count - 1));
     char* noValueText = BdatGetStrByTableKey("MNU_shop", "name", 0xf);
@@ -584,13 +583,13 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u16 itemId, CItemData* data) {
             case '1':
                 cur++;
                 switch (rec.valueType) {
-                    case CItemBoxNameRecord::VALUE_NUMBER: sprintf(tagText, "<col=red>%s<col=def>", rec.value); break;
-                    case CItemBoxNameRecord::VALUE_NUMBER_2: sprintf(tagText, "<col=red>%s<col=def>", rec.value); break;
-                    case CItemBoxNameRecord::VALUE_PERCENT:
+                    case CItemBoxGemRec::VALUE_NUMBER: sprintf(tagText, "<col=red>%s<col=def>", rec.value); break;
+                    case CItemBoxGemRec::VALUE_NUMBER_2: sprintf(tagText, "<col=red>%s<col=def>", rec.value); break;
+                    case CItemBoxGemRec::VALUE_PERCENT:
                         if (wide) sprintf(tagText, "<col=red>%s %%<col=def>", rec.value);
                         else sprintf(tagText, "<col=red>%s%%<col=def>", rec.value);
                         break;
-                    case CItemBoxNameRecord::VALUE_PERCENT_2:
+                    case CItemBoxGemRec::VALUE_PERCENT_2:
                         if (wide) sprintf(tagText, "<col=red>%s %%<col=def>", rec.value);
                         else sprintf(tagText, "<col=red>%s%%<col=def>", rec.value);
                         break;
@@ -598,6 +597,7 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u16 itemId, CItemData* data) {
                 break;
             case '2': {
                 cur++;
+                // The other way round than in GetItemName, so the chance is that of another rank. Nobody shows this text.
                 const char* labels[7] = { "", itemBoxRankS, itemBoxRankA, itemBoxRankB,
                                           itemBoxRankC, itemBoxRankD, itemBoxRankE };
                 u8 r = BdatGetU8Direct(skillList, labels[rec.rank], (u16)cat);
@@ -624,11 +624,11 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u16 itemId, CItemData* data) {
     return rec;
 }
 
-CItemBoxLabelRec CItemBoxInfo::GetLabelRec(u16 item) {
+CItemBoxCollectRec CItemBoxInfo::BuildCollectRec(u16 item) {
     BdatHeader* tbl = ::cf::CfBdat::spItmCollectListFileData;
     BdatGetItemType(item);
     u16 cat = BdatGetItemId(item);
-    CItemBoxLabelRec r;
+    CItemBoxCollectRec r;
     r.type = BdatGetU8Direct(tbl, "type", cat);
     r.typeName = BdatGetStrByTableKey("MNU_collect", "name", r.type);
     r.mapId = BdatGetU8Direct(tbl, "mapID", cat);
@@ -640,11 +640,11 @@ CItemBoxLabelRec CItemBoxInfo::GetLabelRec(u16 item) {
     return r;
 }
 
-CItemBoxSelRec CItemBoxInfo::BuildSelRec(u16 item) {
+CItemBoxArtsBookRec CItemBoxInfo::BuildArtsBookRec(u16 item) {
     BdatHeader* global = ::cf::CfBdat::spItmArtsListFileData;
     BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
-    CItemBoxSelRec rec;
+    CItemBoxArtsBookRec rec;
     rec.category = BdatGetU8Direct(global, "memory_type", id);
     u8 count = BdatGetU8Direct(global, "pc_type", id);
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
@@ -658,13 +658,13 @@ CItemBoxSelRec CItemBoxInfo::BuildSelRec(u16 item) {
     rec.learned = false;
     cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[cat].arts[val];
     switch (rec.category) {
-        case CItemBoxSelRec::BOOK_LEARN: if (entry->mLevel != 0) rec.learned = true; break;
-        case CItemBoxSelRec::BOOK_LEVEL_LIMIT: if ((entry->mFlags >> 7) & 1) rec.learned = true; break;
-        case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH: if ((entry->mFlags >> 6) & 1) rec.learned = true; break;
+        case CItemBoxArtsBookRec::BOOK_LEARN: if (entry->mLevel != 0) rec.learned = true; break;
+        case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT: if ((entry->mFlags >> 7) & 1) rec.learned = true; break;
+        case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT_HIGH: if ((entry->mFlags >> 6) & 1) rec.learned = true; break;
     }
     return rec;
 }
-CItemBoxSlotRecord1 CItemBoxInfo::BuildSlotRec(u16 item, CItemData* data) {
+CItemBoxCrystalRec1 CItemBoxInfo::BuildCrystalRec(u16 item, CItemData* data) {
     CItemData* p;
     if (data != nullptr)
         p = data;
@@ -673,7 +673,7 @@ CItemBoxSlotRecord1 CItemBoxInfo::BuildSlotRec(u16 item, CItemData* data) {
     BdatGetItemType(item);
     BdatGetItemId(item);
     u32 rank = p->getImpl()->getRank(p);
-    CItemBoxSlotRecord1 rec;
+    CItemBoxCrystalRec1 rec;
     rec.rank = rank;
     rec.rankName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - ((u8)rank - 1));
     rec.count = 0;
@@ -689,9 +689,10 @@ CItemBoxSlotRecord1 CItemBoxInfo::BuildSlotRec(u16 item, CItemData* data) {
     }
     return rec;
 }
-void CItemBoxInfo::RenderKind2(u16 itemId, CItemData* data, u32 equipTarget) {
-    SetupSlotPanes();
-    CItemBoxCompRecord local = BuildCmpRecord(itemId);
+// Values of a weapon and the members that can use it.
+void CItemBoxInfo::ShowWeapon(u16 itemId, CItemData* data, u32 equipTarget) {
+    ClearWeapon();
+    CItemBoxWeaponRec local = BuildWeaponRec(itemId);
     ml::FixStr<32> text;
     text.format("%d%s%d", local.damageLow, BdatGetStrByTableKey("MNU_item", "name", 0xb), local.damageHigh);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value02", text.mString, nullptr);
@@ -772,18 +773,19 @@ void CItemBoxInfo::RenderKind2(u16 itemId, CItemData* data, u32 equipTarget) {
             }
         }
     }
-    RenderTripleRows(itemId, data);
+    ShowGemSlots(itemId, data);
 }
 
-void CItemBoxInfo::RenderDetail(u16 itemId, CItemData* record, u32 equipTarget) {
-    ResetRowPanes();
-    CItemBoxSlotFlags flags = BuildSlotFlags(itemId);
+// Values of a piece of armour and the members that can wear it.
+void CItemBoxInfo::ShowArmour(u16 itemId, CItemData* record, u32 equipTarget) {
+    ClearArmour();
+    CItemBoxArmourRec flags = BuildArmourRec(itemId);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value02", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value04", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value07", "", nullptr);
-    setLayoutTextBoxNumber(mpLayout, "txt_value08", flags.v[0]);
-    setLayoutTextBoxNumber(mpLayout, "txt_value09", flags.v[1]);
-    setLayoutTextBoxNumber(mpLayout, "txt_value22", flags.v[2]);
+    setLayoutTextBoxNumber(mpLayout, "txt_value08", flags.defense);
+    setLayoutTextBoxNumber(mpLayout, "txt_value09", flags.etherDefense);
+    setLayoutTextBoxNumber(mpLayout, "txt_value22", flags.weight);
     BdatHeader* equipList = ::cf::CfBdat::spItmEquipListFileData;
     u8 armType = BdatGetU8Direct(equipList, "arm_type", BdatGetItemId(itemId));
     char* armTypeName;
@@ -873,11 +875,12 @@ void CItemBoxInfo::RenderDetail(u16 itemId, CItemData* record, u32 equipTarget) 
             PaneSetTexPaletteByName(mpLayout, buf2, tex);
         }
     }
-    RenderTripleRows(itemId, record);
+    ShowGemSlots(itemId, record);
 }
-void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
+// The gem slots of a weapon or a piece of armour: of the item itself, or by the table when only its number is given.
+void CItemBoxInfo::ShowGemSlots(u16 itemId, CItemData* record) {
     ml::FixStr<32> text;
-    ClearTripleRows();
+    ClearGemSlots();
     record = record != nullptr ? record : nullptr;
     if (record != nullptr && record->mBits != 0) {
         u8 itemCount;
@@ -900,7 +903,7 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                 s16 gemId = (s16)record->getImpl()->getSlotGemId(record, (u8)i);
                 if (gemId != -1) {
                     CItemData* rec = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
-                    CItemBoxNameRecord rec2 = BuildNameRec(rec->mWord.mId, rec);
+                    CItemBoxGemRec rec2 = BuildGemRec(rec->mWord.mId, rec);
                     switch (rec2.element) {
                     case cf::ELEMENT_NONE:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", nullptr));
@@ -928,9 +931,9 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                         sprintf(buf, "txt_ethvalue%02d", idx);
                         LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
                     } else {
-                        if (rec2.valueType != CItemBoxNameRecord::VALUE_NONE) {
-                            if (rec2.valueType >= CItemBoxNameRecord::VALUE_PERCENT &&
-                                rec2.valueType <= CItemBoxNameRecord::VALUE_PERCENT_2) {
+                        if (rec2.valueType != CItemBoxGemRec::VALUE_NONE) {
+                            if (rec2.valueType >= CItemBoxGemRec::VALUE_PERCENT &&
+                                rec2.valueType <= CItemBoxGemRec::VALUE_PERCENT_2) {
                                 text.format("%s%s", rec2.value, BdatGetStrByTableKey("MNU_item", "name", 0x21));
                             } else {
                                 text.format("%s ", rec2.value);
@@ -1007,7 +1010,7 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                 sprintf(buf, "txt_eth%02d", idx);
                 LayoutSetTextBoxFmtValue(mpLayout, buf, text.c_str(), nullptr);
                 if (tex != nullptr) PaneSetTexPalette(pane, tex);
-                if (mKind != 4) {
+                if (mKind != KIND_EQUIP) {
                     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
                     nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, pane2, mpLayout->GetRootPane());
                     mPage.SetItemId((u8)i, itemVal);
@@ -1042,7 +1045,7 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                 text.format("jwl_skill%d", idx);
                 u16 nameId = BdatGetU16Direct(obj, text.c_str(), cat);
                 if (nameId != 0) {
-                    CItemBoxNameRecord rec3 = BuildNameRec(nameId, nullptr);
+                    CItemBoxGemRec rec3 = BuildGemRec(nameId, nullptr);
                     switch (rec3.element) {
                     case cf::ELEMENT_NONE:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", nullptr));
@@ -1070,9 +1073,9 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                         sprintf(buf2, "txt_ethvalue%02d", idx);
                         LayoutSetTextBoxFmtValue(mpLayout, buf2, "", nullptr);
                     } else {
-                        if (rec3.valueType != CItemBoxNameRecord::VALUE_NONE) {
-                            if (rec3.valueType >= CItemBoxNameRecord::VALUE_PERCENT &&
-                                rec3.valueType <= CItemBoxNameRecord::VALUE_PERCENT_2) {
+                        if (rec3.valueType != CItemBoxGemRec::VALUE_NONE) {
+                            if (rec3.valueType >= CItemBoxGemRec::VALUE_PERCENT &&
+                                rec3.valueType <= CItemBoxGemRec::VALUE_PERCENT_2) {
                                 text.format("%s%s", rec3.value, BdatGetStrByTableKey("MNU_item", "name", 0x21));
                             } else {
                                 text.format("%s ", rec3.value);
@@ -1095,7 +1098,7 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                 sprintf(buf2, "txt_eth%02d", idx);
                 LayoutSetTextBoxFmtValue(mpLayout, buf2, text.c_str(), nullptr);
                 if (tex != nullptr) PaneSetTexPalette(pane, tex);
-                if (mKind != 4) {
+                if (mKind != KIND_EQUIP) {
                     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
                     nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, pane2, mpLayout->GetRootPane());
                     mPage.SetItemId((u8)i, (s16)itemVal);
@@ -1116,10 +1119,11 @@ __declspec(noinline) void CItemBoxPage::SetValue(unsigned char index, short valu
     mValues[index] = value;
 }
 
-void CItemBoxInfo::RefreshSlotRows(u16 itemId) {
-    ApplySelColors();
-    ResetRowPanes();
-    CItemBoxSelRec local = BuildSelRec(itemId);
+// Whether an arts book still teaches something, and the member it is for.
+void CItemBoxInfo::ShowArtsBook(u16 itemId) {
+    ClearArtsBook();
+    ClearArmour();
+    CItemBoxArtsBookRec local = BuildArtsBookRec(itemId);
     const char* tbl = "MNU_item";
     const char* col = "name";
     u32 row = 0x2c;
@@ -1155,19 +1159,20 @@ void CItemBoxInfo::RefreshSlotRows(u16 itemId) {
         }
     }
 }
-void CItemBoxInfo::RenderKind3(u16 itemId, CItemData* data, u32 equipTarget) {
-    ClearQuadTexts();
-    ResetRowPanes();
-    CItemBoxNameRecord rec = BuildNameRec(itemId, data);
+// Values of a gem. All members can use it.
+void CItemBoxInfo::ShowGem(u16 itemId, CItemData* data, u32 equipTarget) {
+    ClearGem();
+    ClearArmour();
+    CItemBoxGemRec rec = BuildGemRec(itemId, data);
 
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value50", rec.rankName, nullptr);
     ml::FixStr<32> caption;
     if ((s8)rec.value[0] == 0x30) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", "", nullptr);
     } else {
-        if (rec.valueType != CItemBoxNameRecord::VALUE_NONE) {
-            if (rec.valueType >= CItemBoxNameRecord::VALUE_PERCENT &&
-                rec.valueType <= CItemBoxNameRecord::VALUE_PERCENT_2) {
+        if (rec.valueType != CItemBoxGemRec::VALUE_NONE) {
+            if (rec.valueType >= CItemBoxGemRec::VALUE_PERCENT &&
+                rec.valueType <= CItemBoxGemRec::VALUE_PERCENT_2) {
                 caption.format("%s%s", rec.value, BdatGetStrByTableKey("MNU_item", "name", 0x21));
             } else {
                 caption.format("%s ", rec.value);
@@ -1187,7 +1192,7 @@ void CItemBoxInfo::RenderKind3(u16 itemId, CItemData* data, u32 equipTarget) {
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para51", txt, nullptr);
 
-    if (mKind != 4) {
+    if (mKind != KIND_EQUIP) {
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("txt_para51", true);
         nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, pane2, mpLayout->GetRootPane());
@@ -1265,26 +1270,28 @@ void CItemBoxInfo::RenderKind3(u16 itemId, CItemData* data, u32 equipTarget) {
     }
 }
 
-void CItemBoxInfo::RenderLabels(u16 itemId) {
-    ClearPairTexts();
-    ResetRowPanes();
-    CItemBoxLabelRec rec = GetLabelRec(itemId);
+// Type and area of a collectable.
+void CItemBoxInfo::ShowCollectable(u16 itemId) {
+    ClearCollectable();
+    ClearArmour();
+    CItemBoxCollectRec rec = BuildCollectRec(itemId);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value60", rec.typeName, nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value61", rec.mapName, nullptr);
 }
 
-void CItemBoxInfo::RenderSlotList(u16 itemId, CItemData* data) {
+// Rank and skills of a crystal.
+void CItemBoxInfo::ShowCrystal(u16 itemId, CItemData* data) {
     u8 slotState = 9;
-    ClearSlotTexts();
-    ResetRowPanes();
-    CItemBoxSlotRecord1 cur = BuildSlotRec(itemId, data);
+    ClearCrystal();
+    ClearArmour();
+    CItemBoxCrystalRec1 cur = BuildCrystalRec(itemId, data);
     ml::FixStr<32> text(false);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value30", cur.rankName, nullptr);
     for (u8 i = 0; i < cur.count; i++) {
         char buf[0x20];
         sprintf(buf, "txt_para%02d", i * 2 + 0x1f);
         LayoutSetTextBoxFmtValue(mpLayout, buf, cur.names[i], nullptr);
-        if (mKind != 4) {
+        if (mKind != KIND_EQUIP) {
             nw4r::lyt::Pane* pane =
                 mpLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 =
@@ -1302,7 +1309,7 @@ void CItemBoxInfo::RenderSlotList(u16 itemId, CItemData* data) {
         LayoutSetTextBoxFmtValue(mpLayout, buf, text.c_str(), nullptr);
     }
 }
-void CItemBoxInfo::SetupSlotPanes() {
+void CItemBoxInfo::ClearWeapon() {
     u32 idx;
     s16 zero = 0;
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value02", "", nullptr);
@@ -1351,7 +1358,7 @@ void CItemBoxInfo::SetupSlotPanes() {
         }
     }
 }
-void CItemBoxInfo::ResetRowPanes() {
+void CItemBoxInfo::ClearArmour() {
     u32 idx;
     s16 shade = 0;
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value08", "", nullptr);
@@ -1398,7 +1405,7 @@ void CItemBoxInfo::ResetRowPanes() {
     }
 }
 
-void CItemBoxInfo::ClearTripleRows() {
+void CItemBoxInfo::ClearGemSlots() {
     u32 index;
     for (u32 i = 0; i < 3; i++) {
         index = (u8)i + 1;
@@ -1412,7 +1419,7 @@ void CItemBoxInfo::ClearTripleRows() {
         LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
     }
 }
-void CItemBoxInfo::ApplySelColors() {
+void CItemBoxInfo::ClearArtsBook() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para80", "", nullptr);
     u32 idx;
     for (u32 i = 0; (u8)i < getPartyCount(); i++) {
@@ -1444,7 +1451,7 @@ void CItemBoxInfo::ApplySelColors() {
     }
 }
 
-void CItemBoxInfo::ClearQuadTexts() {
+void CItemBoxInfo::ClearGem() {
     LayoutSetTextBoxFmtValue(mpLayout,
                   "txt_value50",
                   "", nullptr);
@@ -1459,7 +1466,7 @@ void CItemBoxInfo::ClearQuadTexts() {
                   "", nullptr);
 }
 
-void CItemBoxInfo::ClearPairTexts() {
+void CItemBoxInfo::ClearCollectable() {
     LayoutSetTextBoxFmtValue(mpLayout,
                   "txt_value60",
                   "", nullptr);
@@ -1468,7 +1475,7 @@ void CItemBoxInfo::ClearPairTexts() {
                   "", nullptr);
 }
 
-void CItemBoxInfo::ClearSlotTexts() {
+void CItemBoxInfo::ClearCrystal() {
     LayoutSetTextBoxFmtValue(mpLayout,
                   "txt_value30",
                   "", nullptr);
@@ -1483,7 +1490,8 @@ void CItemBoxInfo::ClearSlotTexts() {
     }
 }
 
-void CItemBoxInfo::StampSlotTex() {
+// Shows the faces of the party, all dark.
+void CItemBoxInfo::ShowMembers() {
     u8 count = getPartyCount();
     u32 idx;
     for (u32 i = 0; i < 7; i++) {
@@ -1577,15 +1585,16 @@ void CItemBoxInfo::StampSlotTex() {
         PaneSetTevColors((labelPane), &labelBlack, &labelWhite);      \
     } while (0)
 
-void CItemBoxInfo::Activate() {
+// Ready once the layout and the icons are loaded.
+void CItemBoxInfo::OnFileLoaded() {
     if (mpLayout == nullptr || mTexArcResAcc == nullptr) {
         return;
     }
-    mCurrent = 1;
+    mReady = 1;
     mActive = 1;
 }
 
-void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip) {
+void CItemBoxInfo::ShowMemberStats(u16 equipTarget, CItemData* newItem, u32 canEquip) {
     u8 memberRaw = (u8)((equipTarget >> 8) & 0xFF);
     u8 type = (u8)((equipTarget >> 4) & 0xF);
     u8 slot = (u8)(equipTarget & 0xF);
@@ -1614,7 +1623,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
     int member = memberId;
     cf::CtrlObjectParamEntry* charObj = cf::CtrlObjectParamWork::getCharEntry(memberId);
     if (findPcByDataId(member) == nullptr) {
-        charObj->syncParamFromActorEx(1);
+        charObj->updateParam(1);
     }
     cf::CActorParam* stats = &charObj->mParam;
 
@@ -1627,9 +1636,9 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         BdatGetStrDirect(::cf::CfBdat::spBtlPcListFileData, "name", member), nullptr);
     setLayoutTextBoxNumber(mpLayout, "txt_value700", stats->getLevel());
     setLayoutTextBoxNumber(mpLayout, "txt_value702", stats->getTotalExp());
-    LayoutSetTextBoxInt(mSlotPane0, hp);
-    LayoutSetTextBoxInt(mSlotPane2, maxHp);
-    SetLayoutSelfText(mSlotPane3, BdatGetStrByTableKey("MNU_item", "name", 0x82), nullptr);
+    LayoutSetTextBoxInt(mHpValue, hp);
+    LayoutSetTextBoxInt(mMaxHpValue, maxHp);
+    SetLayoutSelfText(mHpSeparator, BdatGetStrByTableKey("MNU_item", "name", 0x82), nullptr);
 
     // ---- stat sub-objects ----
     cf::CActorStats* totalStats = stats->getTotalStats();
@@ -1639,33 +1648,33 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
 
     // ---- arts sum ----
     s32 weightSum = (s32)SumArmorWeight(member, 0);
-    u32 weightReduction = GetCondStat(member, 0x97);
+    u32 weightReduction = GetSkillBonus(member, 0x97);
     if (weightReduction != 0) {
         weightSum = weightSum - (s32)weightReduction;
         if (weightSum < 0) weightSum = 0;
     }
 
     // ---- stat bars (display formula) ----
-    s16 ether = (0.01f * ((100.0f + (f32)rateBonus->eth) * (f32)(totalStats->eth + GetEffect(member, 0x21, nullptr))));
-    s16 strength = (0.01f * ((100.0f + (f32)rateBonus->str) * (f32)(totalStats->str + GetEffect(member, 0x1, nullptr))));
-    s16 etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetEffect(member, 0x31, nullptr))));
-    s16 agility = (0.01f * ((100.0f + (f32)rateBonus->agi) * (f32)(totalStats->agi + GetEffect(member, 0x41, nullptr) - weightSum)));
-    s16 defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetEffect(member, 0x51, nullptr))));
-    s16 critRate = (0.01f * ((100.0f + (f32)rateBonus->critRate) * (f32)(totalStats->critRate + GetEffect(member, 0x54, nullptr))));
+    s16 ether = (0.01f * ((100.0f + (f32)rateBonus->eth) * (f32)(totalStats->eth + GetGemEffect(member, 0x21, nullptr))));
+    s16 strength = (0.01f * ((100.0f + (f32)rateBonus->str) * (f32)(totalStats->str + GetGemEffect(member, 0x1, nullptr))));
+    s16 etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetGemEffect(member, 0x31, nullptr))));
+    s16 agility = (0.01f * ((100.0f + (f32)rateBonus->agi) * (f32)(totalStats->agi + GetGemEffect(member, 0x41, nullptr) - weightSum)));
+    s16 defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetGemEffect(member, 0x51, nullptr))));
+    s16 critRate = (0.01f * ((100.0f + (f32)rateBonus->critRate) * (f32)(totalStats->critRate + GetGemEffect(member, 0x54, nullptr))));
     s16 hpStat = (totalStats->maxHp + (f32)RoundHalfAway0(
-        0.01f * (tableStats->maxHp * (f32)(rateBonus->maxHp + GetEffect(member, 0x11, nullptr)))));
+        0.01f * (tableStats->maxHp * (f32)(rateBonus->maxHp + GetGemEffect(member, 0x11, nullptr)))));
     if (hpStat > 9999) hpStat = 9999;
 
     // With skill 0x30 the bars are worked out again.
-    if (CheckGemChain(member, nullptr)) {
-        s32 equipBonus = GetCondStat(member, 0x30);
+    if (HasNoGem(member, nullptr)) {
+        s32 equipBonus = GetSkillBonus(member, 0x30);
         if (equipBonus != 0) {
-            ether = (0.01f * ((100.0f + (f32)rateBonus->eth + (f32)equipBonus) * (f32)(totalStats->eth + GetEffect(member, 0x21, nullptr))));
-            strength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)equipBonus) * (f32)(totalStats->str + GetEffect(member, 0x1, nullptr))));
+            ether = (0.01f * ((100.0f + (f32)rateBonus->eth + (f32)equipBonus) * (f32)(totalStats->eth + GetGemEffect(member, 0x21, nullptr))));
+            strength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)equipBonus) * (f32)(totalStats->str + GetGemEffect(member, 0x1, nullptr))));
             agility = (0.01f * ((100.0f + (f32)rateBonus->agi + (f32)equipBonus) *
-                (f32)(totalStats->agi + GetEffect(member, 0x41, nullptr) - weightSum)));
+                (f32)(totalStats->agi + GetGemEffect(member, 0x41, nullptr) - weightSum)));
             hpStat = (totalStats->maxHp + (f32)RoundHalfAway0(
-                0.01f * (tableStats->maxHp * (f32)(rateBonus->maxHp + (equipBonus + GetEffect(member, 0x11, nullptr))))));
+                0.01f * (tableStats->maxHp * (f32)(rateBonus->maxHp + (equipBonus + GetGemEffect(member, 0x11, nullptr))))));
             if (hpStat > 9999) hpStat = 9999;
         }
     }
@@ -1673,92 +1682,92 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
     // ---- current weapon block ----
     CItemData* weapon = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
     if (weapon != nullptr && weapon->mBits != 0) {
-        CItemBoxCompRecord weaponStats = BuildCmpRecord(weapon->mWord.mId);
-        s32 attackLow = strength + CalcBonus1(member, (u16)weaponStats.damageLow, nullptr);
-        s32 attackHigh = strength + CalcBonus2(member, (u16)weaponStats.damageHigh, nullptr);
+        CItemBoxWeaponRec weaponStats = BuildWeaponRec(weapon->mWord.mId);
+        s32 attackLow = strength + CalcDamageLow(member, (u16)weaponStats.damageLow, nullptr);
+        s32 attackHigh = strength + CalcDamageHigh(member, (u16)weaponStats.damageHigh, nullptr);
         if (attackLow > attackHigh) attackLow = attackHigh;
         char* rangeSeparator = BdatGetStrByTableKey("MNU_item", "name", 0xB);
         ml::FixStr<32> str;
         str.format("%d%s%d", attackLow, rangeSeparator, attackHigh);
-        SetLayoutSelfText(mSlotPane10, str.c_str(), nullptr);
+        SetLayoutSelfText(mAttackValue, str.c_str(), nullptr);
     }
 
     // ---- numbers ----
     if (agility <= 0) agility = 1;
-    LayoutSetTextBoxInt(mSlotPane4, strength);
-    LayoutSetTextBoxInt(mSlotPane6, agility);
-    LayoutSetTextBoxInt(mSlotPane8, ether);
-    LayoutSetTextBoxInt(mSlotPane12, defense);
-    LayoutSetTextBoxInt(mSlotPane14, etherDefense);
-    LayoutSetTextBoxInt(mSlotPane2, hpStat);
+    LayoutSetTextBoxInt(mStrengthValue, strength);
+    LayoutSetTextBoxInt(mAgilityValue, agility);
+    LayoutSetTextBoxInt(mEtherValue, ether);
+    LayoutSetTextBoxInt(mDefenseValue, defense);
+    LayoutSetTextBoxInt(mEtherDefenseValue, etherDefense);
+    LayoutSetTextBoxInt(mMaxHpValue, hpStat);
     ml::FixStr<32> textBuffer;
     char* percentSuffix = BdatGetStrByTableKey(
         "MNU_item", "name", 0x80);
     textBuffer.format("%d%s", critRate, percentSuffix);
-    SetLayoutSelfText(mSlotPane16, textBuffer.mString, nullptr);
+    SetLayoutSelfText(mCritRateValue, textBuffer.mString, nullptr);
     textBuffer.format("%d%s", (s16)(totalStats->guardRate), percentSuffix);
-    SetLayoutSelfText(mSlotPane18, textBuffer.mString, nullptr);
+    SetLayoutSelfText(mGuardRateValue, textBuffer.mString, nullptr);
 
     // ---- 20x color application ----
     GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;
     GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;
     GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;
     GXColorS10 valueWhite = itemBoxInfo_valueNeutralWhite;
-    PaneSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
-    PaneSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
-    PaneSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
-    PaneSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
-    PaneSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
-    PaneSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
-    PaneSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
-    PaneSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
-    PaneSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
-    PaneSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
-    PaneSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
-    PaneSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
-    PaneSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
-    PaneSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
-    PaneSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
-    PaneSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
-    PaneSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
-    PaneSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
-    PaneSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
-    PaneSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
+    PaneSetTevColors(mHpValue, &valueBlack, &valueWhite);
+    PaneSetTevColors(mMaxHpValue, &valueBlack, &valueWhite);
+    PaneSetTevColors(mHpSeparator, &valueBlack, &valueWhite);
+    PaneSetTevColors(mHpLabel, &labelBlack, &labelWhite);
+    PaneSetTevColors(mStrengthValue, &valueBlack, &valueWhite);
+    PaneSetTevColors(mStrengthLabel, &labelBlack, &labelWhite);
+    PaneSetTevColors(mAgilityValue, &valueBlack, &valueWhite);
+    PaneSetTevColors(mAgilityLabel, &labelBlack, &labelWhite);
+    PaneSetTevColors(mEtherValue, &valueBlack, &valueWhite);
+    PaneSetTevColors(mEtherLabel, &labelBlack, &labelWhite);
+    PaneSetTevColors(mAttackValue, &valueBlack, &valueWhite);
+    PaneSetTevColors(mAttackLabel, &labelBlack, &labelWhite);
+    PaneSetTevColors(mDefenseValue, &valueBlack, &valueWhite);
+    PaneSetTevColors(mDefenseLabel, &labelBlack, &labelWhite);
+    PaneSetTevColors(mEtherDefenseValue, &valueBlack, &valueWhite);
+    PaneSetTevColors(mEtherDefenseLabel, &labelBlack, &labelWhite);
+    PaneSetTevColors(mCritRateValue, &valueBlack, &valueWhite);
+    PaneSetTevColors(mCritRateLabel, &labelBlack, &labelWhite);
+    PaneSetTevColors(mGuardRateValue, &valueBlack, &valueWhite);
+    PaneSetTevColors(mGuardRateLabel, &labelBlack, &labelWhite);
 
     // ---- stat panel (newItem != NULL, canEquip != 0) ----
     if (newItem != nullptr && canEquip != 0) {
         if (slot == 0) {
         s32 oldEquipBonus = 0;
         s32 newEquipBonus = 0;
-        if (CheckGemChain(member, nullptr)) oldEquipBonus = GetCondStat(member, 0x30);
-        if (CheckGemChain(member, newItem)) newEquipBonus = GetCondStat(member, 0x30);
+        if (HasNoGem(member, nullptr)) oldEquipBonus = GetSkillBonus(member, 0x30);
+        if (HasNoGem(member, newItem)) newEquipBonus = GetSkillBonus(member, 0x30);
 
         // row A: 0x21 -> panes 0x60/0x64
         s16 strengthDelta = 0;
         {
             s16 oldEther = (0.01f * ((100.0f + (f32)rateBonus->eth + (f32)oldEquipBonus) * (f32)(totalStats->eth +
-                GetEffect(member, 0x21, nullptr))));
+                GetGemEffect(member, 0x21, nullptr))));
             s16 newEther = (0.01f * ((100.0f + (f32)rateBonus->eth + (f32)newEquipBonus) *
-                (f32)(totalStats->eth + GetEffect(member, 0x21, newItem))));
+                (f32)(totalStats->eth + GetGemEffect(member, 0x21, newItem))));
             s16 etherDelta = (s16)(newEther - oldEther);
-            LayoutSetTextBoxInt(mSlotPane8, newEther);
-            ITEMBOX_DELTA_COLOR(mSlotPane8, mSlotPane9, etherDelta);
+            LayoutSetTextBoxInt(mEtherValue, newEther);
+            ITEMBOX_DELTA_COLOR(mEtherValue, mEtherLabel, etherDelta);
         }
 
         // row B: 0x1 -> panes 0x50/0x54
         {
             s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)oldEquipBonus) * (f32)(totalStats->str +
-                GetEffect(member, 0x1, nullptr))));
+                GetGemEffect(member, 0x1, nullptr))));
             s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)newEquipBonus) *
-                (f32)(totalStats->str + GetEffect(member, 0x1, newItem))));
+                (f32)(totalStats->str + GetGemEffect(member, 0x1, newItem))));
             strengthDelta = (s16)(newStrength - oldStrength);
-            LayoutSetTextBoxInt(mSlotPane4, newStrength);
-            ITEMBOX_DELTA_COLOR(mSlotPane4, mSlotPane5, strengthDelta);
+            LayoutSetTextBoxInt(mStrengthValue, newStrength);
+            ITEMBOX_DELTA_COLOR(mStrengthValue, mStrengthLabel, strengthDelta);
         }
 
         s16 agilityBase = totalStats->agi;
         s32 weightSum = (s32)SumArmorWeight(member, 0);
-        u32 weightReduction = GetCondStat(member, 0x97);
+        u32 weightReduction = GetSkillBonus(member, 0x97);
         if (weightReduction != 0) {
             weightSum -= (s32)weightReduction;
             if (weightSum < 0) weightSum = 0;
@@ -1769,27 +1778,27 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             agilityBase -= (s16)weightSum;
             if (agilityBase <= 0) agilityBase = 1;
             s16 oldAgility = (0.01f * ((100.0f + (f32)rateBonus->agi + (f32)oldEquipBonus) *
-                (f32)(agilityBase + GetEffect(member, 0x41, nullptr))));
+                (f32)(agilityBase + GetGemEffect(member, 0x41, nullptr))));
             s16 newAgility = (0.01f * ((100.0f + (f32)rateBonus->agi + (f32)newEquipBonus) *
-                (f32)(agilityBase + GetEffect(member, 0x41, newItem))));
+                (f32)(agilityBase + GetGemEffect(member, 0x41, newItem))));
             s16 agilityDelta = (s16)(newAgility - oldAgility);
-            LayoutSetTextBoxInt(mSlotPane6, newAgility);
-            ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, agilityDelta);
+            LayoutSetTextBoxInt(mAgilityValue, newAgility);
+            ITEMBOX_DELTA_COLOR(mAgilityValue, mAgilityLabel, agilityDelta);
         }
 
         // row D: 0x11 + RoundHalfAway0 -> panes 0x40/0x48
         {
             s16 oldMaxHp = (totalStats->maxHp + (f32)RoundHalfAway0(0.01f * (tableStats->maxHp *
-                (f32)(rateBonus->maxHp + (oldEquipBonus + GetEffect(member, 0x11, nullptr))))));
+                (f32)(rateBonus->maxHp + (oldEquipBonus + GetGemEffect(member, 0x11, nullptr))))));
             s16 newMaxHp = (totalStats->maxHp + (f32)RoundHalfAway0(0.01f * (tableStats->maxHp *
-                (f32)(rateBonus->maxHp + (newEquipBonus + GetEffect(member, 0x11, newItem))))));
+                (f32)(rateBonus->maxHp + (newEquipBonus + GetGemEffect(member, 0x11, newItem))))));
             if (oldMaxHp > 9999) oldMaxHp = 9999;
             if (newMaxHp > 9999) newMaxHp = 9999;
             s16 maxHpDelta = (s16)(newMaxHp - oldMaxHp);
             if (stats->getHp() > (f32)newMaxHp) {
-                LayoutSetTextBoxInt(mSlotPane0, newMaxHp);
+                LayoutSetTextBoxInt(mHpValue, newMaxHp);
             }
-            LayoutSetTextBoxInt(mSlotPane2, newMaxHp);
+            LayoutSetTextBoxInt(mMaxHpValue, newMaxHp);
             GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;
             GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;
             GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;
@@ -1805,10 +1814,10 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
                 valueBlack = itemBoxInfo_valueUpBlack;
                 valueWhite = itemBoxInfo_valueUpWhite;
             }
-            PaneSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
+            PaneSetTevColors(mHpValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mMaxHpValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mHpSeparator, &valueBlack, &valueWhite);
+            PaneSetTevColors(mHpLabel, &labelBlack, &labelWhite);
         }
         s16 slotId = 0;
         switch (type) {
@@ -1821,93 +1830,93 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         }
         CItemData* item = CItemBlock::getKindItem(type, slotId);
         if (type == ITEM_KIND_WEAPON) {
-            CItemBoxCompRecord oldWeapon = BuildCmpRecord(GetFilledItemId(item));
-            CItemBoxCompRecord newWeapon = BuildCmpRecord(newItem->mWord.mId);
+            CItemBoxWeaponRec oldWeapon = BuildWeaponRec(GetFilledItemId(item));
+            CItemBoxWeaponRec newWeapon = BuildWeaponRec(newItem->mWord.mId);
             s32 oldEquipBonus = 0;
             s32 newEquipBonus = 0;
-            if (CheckGemChain(member, nullptr)) oldEquipBonus = GetCondStat(member, 0x30);
-            if (CheckGemChain(member, newItem)) newEquipBonus = GetCondStat(member, 0x30);
+            if (HasNoGem(member, nullptr)) oldEquipBonus = GetSkillBonus(member, 0x30);
+            if (HasNoGem(member, newItem)) newEquipBonus = GetSkillBonus(member, 0x30);
             s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)oldEquipBonus) * (f32)(totalStats->str +
-                GetEffect(member, 0x1, nullptr))));
+                GetGemEffect(member, 0x1, nullptr))));
             s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)newEquipBonus) *
-                (f32)(totalStats->str + GetEffect(member, 0x1, newItem))));
+                (f32)(totalStats->str + GetGemEffect(member, 0x1, newItem))));
             // oldAttackLow is not used, but retail works it out.
-            s32 oldAttackLow = (s32)oldStrength + CalcBonus1(member, (u16)oldWeapon.damageLow, nullptr);
-            s32 oldAttackHigh = (s32)oldStrength + CalcBonus2(member, (u16)oldWeapon.damageHigh, nullptr);
-            s32 newAttackLow = (s32)newStrength + CalcBonus1(member, (u16)newWeapon.damageLow, newItem);
-            s32 newAttackHigh = (s32)newStrength + CalcBonus2(member, (u16)newWeapon.damageHigh, newItem);
+            s32 oldAttackLow = (s32)oldStrength + CalcDamageLow(member, (u16)oldWeapon.damageLow, nullptr);
+            s32 oldAttackHigh = (s32)oldStrength + CalcDamageHigh(member, (u16)oldWeapon.damageHigh, nullptr);
+            s32 newAttackLow = (s32)newStrength + CalcDamageLow(member, (u16)newWeapon.damageLow, newItem);
+            s32 newAttackHigh = (s32)newStrength + CalcDamageHigh(member, (u16)newWeapon.damageHigh, newItem);
             if (newAttackLow > newAttackHigh) newAttackLow = newAttackHigh;
             s32 attackDelta = newAttackHigh - oldAttackHigh;
             newWeapon.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) *
-                (f32)((totalStats->armEth - oldWeapon.etherDefense) + newWeapon.etherDefense + GetEffect(member, 0x31, newItem))));
-            oldWeapon.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetEffect(member,
+                (f32)((totalStats->armEth - oldWeapon.etherDefense) + newWeapon.etherDefense + GetGemEffect(member, 0x31, newItem))));
+            oldWeapon.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetGemEffect(member,
                 0x31, nullptr))));
             newWeapon.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) *
-                (f32)((totalStats->armPhy - oldWeapon.defense) + newWeapon.defense + GetEffect(member, 0x51, newItem))));
-            oldWeapon.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetEffect(member, 0x51, nullptr))));
+                (f32)((totalStats->armPhy - oldWeapon.defense) + newWeapon.defense + GetGemEffect(member, 0x51, newItem))));
+            oldWeapon.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetGemEffect(member, 0x51, nullptr))));
             newWeapon.critRate = (0.01f * ((100.0f + (f32)rateBonus->critRate) *
-                (f32)((totalStats->critRate - oldWeapon.critRate) + newWeapon.critRate + GetEffect(member, 0x54, newItem))));
-            oldWeapon.critRate = (0.01f * ((100.0f + (f32)rateBonus->critRate) * (f32)(totalStats->critRate + GetEffect(member,
+                (f32)((totalStats->critRate - oldWeapon.critRate) + newWeapon.critRate + GetGemEffect(member, 0x54, newItem))));
+            oldWeapon.critRate = (0.01f * ((100.0f + (f32)rateBonus->critRate) * (f32)(totalStats->critRate + GetGemEffect(member,
                 0x54, nullptr))));
             s16 defenseDelta = (s16)(newWeapon.defense - oldWeapon.defense);
             s16 etherDefenseDelta = (s16)(newWeapon.etherDefense - oldWeapon.etherDefense);
             s16 critRateDelta = (s16)(newWeapon.critRate - oldWeapon.critRate);
             s16 guardRateDelta = (s16)(newWeapon.guardRate - oldWeapon.guardRate);
             textBuffer.format("%d%s%d", newAttackLow, BdatGetStrByTableKey("MNU_item", "name", 0xB), newAttackHigh);
-            SetLayoutSelfText(mSlotPane10, textBuffer.mString, nullptr);
-            LayoutSetTextBoxInt(mSlotPane12, newWeapon.defense);
-            LayoutSetTextBoxInt(mSlotPane14, newWeapon.etherDefense);
+            SetLayoutSelfText(mAttackValue, textBuffer.mString, nullptr);
+            LayoutSetTextBoxInt(mDefenseValue, newWeapon.defense);
+            LayoutSetTextBoxInt(mEtherDefenseValue, newWeapon.etherDefense);
             textBuffer.format("%d%s", newWeapon.critRate, BdatGetStrByTableKey("MNU_item", "name", 0x80));
-            SetLayoutSelfText(mSlotPane16, textBuffer.mString, nullptr);
+            SetLayoutSelfText(mCritRateValue, textBuffer.mString, nullptr);
             textBuffer.format("%d%s", (s32)totalStats->guardRate + (s32)guardRateDelta, BdatGetStrByTableKey("MNU_item", "name", 0x80));
-            SetLayoutSelfText(mSlotPane18, textBuffer.mString, nullptr);
+            SetLayoutSelfText(mGuardRateValue, textBuffer.mString, nullptr);
             // delta colors (5 rows)
-            ITEMBOX_DELTA_COLOR(mSlotPane10, mSlotPane11, attackDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane12, mSlotPane13, defenseDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane14, mSlotPane15, etherDefenseDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane16, mSlotPane17, critRateDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane18, mSlotPane19, guardRateDelta);
+            ITEMBOX_DELTA_COLOR(mAttackValue, mAttackLabel, attackDelta);
+            ITEMBOX_DELTA_COLOR(mDefenseValue, mDefenseLabel, defenseDelta);
+            ITEMBOX_DELTA_COLOR(mEtherDefenseValue, mEtherDefenseLabel, etherDefenseDelta);
+            ITEMBOX_DELTA_COLOR(mCritRateValue, mCritRateLabel, critRateDelta);
+            ITEMBOX_DELTA_COLOR(mGuardRateValue, mGuardRateLabel, guardRateDelta);
         } else {
-            CItemBoxSlotFlags oldArmor = BuildSlotFlags(GetFilledItemId(item));
-            CItemBoxSlotFlags newArmor = BuildSlotFlags(newItem->mWord.mId);
-            oldArmor.v[2] = (s16)SumArmorWeight(member, GetFilledItemId(item));
-            newArmor.v[2] = (s16)SumArmorWeight(member, newItem->mWord.mId);
+            CItemBoxArmourRec oldArmor = BuildArmourRec(GetFilledItemId(item));
+            CItemBoxArmourRec newArmor = BuildArmourRec(newItem->mWord.mId);
+            oldArmor.weight = (s16)SumArmorWeight(member, GetFilledItemId(item));
+            newArmor.weight = (s16)SumArmorWeight(member, newItem->mWord.mId);
             s32 oldEquipBonus = 0;
             s32 newEquipBonus = 0;
-            if (CheckGemChain(member, nullptr)) oldEquipBonus = GetCondStat(member, 0x30);
-            if (CheckGemChain(member, newItem)) newEquipBonus = GetCondStat(member, 0x30);
+            if (HasNoGem(member, nullptr)) oldEquipBonus = GetSkillBonus(member, 0x30);
+            if (HasNoGem(member, newItem)) newEquipBonus = GetSkillBonus(member, 0x30);
             // arm-type scaling of the entry value pairs
             u8 oldArmorType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(GetFilledItemId(item)));
             {
                     switch (oldArmorType) {
                         case ARM_TYPE_HEAVY: {
-                            s32 effect_3 = GetCondStat(member, 0x0D);
+                            s32 effect_3 = GetSkillBonus(member, 0x0D);
                             if (effect_3 != 0) {
                                 f32 scale_3 = 100.0f + (f32)effect_3; scale_3 *= 0.01f;
-                                oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale_3);
-                                oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale_3);
+                                oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale_3);
+                                oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale_3);
                             }
-                            s32 effect_24 = GetCondStat(member, 0x24);
+                            s32 effect_24 = GetSkillBonus(member, 0x24);
                             if (effect_24 != 0) {
-                                oldArmor.v[1] = (s16)(oldArmor.v[1] + (s16)effect_24);
+                                oldArmor.etherDefense = (s16)(oldArmor.etherDefense + (s16)effect_24);
                             }
                             break;
                         }
                         case ARM_TYPE_MEDIUM: {
-                            s32 effect_2 = GetCondStat(member, 0x0C);
+                            s32 effect_2 = GetSkillBonus(member, 0x0C);
                             if (effect_2 != 0) {
                                 f32 scale_2 = 100.0f + (f32)effect_2; scale_2 *= 0.01f;
-                                oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale_2);
-                                oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale_2);
+                                oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale_2);
+                                oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale_2);
                             }
                             break;
                         }
                         case ARM_TYPE_LIGHT: {
-                            s32 effect_1 = GetCondStat(member, 0x0B);
+                            s32 effect_1 = GetSkillBonus(member, 0x0B);
                             if (effect_1 != 0) {
                                 f32 scale_1 = 100.0f + (f32)effect_1; scale_1 *= 0.01f;
-                                oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale_1);
-                                oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale_1);
+                                oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale_1);
+                                oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale_1);
                             }
                             break;
                         }
@@ -1917,57 +1926,57 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             {
                     switch (newArmorType) {
                         case ARM_TYPE_HEAVY: {
-                            s32 effect_3 = GetCondStat(member, 0x0D);
+                            s32 effect_3 = GetSkillBonus(member, 0x0D);
                             if (effect_3 != 0) {
                                 f32 scale_3 = 100.0f + (f32)effect_3; scale_3 *= 0.01f;
-                                newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale_3);
-                                newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale_3);
+                                newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale_3);
+                                newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale_3);
                             }
-                            s32 effect_24 = GetCondStat(member, 0x24);
+                            s32 effect_24 = GetSkillBonus(member, 0x24);
                             if (effect_24 != 0) {
-                                newArmor.v[1] = (s16)(newArmor.v[1] + (s16)effect_24);
+                                newArmor.etherDefense = (s16)(newArmor.etherDefense + (s16)effect_24);
                             }
                             break;
                         }
                         case ARM_TYPE_MEDIUM: {
-                            s32 effect_2 = GetCondStat(member, 0x0C);
+                            s32 effect_2 = GetSkillBonus(member, 0x0C);
                             if (effect_2 != 0) {
                                 f32 scale_2 = 100.0f + (f32)effect_2; scale_2 *= 0.01f;
-                                newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale_2);
-                                newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale_2);
+                                newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale_2);
+                                newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale_2);
                             }
                             break;
                         }
                         case ARM_TYPE_LIGHT: {
-                            s32 effect_1 = GetCondStat(member, 0x0B);
+                            s32 effect_1 = GetSkillBonus(member, 0x0B);
                             if (effect_1 != 0) {
                                 f32 scale_1 = 100.0f + (f32)effect_1; scale_1 *= 0.01f;
-                                newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale_1);
-                                newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale_1);
+                                newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale_1);
+                                newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale_1);
                             }
                             break;
                         }
                     }
                 }
             // weight
-            s32 weightReduction = GetCondStat(member, 0x97);
+            s32 weightReduction = GetSkillBonus(member, 0x97);
             if (weightReduction != 0) {
-                oldArmor.v[2] = (s16)(oldArmor.v[2] - (s16)weightReduction);
-                newArmor.v[2] = (s16)(newArmor.v[2] - (s16)weightReduction);
-                if (oldArmor.v[2] < 0) oldArmor.v[2] = 0;
-                if (newArmor.v[2] < 0) newArmor.v[2] = 0;
+                oldArmor.weight = (s16)(oldArmor.weight - (s16)weightReduction);
+                newArmor.weight = (s16)(newArmor.weight - (s16)weightReduction);
+                if (oldArmor.weight < 0) oldArmor.weight = 0;
+                if (newArmor.weight < 0) newArmor.weight = 0;
             }
             s16 slotSum = (s16)(charObj->equip.items[0] + charObj->equip.items[1] + charObj->equip.items[2] +
                 charObj->equip.items[3] + charObj->equip.items[4]);
             if (slotSum <= -5) {
-                GetCondStat(member, 0x1A);
+                GetSkillBonus(member, 0x1A);
             }
-            newArmor.v[1] = (0.01f * ((100.0f + (f32)rateBonus->armEth) *
-                (f32)((totalStats->armEth - oldArmor.v[1]) + newArmor.v[1] + GetEffect(member, 0x31, newItem))));
-            oldArmor.v[1] = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetEffect(member, 0x31, nullptr))));
-            newArmor.v[0] = (0.01f * ((100.0f + (f32)rateBonus->armPhy) *
-                (f32)((totalStats->armPhy - oldArmor.v[0]) + newArmor.v[0] + GetEffect(member, 0x51, newItem))));
-            oldArmor.v[0] = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetEffect(member, 0x51, nullptr))));
+            newArmor.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) *
+                (f32)((totalStats->armEth - oldArmor.etherDefense) + newArmor.etherDefense + GetGemEffect(member, 0x31, newItem))));
+            oldArmor.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetGemEffect(member, 0x31, nullptr))));
+            newArmor.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) *
+                (f32)((totalStats->armPhy - oldArmor.defense) + newArmor.defense + GetGemEffect(member, 0x51, newItem))));
+            oldArmor.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetGemEffect(member, 0x51, nullptr))));
             s16 defenseDelta;
             s16 etherDefenseDelta;
             s16 critRateDelta = 0;
@@ -1975,84 +1984,84 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             // embedded weapon block
             CItemData* weapon = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
             if (weapon != nullptr && weapon->mBits != 0) {
-                BuildCmpRecord(weapon->mWord.mId);
+                BuildWeaponRec(weapon->mWord.mId);
                 s16 newCritRate = (0.01f * ((100.0f + (f32)rateBonus->critRate) *
-                    (f32)(totalStats->critRate + GetEffect(member, 0x54, newItem))));
+                    (f32)(totalStats->critRate + GetGemEffect(member, 0x54, newItem))));
                 s16 oldCritRate = (0.01f * ((100.0f + (f32)rateBonus->critRate) *
-                    (f32)(totalStats->critRate + GetEffect(member, 0x54, nullptr))));
+                    (f32)(totalStats->critRate + GetGemEffect(member, 0x54, nullptr))));
                 critRateDelta = (s16)(newCritRate - oldCritRate);
                 char* percentSuffix = BdatGetStrByTableKey(
                     "MNU_item", "name", 0x80);
                 textBuffer.format("%d%s", newCritRate,
                                    percentSuffix);
-                SetLayoutSelfText(mSlotPane16,
+                SetLayoutSelfText(mCritRateValue,
                               textBuffer.mString, nullptr);
             }
 
-            defenseDelta = (s16)(newArmor.v[0] - oldArmor.v[0]);
-            etherDefenseDelta = (s16)(newArmor.v[1] - oldArmor.v[1]);
+            defenseDelta = (s16)(newArmor.defense - oldArmor.defense);
+            etherDefenseDelta = (s16)(newArmor.etherDefense - oldArmor.etherDefense);
 
             s16 oldAgility = (0.01f *
                 ((100.0f + (f32)rateBonus->agi + (f32)oldEquipBonus) *
-                 (f32)((totalStats->agi - oldArmor.v[2]) + GetEffect(member, 0x41, nullptr))));
+                 (f32)((totalStats->agi - oldArmor.weight) + GetGemEffect(member, 0x41, nullptr))));
             s16 newAgility = (0.01f *
                 ((100.0f + (f32)newEquipBonus) *
-                 (f32)((totalStats->agi - newArmor.v[2]) + GetEffect(member, 0x41, newItem))));
+                 (f32)((totalStats->agi - newArmor.weight) + GetGemEffect(member, 0x41, newItem))));
             if (oldAgility <= 0) oldAgility = 1;
             if (newAgility <= 0) newAgility = 1;
             agilityDelta = (s16)(newAgility - oldAgility);
             s32 attackDelta = 0;
             if (weapon != nullptr && weapon->mBits != 0) {
-                CItemBoxCompRecord weaponStats = BuildCmpRecord(weapon->mWord.mId);
+                CItemBoxWeaponRec weaponStats = BuildWeaponRec(weapon->mWord.mId);
                 s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)oldEquipBonus) *
-                    (f32)(totalStats->str + GetEffect(member, 0x1, nullptr))));
+                    (f32)(totalStats->str + GetGemEffect(member, 0x1, nullptr))));
                 s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)newEquipBonus) *
-                    (f32)(totalStats->str + GetEffect(member, 0x1, newItem))));
-                s32 oldAttackLow = (s32)oldStrength + CalcBonus1(member, (u16)weaponStats.damageLow, nullptr); // not used
-                s32 oldAttackHigh = (s32)oldStrength + CalcBonus2(member, (u16)weaponStats.damageHigh, nullptr);
-                s32 newAttackLow = (s32)newStrength + CalcBonus1(member, (u16)weaponStats.damageLow, newItem);
-                s32 newAttackHigh = (s32)newStrength + CalcBonus2(member, (u16)weaponStats.damageHigh, newItem);
+                    (f32)(totalStats->str + GetGemEffect(member, 0x1, newItem))));
+                s32 oldAttackLow = (s32)oldStrength + CalcDamageLow(member, (u16)weaponStats.damageLow, nullptr); // not used
+                s32 oldAttackHigh = (s32)oldStrength + CalcDamageHigh(member, (u16)weaponStats.damageHigh, nullptr);
+                s32 newAttackLow = (s32)newStrength + CalcDamageLow(member, (u16)weaponStats.damageLow, newItem);
+                s32 newAttackHigh = (s32)newStrength + CalcDamageHigh(member, (u16)weaponStats.damageHigh, newItem);
                 if (newAttackLow > newAttackHigh) newAttackLow = newAttackHigh;
                 attackDelta = newAttackHigh - oldAttackHigh;
                 textBuffer.format("%d%s%d", newAttackLow, BdatGetStrByTableKey("MNU_item", "name", 0xB), newAttackHigh);
-                SetLayoutSelfText(mSlotPane10, textBuffer.mString, nullptr);
+                SetLayoutSelfText(mAttackValue, textBuffer.mString, nullptr);
             }
             // numbers
-            LayoutSetTextBoxInt(mSlotPane12, newArmor.v[0]);
-            LayoutSetTextBoxInt(mSlotPane14, newArmor.v[1]);
-            LayoutSetTextBoxInt(mSlotPane6, (s16)newAgility);
+            LayoutSetTextBoxInt(mDefenseValue, newArmor.defense);
+            LayoutSetTextBoxInt(mEtherDefenseValue, newArmor.etherDefense);
+            LayoutSetTextBoxInt(mAgilityValue, (s16)newAgility);
             // delta colors (4 rows)
-            ITEMBOX_DELTA_COLOR(mSlotPane10, mSlotPane11, attackDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane12, mSlotPane13, defenseDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane14, mSlotPane15, etherDefenseDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane16, mSlotPane17, critRateDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, agilityDelta);
+            ITEMBOX_DELTA_COLOR(mAttackValue, mAttackLabel, attackDelta);
+            ITEMBOX_DELTA_COLOR(mDefenseValue, mDefenseLabel, defenseDelta);
+            ITEMBOX_DELTA_COLOR(mEtherDefenseValue, mEtherDefenseLabel, etherDefenseDelta);
+            ITEMBOX_DELTA_COLOR(mCritRateValue, mCritRateLabel, critRateDelta);
+            ITEMBOX_DELTA_COLOR(mAgilityValue, mAgilityLabel, agilityDelta);
         }
         } else {
         // The values with the item that is shown in place of the worn one.
         {
         s32 currentEquipBonus = 0;
-        if (CheckGemChain(member, nullptr)) {
-            currentEquipBonus = GetCondStat(member, 0x30);
+        if (HasNoGem(member, nullptr)) {
+            currentEquipBonus = GetSkillBonus(member, 0x30);
         }
         s16 oldEther = (0.01f * ((100.0f + (f32)rateBonus->eth + (f32)currentEquipBonus) *
-            (f32)((totalStats->eth) + (GetEffect(member, 0x21, nullptr)))));
+            (f32)((totalStats->eth) + (GetGemEffect(member, 0x21, nullptr)))));
         s16 newEther = (0.01f * ((100.0f + (f32)rateBonus->eth) * (f32)((totalStats->eth) + (SumGemBonus(member, 0x21, newItem, slot)))));
         s16 etherDelta = (s16)(newEther - oldEther);
-        LayoutSetTextBoxInt(mSlotPane8, newEther);
-        ITEMBOX_DELTA_COLOR(mSlotPane8, mSlotPane9, etherDelta);
+        LayoutSetTextBoxInt(mEtherValue, newEther);
+        ITEMBOX_DELTA_COLOR(mEtherValue, mEtherLabel, etherDelta);
 
         s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)currentEquipBonus) *
-            (f32)((totalStats->str) + (GetEffect(member, 0x01, nullptr)))));
+            (f32)((totalStats->str) + (GetGemEffect(member, 0x01, nullptr)))));
         s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str) * (f32)((totalStats->str) + (SumGemBonus(member, 0x01, newItem,
             slot)))));
         s16 strengthDelta = (s16)(newStrength - oldStrength);
-        LayoutSetTextBoxInt(mSlotPane4, newStrength);
-        ITEMBOX_DELTA_COLOR(mSlotPane4, mSlotPane5, strengthDelta);
+        LayoutSetTextBoxInt(mStrengthValue, newStrength);
+        ITEMBOX_DELTA_COLOR(mStrengthValue, mStrengthLabel, strengthDelta);
 
         s16 oldHp = (totalStats->maxHp + (f32)RoundHalfAway0(
             0.01f * (tableStats->maxHp * (f32)(rateBonus->maxHp + (currentEquipBonus +
-                GetEffect(member, 0x11, nullptr))))));
+                GetGemEffect(member, 0x11, nullptr))))));
         s16 newHp = (totalStats->maxHp + (f32)RoundHalfAway0(
             0.01f * (tableStats->maxHp * (f32)(rateBonus->maxHp +
                 SumGemBonus(member, 0x11, newItem, slot)))));
@@ -2060,24 +2069,24 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         if (newHp > 9999) newHp = 9999;
         s16 hpDelta = (s16)(newHp - oldHp);
         if (stats->getHp() > (f32)newHp) {
-            LayoutSetTextBoxInt(mSlotPane0, newHp);
+            LayoutSetTextBoxInt(mHpValue, newHp);
         }
-        LayoutSetTextBoxInt(mSlotPane2, newHp);
+        LayoutSetTextBoxInt(mMaxHpValue, newHp);
         {
-            ITEMBOX_DELTA_COLOR3(mSlotPane0, mSlotPane2, mSlotPane3, mSlotPane1, hpDelta);
+            ITEMBOX_DELTA_COLOR3(mHpValue, mMaxHpValue, mHpSeparator, mHpLabel, hpDelta);
         }
 
-        s16 oldEtherDefense = (0.01f * ((100.0f + (f32)(rateBonus->armEth)) * (f32)((totalStats->armEth) + (GetEffect(member, 0x31,
+        s16 oldEtherDefense = (0.01f * ((100.0f + (f32)(rateBonus->armEth)) * (f32)((totalStats->armEth) + (GetGemEffect(member, 0x31,
             nullptr)))));
         s16 newEtherDefense = (0.01f * ((100.0f + (f32)(rateBonus->armEth)) *
             (f32)((totalStats->armEth) + (SumGemBonus(member, 0x31, newItem, slot)))));
         s16 etherDefenseDelta = (s16)(newEtherDefense - oldEtherDefense);
-        LayoutSetTextBoxInt(mSlotPane14, newEtherDefense);
-        ITEMBOX_DELTA_COLOR(mSlotPane14, mSlotPane15, etherDefenseDelta);
+        LayoutSetTextBoxInt(mEtherDefenseValue, newEtherDefense);
+        ITEMBOX_DELTA_COLOR(mEtherDefenseValue, mEtherDefenseLabel, etherDefenseDelta);
 
         s16 agilityBase = totalStats->agi;
         s32 weightSum = (s32)SumArmorWeight(member, 0);
-        s32 weightReduction = (s32)GetCondStat(member, 0x97);
+        s32 weightReduction = (s32)GetSkillBonus(member, 0x97);
         if (weightReduction != 0) {
             weightSum -= weightReduction;
             if (weightSum < 0) weightSum = 0;
@@ -2086,59 +2095,59 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         if (agilityBase <= 0) agilityBase = 1;
         s16 oldAgility = (0.01f *
             ((100.0f + (f32)rateBonus->agi + (f32)currentEquipBonus) *
-             (f32)(agilityBase + GetEffect(member, 0x41, nullptr))));
+             (f32)(agilityBase + GetGemEffect(member, 0x41, nullptr))));
 
         s16 newAgility = (0.01f * ((100.0f + (f32)(rateBonus->agi)) * (f32)((agilityBase) + (SumGemBonus(member, 0x41, newItem, slot)))));
         s16 agilityDelta = (s16)(newAgility - oldAgility);
-        LayoutSetTextBoxInt(mSlotPane6, newAgility);
-        ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, agilityDelta);
+        LayoutSetTextBoxInt(mAgilityValue, newAgility);
+        ITEMBOX_DELTA_COLOR(mAgilityValue, mAgilityLabel, agilityDelta);
 
-        s16 oldDefense = (0.01f * ((100.0f + (f32)(rateBonus->armPhy)) * (f32)((totalStats->armPhy) + (GetEffect(member, 0x51, nullptr)))));
+        s16 oldDefense = (0.01f * ((100.0f + (f32)(rateBonus->armPhy)) * (f32)((totalStats->armPhy) + (GetGemEffect(member, 0x51, nullptr)))));
         s16 newDefense = (0.01f * ((100.0f + (f32)(rateBonus->armPhy)) * (f32)((totalStats->armPhy) + (SumGemBonus(member, 0x51,
             newItem, slot)))));
         s16 defenseDelta = (s16)(newDefense - oldDefense);
-        LayoutSetTextBoxInt(mSlotPane12, newDefense);
-        ITEMBOX_DELTA_COLOR(mSlotPane12, mSlotPane13, defenseDelta);
+        LayoutSetTextBoxInt(mDefenseValue, newDefense);
+        ITEMBOX_DELTA_COLOR(mDefenseValue, mDefenseLabel, defenseDelta);
 
-        s16 oldCritRate = (0.01f * ((100.0f + (f32)(rateBonus->critRate)) * (f32)((totalStats->critRate) + (GetEffect(member, 0x54,
+        s16 oldCritRate = (0.01f * ((100.0f + (f32)(rateBonus->critRate)) * (f32)((totalStats->critRate) + (GetGemEffect(member, 0x54,
             nullptr)))));
         s16 newCritRate = (0.01f * ((100.0f + (f32)(rateBonus->critRate)) *
             (f32)((totalStats->critRate) + (SumGemBonus(member, 0x54, newItem, slot)))));
         s16 critRateDelta = (s16)(newCritRate - oldCritRate);
         textBuffer.format("%d%s", newCritRate, BdatGetStrByTableKey("MNU_item", "name", 0x80));
-        SetLayoutSelfText(mSlotPane16, textBuffer.mString, nullptr);
-        ITEMBOX_DELTA_COLOR(mSlotPane16, mSlotPane17, critRateDelta);
+        SetLayoutSelfText(mCritRateValue, textBuffer.mString, nullptr);
+        ITEMBOX_DELTA_COLOR(mCritRateValue, mCritRateLabel, critRateDelta);
 
         s32 attackDelta = 0;
         CItemData* currentWeaponItem = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
         if (currentWeaponItem != nullptr && currentWeaponItem->mBits != 0) {
-            CItemBoxCompRecord weaponStats = BuildCmpRecord(currentWeaponItem->mWord.mId);
+            CItemBoxWeaponRec weaponStats = BuildWeaponRec(currentWeaponItem->mWord.mId);
             s16 oldAttackBase = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)currentEquipBonus) *
-                (f32)(totalStats->str + GetEffect(member, 0x01, nullptr))));
+                (f32)(totalStats->str + GetGemEffect(member, 0x01, nullptr))));
             s16 newAttackBase = (0.01f * ((100.0f + (f32)rateBonus->str) * (f32)(totalStats->str + SumGemBonus(member, 0x01,
                 newItem, slot))));
 
             // The result is not used: the comparison starts from the upper bound.
-            CalcBonus1(member, (u16)weaponStats.damageLow, nullptr);
-            u16 oldAttackHigh = oldAttackBase + CalcBonus2(member, (u16)weaponStats.damageHigh, nullptr);
+            CalcDamageLow(member, (u16)weaponStats.damageLow, nullptr);
+            u16 oldAttackHigh = oldAttackBase + CalcDamageHigh(member, (u16)weaponStats.damageHigh, nullptr);
             u16 newAttackLow = newAttackBase + (s32)(0.01f * (f32)((u16)weaponStats.damageLow *
-                (SumGemBonus(member, 0x52, newItem, slot) + GetCondStat(member, 0x2D) + 100)));
+                (SumGemBonus(member, 0x52, newItem, slot) + GetSkillBonus(member, 0x2D) + 100)));
             u16 newAttackHigh = newAttackBase + (s32)(0.01f * (f32)((u16)weaponStats.damageHigh *
-                (SumGemBonus(member, 0x53, newItem, slot) + GetCondStat(member, 0x2D) + 100)));
+                (SumGemBonus(member, 0x53, newItem, slot) + GetSkillBonus(member, 0x2D) + 100)));
             if (newAttackLow > newAttackHigh) newAttackLow = newAttackHigh;
             attackDelta = newAttackHigh - oldAttackHigh;
 
             textBuffer.format("%d%s%d", newAttackLow, BdatGetStrByTableKey("MNU_item", "name", 0xB), newAttackHigh);
-            SetLayoutSelfText(mSlotPane10,
+            SetLayoutSelfText(mAttackValue,
                           textBuffer.mString, nullptr);
         }
-        ITEMBOX_DELTA_COLOR(mSlotPane10, mSlotPane11, attackDelta);
+        ITEMBOX_DELTA_COLOR(mAttackValue, mAttackLabel, attackDelta);
         }
         }
 
     } else if (newItem != nullptr && canEquip == 0) {
         // ---- equip-detail / simple path (canEquip == 0) ----
-        if (slot == 0 && type != ITEM_KIND_WEAPON && TestBdatFlag(member, newItem)) {
+        if (slot == 0 && type != ITEM_KIND_WEAPON && CanWearArmour(member, newItem)) {
             s16 slotId = 0;
             switch (type) {
             case ITEM_KIND_WEAPON: slotId = charObj->equip.items[5]; break;
@@ -2149,66 +2158,66 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             case ITEM_KIND_LEGG: slotId = charObj->equip.items[4]; break;
             }
             CItemData* item = CItemBlock::getKindItem(type, slotId);
-            CItemBoxSlotFlags oldArmor = BuildSlotFlags(GetFilledItemId(item));
-            CItemBoxSlotFlags newArmor = BuildSlotFlags(newItem->mWord.mId);
-            oldArmor.v[2] = (s16)SumArmorWeight(member, GetFilledItemId(item));
-            newArmor.v[2] = (s16)SumArmorWeight(member, newItem->mWord.mId);
+            CItemBoxArmourRec oldArmor = BuildArmourRec(GetFilledItemId(item));
+            CItemBoxArmourRec newArmor = BuildArmourRec(newItem->mWord.mId);
+            oldArmor.weight = (s16)SumArmorWeight(member, GetFilledItemId(item));
+            newArmor.weight = (s16)SumArmorWeight(member, newItem->mWord.mId);
             s32 oldEquipBonus = 0;
             s32 newEquipBonus = 0;
-            if (CheckGemChain(member, nullptr)) oldEquipBonus = GetCondStat(member, 0x30);
-            if (CheckGemChain(member, newItem)) newEquipBonus = GetCondStat(member, 0x30);
+            if (HasNoGem(member, nullptr)) oldEquipBonus = GetSkillBonus(member, 0x30);
+            if (HasNoGem(member, newItem)) newEquipBonus = GetSkillBonus(member, 0x30);
             // The three values without the new item (oldEther, oldStrength, oldMaxHp) are not used, but retail works them out.
             s16 oldEther = (0.01f * ((100.0f + (f32)rateBonus->eth + (f32)oldEquipBonus) * (f32)(totalStats->eth +
-                GetEffect(member, 0x21, nullptr))));
+                GetGemEffect(member, 0x21, nullptr))));
             s16 newEther = (0.01f * ((100.0f + (f32)rateBonus->eth + (f32)newEquipBonus) *
-                (f32)(totalStats->eth + GetEffect(member, 0x21, newItem))));
-            LayoutSetTextBoxInt(mSlotPane8, (s16)newEther);
+                (f32)(totalStats->eth + GetGemEffect(member, 0x21, newItem))));
+            LayoutSetTextBoxInt(mEtherValue, (s16)newEther);
             s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)oldEquipBonus) * (f32)(totalStats->str +
-                GetEffect(member, 0x1, nullptr))));
+                GetGemEffect(member, 0x1, nullptr))));
             s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)newEquipBonus) *
-                (f32)(totalStats->str + GetEffect(member, 0x1, newItem))));
-            LayoutSetTextBoxInt(mSlotPane4, (s16)newStrength);
+                (f32)(totalStats->str + GetGemEffect(member, 0x1, newItem))));
+            LayoutSetTextBoxInt(mStrengthValue, (s16)newStrength);
             s16 oldMaxHp = (totalStats->maxHp + (f32)RoundHalfAway0(0.01f * (tableStats->maxHp *
-                (f32)(rateBonus->maxHp + (oldEquipBonus + GetEffect(member, 0x11, nullptr))))));
+                (f32)(rateBonus->maxHp + (oldEquipBonus + GetGemEffect(member, 0x11, nullptr))))));
             s16 newMaxHp = (totalStats->maxHp + (f32)RoundHalfAway0(0.01f * (tableStats->maxHp *
-                (f32)(rateBonus->maxHp + (newEquipBonus + GetEffect(member, 0x11, newItem))))));
+                (f32)(rateBonus->maxHp + (newEquipBonus + GetGemEffect(member, 0x11, newItem))))));
             if (newMaxHp > 9999) newMaxHp = 9999;
             if (stats->getHp() > (f32)newMaxHp) {
-                LayoutSetTextBoxInt(mSlotPane0, newMaxHp);
+                LayoutSetTextBoxInt(mHpValue, newMaxHp);
             }
-            LayoutSetTextBoxInt(mSlotPane2, newMaxHp);
+            LayoutSetTextBoxInt(mMaxHpValue, newMaxHp);
             // arm-type scaling of entry value pairs
             u8 oldArmorType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(GetFilledItemId(item)));
             {
                     switch (oldArmorType) {
                         case ARM_TYPE_HEAVY: {
-                            s32 effect_3 = GetCondStat(member, 0x0D);
+                            s32 effect_3 = GetSkillBonus(member, 0x0D);
                             if (effect_3 != 0) {
                                 f32 scale_3 = 100.0f + (f32)effect_3; scale_3 *= 0.01f;
-                                oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale_3);
-                                oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale_3);
+                                oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale_3);
+                                oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale_3);
                             }
-                            s32 effect_24 = GetCondStat(member, 0x24);
+                            s32 effect_24 = GetSkillBonus(member, 0x24);
                             if (effect_24 != 0) {
-                                oldArmor.v[1] = (s16)(oldArmor.v[1] + (s16)effect_24);
+                                oldArmor.etherDefense = (s16)(oldArmor.etherDefense + (s16)effect_24);
                             }
                             break;
                         }
                         case ARM_TYPE_MEDIUM: {
-                            s32 effect_2 = GetCondStat(member, 0x0C);
+                            s32 effect_2 = GetSkillBonus(member, 0x0C);
                             if (effect_2 != 0) {
                                 f32 scale_2 = 100.0f + (f32)effect_2; scale_2 *= 0.01f;
-                                oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale_2);
-                                oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale_2);
+                                oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale_2);
+                                oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale_2);
                             }
                             break;
                         }
                         case ARM_TYPE_LIGHT: {
-                            s32 effect_1 = GetCondStat(member, 0x0B);
+                            s32 effect_1 = GetSkillBonus(member, 0x0B);
                             if (effect_1 != 0) {
                                 f32 scale_1 = 100.0f + (f32)effect_1; scale_1 *= 0.01f;
-                                oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale_1);
-                                oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale_1);
+                                oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale_1);
+                                oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale_1);
                             }
                             break;
                         }
@@ -2218,106 +2227,106 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             {
                     switch (newArmorType) {
                         case ARM_TYPE_HEAVY: {
-                            s32 effect_3 = GetCondStat(member, 0x0D);
+                            s32 effect_3 = GetSkillBonus(member, 0x0D);
                             if (effect_3 != 0) {
                                 f32 scale_3 = 100.0f + (f32)effect_3; scale_3 *= 0.01f;
-                                newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale_3);
-                                newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale_3);
+                                newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale_3);
+                                newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale_3);
                             }
-                            s32 effect_24 = GetCondStat(member, 0x24);
+                            s32 effect_24 = GetSkillBonus(member, 0x24);
                             if (effect_24 != 0) {
-                                newArmor.v[1] = (s16)(newArmor.v[1] + (s16)effect_24);
+                                newArmor.etherDefense = (s16)(newArmor.etherDefense + (s16)effect_24);
                             }
                             break;
                         }
                         case ARM_TYPE_MEDIUM: {
-                            s32 effect_2 = GetCondStat(member, 0x0C);
+                            s32 effect_2 = GetSkillBonus(member, 0x0C);
                             if (effect_2 != 0) {
                                 f32 scale_2 = 100.0f + (f32)effect_2; scale_2 *= 0.01f;
-                                newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale_2);
-                                newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale_2);
+                                newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale_2);
+                                newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale_2);
                             }
                             break;
                         }
                         case ARM_TYPE_LIGHT: {
-                            s32 effect_1 = GetCondStat(member, 0x0B);
+                            s32 effect_1 = GetSkillBonus(member, 0x0B);
                             if (effect_1 != 0) {
                                 f32 scale_1 = 100.0f + (f32)effect_1; scale_1 *= 0.01f;
-                                newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale_1);
-                                newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale_1);
+                                newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale_1);
+                                newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale_1);
                             }
                             break;
                         }
                     }
                 }
             // weight
-            s32 weightReduction = GetCondStat(member, 0x97);
+            s32 weightReduction = GetSkillBonus(member, 0x97);
             if (weightReduction != 0) {
-                oldArmor.v[2] = (s16)(oldArmor.v[2] - (s16)weightReduction);
-                newArmor.v[2] = (s16)(newArmor.v[2] - (s16)weightReduction);
-                if (oldArmor.v[2] < 0) oldArmor.v[2] = 0;
-                if (newArmor.v[2] < 0) newArmor.v[2] = 0;
+                oldArmor.weight = (s16)(oldArmor.weight - (s16)weightReduction);
+                newArmor.weight = (s16)(newArmor.weight - (s16)weightReduction);
+                if (oldArmor.weight < 0) oldArmor.weight = 0;
+                if (newArmor.weight < 0) newArmor.weight = 0;
             }
             s16 slotSum = (s16)(charObj->equip.items[0] + charObj->equip.items[1] + charObj->equip.items[2] +
                 charObj->equip.items[3] + charObj->equip.items[4]);
             if (slotSum <= -5) {
-                GetCondStat(member, 0x1A);
+                GetSkillBonus(member, 0x1A);
             }
-            newArmor.v[1] = (0.01f * ((100.0f + (f32)rateBonus->armEth) *
-                (f32)((totalStats->armEth - oldArmor.v[1]) + newArmor.v[1] + GetEffect(member, 0x31, newItem))));
-            oldArmor.v[1] = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetEffect(member, 0x31, nullptr))));
-            newArmor.v[0] = (0.01f * ((100.0f + (f32)rateBonus->armPhy) *
-                (f32)((totalStats->armPhy - oldArmor.v[0]) + newArmor.v[0] + GetEffect(member, 0x51, newItem))));
-            oldArmor.v[0] = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetEffect(member, 0x51, nullptr))));
+            newArmor.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) *
+                (f32)((totalStats->armEth - oldArmor.etherDefense) + newArmor.etherDefense + GetGemEffect(member, 0x31, newItem))));
+            oldArmor.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetGemEffect(member, 0x31, nullptr))));
+            newArmor.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) *
+                (f32)((totalStats->armPhy - oldArmor.defense) + newArmor.defense + GetGemEffect(member, 0x51, newItem))));
+            oldArmor.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetGemEffect(member, 0x51, nullptr))));
             // oldAgility is not used, but retail works it out.
             s16 oldAgility = (0.01f * ((100.0f + (f32)rateBonus->agi + (f32)oldEquipBonus) *
-                (f32)((totalStats->agi - oldArmor.v[2]) + GetEffect(member, 0x41, nullptr))));
-            s16 newAgility = (0.01f * ((100.0f + (f32)newEquipBonus) * (f32)((totalStats->agi - newArmor.v[2]) + GetEffect(member,
+                (f32)((totalStats->agi - oldArmor.weight) + GetGemEffect(member, 0x41, nullptr))));
+            s16 newAgility = (0.01f * ((100.0f + (f32)newEquipBonus) * (f32)((totalStats->agi - newArmor.weight) + GetGemEffect(member,
                 0x41, newItem))));
             if (newAgility <= 0) newAgility = 1;
             // embedded weapon block
             CItemData* weapon = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
             if (weapon != nullptr && weapon->mBits != 0) {
-                CItemBoxCompRecord weaponStats = BuildCmpRecord(weapon->mWord.mId);
-                s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str) * (f32)(totalStats->str + GetEffect(member, 0x1, nullptr))));
-                s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str) * (f32)(totalStats->str + GetEffect(member, 0x1, newItem))));
-                s32 oldAttackLow = (s32)oldStrength + CalcBonus1(member, (u16)weaponStats.damageLow, nullptr); // not used
-                s32 oldAttackHigh = (s32)oldStrength + CalcBonus2(member, (u16)weaponStats.damageHigh, nullptr);
-                s32 newAttackLow = (s32)newStrength + CalcBonus1(member, (u16)weaponStats.damageLow, nullptr);
-                s32 newAttackHigh = (s32)newStrength + CalcBonus2(member, (u16)weaponStats.damageHigh, nullptr);
+                CItemBoxWeaponRec weaponStats = BuildWeaponRec(weapon->mWord.mId);
+                s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str) * (f32)(totalStats->str + GetGemEffect(member, 0x1, nullptr))));
+                s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str) * (f32)(totalStats->str + GetGemEffect(member, 0x1, newItem))));
+                s32 oldAttackLow = (s32)oldStrength + CalcDamageLow(member, (u16)weaponStats.damageLow, nullptr); // not used
+                s32 oldAttackHigh = (s32)oldStrength + CalcDamageHigh(member, (u16)weaponStats.damageHigh, nullptr);
+                s32 newAttackLow = (s32)newStrength + CalcDamageLow(member, (u16)weaponStats.damageLow, nullptr);
+                s32 newAttackHigh = (s32)newStrength + CalcDamageHigh(member, (u16)weaponStats.damageHigh, nullptr);
                 if (newAttackLow > newAttackHigh) newAttackLow = newAttackHigh;
                 textBuffer.format("%d%s%d", newAttackLow, BdatGetStrByTableKey("MNU_item", "name", 0xB), newAttackHigh);
-                SetLayoutSelfText(mSlotPane10, textBuffer.mString, nullptr);
+                SetLayoutSelfText(mAttackValue, textBuffer.mString, nullptr);
             }
             // numbers
-            LayoutSetTextBoxInt(mSlotPane12, newArmor.v[0]);
-            LayoutSetTextBoxInt(mSlotPane14, newArmor.v[1]);
-            LayoutSetTextBoxInt(mSlotPane6, (s16)newAgility);
+            LayoutSetTextBoxInt(mDefenseValue, newArmor.defense);
+            LayoutSetTextBoxInt(mEtherDefenseValue, newArmor.etherDefense);
+            LayoutSetTextBoxInt(mAgilityValue, (s16)newAgility);
             // 20x color application (selected palette A8/B0/C8/D0)
             GXColorS10 labelBlack = itemBoxInfo_slotValueBlack;
             GXColorS10 labelWhite = itemBoxInfo_slotValueWhite;
             GXColorS10 valueBlack = itemBoxInfo_nameValueBlack;
             GXColorS10 valueWhite = itemBoxInfo_nameValueWhite;
-            PaneSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
+            PaneSetTevColors(mHpValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mMaxHpValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mHpSeparator, &valueBlack, &valueWhite);
+            PaneSetTevColors(mHpLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mStrengthValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mStrengthLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mAgilityValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mAgilityLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mEtherValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mEtherLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mAttackValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mAttackLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mDefenseValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mDefenseLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mEtherDefenseValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mEtherDefenseLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mCritRateValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mCritRateLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mGuardRateValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mGuardRateLabel, &labelBlack, &labelWhite);
 
         } else {
         // ---- simple path ----
@@ -2325,34 +2334,34 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         GXColorS10 labelWhite = itemBoxInfo_slotValueWhite;
         GXColorS10 valueBlack = itemBoxInfo_nameValueBlack;
         GXColorS10 valueWhite = itemBoxInfo_nameValueWhite;
-        SetLayoutSelfText(mSlotPane0, "", nullptr);
-        SetLayoutSelfText(mSlotPane2, "", nullptr);
-        SetLayoutSelfText(mSlotPane3, "", nullptr);
-        PaneSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane4, "", nullptr);
-        PaneSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane6, "", nullptr);
-        PaneSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane8, "", nullptr);
-        PaneSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane10, "", nullptr);
-        PaneSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane12, "", nullptr);
-        PaneSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane14, "", nullptr);
-        PaneSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane16, "", nullptr);
-        PaneSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane18, "", nullptr);
-        PaneSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mHpValue, "", nullptr);
+        SetLayoutSelfText(mMaxHpValue, "", nullptr);
+        SetLayoutSelfText(mHpSeparator, "", nullptr);
+        PaneSetTevColors(mHpLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mStrengthValue, "", nullptr);
+        PaneSetTevColors(mStrengthValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mStrengthLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mAgilityValue, "", nullptr);
+        PaneSetTevColors(mAgilityValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mAgilityLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mEtherValue, "", nullptr);
+        PaneSetTevColors(mEtherValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mEtherLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mAttackValue, "", nullptr);
+        PaneSetTevColors(mAttackValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mAttackLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mDefenseValue, "", nullptr);
+        PaneSetTevColors(mDefenseValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mDefenseLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mEtherDefenseValue, "", nullptr);
+        PaneSetTevColors(mEtherDefenseValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mEtherDefenseLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mCritRateValue, "", nullptr);
+        PaneSetTevColors(mCritRateValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mCritRateLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mGuardRateValue, "", nullptr);
+        PaneSetTevColors(mGuardRateValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mGuardRateLabel, &labelBlack, &labelWhite);
         }
     }
 
@@ -2396,12 +2405,12 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
                 }
             }
         }
-        // A weapon of kind 3 has one crystal of its own; others have up to three.
+        // The new item for the weapon is a gem for one of its slots, or another weapon.
         if (type == ITEM_KIND_WEAPON && newItem != nullptr) {
             CItemData* candidateWeapon = newItem != nullptr ? newItem : nullptr;
             if (candidateWeapon != nullptr && candidateWeapon->mBits != 0) {
-            bool synthesized = (candidateWeapon)->mWord.mKind == ITEM_KIND_GEM;
-            if (synthesized) {
+            bool isGem = (candidateWeapon)->mWord.mKind == ITEM_KIND_GEM;
+            if (isGem) {
                 if (canEquip != 0) {
                     for (u8 i = 0; i < 3; i++) {
                         CItemBoxInfoEntry slotEntry;
@@ -2493,7 +2502,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             }
         }
 
-        // A crystal takes the place of the one in the selected slot.
+        // A gem takes the place of the one in the selected slot.
         if (type == ITEM_KIND_GEM) {
             CItemBoxInfoEntry candidate;
             CItemData* replacement = newItem != nullptr ? newItem : nullptr;
@@ -2744,7 +2753,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
                 }
                 LayoutSetTextBoxFmtValue(mpLayout, valueName, textBuffer.mString, nullptr);
                 if (newItem != nullptr && canEquip == 0 &&
-                    (slot != 0 || type == ITEM_KIND_WEAPON || !TestBdatFlag(member, newItem))) {
+                    (slot != 0 || type == ITEM_KIND_WEAPON || !CanWearArmour(member, newItem))) {
                     LayoutSetTextBoxFmtValue(mpLayout, valueName, "", nullptr);
                 }
             }
@@ -2788,20 +2797,20 @@ CItemBoxInfoEntry::CItemBoxInfoEntry(u16 id, u32 v, u8 skillRank) {
     rank = skillRank;
 }
 
-s32 CItemBoxInfo::CalcBonus1(u16 member, s32 damage, CItemData* data) {
-    u32 statusBonus = GetCondStat(member, 0x2d);
-    u32 effectBonus = GetEffect(member, 0x52, data);
+s32 CItemBoxInfo::CalcDamageLow(u16 member, s32 damage, CItemData* data) {
+    u32 statusBonus = GetSkillBonus(member, 0x2d);
+    u32 effectBonus = GetGemEffect(member, 0x52, data);
     return 0.01f * (damage * (s32)(effectBonus + statusBonus + 0x64));
 }
 
-s32 CItemBoxInfo::CalcBonus2(u16 member, s32 damage, CItemData* data) {
-    u32 statusBonus = GetCondStat(member, 0x2d);
-    u32 effectBonus = GetEffect(member, 0x53, data);
+s32 CItemBoxInfo::CalcDamageHigh(u16 member, s32 damage, CItemData* data) {
+    u32 statusBonus = GetSkillBonus(member, 0x2d);
+    u32 effectBonus = GetGemEffect(member, 0x53, data);
     return 0.01f * (damage * (s32)(effectBonus + statusBonus + 0x64));
 }
 // Sum of one effect over the member's equipment, with the candidate in place of the item
 // it would replace. Limited by the skill's cap.
-s32 CItemBoxInfo::GetEffect(u16 member, u32 category, CItemData* data) {
+s32 CItemBoxInfo::GetGemEffect(u16 member, u32 category, CItemData* data) {
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(member);
     s16 slotIds[6];
     slotIds[0] = lookup->equip.items[5];
@@ -2984,7 +2993,7 @@ s32 CItemBoxInfo::SumGemBonus(u16 member, u32 category, CItemData* candidate, s3
     if (max < sum) sum = max;
     return (u32)sum;
 }
-s32 CItemBoxInfo::GetCondStat(u16 member, u32 skillId) {
+s32 CItemBoxInfo::GetSkillBonus(u16 member, u32 skillId) {
     cf::CActorParamStatusTable* obj;
     s32 result = 0;
     obj = &cf::CtrlObjectParamWork::getCharEntry(member)->mStatusTable;
@@ -2994,7 +3003,8 @@ s32 CItemBoxInfo::GetCondStat(u16 member, u32 skillId) {
     return result;
 }
 
-u32 CItemBoxInfo::TestBdatFlag(u32 member, CItemData* data) {
+// Only for armour: reads the table of the armour, also when the item is a weapon.
+u32 CItemBoxInfo::CanWearArmour(u32 member, CItemData* data) {
     if (member == 0 || data == nullptr) return 0;
     char buf[0x20];
     sprintf(buf, "pc%d", member);
@@ -3002,6 +3012,7 @@ u32 CItemBoxInfo::TestBdatFlag(u32 member, CItemData* data) {
     u8 result = BdatGetU8Direct(g, buf, BdatGetItemId(data->mWord.mId));
     return result != 0;
 }
+// What the armour takes off the agility, with the new item in place of the one of its kind.
 u32 CItemBoxInfo::SumArmorWeight(u16 member, u16 itemId) {
     if (member == 0) return 0;
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
@@ -3031,8 +3042,8 @@ u32 CItemBoxInfo::SumArmorWeight(u16 member, u16 itemId) {
     }
     return result;
 }
-// True if the member's equipment, with the candidate put on, holds no gem at all.
-u32 CItemBoxInfo::CheckGemChain(u16 member, CItemData* data) {
+// Whether the member's equipment, with the new item put on, holds no gem at all.
+u32 CItemBoxInfo::HasNoGem(u16 member, CItemData* data) {
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(member);
     s16 ids[6];
     ids[0] = lookup->equip.items[5];
@@ -3093,11 +3104,11 @@ u32 CItemBoxInfo::CheckGemChain(u16 member, CItemData* data) {
 
 bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
     CFileHandle* fh = file->mFileHandle;
-    if (mFileHandle1 == fh) {
-        mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x14000,
+    if (mArcFile == fh) {
+        mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x14000,
                                       "CItemBoxInfo", 1);
-        CLayoutRegionScope host(&mRegion1);
-        u8* data = mFileHandle1->getData();
+        CLayoutRegionScope host(&mMemRegion);
+        u8* data = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(data, "arc");
@@ -3155,10 +3166,10 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
 
-        if (mKind != 1 && mKind != 2) {
+        if (mKind != KIND_SELL && mKind != KIND_BUY) {
             mpLayout->GetRootPane()->FindPaneByName("nul_shop", true)->SetVisible(false);
         }
-        if (mKind != 3) {
+        if (mKind != KIND_EXCHANGE) {
             mpLayout->GetRootPane()->FindPaneByName("nul_excange", true)->SetVisible(false);
         }
 
@@ -3207,14 +3218,14 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para23",
                       BdatGetStrByTableKey("MNU_item", "name", 0x2f), nullptr);
 
-        if ((u8)(mKind + 255) <= 1) {
+        if (mKind == KIND_SELL || mKind == KIND_BUY) {
             char* label = BdatGetStrByTableKey("MNU_item", "name", 3);
             ml::FixStr<32> caption;
             caption.format("%d%s", CItemBlock::getMoney(), label);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_gold01_00",
                           caption.c_str(), nullptr);
-        } else if (mKind == 3) {
-            u8 kind = (u8)getNpcRace(mMode);
+        } else if (mKind == KIND_EXCHANGE) {
+            u8 kind = (u8)getNpcRace(mNpcId);
             char* s;
             if (kind == 0) {
                 s = BdatGetStrByTableKey("MNU_relate", "name", 0x24);
@@ -3223,7 +3234,7 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
             }
             LayoutSetTextBoxFmtValue(mpLayout, "txt_npctype", s, nullptr);
             char* name = BdatGetStrDirect(
-                ::cf::CfBdat::spFldNpcListFileData, "name", mMode);
+                ::cf::CfBdat::spFldNpcListFileData, "name", mNpcId);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_npcname",
                           GetBdatNameByNumId(name), nullptr);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_npcframe",
@@ -3289,7 +3300,7 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         itemBoxInfo_nameValueBlack.a = itemBoxInfo_nameLabelBlack.a;
         itemBoxInfo_nameValueWhite.a = itemBoxInfo_nameLabelWhite.a;
 
-        StampSlotTex();
+        ShowMembers();
 
         LayoutSetTextBoxFmtValue(mpLayout, "txt_scnd00",
                       BdatGetStrByTableKey("MNU_item", "name", 6), nullptr);
@@ -3300,58 +3311,58 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         mpLayout->GetRootPane()->FindPaneByName("nul_scnd", true)->SetVisible(false);
 
         nw4r::lyt::Pane* cacheRoot = mpLayout->GetRootPane();
-        mSlotPane0 = cacheRoot->FindPaneByName("txt_value703", true);
-        mSlotPane1 = cacheRoot->FindPaneByName("txt_para703", true);
-        mSlotPane2 = cacheRoot->FindPaneByName("txt_value704", true);
-        mSlotPane3 = cacheRoot->FindPaneByName("txt_para704", true);
-        mSlotPane4 = cacheRoot->FindPaneByName("txt_value705", true);
-        mSlotPane5 = cacheRoot->FindPaneByName("txt_para705", true);
-        mSlotPane6 = cacheRoot->FindPaneByName("txt_value708", true);
-        mSlotPane7 = cacheRoot->FindPaneByName("txt_para708", true);
-        mSlotPane8 = cacheRoot->FindPaneByName("txt_value710", true);
-        mSlotPane9 = cacheRoot->FindPaneByName("txt_para710", true);
-        mSlotPane10 = cacheRoot->FindPaneByName("txt_value706", true);
-        mSlotPane11 = cacheRoot->FindPaneByName("txt_para706", true);
-        mSlotPane12 = cacheRoot->FindPaneByName("txt_value712", true);
-        mSlotPane13 = cacheRoot->FindPaneByName("txt_para713", true);
-        mSlotPane14 = cacheRoot->FindPaneByName("txt_value714", true);
-        mSlotPane15 = cacheRoot->FindPaneByName("txt_para716", true);
-        mSlotPane16 = cacheRoot->FindPaneByName("txt_value709", true);
-        mSlotPane17 = cacheRoot->FindPaneByName("txt_para709", true);
-        mSlotPane18 = cacheRoot->FindPaneByName("txt_value715", true);
-        mSlotPane19 = cacheRoot->FindPaneByName("txt_para717", true);
+        mHpValue = cacheRoot->FindPaneByName("txt_value703", true);
+        mHpLabel = cacheRoot->FindPaneByName("txt_para703", true);
+        mMaxHpValue = cacheRoot->FindPaneByName("txt_value704", true);
+        mHpSeparator = cacheRoot->FindPaneByName("txt_para704", true);
+        mStrengthValue = cacheRoot->FindPaneByName("txt_value705", true);
+        mStrengthLabel = cacheRoot->FindPaneByName("txt_para705", true);
+        mAgilityValue = cacheRoot->FindPaneByName("txt_value708", true);
+        mAgilityLabel = cacheRoot->FindPaneByName("txt_para708", true);
+        mEtherValue = cacheRoot->FindPaneByName("txt_value710", true);
+        mEtherLabel = cacheRoot->FindPaneByName("txt_para710", true);
+        mAttackValue = cacheRoot->FindPaneByName("txt_value706", true);
+        mAttackLabel = cacheRoot->FindPaneByName("txt_para706", true);
+        mDefenseValue = cacheRoot->FindPaneByName("txt_value712", true);
+        mDefenseLabel = cacheRoot->FindPaneByName("txt_para713", true);
+        mEtherDefenseValue = cacheRoot->FindPaneByName("txt_value714", true);
+        mEtherDefenseLabel = cacheRoot->FindPaneByName("txt_para716", true);
+        mCritRateValue = cacheRoot->FindPaneByName("txt_value709", true);
+        mCritRateLabel = cacheRoot->FindPaneByName("txt_para709", true);
+        mGuardRateValue = cacheRoot->FindPaneByName("txt_value715", true);
+        mGuardRateLabel = cacheRoot->FindPaneByName("txt_para717", true);
 
-        Activate();
-        mFileHandle1 = nullptr;
-        mRegion1.validateHeap();
+        OnFileLoaded();
+        mArcFile = nullptr;
+        mMemRegion.validateHeap();
         return true;
     }
-    if (mFileHandle2 == fh) {
-        mRegion2.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
+    if (mIconFile == fh) {
+        mIconMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
                                       "CItemBoxInfoTex", 1);
-        CLayoutRegionScope host(&mRegion2);
-        u8* texData = mFileHandle2->getData();
+        CLayoutRegionScope host(&mIconMemRegion);
+        u8* texData = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 = CLibLayout::createArcResourceAccessor();
         mTexArcResAcc = acc2;
         acc2->Attach(texData, "arc");
-        Activate();
-        mFileHandle2 = nullptr;
-        mRegion2.validateHeap();
+        OnFileLoaded();
+        mIconFile = nullptr;
+        mIconMemRegion.validateHeap();
         return true;
     }
     return false;
 }
 
 CItemBoxInfo2::CItemBoxInfo2(u8 kind, u16 mode)
-    : mFileHandle1(nullptr), mFileHandle2(nullptr), mArcResAcc(nullptr), mTexArcResAcc(nullptr), mpLayout(nullptr),
+    : mArcFile(nullptr), mIconFile(nullptr), mArcResAcc(nullptr), mTexArcResAcc(nullptr), mpLayout(nullptr),
       mAnimIn(nullptr), mAnimInfoIn(nullptr),
-      mSlotPane0(nullptr), mSlotPane1(nullptr), mSlotPane2(nullptr), mSlotPane3(nullptr), mSlotPane4(nullptr),
-      mSlotPane5(nullptr), mSlotPane6(nullptr), mSlotPane7(nullptr), mSlotPane8(nullptr), mSlotPane9(nullptr),
-      mSlotPane10(nullptr), mSlotPane11(nullptr), mSlotPane12(nullptr), mSlotPane13(nullptr), mSlotPane14(nullptr),
-      mSlotPane15(nullptr), mSlotPane16(nullptr), mSlotPane17(nullptr), mSlotPane18(nullptr), mSlotPane19(nullptr),
-      mActive(0), mState(0), mCurrent(0), mVisible(1),
-      mKind(kind), mMode(mode) {
+      mHpValue(nullptr), mHpLabel(nullptr), mMaxHpValue(nullptr), mHpSeparator(nullptr), mStrengthValue(nullptr),
+      mStrengthLabel(nullptr), mAgilityValue(nullptr), mAgilityLabel(nullptr), mEtherValue(nullptr), mEtherLabel(nullptr),
+      mAttackValue(nullptr), mAttackLabel(nullptr), mDefenseValue(nullptr), mDefenseLabel(nullptr), mEtherDefenseValue(nullptr),
+      mEtherDefenseLabel(nullptr), mCritRateValue(nullptr), mCritRateLabel(nullptr), mGuardRateValue(nullptr), mGuardRateLabel(nullptr),
+      mActive(0), mState(0), mReady(0), mIdle(1),
+      mKind(kind), mNpcId(mode) {
     mPage.Reset();
 }
 
@@ -3359,18 +3370,18 @@ CItemBoxInfo2::~CItemBoxInfo2() {}
 
 void CItemBoxInfo2::LoadFiles() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    mFileHandle1 = CDeviceFile::readFile(handle, "menu/jp/ItemBoxInfo.arc", this, 0, 0);
+    mArcFile = CDeviceFile::readFile(handle, "menu/jp/ItemBoxInfo.arc", this, 0, 0);
     handle = mtl::MemManager::getHandleMEM2();
-    mFileHandle2 = CDeviceFile::readFile(handle, "menu/jp/tpl/CrystalIcon.arc", this, 0, 0);
+    mIconFile = CDeviceFile::readFile(handle, "menu/jp/tpl/CrystalIcon.arc", this, 0, 0);
 }
 
 void CItemBoxInfo2::UpdateAnims() {
     if (mActive != 0) {
         switch (mState) {
-            case CItemBoxInfo::STATE_OPENING: OpenPhase1(); break;
-            case CItemBoxInfo::STATE_OPENING_INFO: OpenPhase2(); break;
-            case CItemBoxInfo::STATE_CLOSING_INFO: ClosePhase1(); break;
-            case CItemBoxInfo::STATE_CLOSING: ClosePhase2(); break;
+            case CItemBoxInfo::STATE_OPENING: StepOpening(); break;
+            case CItemBoxInfo::STATE_OPENING_INFO: StepOpeningInfo(); break;
+            case CItemBoxInfo::STATE_CLOSING_INFO: StepClosingInfo(); break;
+            case CItemBoxInfo::STATE_CLOSING: StepClosing(); break;
         }
         mpLayout->Animate(0);
     }
@@ -3383,8 +3394,8 @@ void CItemBoxInfo2::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 }
 
 void CItemBoxInfo2::UnloadFiles() {
-    closeFileHandle(&mFileHandle1);
-    closeFileHandle(&mFileHandle2);
+    closeFileHandle(&mArcFile);
+    closeFileHandle(&mIconFile);
     mActive = 0;
     if (mpLayout != nullptr) {
         delete mpLayout;
@@ -3394,67 +3405,67 @@ void CItemBoxInfo2::UnloadFiles() {
     mAnimInfoIn = nullptr;
     releaseArcResourceAccessor(mArcResAcc);
     releaseArcResourceAccessor(mTexArcResAcc);
-    mRegion1.deleteRegion();
-    mRegion2.deleteRegion();
+    mMemRegion.deleteRegion();
+    mIconMemRegion.deleteRegion();
 }
 
-u32 CItemBoxInfo2::GetState() {
-    return mCurrent;
+u32 CItemBoxInfo2::IsReady() {
+    return mReady;
 }
 
 void CItemBoxInfo2::Open() {
     if (mState != CItemBoxInfo::STATE_CLOSED) return;
     mState = CItemBoxInfo::STATE_OPENING;
-    mVisible = 0;
-    StampSlotTex();
+    mIdle = 0;
+    ShowMembers();
 }
 
 void CItemBoxInfo2::Close() {
     if (mState == CItemBoxInfo::STATE_OPEN) {
         mState = CItemBoxInfo::STATE_CLOSING_INFO;
-        mVisible = 0;
+        mIdle = 0;
     }
 }
 
 void CItemBoxInfo2::SetItem(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip) {
     mPage.Clear();
-    SetupDetail(itemId, data, partyIndex, canEquip);
+    ShowMemberStats(itemId, data, partyIndex, canEquip);
     CItemData* item = data != nullptr ? data : nullptr;
     u16 id = item != nullptr ? item->mWord.mId : 0;
-    if (mKind == 4) itemId = id;
+    if (mKind == CItemBoxInfo::KIND_EQUIP) itemId = id;
     int kind = (u8)BdatGetItemType(itemId);
     if (item != nullptr && (item->isDropCrystal() || item->isMadeCrystal())) kind = ITEM_KIND_CRYSTAL;
     switch (kind) {
     case ITEM_KIND_WEAPON:
-        RenderKind2(itemId, data, partyIndex);
+        ShowWeapon(itemId, data, partyIndex);
         break;
     case ITEM_KIND_GEM:
-        RenderKind3(itemId, data, partyIndex);
+        ShowGem(itemId, data, partyIndex);
         break;
     case ITEM_KIND_HEAD:
     case ITEM_KIND_BODY:
     case ITEM_KIND_ARM:
     case ITEM_KIND_WAIST:
     case ITEM_KIND_LEGG:
-        RenderDetail(itemId, data, partyIndex);
+        ShowArmour(itemId, data, partyIndex);
         break;
     case ITEM_KIND_CRYSTAL:
-        RenderSlotList(itemId, data);
+        ShowCrystal(itemId, data);
         break;
     case ITEM_KIND_COLLECT:
-        RenderLabels(itemId);
+        ShowCollectable(itemId);
         break;
     case ITEM_KIND_ARTS:
-        RefreshSlotRows(itemId);
+        ShowArtsBook(itemId);
         break;
     default:
-        SetupSlotPanes();
-        ResetRowPanes();
-        ClearTripleRows();
-        ApplySelColors();
-        ClearQuadTexts();
-        ClearPairTexts();
-        ClearSlotTexts();
+        ClearWeapon();
+        ClearArmour();
+        ClearGemSlots();
+        ClearArtsBook();
+        ClearGem();
+        ClearCollectable();
+        ClearCrystal();
         break;
     }
     char* s = BdatGetStrByTableKey("MNU_item", "name", 3);
@@ -3476,7 +3487,7 @@ nw4r::math::VEC3 CItemBoxInfo2::GetSlotPos(u8 index) {
                       root->FindPaneByName("nul_proportion", true), root);
     return pos;
 }
-void CItemBoxInfo2::OpenPhase1() {
+void CItemBoxInfo2::StepOpening() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mpLayout->SetAnimationEnable(mAnimIn, false);
         mpLayout->SetAnimationEnable(mAnimInfoIn, true);
@@ -3484,29 +3495,29 @@ void CItemBoxInfo2::OpenPhase1() {
     }
 }
 
-void CItemBoxInfo2::OpenPhase2() {
+void CItemBoxInfo2::StepOpeningInfo() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = CItemBoxInfo::STATE_OPEN;
-        mVisible = 1;
+        mIdle = 1;
     }
 }
 
-void CItemBoxInfo2::ClosePhase1() {
+void CItemBoxInfo2::StepClosingInfo() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mState = CItemBoxInfo::STATE_CLOSING;
     }
 }
-void CItemBoxInfo2::ClosePhase2() {
+void CItemBoxInfo2::StepClosing() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
-        mVisible = 1;
+        mIdle = 1;
         mState = CItemBoxInfo::STATE_CLOSED;
     }
 }
 
-CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u16 itemId) {
-    CItemBoxCompRecord rec;
+CItemBoxWeaponRec CItemBoxInfo2::BuildWeaponRec(u16 itemId) {
+    CItemBoxWeaponRec rec;
     if (itemId == 0) {
         memset(&rec, 0, 0x34);
         return rec;
@@ -3549,8 +3560,8 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u16 itemId) {
             f32 slotRatio = calcDamageRate((u32)oldDamageLow, (u32)oldDamageHigh, 0, ratio);
             u8 armPhy = BdatGetU8Direct(global, "arm_phy", cat);
             u8 armEth = BdatGetU8Direct(global, "arm_eth", cat);
-            if (rec.blendScore > slotRatio) rec.flags[1][(u8)i] = 1;
-            else if (rec.blendScore < slotRatio) rec.flags[1][(u8)i] = 2;
+            if (rec.damageRate > slotRatio) rec.flags[1][(u8)i] = 1;
+            else if (rec.damageRate < slotRatio) rec.flags[1][(u8)i] = 2;
             else rec.flags[1][(u8)i] = 0;
             if (rec.defense > armPhy) rec.flags[2][(u8)i] = 1;
             else if (rec.defense < armPhy) rec.flags[2][(u8)i] = 2;
@@ -3559,14 +3570,14 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u16 itemId) {
             else if (rec.etherDefense < armEth) rec.flags[3][(u8)i] = 2;
             else rec.flags[3][(u8)i] = 0;
         }
-        rec.blendScore = calcDamageRate((u16)rec.damageLow, (u16)rec.damageHigh, 0, rec.interval);
+        rec.damageRate = calcDamageRate((u16)rec.damageLow, (u16)rec.damageHigh, 0, rec.interval);
     }
     return rec;
 }
-// As CItemBoxInfo::BuildSlotFlags, but a member without the needed armour skill still gets
+// As CItemBoxInfo::BuildArmourRec, but a member without the needed armour skill still gets
 // the comparison.
-CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u16 item) {
-    CItemBoxSlotFlags rec;
+CItemBoxArmourRec CItemBoxInfo2::BuildArmourRec(u16 item) {
+    CItemBoxArmourRec rec;
     if (item == 0) {
         memset(&rec, 0, 0x1C);
         return rec;
@@ -3574,9 +3585,9 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u16 item) {
     BdatHeader* global = ::cf::CfBdat::getItmEquipList();
     u16 type = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
-    rec.v[0] = BdatGetU8Direct(global, "arm_phy", id);
-    rec.v[1] = BdatGetU8Direct(global, "arm_eth", id);
-    rec.v[2] = BdatGetU8Direct(global, "eva_rate", id);
+    rec.defense = BdatGetU8Direct(global, "arm_phy", id);
+    rec.etherDefense = BdatGetU8Direct(global, "arm_eth", id);
+    rec.weight = BdatGetU8Direct(global, "eva_rate", id);
     u8 reqKind = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", id);
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 slot = getPartyPcId(i);
@@ -3612,16 +3623,16 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u16 item) {
         u32 cat = BdatGetItemId(equipped->mWord.mId);
         u8 oldDefense = BdatGetU8Direct(global, "arm_phy", cat);
         u8 oldEtherDefense = BdatGetU8Direct(global, "arm_eth", cat);
-        if (rec.v[0] > oldDefense) rec.cmp0[(u8)i] = 1;
-        else if (rec.v[0] < oldDefense) rec.cmp0[(u8)i] = 2;
-        else rec.cmp0[(u8)i] = 0;
-        if (rec.v[1] > oldEtherDefense) rec.cmp1[(u8)i] = 1;
-        else if (rec.v[1] < oldEtherDefense) rec.cmp1[(u8)i] = 2;
-        else rec.cmp1[(u8)i] = 0;
+        if (rec.defense > oldDefense) rec.defenseChange[(u8)i] = 1;
+        else if (rec.defense < oldDefense) rec.defenseChange[(u8)i] = 2;
+        else rec.defenseChange[(u8)i] = 0;
+        if (rec.etherDefense > oldEtherDefense) rec.etherDefenseChange[(u8)i] = 1;
+        else if (rec.etherDefense < oldEtherDefense) rec.etherDefenseChange[(u8)i] = 2;
+        else rec.etherDefenseChange[(u8)i] = 0;
     }
     return rec;
 }
-CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u16 itemId, CItemData* data) {
+CItemBoxGemRec CItemBoxInfo2::BuildGemRec(u16 itemId, CItemData* data) {
     u16 cat;
     u32 wide;
     CItemData* item = data != nullptr ? data : nullptr;
@@ -3642,7 +3653,7 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u16 itemId, CItemData* data) {
     } else {
         count = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", itemId);
     }
-    CItemBoxNameRecord rec;
+    CItemBoxGemRec rec;
     rec.rank = (u8)count;
     rec.rankName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - ((u8)count - 1));
     char* noValueText = BdatGetStrByTableKey("MNU_shop", "name", 0xf);
@@ -3680,13 +3691,13 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u16 itemId, CItemData* data) {
             case '1':
                 cur++;
                 switch (rec.valueType) {
-                    case CItemBoxNameRecord::VALUE_NUMBER: sprintf(tagText, "<col=red>%s<col=def>", rec.value); break;
-                    case CItemBoxNameRecord::VALUE_NUMBER_2: sprintf(tagText, "<col=red>%s<col=def>", rec.value); break;
-                    case CItemBoxNameRecord::VALUE_PERCENT:
+                    case CItemBoxGemRec::VALUE_NUMBER: sprintf(tagText, "<col=red>%s<col=def>", rec.value); break;
+                    case CItemBoxGemRec::VALUE_NUMBER_2: sprintf(tagText, "<col=red>%s<col=def>", rec.value); break;
+                    case CItemBoxGemRec::VALUE_PERCENT:
                         if (wide) sprintf(tagText, "<col=red>%s %%<col=def>", rec.value);
                         else sprintf(tagText, "<col=red>%s%%<col=def>", rec.value);
                         break;
-                    case CItemBoxNameRecord::VALUE_PERCENT_2:
+                    case CItemBoxGemRec::VALUE_PERCENT_2:
                         if (wide) sprintf(tagText, "<col=red>%s %%<col=def>", rec.value);
                         else sprintf(tagText, "<col=red>%s%%<col=def>", rec.value);
                         break;
@@ -3694,6 +3705,7 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u16 itemId, CItemData* data) {
                 break;
             case '2': {
                 cur++;
+                // The other way round than in GetItemName, so the chance is that of another rank. Nobody shows this text.
                 const char* labels[7] = { "", itemBoxRankS, itemBoxRankA, itemBoxRankB,
                                           itemBoxRankC, itemBoxRankD, itemBoxRankE };
                 u8 r = BdatGetU8Direct(skillList, labels[rec.rank], (u16)cat);
@@ -3719,11 +3731,11 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u16 itemId, CItemData* data) {
     return rec;
 }
 
-CItemBoxLabelRec CItemBoxInfo2::GetLabelRec(u16 item) {
+CItemBoxCollectRec CItemBoxInfo2::BuildCollectRec(u16 item) {
     BdatHeader* tbl = ::cf::CfBdat::spItmCollectListFileData;
     BdatGetItemType(item);
     u16 cat = BdatGetItemId(item);
-    CItemBoxLabelRec r;
+    CItemBoxCollectRec r;
     r.type = BdatGetU8Direct(tbl, "type", cat);
     r.typeName = BdatGetStrByTableKey("MNU_collect", "name", r.type);
     r.mapId = BdatGetU8Direct(tbl, "mapID", cat);
@@ -3735,11 +3747,11 @@ CItemBoxLabelRec CItemBoxInfo2::GetLabelRec(u16 item) {
     return r;
 }
 
-CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u16 item) {
+CItemBoxArtsBookRec CItemBoxInfo2::BuildArtsBookRec(u16 item) {
     BdatHeader* global = ::cf::CfBdat::spItmArtsListFileData;
     BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
-    CItemBoxSelRec rec;
+    CItemBoxArtsBookRec rec;
     rec.category = BdatGetU8Direct(global, "memory_type", id);
     u8 count = BdatGetU8Direct(global, "pc_type", id);
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
@@ -3753,19 +3765,19 @@ CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u16 item) {
     rec.learned = false;
     cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[cat].arts[val];
     switch (rec.category) {
-        case CItemBoxSelRec::BOOK_LEARN: if (entry->mLevel != 0) rec.learned = true; break;
-        case CItemBoxSelRec::BOOK_LEVEL_LIMIT: if ((entry->mFlags >> 7) & 1) rec.learned = true; break;
-        case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH: if ((entry->mFlags >> 6) & 1) rec.learned = true; break;
+        case CItemBoxArtsBookRec::BOOK_LEARN: if (entry->mLevel != 0) rec.learned = true; break;
+        case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT: if ((entry->mFlags >> 7) & 1) rec.learned = true; break;
+        case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT_HIGH: if ((entry->mFlags >> 6) & 1) rec.learned = true; break;
     }
     return rec;
 }
-// As CItemBoxInfo::BuildSlotRec without the skill ids.
-CItemBoxSlotRecord CItemBoxInfo2::BuildSlotRec(u16 item, CItemData* data) {
+// As CItemBoxInfo::BuildCrystalRec without the skill ids.
+CItemBoxCrystalRec CItemBoxInfo2::BuildCrystalRec(u16 item, CItemData* data) {
     CItemData* p = data != nullptr ? data : nullptr;
     BdatGetItemType(item);
     BdatGetItemId(item);
     u32 rank = p->getImpl()->getRank(p);
-    CItemBoxSlotRecord rec;
+    CItemBoxCrystalRec rec;
     rec.rank = rank;
     rec.rankName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - ((u8)rank - 1));
     rec.count = 0;
@@ -3781,9 +3793,10 @@ CItemBoxSlotRecord CItemBoxInfo2::BuildSlotRec(u16 item, CItemData* data) {
     return rec;
 }
 
-void CItemBoxInfo2::RenderKind2(u16 itemId, CItemData* data, u8 partyIndex) {
-    SetupSlotPanes();
-    CItemBoxCompRecord local = BuildCmpRecord(itemId);
+// Values of a weapon and the members that can use it.
+void CItemBoxInfo2::ShowWeapon(u16 itemId, CItemData* data, u8 partyIndex) {
+    ClearWeapon();
+    CItemBoxWeaponRec local = BuildWeaponRec(itemId);
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 flag = local.flags[0][(u8)i];
         u32 color = 0x777777FF;
@@ -3839,9 +3852,10 @@ void CItemBoxInfo2::RenderKind2(u16 itemId, CItemData* data, u8 partyIndex) {
     }
 }
 
-void CItemBoxInfo2::RenderDetail(u16 itemId, CItemData* data, u8 partyIndex) {
-    ResetRowPanes();
-    CItemBoxSlotFlags record = BuildSlotFlags(itemId);
+// Values of a piece of armour and the members that can wear it.
+void CItemBoxInfo2::ShowArmour(u16 itemId, CItemData* data, u8 partyIndex) {
+    ClearArmour();
+    CItemBoxArmourRec record = BuildArmourRec(itemId);
     u32 darkBase = 0x77770000;
     u32 tagHi = 0x74690000;
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
@@ -3906,10 +3920,11 @@ void CItemBoxInfo2::RenderDetail(u16 itemId, CItemData* data, u8 partyIndex) {
         }
     }
 }
-void CItemBoxInfo2::RefreshSlotRows(u16 itemId) {
-    ApplySelColors();
-    ResetRowPanes();
-    CItemBoxSelRec local = BuildSelRec(itemId);
+// Whether an arts book still teaches something, and the member it is for.
+void CItemBoxInfo2::ShowArtsBook(u16 itemId) {
+    ClearArtsBook();
+    ClearArmour();
+    CItemBoxArtsBookRec local = BuildArtsBookRec(itemId);
     const char* tbl = "MNU_item";
     const char* col = "name";
     u32 row = 0x2c;
@@ -3945,19 +3960,20 @@ void CItemBoxInfo2::RefreshSlotRows(u16 itemId) {
         }
     }
 }
-void CItemBoxInfo2::RenderKind3(u16 itemId, CItemData* data, u8 partyIndex) {
-    ClearQuadTexts();
-    ResetRowPanes();
-    CItemBoxNameRecord vals = BuildNameRec(itemId, data);
+// Values of a gem. All members can use it.
+void CItemBoxInfo2::ShowGem(u16 itemId, CItemData* data, u8 partyIndex) {
+    ClearGem();
+    ClearArmour();
+    CItemBoxGemRec vals = BuildGemRec(itemId, data);
     char textBuf[0x20];
 
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value50", vals.rankName, nullptr);
     if ((s8)vals.value[0] == 0x30) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", "", nullptr);
     } else {
-        if (vals.valueType != CItemBoxNameRecord::VALUE_NONE) {
-            if (vals.valueType >= CItemBoxNameRecord::VALUE_PERCENT &&
-                vals.valueType <= CItemBoxNameRecord::VALUE_PERCENT_2) {
+        if (vals.valueType != CItemBoxGemRec::VALUE_NONE) {
+            if (vals.valueType >= CItemBoxGemRec::VALUE_PERCENT &&
+                vals.valueType <= CItemBoxGemRec::VALUE_PERCENT_2) {
                 sprintf(textBuf, "%s%s", vals.value,
                         BdatGetStrByTableKey("MNU_item", "name", 0x21));
             } else {
@@ -4035,21 +4051,23 @@ void CItemBoxInfo2::RenderKind3(u16 itemId, CItemData* data, u8 partyIndex) {
         }
     }
 }
-void CItemBoxInfo2::RenderLabels(u16 itemId) {
-    ClearPairTexts();
-    ResetRowPanes();
-    CItemBoxLabelRec rec = GetLabelRec(itemId);
+// Type and area of a collectable.
+void CItemBoxInfo2::ShowCollectable(u16 itemId) {
+    ClearCollectable();
+    ClearArmour();
+    CItemBoxCollectRec rec = BuildCollectRec(itemId);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value60", rec.typeName, nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value61", rec.mapName, nullptr);
 }
 union CItemBoxSlotRecAny {
-    CItemBoxSlotRecord rec;
+    CItemBoxCrystalRec rec;
     u32 w[9];
 };
-void CItemBoxInfo2::RenderSlotList(u16 itemId, CItemData* data) {
-    ClearSlotTexts();
-    ResetRowPanes();
-    CItemBoxSlotRecord cur = BuildSlotRec(itemId, data);
+// Rank and skills of a crystal.
+void CItemBoxInfo2::ShowCrystal(u16 itemId, CItemData* data) {
+    ClearCrystal();
+    ClearArmour();
+    CItemBoxCrystalRec cur = BuildCrystalRec(itemId, data);
     ml::FixStr<32> text(false);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value30", cur.rankName, nullptr);
     for (u8 i = 0; i < cur.count; i++) {
@@ -4064,7 +4082,7 @@ void CItemBoxInfo2::RenderSlotList(u16 itemId, CItemData* data) {
     }
 }
 
-void CItemBoxInfo2::SetupSlotPanes() {
+void CItemBoxInfo2::ClearWeapon() {
     u32 idx;
     s16 zero = 0;
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value02", "", nullptr);
@@ -4111,7 +4129,7 @@ void CItemBoxInfo2::SetupSlotPanes() {
     }
 }
 
-void CItemBoxInfo2::ResetRowPanes() {
+void CItemBoxInfo2::ClearArmour() {
     u32 slot;
     s16 shade = 0;
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value08", "", nullptr);
@@ -4154,7 +4172,7 @@ void CItemBoxInfo2::ResetRowPanes() {
         }
     }
 }
-void CItemBoxInfo2::ClearTripleRows() {
+void CItemBoxInfo2::ClearGemSlots() {
     u32 index;
     for (u32 i = 0; i < 3; i++) {
         index = (u8)i + 1;
@@ -4168,7 +4186,7 @@ void CItemBoxInfo2::ClearTripleRows() {
         LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
     }
 }
-void CItemBoxInfo2::ApplySelColors() {
+void CItemBoxInfo2::ClearArtsBook() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para80", "", nullptr);
     u32 idx;
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
@@ -4200,7 +4218,7 @@ void CItemBoxInfo2::ApplySelColors() {
     }
 }
 
-void CItemBoxInfo2::ClearQuadTexts() {
+void CItemBoxInfo2::ClearGem() {
     LayoutSetTextBoxFmtValue(mpLayout,
                   "txt_value50",
                   "", nullptr);
@@ -4215,7 +4233,7 @@ void CItemBoxInfo2::ClearQuadTexts() {
                   "", nullptr);
 }
 
-void CItemBoxInfo2::ClearPairTexts() {
+void CItemBoxInfo2::ClearCollectable() {
     LayoutSetTextBoxFmtValue(mpLayout,
                   "txt_value60",
                   "", nullptr);
@@ -4224,7 +4242,7 @@ void CItemBoxInfo2::ClearPairTexts() {
                   "", nullptr);
 }
 
-void CItemBoxInfo2::ClearSlotTexts() {
+void CItemBoxInfo2::ClearCrystal() {
     LayoutSetTextBoxFmtValue(mpLayout,
                   "txt_value30",
                   "", nullptr);
@@ -4239,7 +4257,8 @@ void CItemBoxInfo2::ClearSlotTexts() {
     }
 }
 
-void CItemBoxInfo2::StampSlotTex() {
+// Shows the faces of the party, all dark.
+void CItemBoxInfo2::ShowMembers() {
     u8 count = getPartyCount();
     u32 idx;
     for (u32 i = 0; i < 7; i++) {
@@ -4284,12 +4303,12 @@ void CItemBoxInfo2::StampSlotTex() {
         }
     }
 }
-// Shows the box once both its layout and the gem icons are loaded.
-void CItemBoxInfo2::Activate() {
+// Ready once the layout and the icons are loaded.
+void CItemBoxInfo2::OnFileLoaded() {
     if (mpLayout == nullptr || mTexArcResAcc == nullptr) {
         return;
     }
-    mCurrent = 1;
+    mReady = 1;
     mActive = 1;
 }
 
@@ -4302,7 +4321,7 @@ struct ItemBoxInfoCopy {
     unsigned char rank;
 };
 
-void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip) {
+void CItemBoxInfo2::ShowMemberStats(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip) {
     ml::FixStr<32> str;
     // ---- type (main switch key) ----
     u8 type = (u8)BdatGetItemType(itemId);
@@ -4325,7 +4344,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
     int member = memberId;
     cf::CtrlObjectParamEntry* charObj = cf::CtrlObjectParamWork::getCharEntry(memberId);
     if (findPcByDataId(member) == nullptr) {
-        charObj->syncParamFromActorEx(1);
+        charObj->updateParam(1);
     }
     cf::CActorParam* stats = &charObj->mParam;
 
@@ -4339,9 +4358,9 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para736", BdatGetStrDirect(::cf::CfBdat::spBtlPcListFileData, "name", member), nullptr);
     setLayoutTextBoxNumber(mpLayout, "txt_value700", stats->getLevel());
     setLayoutTextBoxNumber(mpLayout, "txt_value702", stats->getTotalExp());
-    LayoutSetTextBoxInt(mSlotPane0, hp);
-    LayoutSetTextBoxInt(mSlotPane2, maxHp);
-    SetLayoutSelfText(mSlotPane3, BdatGetStrByTableKey("MNU_item", "name", 0x82), nullptr);
+    LayoutSetTextBoxInt(mHpValue, hp);
+    LayoutSetTextBoxInt(mMaxHpValue, maxHp);
+    SetLayoutSelfText(mHpSeparator, BdatGetStrByTableKey("MNU_item", "name", 0x82), nullptr);
 
     // ---- stat sub-objects ----
     cf::CActorStats* totalStats = stats->getTotalStats();
@@ -4351,35 +4370,35 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
 
     // ---- arts sum ----
     s32 weightSum = (s32)SumArmorWeight(member, 0);
-    u32 weightReduction = GetCondStatById(member, 0x97);
+    u32 weightReduction = GetSkillBonus(member, 0x97);
     if (weightReduction != 0) {
         weightSum = weightSum - (s32)weightReduction;
         if (weightSum < 0) weightSum = 0;
     }
 
     // ---- stat bars (display formula) ----
-    s32 ether = (s32)(0.01f * ((100.0f + (f32)rateBonus->eth) * (f32)(totalStats->eth + GetEffect(member, 0x21, 0))));
-    s32 strength = (s32)(0.01f * ((100.0f + (f32)rateBonus->str) * (f32)(totalStats->str + GetEffect(member, 0x1, 0))));
-    s16 etherDefense = 0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetEffect(member, 0x31, 0)));
-    s16 agility = (0.01f * ((100.0f + (f32)rateBonus->agi) * (f32)(totalStats->agi + GetEffect(member, 0x41, 0) - weightSum)));
-    s32 defense = (s32)(0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetEffect(member, 0x51, 0))));
-    s32 critRate = (s32)(0.01f * ((100.0f + (f32)rateBonus->critRate) * (f32)(totalStats->critRate + GetEffect(member, 0x54, 0))));
+    s32 ether = (s32)(0.01f * ((100.0f + (f32)rateBonus->eth) * (f32)(totalStats->eth + GetGemEffect(member, 0x21, 0))));
+    s32 strength = (s32)(0.01f * ((100.0f + (f32)rateBonus->str) * (f32)(totalStats->str + GetGemEffect(member, 0x1, 0))));
+    s16 etherDefense = 0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetGemEffect(member, 0x31, 0)));
+    s16 agility = (0.01f * ((100.0f + (f32)rateBonus->agi) * (f32)(totalStats->agi + GetGemEffect(member, 0x41, 0) - weightSum)));
+    s32 defense = (s32)(0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetGemEffect(member, 0x51, 0))));
+    s32 critRate = (s32)(0.01f * ((100.0f + (f32)rateBonus->critRate) * (f32)(totalStats->critRate + GetGemEffect(member, 0x54, 0))));
     // Nothing shows maxHpStat, but retail works it out.
     s16 maxHpStat = (totalStats->maxHp + (f32)RoundHalfAway0(0.01f * (tableStats->maxHp * (f32)(rateBonus->maxHp +
-        GetEffect(member, 0x11, 0)))));
+        GetGemEffect(member, 0x11, 0)))));
 
     // With skill 0x30 the bars are worked out again.
-    if (TestEquip(member, 0)) {
-        s32 equipBonus = GetCondStatById(member, 0x30);
+    if (HasNoGem(member, 0)) {
+        s32 equipBonus = GetSkillBonus(member, 0x30);
         if (equipBonus != 0) {
-            ether = (s32)(0.01f * ((100.0f + (f32)rateBonus->eth + (f32)equipBonus) * (f32)(totalStats->eth + GetEffect(member,
+            ether = (s32)(0.01f * ((100.0f + (f32)rateBonus->eth + (f32)equipBonus) * (f32)(totalStats->eth + GetGemEffect(member,
                 0x21, 0))));
-            strength = (s32)(0.01f * ((100.0f + (f32)rateBonus->str + (f32)equipBonus) * (f32)(totalStats->str + GetEffect(member,
+            strength = (s32)(0.01f * ((100.0f + (f32)rateBonus->str + (f32)equipBonus) * (f32)(totalStats->str + GetGemEffect(member,
                 0x1, 0))));
             agility = (0.01f * ((100.0f + (f32)rateBonus->agi + (f32)equipBonus) *
-                (f32)(totalStats->agi + GetEffect(member, 0x41, 0) - weightSum)));
+                (f32)(totalStats->agi + GetGemEffect(member, 0x41, 0) - weightSum)));
             maxHpStat = (totalStats->maxHp + (f32)RoundHalfAway0(0.01f * (tableStats->maxHp *
-                (f32)(rateBonus->maxHp + (equipBonus + GetEffect(member, 0x11, 0))))));
+                (f32)(rateBonus->maxHp + (equipBonus + GetGemEffect(member, 0x11, 0))))));
         }
     }
 
@@ -4387,117 +4406,117 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
     {
         CItemData* weapon = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
         if (weapon != nullptr && weapon->mBits != 0) {
-            CItemBoxCompRecord weaponStats = BuildCmpRecord(weapon->mWord.mId);
-            s32 attackLow = (s16)strength + CalcBonus1(member, (u16)weaponStats.damageLow, 0);
-            s32 attackHigh = (s16)strength + CalcBonus2(member, (u16)weaponStats.damageHigh, 0);
+            CItemBoxWeaponRec weaponStats = BuildWeaponRec(weapon->mWord.mId);
+            s32 attackLow = (s16)strength + CalcDamageLow(member, (u16)weaponStats.damageLow, 0);
+            s32 attackHigh = (s16)strength + CalcDamageHigh(member, (u16)weaponStats.damageHigh, 0);
             if (attackLow > attackHigh) attackLow = attackHigh;
             str.format("%d%s%d", attackLow, BdatGetStrByTableKey("MNU_item", "name", 0xB), attackHigh);
-            SetLayoutSelfText(mSlotPane10, str.c_str(), nullptr);
+            SetLayoutSelfText(mAttackValue, str.c_str(), nullptr);
         }
 
         // ---- numbers ----
         if (agility <= 0) agility = 1;
-        LayoutSetTextBoxInt(mSlotPane4, (s16)strength);
-        LayoutSetTextBoxInt(mSlotPane6, (s16)agility);
-        LayoutSetTextBoxInt(mSlotPane8, (s16)ether);
-        LayoutSetTextBoxInt(mSlotPane12, (s16)defense);
-        LayoutSetTextBoxInt(mSlotPane14, etherDefense);
+        LayoutSetTextBoxInt(mStrengthValue, (s16)strength);
+        LayoutSetTextBoxInt(mAgilityValue, (s16)agility);
+        LayoutSetTextBoxInt(mEtherValue, (s16)ether);
+        LayoutSetTextBoxInt(mDefenseValue, (s16)defense);
+        LayoutSetTextBoxInt(mEtherDefenseValue, etherDefense);
         char* percentSuffix = BdatGetStrByTableKey("MNU_item", "name", 0x80);
         str.format("%d%s", (s16)critRate, percentSuffix);
-        SetLayoutSelfText(mSlotPane16, str.c_str(), nullptr);
+        SetLayoutSelfText(mCritRateValue, str.c_str(), nullptr);
         str.format("%d%s", totalStats->guardRate, percentSuffix);
-        SetLayoutSelfText(mSlotPane18, str.c_str(), nullptr);
+        SetLayoutSelfText(mGuardRateValue, str.c_str(), nullptr);
 
         // ---- 20x color application ----
         GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;
         GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;
         GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;
         GXColorS10 valueWhite = itemBoxInfo_valueNeutralWhite;
-        PaneSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
-        PaneSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
-        PaneSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
-        PaneSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
-        PaneSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
-        PaneSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
-        PaneSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
-        PaneSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
-        PaneSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
+        PaneSetTevColors(mHpValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mMaxHpValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mHpSeparator, &valueBlack, &valueWhite);
+        PaneSetTevColors(mHpLabel, &labelBlack, &labelWhite);
+        PaneSetTevColors(mStrengthValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mStrengthLabel, &labelBlack, &labelWhite);
+        PaneSetTevColors(mAgilityValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mAgilityLabel, &labelBlack, &labelWhite);
+        PaneSetTevColors(mEtherValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mEtherLabel, &labelBlack, &labelWhite);
+        PaneSetTevColors(mAttackValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mAttackLabel, &labelBlack, &labelWhite);
+        PaneSetTevColors(mDefenseValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mDefenseLabel, &labelBlack, &labelWhite);
+        PaneSetTevColors(mEtherDefenseValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mEtherDefenseLabel, &labelBlack, &labelWhite);
+        PaneSetTevColors(mCritRateValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mCritRateLabel, &labelBlack, &labelWhite);
+        PaneSetTevColors(mGuardRateValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mGuardRateLabel, &labelBlack, &labelWhite);
     }
 
     // ---- stat panel (canEquip != 0, type in {2,4,5,6,7,8}) ----
     if (canEquip != 0 && (type == ITEM_KIND_WEAPON || (type >= ITEM_KIND_HEAD && type <= ITEM_KIND_LEGG))) {
         s32 oldEquipBonus = 0;
         s32 newEquipBonus = 0;
-        if (TestEquip(member, 0)) oldEquipBonus = GetCondStatById(member, 0x30);
-        if (TestEquip(member, itemId)) newEquipBonus = GetCondStatById(member, 0x30);
+        if (HasNoGem(member, 0)) oldEquipBonus = GetSkillBonus(member, 0x30);
+        if (HasNoGem(member, itemId)) newEquipBonus = GetSkillBonus(member, 0x30);
 
         // row A: 0x21 -> panes 0x60/0x64
         s16 strengthDelta = 0;
         {
             s16 oldEther = (0.01f * ((100.0f + (f32)rateBonus->eth + (f32)oldEquipBonus) * (f32)(totalStats->eth +
-                GetEffect(member, 0x21, 0))));
+                GetGemEffect(member, 0x21, 0))));
             s16 newEther = (0.01f * ((100.0f + (f32)rateBonus->eth + (f32)newEquipBonus) * (f32)(totalStats->eth +
-                GetEffect(member, 0x21, itemId))));
+                GetGemEffect(member, 0x21, itemId))));
             s16 etherDelta = (s16)(newEther - oldEther);
-            LayoutSetTextBoxInt(mSlotPane8, newEther);
-            ITEMBOX_DELTA_COLOR(mSlotPane8, mSlotPane9, etherDelta);
+            LayoutSetTextBoxInt(mEtherValue, newEther);
+            ITEMBOX_DELTA_COLOR(mEtherValue, mEtherLabel, etherDelta);
         }
 
         // row B: 0x1 -> panes 0x50/0x54
         {
             s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)oldEquipBonus) * (f32)(totalStats->str +
-                GetEffect(member, 0x1, 0))));
+                GetGemEffect(member, 0x1, 0))));
             s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)newEquipBonus) *
-                (f32)(totalStats->str + GetEffect(member, 0x1, itemId))));
+                (f32)(totalStats->str + GetGemEffect(member, 0x1, itemId))));
             strengthDelta = (s16)(newStrength - oldStrength);
-            LayoutSetTextBoxInt(mSlotPane4, newStrength);
-            ITEMBOX_DELTA_COLOR(mSlotPane4, mSlotPane5, strengthDelta);
+            LayoutSetTextBoxInt(mStrengthValue, newStrength);
+            ITEMBOX_DELTA_COLOR(mStrengthValue, mStrengthLabel, strengthDelta);
         }
 
         // row C: 0x41 -> panes 0x58/0x5C
         {
             s16 agilityBase = totalStats->agi;
             s32 weightSum = SumArmorWeight(member, 0);
-            s32 weightReduction = GetCondStatById(member, 151);
+            s32 weightReduction = GetSkillBonus(member, 151);
             if (weightReduction != 0) {
                 weightSum -= weightReduction;
                 if (weightSum < 0) weightSum = 0;
             }
             agilityBase -= (s16)weightSum;
             if (agilityBase <= 0) agilityBase = 1;
-            s16 oldAgility = (0.01f * ((100.0f + (f32)rateBonus->agi + (f32)oldEquipBonus) * (f32)(agilityBase + GetEffect(member,
+            s16 oldAgility = (0.01f * ((100.0f + (f32)rateBonus->agi + (f32)oldEquipBonus) * (f32)(agilityBase + GetGemEffect(member,
                 0x41, 0))));
-            s16 newAgility = (0.01f * ((100.0f + (f32)rateBonus->agi + (f32)newEquipBonus) * (f32)(agilityBase + GetEffect(member,
+            s16 newAgility = (0.01f * ((100.0f + (f32)rateBonus->agi + (f32)newEquipBonus) * (f32)(agilityBase + GetGemEffect(member,
                 0x41, itemId))));
             s16 agilityDelta = (s16)(newAgility - oldAgility);
-            LayoutSetTextBoxInt(mSlotPane6, newAgility);
-            ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, agilityDelta);
+            LayoutSetTextBoxInt(mAgilityValue, newAgility);
+            ITEMBOX_DELTA_COLOR(mAgilityValue, mAgilityLabel, agilityDelta);
         }
 
         // row D: 0x11 + RoundHalfAway0 -> panes 0x40/0x48
         {
             s16 oldMaxHp = (totalStats->maxHp + (f32)RoundHalfAway0(0.01f * (tableStats->maxHp *
-                (f32)(rateBonus->maxHp + (oldEquipBonus + GetEffect(member, 0x11, 0))))));
+                (f32)(rateBonus->maxHp + (oldEquipBonus + GetGemEffect(member, 0x11, 0))))));
             s16 newMaxHp = (totalStats->maxHp + (f32)RoundHalfAway0(0.01f * (tableStats->maxHp *
-                (f32)(rateBonus->maxHp + (newEquipBonus + GetEffect(member, 0x11, itemId))))));
+                (f32)(rateBonus->maxHp + (newEquipBonus + GetGemEffect(member, 0x11, itemId))))));
             if (oldMaxHp > 9999) oldMaxHp = 9999;
             if (newMaxHp > 9999) newMaxHp = 9999;
             s16 maxHpDelta = (s16)(newMaxHp - oldMaxHp);
             if (stats->getHp() > (f32)newMaxHp) {
-                LayoutSetTextBoxInt(mSlotPane0, newMaxHp);
+                LayoutSetTextBoxInt(mHpValue, newMaxHp);
             }
-            LayoutSetTextBoxInt(mSlotPane2, newMaxHp);
+            LayoutSetTextBoxInt(mMaxHpValue, newMaxHp);
             GXColorS10 labelBlack = itemBoxInfo_labelNeutralBlack;
             GXColorS10 labelWhite = itemBoxInfo_labelNeutralWhite;
             GXColorS10 valueBlack = itemBoxInfo_valueNeutralBlack;
@@ -4513,10 +4532,10 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
                 valueBlack = itemBoxInfo_valueUpBlack;
                 valueWhite = itemBoxInfo_valueUpWhite;
             }
-            PaneSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
+            PaneSetTevColors(mHpValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mMaxHpValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mHpSeparator, &valueBlack, &valueWhite);
+            PaneSetTevColors(mHpLabel, &labelBlack, &labelWhite);
         }
         s16 slotId = 0;
         switch (type) {
@@ -4529,33 +4548,33 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
         }
         CItemData* item = CItemBlock::getKindItem(type, slotId);
         if (type == ITEM_KIND_WEAPON) {
-            CItemBoxCompRecord oldWeapon = BuildCmpRecord(GetFilledItemId(item));
-            CItemBoxCompRecord newWeapon = BuildCmpRecord(itemId);
+            CItemBoxWeaponRec oldWeapon = BuildWeaponRec(GetFilledItemId(item));
+            CItemBoxWeaponRec newWeapon = BuildWeaponRec(itemId);
             s32 oldEquipBonus = 0;
             s32 newEquipBonus = 0;
-            if (TestEquip(member, 0)) oldEquipBonus = GetCondStatById(member, 0x30);
-            if (TestEquip(member, itemId)) newEquipBonus = GetCondStatById(member, 0x30);
+            if (HasNoGem(member, 0)) oldEquipBonus = GetSkillBonus(member, 0x30);
+            if (HasNoGem(member, itemId)) newEquipBonus = GetSkillBonus(member, 0x30);
             s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)oldEquipBonus) * (f32)(totalStats->str +
-                GetEffect(member, 0x1, 0))));
+                GetGemEffect(member, 0x1, 0))));
             s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)newEquipBonus) *
-                (f32)(totalStats->str + GetEffect(member, 0x1, itemId))));
+                (f32)(totalStats->str + GetGemEffect(member, 0x1, itemId))));
             // oldAttackLow is not used, but retail works it out.
-            s32 oldAttackLow = (s32)oldStrength + CalcBonus1(member, (u16)oldWeapon.damageLow, 0);
-            s32 oldAttackHigh = (s32)oldStrength + CalcBonus2(member, (u16)oldWeapon.damageHigh, 0);
-            s32 newAttackLow = (s32)newStrength + CalcBonus1(member, (u16)newWeapon.damageLow, itemId);
-            s32 newAttackHigh = (s32)newStrength + CalcBonus2(member, (u16)newWeapon.damageHigh, itemId);
+            s32 oldAttackLow = (s32)oldStrength + CalcDamageLow(member, (u16)oldWeapon.damageLow, 0);
+            s32 oldAttackHigh = (s32)oldStrength + CalcDamageHigh(member, (u16)oldWeapon.damageHigh, 0);
+            s32 newAttackLow = (s32)newStrength + CalcDamageLow(member, (u16)newWeapon.damageLow, itemId);
+            s32 newAttackHigh = (s32)newStrength + CalcDamageHigh(member, (u16)newWeapon.damageHigh, itemId);
             if (newAttackLow > newAttackHigh) newAttackLow = newAttackHigh;
             s16 attackDelta = (s16)(newAttackHigh - oldAttackHigh);
             newWeapon.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) *
-                (f32)((totalStats->armEth - oldWeapon.etherDefense) + newWeapon.etherDefense + GetEffect(member, 0x31, itemId))));
-            oldWeapon.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetEffect(member,
+                (f32)((totalStats->armEth - oldWeapon.etherDefense) + newWeapon.etherDefense + GetGemEffect(member, 0x31, itemId))));
+            oldWeapon.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetGemEffect(member,
                 0x31, 0))));
             newWeapon.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) *
-                (f32)((totalStats->armPhy - oldWeapon.defense) + newWeapon.defense + GetEffect(member, 0x51, itemId))));
-            oldWeapon.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetEffect(member, 0x51, 0))));
+                (f32)((totalStats->armPhy - oldWeapon.defense) + newWeapon.defense + GetGemEffect(member, 0x51, itemId))));
+            oldWeapon.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetGemEffect(member, 0x51, 0))));
             newWeapon.critRate = (0.01f * ((100.0f + (f32)rateBonus->critRate) *
-                (f32)((totalStats->critRate - oldWeapon.critRate) + newWeapon.critRate + GetEffect(member, 0x54, itemId))));
-            oldWeapon.critRate = (0.01f * ((100.0f + (f32)rateBonus->critRate) * (f32)(totalStats->critRate + GetEffect(member,
+                (f32)((totalStats->critRate - oldWeapon.critRate) + newWeapon.critRate + GetGemEffect(member, 0x54, itemId))));
+            oldWeapon.critRate = (0.01f * ((100.0f + (f32)rateBonus->critRate) * (f32)(totalStats->critRate + GetGemEffect(member,
                 0x54, 0))));
             s16 defenseDelta = (s16)(newWeapon.defense - oldWeapon.defense);
             s16 etherDefenseDelta = (s16)(newWeapon.etherDefense - oldWeapon.etherDefense);
@@ -4569,61 +4588,61 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
                 guardRateDelta = 0;
             }
             str.format("%d%s%d", newAttackLow, BdatGetStrByTableKey("MNU_item", "name", 0xB), newAttackHigh);
-            SetLayoutSelfText(mSlotPane10, str.c_str(), nullptr);
+            SetLayoutSelfText(mAttackValue, str.c_str(), nullptr);
             bool showOld = canEquip == 0;
-            LayoutSetTextBoxInt(mSlotPane12, showOld ? oldWeapon.defense : newWeapon.defense);
-            LayoutSetTextBoxInt(mSlotPane14, showOld ? oldWeapon.etherDefense : newWeapon.etherDefense);
+            LayoutSetTextBoxInt(mDefenseValue, showOld ? oldWeapon.defense : newWeapon.defense);
+            LayoutSetTextBoxInt(mEtherDefenseValue, showOld ? oldWeapon.etherDefense : newWeapon.etherDefense);
             const char* percentSuffix = BdatGetStrByTableKey("MNU_item", "name", 0x80);
             str.format("%d%s", showOld ? oldWeapon.critRate : newWeapon.critRate, percentSuffix);
-            SetLayoutSelfText(mSlotPane16, str.c_str(), nullptr);
+            SetLayoutSelfText(mCritRateValue, str.c_str(), nullptr);
             str.format("%d%s", (s32)totalStats->guardRate + (s32)guardRateDelta, BdatGetStrByTableKey("MNU_item", "name", 0x80));
-            SetLayoutSelfText(mSlotPane18, str.c_str(), nullptr);
+            SetLayoutSelfText(mGuardRateValue, str.c_str(), nullptr);
             // delta colors (5 rows)
-            ITEMBOX_DELTA_COLOR(mSlotPane10, mSlotPane11, attackDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane12, mSlotPane13, defenseDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane14, mSlotPane15, etherDefenseDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane16, mSlotPane17, critRateDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane18, mSlotPane19, guardRateDelta);
+            ITEMBOX_DELTA_COLOR(mAttackValue, mAttackLabel, attackDelta);
+            ITEMBOX_DELTA_COLOR(mDefenseValue, mDefenseLabel, defenseDelta);
+            ITEMBOX_DELTA_COLOR(mEtherDefenseValue, mEtherDefenseLabel, etherDefenseDelta);
+            ITEMBOX_DELTA_COLOR(mCritRateValue, mCritRateLabel, critRateDelta);
+            ITEMBOX_DELTA_COLOR(mGuardRateValue, mGuardRateLabel, guardRateDelta);
         } else {
-            CItemBoxSlotFlags oldArmor = BuildSlotFlags(GetFilledItemId(item));
-            CItemBoxSlotFlags newArmor = BuildSlotFlags(itemId);
-            oldArmor.v[2] = (s16)SumArmorWeight(member, GetFilledItemId(item));
-            newArmor.v[2] = (s16)SumArmorWeight(member, itemId);
+            CItemBoxArmourRec oldArmor = BuildArmourRec(GetFilledItemId(item));
+            CItemBoxArmourRec newArmor = BuildArmourRec(itemId);
+            oldArmor.weight = (s16)SumArmorWeight(member, GetFilledItemId(item));
+            newArmor.weight = (s16)SumArmorWeight(member, itemId);
             s32 oldEquipBonus = 0;
             s32 newEquipBonus = 0;
-            if (TestEquip(member, 0)) oldEquipBonus = GetCondStatById(member, 0x30);
-            if (TestEquip(member, itemId)) newEquipBonus = GetCondStatById(member, 0x30);
+            if (HasNoGem(member, 0)) oldEquipBonus = GetSkillBonus(member, 0x30);
+            if (HasNoGem(member, itemId)) newEquipBonus = GetSkillBonus(member, 0x30);
             // arm-type scaling of the entry value pairs
             u8 oldArmorType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(GetFilledItemId(item)));
             switch (oldArmorType) {
                 case ARM_TYPE_HEAVY: {
-                    s32 v = GetCondStatById(member, 0xD);
+                    s32 v = GetSkillBonus(member, 0xD);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale);
-                        oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale);
+                        oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale);
+                        oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale);
                     }
-                    v = GetCondStatById(member, 0x24);
+                    v = GetSkillBonus(member, 0x24);
                     if (v != 0) {
-                        oldArmor.v[1] = (s16)(oldArmor.v[1] + (s16)v);
+                        oldArmor.etherDefense = (s16)(oldArmor.etherDefense + (s16)v);
                     }
                     break;
                 }
                 case ARM_TYPE_MEDIUM: {
-                    s32 v = GetCondStatById(member, 0xC);
+                    s32 v = GetSkillBonus(member, 0xC);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale);
-                        oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale);
+                        oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale);
+                        oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale);
                     }
                     break;
                 }
                 case ARM_TYPE_LIGHT: {
-                    s32 v = GetCondStatById(member, 0xB);
+                    s32 v = GetSkillBonus(member, 0xB);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale);
-                        oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale);
+                        oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale);
+                        oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale);
                     }
                     break;
                 }
@@ -4631,63 +4650,63 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
             u8 newArmorType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(itemId));
             switch (newArmorType) {
                 case ARM_TYPE_HEAVY: {
-                    s32 v = GetCondStatById(member, 0xD);
+                    s32 v = GetSkillBonus(member, 0xD);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale);
-                        newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale);
+                        newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale);
+                        newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale);
                     }
-                    v = GetCondStatById(member, 0x24);
+                    v = GetSkillBonus(member, 0x24);
                     if (v != 0) {
-                        newArmor.v[1] = (s16)(newArmor.v[1] + (s16)v);
+                        newArmor.etherDefense = (s16)(newArmor.etherDefense + (s16)v);
                     }
                     break;
                 }
                 case ARM_TYPE_MEDIUM: {
-                    s32 v = GetCondStatById(member, 0xC);
+                    s32 v = GetSkillBonus(member, 0xC);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale);
-                        newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale);
+                        newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale);
+                        newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale);
                     }
                     break;
                 }
                 case ARM_TYPE_LIGHT: {
-                    s32 v = GetCondStatById(member, 0xB);
+                    s32 v = GetSkillBonus(member, 0xB);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale);
-                        newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale);
+                        newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale);
+                        newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale);
                     }
                     break;
                 }
             }
             // weight
-            s32 weightReduction = GetCondStatById(member, 0x97);
+            s32 weightReduction = GetSkillBonus(member, 0x97);
             if (weightReduction != 0) {
-                oldArmor.v[2] = (s16)(oldArmor.v[2] - (s16)weightReduction);
-                newArmor.v[2] = (s16)(newArmor.v[2] - (s16)weightReduction);
-                if (oldArmor.v[2] < 0) oldArmor.v[2] = 0;
-                if (newArmor.v[2] < 0) newArmor.v[2] = 0;
+                oldArmor.weight = (s16)(oldArmor.weight - (s16)weightReduction);
+                newArmor.weight = (s16)(newArmor.weight - (s16)weightReduction);
+                if (oldArmor.weight < 0) oldArmor.weight = 0;
+                if (newArmor.weight < 0) newArmor.weight = 0;
             }
             s16 slotSum = (s16)(charObj->equip.items[0] + charObj->equip.items[1] + charObj->equip.items[2] +
                 charObj->equip.items[3] + charObj->equip.items[4]);
             if (slotSum <= -5) {
-                GetCondStatById(member, 0x1A);
+                GetSkillBonus(member, 0x1A);
             }
             // bars (armor stat pair updates)
-            newArmor.v[1] = (0.01f * ((100.0f + (f32)rateBonus->armEth) *
-                (f32)((totalStats->armEth - oldArmor.v[1]) + newArmor.v[1] + GetEffect(member, 0x31, itemId))));
-            oldArmor.v[1] = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetEffect(member, 0x31, 0))));
-            newArmor.v[0] = (0.01f * ((100.0f + (f32)rateBonus->armPhy) *
-                (f32)((totalStats->armPhy - oldArmor.v[0]) + newArmor.v[0] + GetEffect(member, 0x51, itemId))));
-            oldArmor.v[0] = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetEffect(member, 0x51, 0))));
-            s16 defenseDelta = (s16)(newArmor.v[0] - oldArmor.v[0]);
-            s16 etherDefenseDelta = (s16)(newArmor.v[1] - oldArmor.v[1]);
+            newArmor.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) *
+                (f32)((totalStats->armEth - oldArmor.etherDefense) + newArmor.etherDefense + GetGemEffect(member, 0x31, itemId))));
+            oldArmor.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetGemEffect(member, 0x31, 0))));
+            newArmor.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) *
+                (f32)((totalStats->armPhy - oldArmor.defense) + newArmor.defense + GetGemEffect(member, 0x51, itemId))));
+            oldArmor.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetGemEffect(member, 0x51, 0))));
+            s16 defenseDelta = (s16)(newArmor.defense - oldArmor.defense);
+            s16 etherDefenseDelta = (s16)(newArmor.etherDefense - oldArmor.etherDefense);
             s16 agilityDelta;
             s16 oldAgility = (0.01f * ((100.0f + (f32)rateBonus->agi + (f32)oldEquipBonus) *
-                (f32)((totalStats->agi - oldArmor.v[2]) + GetEffect(member, 0x41, 0))));
-            s16 newAgility = (0.01f * ((100.0f + (f32)newEquipBonus) * (f32)((totalStats->agi - newArmor.v[2]) + GetEffect(member,
+                (f32)((totalStats->agi - oldArmor.weight) + GetGemEffect(member, 0x41, 0))));
+            s16 newAgility = (0.01f * ((100.0f + (f32)newEquipBonus) * (f32)((totalStats->agi - newArmor.weight) + GetGemEffect(member,
                 0x41, itemId))));
             if (oldAgility <= 0) oldAgility = 1;
             if (newAgility <= 0) newAgility = 1;
@@ -4696,33 +4715,33 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
             // embedded weapon block
             CItemData* weapon = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
             if (weapon != nullptr && weapon->mBits != 0) {
-                CItemBoxCompRecord weaponStats = BuildCmpRecord(weapon->mWord.mId);
+                CItemBoxWeaponRec weaponStats = BuildWeaponRec(weapon->mWord.mId);
                 s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)oldEquipBonus) *
-                    (f32)(totalStats->str + GetEffect(member, 0x1, 0))));
+                    (f32)(totalStats->str + GetGemEffect(member, 0x1, 0))));
                 s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)newEquipBonus) *
-                    (f32)(totalStats->str + GetEffect(member, 0x1, itemId))));
-                s32 oldAttackLow = (s32)oldStrength + CalcBonus1(member, (u16)weaponStats.damageLow, 0); // not used
-                s32 oldAttackHigh = (s32)oldStrength + CalcBonus2(member, (u16)weaponStats.damageHigh, 0);
-                s32 newAttackLow = (s32)newStrength + CalcBonus1(member, (u16)weaponStats.damageLow, itemId);
-                s32 newAttackHigh = (s32)newStrength + CalcBonus2(member, (u16)weaponStats.damageHigh, itemId);
+                    (f32)(totalStats->str + GetGemEffect(member, 0x1, itemId))));
+                s32 oldAttackLow = (s32)oldStrength + CalcDamageLow(member, (u16)weaponStats.damageLow, 0); // not used
+                s32 oldAttackHigh = (s32)oldStrength + CalcDamageHigh(member, (u16)weaponStats.damageHigh, 0);
+                s32 newAttackLow = (s32)newStrength + CalcDamageLow(member, (u16)weaponStats.damageLow, itemId);
+                s32 newAttackHigh = (s32)newStrength + CalcDamageHigh(member, (u16)weaponStats.damageHigh, itemId);
                 if (newAttackLow > newAttackHigh) newAttackLow = newAttackHigh;
                 attackDelta = newAttackHigh - oldAttackHigh;
                 str.format("%d%s%d", newAttackLow, BdatGetStrByTableKey("MNU_item", "name", 0xB), newAttackHigh);
-                SetLayoutSelfText(mSlotPane10, str.c_str(), nullptr);
+                SetLayoutSelfText(mAttackValue, str.c_str(), nullptr);
             }
             // numbers
-            LayoutSetTextBoxInt(mSlotPane12, newArmor.v[0]);
-            LayoutSetTextBoxInt(mSlotPane14, newArmor.v[1]);
-            LayoutSetTextBoxInt(mSlotPane6, newAgility);
+            LayoutSetTextBoxInt(mDefenseValue, newArmor.defense);
+            LayoutSetTextBoxInt(mEtherDefenseValue, newArmor.etherDefense);
+            LayoutSetTextBoxInt(mAgilityValue, newAgility);
             // delta colors (4 rows)
-            ITEMBOX_DELTA_COLOR(mSlotPane10, mSlotPane11, attackDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane12, mSlotPane13, defenseDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane14, mSlotPane15, etherDefenseDelta);
-            ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, agilityDelta);
+            ITEMBOX_DELTA_COLOR(mAttackValue, mAttackLabel, attackDelta);
+            ITEMBOX_DELTA_COLOR(mDefenseValue, mDefenseLabel, defenseDelta);
+            ITEMBOX_DELTA_COLOR(mEtherDefenseValue, mEtherDefenseLabel, etherDefenseDelta);
+            ITEMBOX_DELTA_COLOR(mAgilityValue, mAgilityLabel, agilityDelta);
         }
 
     } else if (canEquip == 0 && (type == ITEM_KIND_WEAPON || (type >= ITEM_KIND_HEAD && type <= ITEM_KIND_LEGG))) {
-        if (type != ITEM_KIND_WEAPON && TestBdatFlag(member, itemId)) {
+        if (type != ITEM_KIND_WEAPON && CanWearArmour(member, itemId)) {
             s16 slotId = 0;
             switch (type) {
                 case ITEM_KIND_HEAD: slotId = charObj->equip.items[0]; break;
@@ -4732,65 +4751,65 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
                 case ITEM_KIND_LEGG: slotId = charObj->equip.items[4]; break;
             }
             CItemData* item = CItemBlock::getKindItem(type, slotId);
-            CItemBoxSlotFlags oldArmor = BuildSlotFlags(GetFilledItemId(item));
-            CItemBoxSlotFlags newArmor = BuildSlotFlags(itemId);
-            oldArmor.v[2] = (s16)SumArmorWeight(member, GetFilledItemId(item));
-            newArmor.v[2] = (s16)SumArmorWeight(member, itemId);
+            CItemBoxArmourRec oldArmor = BuildArmourRec(GetFilledItemId(item));
+            CItemBoxArmourRec newArmor = BuildArmourRec(itemId);
+            oldArmor.weight = (s16)SumArmorWeight(member, GetFilledItemId(item));
+            newArmor.weight = (s16)SumArmorWeight(member, itemId);
             s32 oldEquipBonus = 0;
             s32 newEquipBonus = 0;
-            if (TestEquip(member, 0)) oldEquipBonus = GetCondStatById(member, 0x30);
-            if (TestEquip(member, itemId)) newEquipBonus = GetCondStatById(member, 0x30);
+            if (HasNoGem(member, 0)) oldEquipBonus = GetSkillBonus(member, 0x30);
+            if (HasNoGem(member, itemId)) newEquipBonus = GetSkillBonus(member, 0x30);
             // The three values without the new item (oldEther, oldStrength, oldMaxHp) are not used, but retail works them out.
             s16 oldEther = (0.01f * ((100.0f + (f32)rateBonus->eth + (f32)oldEquipBonus) * (f32)(totalStats->eth +
-                GetEffect(member, 0x21, 0))));
+                GetGemEffect(member, 0x21, 0))));
             s16 newEther = (0.01f * ((100.0f + (f32)rateBonus->eth + (f32)newEquipBonus) * (f32)(totalStats->eth +
-                GetEffect(member, 0x21, itemId))));
-            LayoutSetTextBoxInt(mSlotPane8, (s16)newEther);
+                GetGemEffect(member, 0x21, itemId))));
+            LayoutSetTextBoxInt(mEtherValue, (s16)newEther);
             s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)oldEquipBonus) * (f32)(totalStats->str +
-                GetEffect(member, 0x1, 0))));
+                GetGemEffect(member, 0x1, 0))));
             s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)newEquipBonus) *
-                (f32)(totalStats->str + GetEffect(member, 0x1, itemId))));
-            LayoutSetTextBoxInt(mSlotPane4, (s16)newStrength);
+                (f32)(totalStats->str + GetGemEffect(member, 0x1, itemId))));
+            LayoutSetTextBoxInt(mStrengthValue, (s16)newStrength);
             s16 oldMaxHp = (totalStats->maxHp + (f32)RoundHalfAway0(0.01f * (tableStats->maxHp *
-                (f32)(rateBonus->maxHp + (oldEquipBonus + GetEffect(member, 0x11, 0))))));
+                (f32)(rateBonus->maxHp + (oldEquipBonus + GetGemEffect(member, 0x11, 0))))));
             s16 newMaxHp = (totalStats->maxHp + (f32)RoundHalfAway0(0.01f * (tableStats->maxHp *
-                (f32)(rateBonus->maxHp + (newEquipBonus + GetEffect(member, 0x11, itemId))))));
+                (f32)(rateBonus->maxHp + (newEquipBonus + GetGemEffect(member, 0x11, itemId))))));
             if (newMaxHp > 9999) newMaxHp = 9999;
             if (stats->getHp() > (f32)newMaxHp) {
-                LayoutSetTextBoxInt(mSlotPane0, newMaxHp);
+                LayoutSetTextBoxInt(mHpValue, newMaxHp);
             }
-            LayoutSetTextBoxInt(mSlotPane2, newMaxHp);
+            LayoutSetTextBoxInt(mMaxHpValue, newMaxHp);
             // arm-type scaling of entry value pairs
             u8 oldArmorType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(GetFilledItemId(item)));
             switch (oldArmorType) {
                 case ARM_TYPE_HEAVY: {
-                    s32 v = GetCondStatById(member, 0xD);
+                    s32 v = GetSkillBonus(member, 0xD);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale);
-                        oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale);
+                        oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale);
+                        oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale);
                     }
-                    v = GetCondStatById(member, 0x24);
+                    v = GetSkillBonus(member, 0x24);
                     if (v != 0) {
-                        oldArmor.v[1] = (s16)(oldArmor.v[1] + (s16)v);
+                        oldArmor.etherDefense = (s16)(oldArmor.etherDefense + (s16)v);
                     }
                     break;
                 }
                 case ARM_TYPE_MEDIUM: {
-                    s32 v = GetCondStatById(member, 0xC);
+                    s32 v = GetSkillBonus(member, 0xC);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale);
-                        oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale);
+                        oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale);
+                        oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale);
                     }
                     break;
                 }
                 case ARM_TYPE_LIGHT: {
-                    s32 v = GetCondStatById(member, 0xB);
+                    s32 v = GetSkillBonus(member, 0xB);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        oldArmor.v[0] = (s16)(s32)((f32)oldArmor.v[0] * scale);
-                        oldArmor.v[1] = (s16)(s32)((f32)oldArmor.v[1] * scale);
+                        oldArmor.defense = (s16)(s32)((f32)oldArmor.defense * scale);
+                        oldArmor.etherDefense = (s16)(s32)((f32)oldArmor.etherDefense * scale);
                     }
                     break;
                 }
@@ -4798,108 +4817,108 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
             u8 newArmorType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(itemId));
             switch (newArmorType) {
                 case ARM_TYPE_HEAVY: {
-                    s32 v = GetCondStatById(member, 0xD);
+                    s32 v = GetSkillBonus(member, 0xD);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale);
-                        newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale);
+                        newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale);
+                        newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale);
                     }
-                    v = GetCondStatById(member, 0x24);
+                    v = GetSkillBonus(member, 0x24);
                     if (v != 0) {
-                        newArmor.v[1] = (s16)(newArmor.v[1] + (s16)v);
+                        newArmor.etherDefense = (s16)(newArmor.etherDefense + (s16)v);
                     }
                     break;
                 }
                 case ARM_TYPE_MEDIUM: {
-                    s32 v = GetCondStatById(member, 0xC);
+                    s32 v = GetSkillBonus(member, 0xC);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale);
-                        newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale);
+                        newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale);
+                        newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale);
                     }
                     break;
                 }
                 case ARM_TYPE_LIGHT: {
-                    s32 v = GetCondStatById(member, 0xB);
+                    s32 v = GetSkillBonus(member, 0xB);
                     if (v != 0) {
                         f32 scale = 100.0f + (f32)v; scale *= 0.01f;
-                        newArmor.v[0] = (s16)(s32)((f32)newArmor.v[0] * scale);
-                        newArmor.v[1] = (s16)(s32)((f32)newArmor.v[1] * scale);
+                        newArmor.defense = (s16)(s32)((f32)newArmor.defense * scale);
+                        newArmor.etherDefense = (s16)(s32)((f32)newArmor.etherDefense * scale);
                     }
                     break;
                 }
             }
             // weight
-            s32 weightReduction = GetCondStatById(member, 0x97);
+            s32 weightReduction = GetSkillBonus(member, 0x97);
             if (weightReduction != 0) {
-                oldArmor.v[2] = (s16)(oldArmor.v[2] - (s16)weightReduction);
-                newArmor.v[2] = (s16)(newArmor.v[2] - (s16)weightReduction);
-                if (oldArmor.v[2] < 0) oldArmor.v[2] = 0;
-                if (newArmor.v[2] < 0) newArmor.v[2] = 0;
+                oldArmor.weight = (s16)(oldArmor.weight - (s16)weightReduction);
+                newArmor.weight = (s16)(newArmor.weight - (s16)weightReduction);
+                if (oldArmor.weight < 0) oldArmor.weight = 0;
+                if (newArmor.weight < 0) newArmor.weight = 0;
             }
             s16 slotSum = (s16)(charObj->equip.items[0] + charObj->equip.items[1] + charObj->equip.items[2] +
                 charObj->equip.items[3] + charObj->equip.items[4]);
             if (slotSum <= -5) {
-                GetCondStatById(member, 0x1A);
+                GetSkillBonus(member, 0x1A);
             }
             // bars (armor stat pair updates)
-            newArmor.v[1] = (0.01f * ((100.0f + (f32)rateBonus->armEth) *
-                (f32)((totalStats->armEth - oldArmor.v[1]) + newArmor.v[1] + GetEffect(member, 0x31, itemId))));
-            oldArmor.v[1] = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetEffect(member, 0x31, 0))));
-            newArmor.v[0] = (0.01f * ((100.0f + (f32)rateBonus->armPhy) *
-                (f32)((totalStats->armPhy - oldArmor.v[0]) + newArmor.v[0] + GetEffect(member, 0x51, itemId))));
-            oldArmor.v[0] = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetEffect(member, 0x51, 0))));
+            newArmor.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) *
+                (f32)((totalStats->armEth - oldArmor.etherDefense) + newArmor.etherDefense + GetGemEffect(member, 0x31, itemId))));
+            oldArmor.etherDefense = (0.01f * ((100.0f + (f32)rateBonus->armEth) * (f32)(totalStats->armEth + GetGemEffect(member, 0x31, 0))));
+            newArmor.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) *
+                (f32)((totalStats->armPhy - oldArmor.defense) + newArmor.defense + GetGemEffect(member, 0x51, itemId))));
+            oldArmor.defense = (0.01f * ((100.0f + (f32)rateBonus->armPhy) * (f32)(totalStats->armPhy + GetGemEffect(member, 0x51, 0))));
             // oldAgility is not used, but retail works it out.
             s16 oldAgility = (0.01f * ((100.0f + (f32)rateBonus->agi + (f32)oldEquipBonus) *
-                (f32)((totalStats->agi - oldArmor.v[2]) + GetEffect(member, 0x41, 0))));
-            s16 newAgility = (0.01f * ((100.0f + (f32)newEquipBonus) * (f32)((totalStats->agi - newArmor.v[2]) + GetEffect(member,
+                (f32)((totalStats->agi - oldArmor.weight) + GetGemEffect(member, 0x41, 0))));
+            s16 newAgility = (0.01f * ((100.0f + (f32)newEquipBonus) * (f32)((totalStats->agi - newArmor.weight) + GetGemEffect(member,
                 0x41, itemId))));
             if (newAgility <= 0) newAgility = 1;
             // embedded weapon block
             CItemData* weapon = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
             if (weapon != nullptr && weapon->mBits != 0) {
-                CItemBoxCompRecord weaponStats = BuildCmpRecord(weapon->mWord.mId);
+                CItemBoxWeaponRec weaponStats = BuildWeaponRec(weapon->mWord.mId);
                 s16 oldStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)oldEquipBonus) *
-                    (f32)(totalStats->str + GetEffect(member, 0x1, 0))));
+                    (f32)(totalStats->str + GetGemEffect(member, 0x1, 0))));
                 s16 newStrength = (0.01f * ((100.0f + (f32)rateBonus->str + (f32)newEquipBonus) *
-                    (f32)(totalStats->str + GetEffect(member, 0x1, itemId))));
-                s32 oldAttackLow = (s32)oldStrength + CalcBonus1(member, (u16)weaponStats.damageLow, 0); // not used
-                s32 oldAttackHigh = (s32)oldStrength + CalcBonus2(member, (u16)weaponStats.damageHigh, 0);
-                s32 newAttackLow = (s32)newStrength + CalcBonus1(member, (u16)weaponStats.damageLow, itemId);
-                s32 newAttackHigh = (s32)newStrength + CalcBonus2(member, (u16)weaponStats.damageHigh, itemId);
+                    (f32)(totalStats->str + GetGemEffect(member, 0x1, itemId))));
+                s32 oldAttackLow = (s32)oldStrength + CalcDamageLow(member, (u16)weaponStats.damageLow, 0); // not used
+                s32 oldAttackHigh = (s32)oldStrength + CalcDamageHigh(member, (u16)weaponStats.damageHigh, 0);
+                s32 newAttackLow = (s32)newStrength + CalcDamageLow(member, (u16)weaponStats.damageLow, itemId);
+                s32 newAttackHigh = (s32)newStrength + CalcDamageHigh(member, (u16)weaponStats.damageHigh, itemId);
                 if (newAttackLow > newAttackHigh) newAttackLow = newAttackHigh;
                 str.format("%d%s%d", newAttackLow, BdatGetStrByTableKey("MNU_item", "name", 0xB), newAttackHigh);
-                SetLayoutSelfText(mSlotPane10, str.c_str(), nullptr);
+                SetLayoutSelfText(mAttackValue, str.c_str(), nullptr);
             }
             // numbers
-            LayoutSetTextBoxInt(mSlotPane12, newArmor.v[0]);
-            LayoutSetTextBoxInt(mSlotPane14, newArmor.v[1]);
-            LayoutSetTextBoxInt(mSlotPane6, newAgility);
+            LayoutSetTextBoxInt(mDefenseValue, newArmor.defense);
+            LayoutSetTextBoxInt(mEtherDefenseValue, newArmor.etherDefense);
+            LayoutSetTextBoxInt(mAgilityValue, newAgility);
             // 20x color application (selected palette A8/B0/C8/D0)
             GXColorS10 labelBlack = itemBoxInfo_slotValueBlack;
             GXColorS10 labelWhite = itemBoxInfo_slotValueWhite;
             GXColorS10 valueBlack = itemBoxInfo_nameValueBlack;
             GXColorS10 valueWhite = itemBoxInfo_nameValueWhite;
-            PaneSetTevColors(mSlotPane0, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane2, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane3, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
-            PaneSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
-            PaneSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
+            PaneSetTevColors(mHpValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mMaxHpValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mHpSeparator, &valueBlack, &valueWhite);
+            PaneSetTevColors(mHpLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mStrengthValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mStrengthLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mAgilityValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mAgilityLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mEtherValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mEtherLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mAttackValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mAttackLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mDefenseValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mDefenseLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mEtherDefenseValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mEtherDefenseLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mCritRateValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mCritRateLabel, &labelBlack, &labelWhite);
+            PaneSetTevColors(mGuardRateValue, &valueBlack, &valueWhite);
+            PaneSetTevColors(mGuardRateLabel, &labelBlack, &labelWhite);
 
         } else {
         // ---- simple path ----
@@ -4907,34 +4926,34 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
         GXColorS10 labelWhite = itemBoxInfo_slotValueWhite;
         GXColorS10 valueBlack = itemBoxInfo_nameValueBlack;
         GXColorS10 valueWhite = itemBoxInfo_nameValueWhite;
-        SetLayoutSelfText(mSlotPane0, "", nullptr);
-        SetLayoutSelfText(mSlotPane2, "", nullptr);
-        SetLayoutSelfText(mSlotPane3, "", nullptr);
-        PaneSetTevColors(mSlotPane1, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane4, "", nullptr);
-        PaneSetTevColors(mSlotPane4, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane5, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane6, "", nullptr);
-        PaneSetTevColors(mSlotPane6, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane7, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane8, "", nullptr);
-        PaneSetTevColors(mSlotPane8, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane9, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane10, "", nullptr);
-        PaneSetTevColors(mSlotPane10, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane11, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane12, "", nullptr);
-        PaneSetTevColors(mSlotPane12, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane13, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane14, "", nullptr);
-        PaneSetTevColors(mSlotPane14, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane15, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane16, "", nullptr);
-        PaneSetTevColors(mSlotPane16, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane17, &labelBlack, &labelWhite);
-        SetLayoutSelfText(mSlotPane18, "", nullptr);
-        PaneSetTevColors(mSlotPane18, &valueBlack, &valueWhite);
-        PaneSetTevColors(mSlotPane19, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mHpValue, "", nullptr);
+        SetLayoutSelfText(mMaxHpValue, "", nullptr);
+        SetLayoutSelfText(mHpSeparator, "", nullptr);
+        PaneSetTevColors(mHpLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mStrengthValue, "", nullptr);
+        PaneSetTevColors(mStrengthValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mStrengthLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mAgilityValue, "", nullptr);
+        PaneSetTevColors(mAgilityValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mAgilityLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mEtherValue, "", nullptr);
+        PaneSetTevColors(mEtherValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mEtherLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mAttackValue, "", nullptr);
+        PaneSetTevColors(mAttackValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mAttackLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mDefenseValue, "", nullptr);
+        PaneSetTevColors(mDefenseValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mDefenseLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mEtherDefenseValue, "", nullptr);
+        PaneSetTevColors(mEtherDefenseValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mEtherDefenseLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mCritRateValue, "", nullptr);
+        PaneSetTevColors(mCritRateValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mCritRateLabel, &labelBlack, &labelWhite);
+        SetLayoutSelfText(mGuardRateValue, "", nullptr);
+        PaneSetTevColors(mGuardRateValue, &valueBlack, &valueWhite);
+        PaneSetTevColors(mGuardRateLabel, &labelBlack, &labelWhite);
         }
     }
 
@@ -5259,26 +5278,26 @@ ItemBoxInfoCopy::ItemBoxInfoCopy(unsigned short id, unsigned int v, unsigned cha
     rank = skillRank;
 }
 
-s32 CItemBoxInfo2::CalcBonus1(u16 member, s32 damage, u16 itemId) {
-    s32 prod = damage * (GetEffect(member, 0x52, itemId) + GetCondStat2D(member) + 0x64);
+s32 CItemBoxInfo2::CalcDamageLow(u16 member, s32 damage, u16 itemId) {
+    s32 prod = damage * (GetGemEffect(member, 0x52, itemId) + GetSkillBonus2D(member) + 0x64);
     return 0.01f * prod;
 }
 
-s32 CItemBoxInfo2::CalcBonus2(u16 member, s32 damage, u16 itemId) {
-    s32 prod = (GetEffect(member, 0x53, itemId) + GetCondStat2D(member) + 0x64) * damage;
+s32 CItemBoxInfo2::CalcDamageHigh(u16 member, s32 damage, u16 itemId) {
+    s32 prod = (GetGemEffect(member, 0x53, itemId) + GetSkillBonus2D(member) + 0x64) * damage;
     return 0.01f * prod;
 }
 
-u32 CItemBoxInfo2::GetCondStat2D(u32 member) {
+u32 CItemBoxInfo2::GetSkillBonus2D(u32 member) {
     cf::CActorParamStatusTable* obj = &cf::CtrlObjectParamWork::getCharEntry((u8)member)->mStatusTable;
     if (obj->TestBit(0x2d) != 0) {
         return obj->SumValues(0x2d);
     }
     return 0;
 }
-// As CItemBoxInfo::GetEffect, but the candidate is only an item id: its fixed gems come
+// As CItemBoxInfo::GetGemEffect, but the candidate is only an item id: its fixed gems come
 // from the item table.
-s32 CItemBoxInfo2::GetEffect(u16 pcId, u32 skillId, u16 itemId) {
+s32 CItemBoxInfo2::GetGemEffect(u16 pcId, u32 skillId, u16 itemId) {
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(pcId);
     BdatHeader* nameObj = LookupItemTypeTable(itemId);
     u16 nameId = BdatGetItemId(itemId);
@@ -5359,7 +5378,7 @@ s32 CItemBoxInfo2::GetEffect(u16 pcId, u32 skillId, u16 itemId) {
     return result;
 }
 
-u32 CItemBoxInfo2::GetCondStatById(u16 member, u32 skillId) {
+u32 CItemBoxInfo2::GetSkillBonus(u16 member, u32 skillId) {
     cf::CActorParamStatusTable* obj;
     u32 result = 0;
     obj = &cf::CtrlObjectParamWork::getCharEntry(member)->mStatusTable;
@@ -5368,13 +5387,14 @@ u32 CItemBoxInfo2::GetCondStatById(u16 member, u32 skillId) {
     }
     return result;
 }
-u32 CItemBoxInfo2::TestBdatFlag(u32 member, u16 itemId) {
+u32 CItemBoxInfo2::CanWearArmour(u32 member, u16 itemId) {
     if (member == 0 || itemId == 0) return 0;
     char buf[0x20];
     sprintf(buf, "pc%d", member);
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
     return BdatGetU8Direct(g, buf, BdatGetItemId(itemId)) != 0;
 }
+// What the armour takes off the agility, with the new item in place of the one of its kind.
 u32 CItemBoxInfo2::SumArmorWeight(u16 member, u16 itemId) {
     if (member == 0) return 0;
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
@@ -5404,8 +5424,8 @@ u32 CItemBoxInfo2::SumArmorWeight(u16 member, u16 itemId) {
     }
     return result;
 }
-// True if the member's equipment, with the candidate put on, holds no gem at all.
-bool CItemBoxInfo2::TestEquip(u16 pcId, u16 itemId) {
+// Whether the member's equipment, with the new item put on, holds no gem at all.
+bool CItemBoxInfo2::HasNoGem(u16 pcId, u16 itemId) {
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(pcId);
     BdatHeader* nameObj = LookupItemTypeTable(itemId);
     u16 nameId = BdatGetItemId(itemId);
@@ -5461,11 +5481,11 @@ bool CItemBoxInfo2::TestEquip(u16 pcId, u16 itemId) {
 
 bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
     CFileHandle* fh = file->mFileHandle;
-    if (mFileHandle1 == fh) {
-        mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x18000,
+    if (mArcFile == fh) {
+        mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x18000,
                                       "CItemBoxInfo2", 1);
-        CLayoutRegionScope host(&mRegion1);
-        u8* data = mFileHandle1->getData();
+        CLayoutRegionScope host(&mMemRegion);
+        u8* data = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(data, "arc");
@@ -5520,10 +5540,10 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
 
-        if (mKind != 1 && mKind != 2) {
+        if (mKind != CItemBoxInfo::KIND_SELL && mKind != CItemBoxInfo::KIND_BUY) {
             mpLayout->GetRootPane()->FindPaneByName("nul_shop", true)->SetVisible(false);
         }
-        if (mKind != 3) {
+        if (mKind != CItemBoxInfo::KIND_EXCHANGE) {
             mpLayout->GetRootPane()->FindPaneByName("nul_excange", true)->SetVisible(false);
         }
 
@@ -5551,14 +5571,14 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para23", BdatGetStrByTableKey("MNU_item", "name", 47), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para704", BdatGetStrByTableKey("MNU_item", "name", 130), nullptr);
 
-        if ((u8)(mKind + 255) <= 1) {
+        if (mKind == CItemBoxInfo::KIND_SELL || mKind == CItemBoxInfo::KIND_BUY) {
             char* label = BdatGetStrByTableKey("MNU_item", "name", 3);
             ml::FixStr<32> caption;
             caption.format("%d%s", CItemBlock::getMoney(), label);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_gold01_00",
                           caption.c_str(), nullptr);
-        } else if (mKind == 3) {
-            u8 kind = (u8)getNpcRace(mMode);
+        } else if (mKind == CItemBoxInfo::KIND_EXCHANGE) {
+            u8 kind = (u8)getNpcRace(mNpcId);
             char* s;
             if (kind == 0) {
                 s = BdatGetStrByTableKey("MNU_relate", "name", 0x24);
@@ -5567,7 +5587,7 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
             }
             LayoutSetTextBoxFmtValue(mpLayout, "txt_npctype", s, nullptr);
             char* name = BdatGetStrDirect(
-                ::cf::CfBdat::spFldNpcListFileData, "name", mMode);
+                ::cf::CfBdat::spFldNpcListFileData, "name", mNpcId);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_npcname",
                           GetBdatNameByNumId(name), nullptr);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_npcframe",
@@ -5633,7 +5653,7 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         itemBoxInfo_nameValueBlack.a = itemBoxInfo_nameLabelBlack.a;
         itemBoxInfo_nameValueWhite.a = itemBoxInfo_nameLabelWhite.a;
 
-        StampSlotTex();
+        ShowMembers();
 
         mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(false);
         mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true)->SetVisible(false);
@@ -5647,44 +5667,44 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         mpLayout->GetRootPane()->FindPaneByName("nul_scnd", true)->SetVisible(false);
 
         nw4r::lyt::Pane* cacheRoot = mpLayout->GetRootPane();
-        mSlotPane0 = cacheRoot->FindPaneByName("txt_value703", true);
-        mSlotPane1 = cacheRoot->FindPaneByName("txt_para703", true);
-        mSlotPane2 = cacheRoot->FindPaneByName("txt_value704", true);
-        mSlotPane3 = cacheRoot->FindPaneByName("txt_para704", true);
-        mSlotPane4 = cacheRoot->FindPaneByName("txt_value705", true);
-        mSlotPane5 = cacheRoot->FindPaneByName("txt_para705", true);
-        mSlotPane6 = cacheRoot->FindPaneByName("txt_value708", true);
-        mSlotPane7 = cacheRoot->FindPaneByName("txt_para708", true);
-        mSlotPane8 = cacheRoot->FindPaneByName("txt_value710", true);
-        mSlotPane9 = cacheRoot->FindPaneByName("txt_para710", true);
-        mSlotPane10 = cacheRoot->FindPaneByName("txt_value706", true);
-        mSlotPane11 = cacheRoot->FindPaneByName("txt_para706", true);
-        mSlotPane12 = cacheRoot->FindPaneByName("txt_value712", true);
-        mSlotPane13 = cacheRoot->FindPaneByName("txt_para713", true);
-        mSlotPane14 = cacheRoot->FindPaneByName("txt_value714", true);
-        mSlotPane15 = cacheRoot->FindPaneByName("txt_para716", true);
-        mSlotPane16 = cacheRoot->FindPaneByName("txt_value709", true);
-        mSlotPane17 = cacheRoot->FindPaneByName("txt_para709", true);
-        mSlotPane18 = cacheRoot->FindPaneByName("txt_value715", true);
-        mSlotPane19 = cacheRoot->FindPaneByName("txt_para717", true);
+        mHpValue = cacheRoot->FindPaneByName("txt_value703", true);
+        mHpLabel = cacheRoot->FindPaneByName("txt_para703", true);
+        mMaxHpValue = cacheRoot->FindPaneByName("txt_value704", true);
+        mHpSeparator = cacheRoot->FindPaneByName("txt_para704", true);
+        mStrengthValue = cacheRoot->FindPaneByName("txt_value705", true);
+        mStrengthLabel = cacheRoot->FindPaneByName("txt_para705", true);
+        mAgilityValue = cacheRoot->FindPaneByName("txt_value708", true);
+        mAgilityLabel = cacheRoot->FindPaneByName("txt_para708", true);
+        mEtherValue = cacheRoot->FindPaneByName("txt_value710", true);
+        mEtherLabel = cacheRoot->FindPaneByName("txt_para710", true);
+        mAttackValue = cacheRoot->FindPaneByName("txt_value706", true);
+        mAttackLabel = cacheRoot->FindPaneByName("txt_para706", true);
+        mDefenseValue = cacheRoot->FindPaneByName("txt_value712", true);
+        mDefenseLabel = cacheRoot->FindPaneByName("txt_para713", true);
+        mEtherDefenseValue = cacheRoot->FindPaneByName("txt_value714", true);
+        mEtherDefenseLabel = cacheRoot->FindPaneByName("txt_para716", true);
+        mCritRateValue = cacheRoot->FindPaneByName("txt_value709", true);
+        mCritRateLabel = cacheRoot->FindPaneByName("txt_para709", true);
+        mGuardRateValue = cacheRoot->FindPaneByName("txt_value715", true);
+        mGuardRateLabel = cacheRoot->FindPaneByName("txt_para717", true);
 
-        Activate();
-        mFileHandle1 = nullptr;
-        mRegion1.validateHeap();
+        OnFileLoaded();
+        mArcFile = nullptr;
+        mMemRegion.validateHeap();
         return true;
     }
-    if (mFileHandle2 == fh) {
-        mRegion2.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
+    if (mIconFile == fh) {
+        mIconMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
                                       "CItemBoxInfo2Tex", 1);
-        CLayoutRegionScope host(&mRegion2);
-        u8* texData = mFileHandle2->getData();
+        CLayoutRegionScope host(&mIconMemRegion);
+        u8* texData = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 = CLibLayout::createArcResourceAccessor();
         mTexArcResAcc = acc2;
         acc2->Attach(texData, "arc");
-        Activate();
-        mFileHandle2 = nullptr;
-        mRegion2.validateHeap();
+        OnFileLoaded();
+        mIconFile = nullptr;
+        mIconMemRegion.validateHeap();
         return true;
     }
     return false;

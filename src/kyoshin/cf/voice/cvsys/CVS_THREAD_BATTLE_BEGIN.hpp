@@ -17,40 +17,39 @@ class EVS_THREAD_LIB : public CVS_THREAD_LIB {
 // RTTI lists them, too.
 class CVS_THREAD_BATTLE_BEGIN : public CVS_THREAD, private CVS_THREAD_LIB, private EVS_THREAD_LIB {
 public:
-    CVS_THREAD_BATTLE_BEGIN(cf::CfObjectActor* handle, int phase)
-        : mDedicatedVoiceHandle(handle), mPhase(phase) {
-        memset(mVoiceHandleSlots, 0, sizeof(mVoiceHandleSlots));
-        mActiveSlotIndex = 0;
-        mSlotCount = 0;
+    CVS_THREAD_BATTLE_BEGIN(cf::CfObjectActor* enemy, int enemyStrength)
+        : mEnemy(enemy), mEnemyStrength(enemyStrength) {
+        memset(mSpeakers, 0, sizeof(mSpeakers));
+        mCurrent = 0;
+        mSpeakerCount = 0;
         mReverseDirection = (ml::math::mtRand(2) != 0);
     }
 
-    static CVS_THREAD_BATTLE_BEGIN* create(cf::CfObjectActor* handle, cf::CfObjectActor* A);
+    static CVS_THREAD_BATTLE_BEGIN* create(cf::CfObjectActor* player, cf::CfObjectActor* enemy);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
-    // Voice-event state handlers installed into the inherited state member.
-    void initSlots();
-    void reinitSlots();
-    void advanceSlot();
+    // The steps, values of mState. name-guess
+    void begin();
+    void speak();
+    void next();
 
-    int selectVoiceId(cf::CfObjectActor* handle);
-    inline int selectFirstVoiceId(cf::CfObjectActor* handle);
-    // True when the relation between the opponent and @p handle is @p relation.
+    int getRelationColumn(cf::CfObjectActor* handle);
+    inline int selectFirstVoiceId(cf::CfObjectActor* speaker);
+    // Whether the table has `relation` for the enemy and a speaker.
     inline bool checkRelation(cf::CfObjectActor* handle, int relation);
 
-    cf::CfObjectActor*  mDedicatedVoiceHandle;  // 0x24: single voice handle
-    cf::CfObjectActor*  mVoiceHandleSlots[3];   // 0x28-0x33: voice-handle slot array
-    s16            mPhase;               // 0x34: sub-state / phase
-    s16            mActiveSlotIndex;     // 0x36: active-slot index / counter
-    s16            mSlotCount;           // 0x38: slot count / limit
-    u8             mReverseDirection;    // 0x3a: direction flag (0 = forward, nonzero = reverse)
+    cf::CfObjectActor*  mEnemy;  // 0x24
+    cf::CfObjectActor*  mSpeakers[3];  // 0x28
+    s16            mEnemyStrength;  // 0x34 0 weak, 1 as strong as the player, 2 strong
+    s16            mCurrent;  // 0x36 index of the one who speaks
+    s16            mSpeakerCount;  // 0x38
+    u8             mReverseDirection;  // 0x3a they speak in reverse order
 };
 
 } // namespace cf
 
-// Plays a line without creating a thread, so it always returns NULL.
-cf::CVS_THREAD* playBattleBeginVoice(cf::CfObjectActor* handle);
-// Nonzero when the handle's battle-begin voice id has bit 1 set.
-bool isBattleBeginVoiceBit(cf::CfObjectActor* handle);
+// Plays a line without a thread, always returns nullptr. name-guess
+cf::CVS_THREAD* playEnemyBattleBeginVoice(cf::CfObjectActor* handle);
+bool hasEnemyBattleBeginVoice(cf::CfObjectActor* handle);

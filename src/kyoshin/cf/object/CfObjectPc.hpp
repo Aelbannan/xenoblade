@@ -15,7 +15,7 @@ namespace cf { class CfResPcImpl; }
 
 
 // cf::CfSoundMan lives on kyoshin/cf/CfSoundMan.hpp (single definition;
-// include it where playActorSound is needed).
+// include it where playSound is needed).
 
 namespace cf {
     // A character of the party.
@@ -29,8 +29,8 @@ namespace cf {
         virtual void release();   //0x5E0 (CfObject slot 0x68)
         virtual void loadRow();  //0x5E4 (CObjectParam slot 0x48: refresh arts data)
         virtual void scanArtsEntries();               //0x5E8
-        virtual int learnArtsSlots();                 //0x5EC
-        virtual void applyArtsParam(int artsId);       //0x5F0
+        virtual int learnLevelArts();                 //0x5EC
+        virtual void learnArts(int artsId);       //0x5F0
         virtual void refreshActionTable();          //0x5F4
         virtual void resetActionTable();              //0x5F8
         virtual void setupActionTable();              //0x5FC
@@ -39,7 +39,7 @@ namespace cf {
         virtual void startEffect(int slot, CfObjectModel* target, int effectId, u16 interval, u8 flags); //0x608 (CfObjectMove slot 0x204)
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
-        virtual void updateStats(CtrlObjectParamEntry* arts);            //0xA4
+        virtual void updateStats(CtrlObjectParamEntry* chara);            //0xA4
         virtual int getExpToNextLevel();                    //0x1EC
         virtual void gainExpApSp(u32 exp, u32 ap, u32 sp);  //0x1F4
         virtual void loadArtsSet();                    //0x32C
@@ -50,7 +50,7 @@ namespace cf {
 
         // Non-virtual helpers.
         void setupFrame(u32 keepPartIds);
-        void applyArtsEntry(u32 destRow, s32 itemId);
+        void copyParamFrom(u32 fromId, s32 toId);
         int applyDamageFloor(int flag);
 
         //0x0-45C0: CfObjectActor

@@ -44,7 +44,7 @@
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of per-character crystal-draw colors indexed by collected-flag byte
+CMCColorRates sColorRates[8] = { // a row for each character
     {{0x19, 0x19, 0x32}}, {{0x50, 0x0A, 0x0A}},
     {{0x05, 0x5A, 0x05}}, {{0x3C, 0x0F, 0x19}},
     {{0x0F, 0x3C, 0x19}}, {{0x0A, 0x0A, 0x50}},
@@ -59,16 +59,10 @@ CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of per-character c
 namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfGameFlag.hpp"
 
-static CMCCrystalProb sCrystalProbState;
-// Pose of the crystal model on its item model (set in RebuildSubStruct).
-static ml::CVec3 sCrystalLeafVecA(1.05f, -0.15f, -1.3f);
-static ml::CVec3 sCrystalLeafVecB(0.0f, ml::math::degToRad(-20.0f), 0.0f);
-
-struct CMCStep {
-    u32 _pad0 : 12;
-    u32 type : 4;
-    u32 _pad16 : 16;
-};
+static CMCColorDraw sColorDraw;
+// Place of the furnace.
+static ml::CVec3 sFurnacePos(1.05f, -0.15f, -1.3f);
+static ml::CVec3 sFurnaceRot(0.0f, ml::math::degToRad(-20.0f), 0.0f);
 
 CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     : mScene(scene),
@@ -83,7 +77,7 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
       mArcResAcc(nullptr),
       mState(MC_STATE_IDLE),
       mStep(MC_STEP_START),
-      mAlpha(1.0f),
+      mTransparency(1.0f),
       mFadeDelay(0.0f),
       mIdle(true),
       mModelReady(1),
@@ -101,16 +95,16 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
       mEffUpRank(nullptr),
       mEffDivide(nullptr),
       mEffCylinder(nullptr),
-      mEntries(nullptr),
+      mParamTable(nullptr),
       mListCursor(nullptr),
       mScrollBar(0),
       mSysWin(0),
       mWinCursor(nullptr),
       mItemBox(),
-      mCrystalNum(0) {
-    mStepCount = 0;
+      mFeverCount(0) {
+    mMadeCount = 0;
     mRow = 0;
-    mPage = 0;
+    mTop = 0;
     mFinished = false;
     mPower = 0;
     mMinRounds = 0;
@@ -135,14 +129,14 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     };
 
     for (u8 i = 0; i < 2; i++) {
-        CMCrystalDispSub* sb = &mSlots[i];
+        CMCMember* sb = &mMembers[i];
         sb->mpModel = nullptr;
         sb->mpAnimItem = nullptr;
         for (u8 j = 0; j < 8; j++) {
-            sb->mCrystalVals[j] = 0;
+            sb->mResIds[j] = 0;
         }
         for (u8 j = 0; j < 6; j++) {
-            sb->mSubBufs[j] = CMCrySubBuf();
+            sb->mFiles[j] = CMCMemberFile();
         }
         sb->mPartyIndex = -1;
         sb->mPos = positions[i];
@@ -159,23 +153,23 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     mItemBox = CMCGetItemBox();
 }
 
-CMCrySubBuf::CMCrySubBuf() {
+CMCMemberFile::CMCMemberFile() {
     mHandle = nullptr;
     mData = nullptr;
     mBorrowed = 0;
 }
 
-CMCrystalDispSub::CMCrystalDispSub()
+CMCMember::CMCMember()
 {
 }
 
-CMCrystalDispSub::~CMCrystalDispSub()
+CMCMember::~CMCMember()
 {
 }
 
 CModelDispMakeCrystal::~CModelDispMakeCrystal() {}
 
-void CModelDispMakeCrystal::InitFiles() {
+void CModelDispMakeCrystal::LoadFiles() {
     mModelFile =
         CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), "obj/oj820002.chr", this, 0, 0);
@@ -185,7 +179,7 @@ void CModelDispMakeCrystal::InitFiles() {
     mArcFile =
         CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), "menu/jp/McData.arc", this, 0, 0);
-    mCrystalList.crystalListLoadFiles();
+    mCrystalList.loadFiles();
     mScrollBar.loadLayoutArc();
     mSysWin.loadSystemArc();
     mModelReady = 0;
@@ -194,13 +188,13 @@ void CModelDispMakeCrystal::InitFiles() {
     mTornDown = 0;
 }
 
-void CModelDispMakeCrystal::TickAll() {
+void CModelDispMakeCrystal::Update() {
     switch (mState) {
     case MC_STATE_IDLE:
-        SetupDispBuffers();
+        BuildModels();
         break;
-    case MC_STATE_FADE_OUT:
-        TickFadeOut();
+    case MC_STATE_FADE_IN:
+        TickFadeIn();
         break;
     case MC_STATE_RUN:
         StepRun();
@@ -211,8 +205,8 @@ void CModelDispMakeCrystal::TickAll() {
         break;
     }
     mGauge.update();
-    mCrystalList.crystalListDispatch();
-    mSupport.TickAnim();
+    mCrystalList.update();
+    mSupport.Update();
     mEffStart.update();
     mEffUpRed.update();
     mEffUpBlue.update();
@@ -231,7 +225,7 @@ void CModelDispMakeCrystal::TickAll() {
     mItemBox.update();
 }
 
-void CModelDispMakeCrystal::CleanupFiles() {
+void CModelDispMakeCrystal::UnloadFiles() {
     CDeviceVI::waitForDrawDone();
     TeardownUI();
     mSysWin.termLayout();
@@ -243,8 +237,8 @@ void CModelDispMakeCrystal::CleanupFiles() {
     mMemRegion.deleteRegion();
 }
 
-void CModelDispMakeCrystal::DrawAll(nw4r::lyt::DrawInfo* drawInfo) {
-    mCrystalList.crystalListDrawIfActive(drawInfo);
+void CModelDispMakeCrystal::Draw(nw4r::lyt::DrawInfo* drawInfo) {
+    mCrystalList.draw(drawInfo);
     mGauge.draw(drawInfo);
     mSupport.DrawLayout(drawInfo);
     mEffStart.draw(drawInfo);
@@ -269,11 +263,11 @@ bool CModelDispMakeCrystal::isIdle() { return mIdle; }
 
 bool CModelDispMakeCrystal::IsReady() {
     for (u8 i = 0; i < 2; i++) {
-        if (mSlots[i].mReady == 0) return false;
+        if (mMembers[i].mReady == 0) return false;
     }
     if (mModelReady == 0) return false;
     if (mArcResAcc == nullptr) return false;
-    if (!mCrystalList.crystalListIsReady()) return false;
+    if (!mCrystalList.isReady()) return false;
     if (!mScrollBar.isReady()) return false;
     if (!mSysWin.isReady()) return false;
     if (!mItemBox.isLoaded()) return false;
@@ -286,17 +280,17 @@ bool CModelDispMakeCrystal::isAgain() { return mAgain; }
 
 void CModelDispMakeCrystal::Start() {
     if (mState) return;
-    mState = MC_STATE_FADE_OUT;
+    mState = MC_STATE_FADE_IN;
     mIdle = false;
-    int charId = getPartyPcId(mSlots[0].mPartyIndex);
+    int charId = getPartyPcId(mMembers[0].mPartyIndex);
     if (charId == cf::CHARA_FIORA || charId == cf::CHARA_FIORA_MECHON) {
         mGauge.setLevel(3);
     } else {
         mGauge.setLevel(1);
     }
     mGauge.start();
-    mCrystalList.crystalListOpen();
-    CMCCrystalParamTable* entries = mEntries;
+    mCrystalList.open();
+    CMCCrystalParamTable* entries = mParamTable;
     nw4r::math::VEC3 v;
     v.x = -86.0f;
     v.y = 72.0f;
@@ -304,40 +298,41 @@ void CModelDispMakeCrystal::Start() {
     mScrollBar.setRootPaneTranslate(&v);
     mScrollBar.UpdateThumb(8, entries->mCount);
     mScrollBar.requestScrollIn();
-    ResetSlotList(0);
+    RefreshSkillList(0);
     // The colours are drawn by the rates of the second character.
-    u8 second = mSlots[1].mPartyIndex;
-    getPartyPcId(mSlots[0].mPartyIndex);
+    u8 second = mMembers[1].mPartyIndex;
+    getPartyPcId(mMembers[0].mPartyIndex);
     int row = getPartyPcId(second) - 1;
-    sCrystalProbState.mRates.c[0] = sCrystalColorTable[row].c[0];
-    sCrystalProbState.mRates.c[1] = sCrystalColorTable[row].c[1];
-    sCrystalProbState.mRates.c[2] = sCrystalColorTable[row].c[2];
-    sCrystalProbState.mColor = 0;
-    sCrystalProbState.mActive = 1;
-    RefreshSlotEntries();
+    sColorDraw.mRates.c[0] = sColorRates[row].c[0];
+    sColorDraw.mRates.c[1] = sColorRates[row].c[1];
+    sColorDraw.mRates.c[2] = sColorRates[row].c[2];
+    sColorDraw.mColor = 0;
+    sColorDraw.mActive = 1;
+    InitRounds();
 }
 
-void CModelDispMakeCrystal::TickFadeOut() {
+// The models appear.
+void CModelDispMakeCrystal::TickFadeIn() {
     f32 delay = (mFadeDelay += 1.0f);
     if (delay >= 5.0f) {
-        f32 alpha = mAlpha - 0.2f;
-        mAlpha = alpha;
+        f32 alpha = mTransparency - 0.2f;
+        mTransparency = alpha;
         if (alpha < 0.0f) {
-            mAlpha = 0.0f;
+            mTransparency = 0.0f;
             mState = MC_STATE_RUN;
             mIdle = true;
             for (u8 i = 0; i < 8; i++) {
-                mEffUpPrm.setTranslate(i, mCrystalList.crystalListAlignSlot(i));
+                mEffUpPrm.setTranslate(i, mCrystalList.getSlotPos(i));
             }
             playUISound(0x3d);
         }
         if (mpFurnaceModel) {
-            mpFurnaceModel->setTransparency(mAlpha);
+            mpFurnaceModel->setTransparency(mTransparency);
         }
         for (u8 i = 0; i < 2; i++) {
-            CScnItemModel* p = mSlots[i].mpModel;
+            CScnItemModel* p = mMembers[i].mpModel;
             if (p) {
-                p->setTransparency(mAlpha);
+                p->setTransparency(mTransparency);
             }
         }
     }
@@ -345,10 +340,10 @@ void CModelDispMakeCrystal::TickFadeOut() {
 
 void CModelDispMakeCrystal::StepRun() {
     if (mModelReady == 0) {
-        SetupDispBuffers();
+        BuildModels();
     } else {
         for (u8 i = 0; i < 2; i++) {
-            CMCrystalDispSub* p = &mSlots[i];
+            CMCMember* p = &mMembers[i];
             if (p->mpModel) {
                 p->mAnim.tickAnimFrame();
             }
@@ -365,19 +360,19 @@ void CModelDispMakeCrystal::StepRun() {
         mTimer = 50.0f;
         mSkipped = 1;
     }
-    DispatchStep();
+    RunStep();
 }
 
 void CModelDispMakeCrystal::StepStart() {
     for (u8 i = 0; i < 2; i++) {
-        CMCrystalDispSub* s = &mSlots[i];
+        CMCMember* s = &mMembers[i];
         if (s->mpModel) {
             s->playAnim(0x22);
         }
     }
     mEffStart.play();
     mStep = MC_STEP_START_EFFECT;
-    SpawnCrystalItem(0, getPartyPcId(mSlots[1].mPartyIndex));
+    PlayVoice(VOICE_CALL, getPartyPcId(mMembers[1].mPartyIndex));
 }
 
 void CModelDispMakeCrystal::StepStartEffect() {
@@ -386,13 +381,13 @@ void CModelDispMakeCrystal::StepStartEffect() {
         if (!(mTimer < 30.0f)) {
             mTimer = 0.0f;
             for (u8 i = 0; i < 2; i++) {
-                CMCrystalDispSub* s = &mSlots[i];
+                CMCMember* s = &mMembers[i];
                 if (s->mpModel) {
                     s->playAnim(0x21);
                 }
             }
             mStep = MC_STEP_DRAW_COLOR;
-            SpawnCrystalItem(0, getPartyPcId(mSlots[0].mPartyIndex));
+            PlayVoice(VOICE_CALL, getPartyPcId(mMembers[0].mPartyIndex));
         }
     }
 }
@@ -401,37 +396,37 @@ void CModelDispMakeCrystal::StepDrawColor() {
     mTimer += 1.0f;
     if (mTimer < 30.0f) return;
     mTimer = 0.0f;
-    if (mSlots[1].mpModel) {
-        mSlots[1].playAnim(0x23);
+    if (mMembers[1].mpModel) {
+        mMembers[1].playAnim(0x23);
     }
-    sCrystalProbState.draw();
+    sColorDraw.draw();
     if (mFireSchedule) {
-        switch (sCrystalProbState.mColor) {
-        case CMCCrystalProb::COLOR_ONE:
+        switch (sColorDraw.mColor) {
+        case CMCColorDraw::COLOR_ONE:
             if ((int)mFireSchedule->mChannel != 1) mFireSchedule->mChannel = 1;
             break;
-        case CMCCrystalProb::COLOR_ALL:
+        case CMCColorDraw::COLOR_ALL:
             if ((int)mFireSchedule->mChannel != 3) mFireSchedule->mChannel = 3;
             break;
-        case CMCCrystalProb::COLOR_GAUGE:
+        case CMCColorDraw::COLOR_GAUGE:
             if ((int)mFireSchedule->mChannel != 2) mFireSchedule->mChannel = 2;
             break;
         }
     }
     mStep = MC_STEP_SECOND_TURN;
-    SpawnCrystalItem(1, getPartyPcId(mSlots[1].mPartyIndex));
+    PlayVoice(VOICE_TURN, getPartyPcId(mMembers[1].mPartyIndex));
 }
 
 void CModelDispMakeCrystal::StepSecondTurn() {
     f32 v = (mTimer += 1.0f);
     if (v < 20.0f) return;
-    CScnItemModel* model = mSlots[0].mpModel;
+    CScnItemModel* model = mMembers[0].mpModel;
     mTimer = 0.0f;
     if (model) {
-        mSlots[0].playAnim(0x24);
+        mMembers[0].playAnim(0x24);
     }
     mStep = MC_STEP_ADD_POWER;
-    SpawnCrystalItem(1, getPartyPcId(mSlots[0].mPartyIndex));
+    PlayVoice(VOICE_TURN, getPartyPcId(mMembers[0].mPartyIndex));
 }
 
 // The powers of this turn have been shown. The first member may get a second turn; after the
@@ -440,23 +435,23 @@ void CModelDispMakeCrystal::StepAddPower() {
     mTimer += 1.0f;
     if (mTimer < 20.0f) return;
     mTimer = 0.0f;
-    PlaceCrystals();
+    RaisePowers();
     countPlayAward(0x79);
     countPlayAward(0x7a);
     countPlayAward(0x7b);
-    if (mExtraTurnUsed == 0 && (getPartyPcId((u8)mSlots[0].mPartyIndex) & 0xFF) == 6) {
+    if (mExtraTurnUsed == 0 && (getPartyPcId((u8)mMembers[0].mPartyIndex) & 0xFF) == cf::CHARA_RIKI) {
         mExtraTurnUsed = 1;
         return;
     }
     mExtraTurnUsed = 0;
-    u8 chArg = mSlots[0].mPartyIndex;
+    u8 place = mMembers[0].mPartyIndex;
     mStep = MC_STEP_NEXT_ROUND;
-    int cres = (getPartyPcId(chArg));
-    u8 phase = 0;
-    if (cres == 1) phase = 1;
+    int charId = (getPartyPcId(place));
+    u8 chance = 0;
+    if (charId == cf::CHARA_SHULK) chance = 1;
     s32 rv = ml::MTRand::getInstance()->rand31();
     int q = rv / 128;
-    if ((s8)(rv - q * 128) > (int)(phase + mFeverBonus)) return;
+    if ((s8)(rv - q * 128) > (int)(chance + mFeverBonus)) return;
         mStep = MC_STEP_FEVER;
         playUISound(0x96);
         EffectRoot* arc = &gEffectSystem;
@@ -474,41 +469,41 @@ void CModelDispMakeCrystal::StepAddPower() {
             }
         }
         for (u8 i = 0; i < 2; i++) {
-            CMCrystalDispSub* s = &mSlots[i];
+            CMCMember* s = &mMembers[i];
             if (s->mpModel) {
                 s->playAnim(0x25);
             }
         }
         countPlayAward(0x7c);
         countPlayAward(0x7d);
-        SpawnCrystalItem(3, 0);
+        PlayVoice(VOICE_FEVER, 0);
 }
 
 void CModelDispMakeCrystal::StepFever() {
     f32 v = (mTimer += 1.0f);
     if (v < 20.0f) return;
     mTimer = 0.0f;
-    mCrystalNum++;
-    sCrystalProbState.mStreak++;
-    PlaceCrystals();
-    if (mCrystalNum >= 0xa) {
+    mFeverCount++;
+    sColorDraw.mStreak++;
+    RaisePowers();
+    if (mFeverCount >= 0xa) {
         mStep = MC_STEP_NEXT_ROUND;
-        mCrystalNum = 0;
+        mFeverCount = 0;
         if (mFeverSchedule) mFeverSchedule->mChannel = 1;
         for (u8 i = 0; i < 2; i++) {
-            CMCrystalDispSub* s = &mSlots[i];
+            CMCMember* s = &mMembers[i];
             if (s->mpModel) {
                 s->playAnim(0x21);
             }
         }
-    } else if (mCrystalNum >= 3) {
+    } else if (mFeverCount >= 3) {
         s8 rem = (s8)ml::MTRand::getInstance()->rand(10);
         if (rem < 3) {
             mStep = MC_STEP_NEXT_ROUND;
-            mCrystalNum = 0;
+            mFeverCount = 0;
             if (mFeverSchedule) mFeverSchedule->mChannel = 1;
             for (u8 i = 0; i < 2; i++) {
-                CMCrystalDispSub* s = &mSlots[i];
+                CMCMember* s = &mMembers[i];
                 if (s->mpModel) {
                     s->playAnim(0x21);
                 }
@@ -522,20 +517,20 @@ void CModelDispMakeCrystal::StepNextRound() {
     if (v < 20.0f) return;
     mTimer = 0.0f;
     u8 n = mRound + 1;
-    int charged = 0;
+    int last = 0;
     mRound = n;
     if (n >= mMaxRounds) {
-        charged = 1;
+        last = 1;
     } else if (n >= mMinRounds) {
         // One time in five there is no further round.
-        if ((s8)((int)ml::MTRand::getInstance()->rand31() % 5) == 0) charged = 1;
+        if ((s8)((int)ml::MTRand::getInstance()->rand31() % 5) == 0) last = 1;
     }
-    if (charged == 0) {
-        // A round costs 20 to 30, twice that for character 6.
+    if (last == 0) {
+        // A round costs 20 to 30, twice that for Riki.
         s8 delta = (s8)((int)ml::MTRand::getInstance()->rand31() % 11);
         delta += 0x14;
-        int collectVal = getPartyPcId(mSlots[0].mPartyIndex);
-        if (collectVal == 6) delta = (s8)((s8)delta * 2);
+        int charId = getPartyPcId(mMembers[0].mPartyIndex);
+        if (charId == cf::CHARA_RIKI) delta = (s8)((s8)delta * 2);
         s16 nv = mPower - (s8)delta;
         mPower = nv;
         if (nv > 0) {
@@ -544,8 +539,8 @@ void CModelDispMakeCrystal::StepNextRound() {
         }
     }
     mStep = MC_STEP_JUDGE;
-    ResetSlotList(0);
-    mCrystalList.crystalListPlayBlIn();
+    RefreshSkillList(0);
+    mCrystalList.playBlIn();
     if (mFireSchedule) {
         mFireSchedule->mChannel = 7;
     }
@@ -557,9 +552,9 @@ void CModelDispMakeCrystal::StepSupport()
 {
     mTimer = 30.0f;
     if ((u8)getPartyCount() > 2) {
-        u8 charId = (u8)getPartyPcId((u8)mSlots[1].mPartyIndex);
+        u8 charId = (u8)getPartyPcId((u8)mMembers[1].mPartyIndex);
         for (u8 i = 0; i < 7; i++) {
-            int id = mCrystalIds[i];
+            int id = mHelpers[i];
             if (id <= 0) continue;
             u16 val = LookupRelateValue(charId, id);
             val *= 0.01f;
@@ -569,7 +564,7 @@ void CModelDispMakeCrystal::StepSupport()
             s8 pick;
             s8 n = ml::MTRand::getInstance()->rand(3);
             n += 1;
-            CMCCrystalParamTable* entries = mEntries;
+            CMCCrystalParamTable* entries = mParamTable;
             s8 picks[3] = {-1, -1, -1};
             s16 adds[3] = {-1, -1, -1};
             u8 count = entries->mCount;
@@ -591,54 +586,54 @@ void CModelDispMakeCrystal::StepSupport()
             }
             for (u8 m = 0; m < n; m++) {
                 if (picks[m] != -1) {
-                    entries->setSlotCount(picks[m], entries->getSlot(picks[m]).mValue + adds[m], adds[m]);
+                    entries->setSlotValue(picks[m], entries->getSlot(picks[m]).mValue + adds[m], adds[m]);
                 }
             }
-            AdvanceSlotEntries();
-            ResetSlotList(0);
-            mSupport.SetTexByIndex(mCrystalIds[i]);
-            mSupport.StartState();
+            ShowGains();
+            RefreshSkillList(0);
+            mSupport.SetFace(mHelpers[i]);
+            mSupport.Play();
             countPlayAward(0x7e);
             countPlayAward(0x7f);
             playUISound(0x8e);
-            SpawnCrystalItem(4, mCrystalIds[i]);
-            mCrystalIds[i] = 0;
+            PlayVoice(VOICE_HELP, mHelpers[i]);
+            mHelpers[i] = 0;
             break;
         }
     }
     mStep = MC_STEP_DRAW_COLOR;
 }
 
-void CMCCrystalParamTable::setSlotCount(u16 idx, u16 count, u16 added)
+void CMCCrystalParamTable::setSlotValue(u16 idx, u16 value, u16 added)
 {
     CMCCrystalBoxParam& slot = getSlot(idx);
-    slot.mValue = count;
+    slot.mValue = value;
     slot.mAdded = added;
     slot.mRaised = 1;
 }
 
 void CModelDispMakeCrystal::StepJudge() {
-    if (!mCrystalList.crystalListIsIdle()) return;
-    u16 crystalCount = mEntries->mSlots[0].mValue;
+    if (!mCrystalList.isIdle()) return;
+    u16 crystalCount = mParamTable->mSlots[0].mValue;
     if (crystalCount >= 0x64) {
         // 100 percent makes a gem, 200 percent has its own voice line.
         mStep = MC_STEP_SUCCESS;
         mEffSuccess.startIn();
         for (u8 i = 0; i < 2; i++) {
-            CMCrystalDispSub* sub = &mSlots[i];
+            CMCMember* sub = &mMembers[i];
             if (sub->mpModel) sub->playAnim(0x26);
         }
         playUISound(0x91);
         if (crystalCount >= 0xc8) {
-            SpawnCrystalItem(6, 0);
+            PlayVoice(VOICE_GREAT_SUCCESS, 0);
         } else {
-            SpawnCrystalItem(5, 0);
+            PlayVoice(VOICE_SUCCESS, 0);
         }
     } else {
         mStep = MC_STEP_FAILURE;
         mEffFailure.play();
         for (u8 i = 0; i < 2; i++) {
-            CMCrystalDispSub* sub = &mSlots[i];
+            CMCMember* sub = &mMembers[i];
             if (sub->mpModel) sub->playAnim(0x27);
         }
         playUISound(0xb2);
@@ -648,7 +643,7 @@ void CModelDispMakeCrystal::StepJudge() {
 void CModelDispMakeCrystal::StepSuccess() {
     if (mEffSuccess.isFinished()) {
         mStep = MC_STEP_LIST_DROP;
-        mCrystalList.crystalListPlayDrop();
+        mCrystalList.playDrop();
     }
 }
 
@@ -662,13 +657,13 @@ void CModelDispMakeCrystal::StepFailure() {
 }
 
 void CModelDispMakeCrystal::StepListDrop() {
-    if (mCrystalList.crystalListIsIdle()) {
+    if (mCrystalList.isIdle()) {
         if (50.0f == mTimer) {
             mStep = MC_STEP_CRYSTAL_OUT;
         } else {
             mStep = MC_STEP_CRYSTAL_IN;
             mEffCrystal.setCrystalInfo(
-                mEntries->mSlots[0].mSkillId, mEntries->mItemId);
+                mParamTable->mSlots[0].mSkillId, mParamTable->mRank);
             mEffCrystal.startIn();
             playUISound(0x8c);
         }
@@ -677,18 +672,18 @@ void CModelDispMakeCrystal::StepListDrop() {
 
 void CModelDispMakeCrystal::StepCrystalIn() {
     if (mEffCrystal.isFinished()) {
-        if (mEntries->mSlots[0].mValue >= 0xc8) {
+        if (mParamTable->mSlots[0].mValue >= 0xc8) {
             mStep = MC_STEP_RANK_UP;
             mEffCrystal.startChange();
             mEffUpRank.play();
             for (u8 i = 0; i < 2; i++) {
-                CMCrystalDispSub* s = &mSlots[i];
+                CMCMember* s = &mMembers[i];
                 if (s->mpModel) {
                     s->playAnim(0x22);
                 }
             }
             playUISound(0x8d);
-            SpawnCrystalItem(7, 0);
+            PlayVoice(VOICE_RANK_UP, 0);
         } else {
             mStep = MC_STEP_CRYSTAL_OUT;
             mEffCrystal.setTraceVisible(0);
@@ -703,19 +698,19 @@ void CModelDispMakeCrystal::StepRankUp() {
     f32 v = (mTimer += 1.0f);
     if (v < 30.0f) return;
     mTimer = 0.0f;
-    u16 count = mEntries->mSlots[0].mValue;
+    u16 count = mParamTable->mSlots[0].mValue;
     if (count >= 0x12c) {
         mStep = MC_STEP_DIVIDE;
         mEffDivide.play();
         mEffCrystal.startSpecial();
         for (u8 i = 0; i < 2; i++) {
-            CMCrystalDispSub* s = &mSlots[i];
+            CMCMember* s = &mMembers[i];
             if (s->mpModel) {
                 s->playAnim(0x22);
             }
         }
         playUISound(0x8d);
-        SpawnCrystalItem(7, 0);
+        PlayVoice(VOICE_RANK_UP, 0);
     } else {
         mStep = MC_STEP_CRYSTAL_OUT;
         mEffCrystal.setTraceVisible(0);
@@ -734,11 +729,11 @@ void CModelDispMakeCrystal::StepDivide() {
 
 void CModelDispMakeCrystal::StepCrystalOut() {
     if (mEffCrystal.isFinished()) {
-        AppendItemSteps();
-        u16 count = mEntries->mSlots[0].mValue;
+        MakeGem();
+        u16 count = mParamTable->mSlots[0].mValue;
         if (count >= 0x64) {
             mStep = MC_STEP_LIST_DROP;
-            mCrystalList.crystalListPlayDrop();
+            mCrystalList.playDrop();
         } else {
             mTimer = 0.0f;
             mStep = MC_STEP_SUCCESS_OUT;
@@ -749,7 +744,7 @@ void CModelDispMakeCrystal::StepCrystalOut() {
 
 void CModelDispMakeCrystal::StepSuccessOut() {
     if (mEffSuccess.isFinished()) {
-        if (mEntries->mCount) {
+        if (mParamTable->mCount) {
             mStep = MC_STEP_CYLINDER_IN;
             mEffCylinder.setNumber(mGauge.getLevel());
             mGauge.startOut();
@@ -768,9 +763,9 @@ void CModelDispMakeCrystal::StepCylinderIn() {
     }
     mStep = MC_STEP_CYLINDER_INPUT;
     mListCursor.SetVisible(1);
-    nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(mRow);
+    nw4r::math::VEC3 pos = mCrystalList.getSlotPos(mRow);
     mListCursor.setRootPaneTranslate(&pos);
-    mCrystalList.crystalListEndBlIn();
+    mCrystalList.finishBlIn();
 }
 
 // The cursor of the crystal list: which crystal the cylinder is used on.
@@ -822,103 +817,103 @@ void CModelDispMakeCrystal::StepCylinderInput() {
     } else if (up) {
         // One row back; from the first row to the last one.
         if (!mSysWin.isOpened()) {
-            u8 count = mEntries->mCount;
+            u8 count = mParamTable->mCount;
             mRow--;
             if (mRow < 0) {
                 mRow = 0;
-                mPage--;
-                if (mPage < 0) {
+                mTop--;
+                if (mTop < 0) {
                     if (count >= 8) {
                         mRow = 7;
-                        mPage = count - 8;
+                        mTop = count - 8;
                     } else {
                         mRow = count - 1;
-                        mPage = 0;
+                        mTop = 0;
                         if (mRow < 0) {
                             mRow = 0;
                         }
                     }
                 }
             }
-            nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(mRow);
+            nw4r::math::VEC3 pos = mCrystalList.getSlotPos(mRow);
             mListCursor.setRootPaneTranslate(&pos);
-            ResetSlotList(1);
-            mScrollBar.PlaceThumb(mPage);
+            RefreshSkillList(1);
+            mScrollBar.PlaceThumb(mTop);
             playUISound(1);
         }
     } else if (down) {
         // One row on; from the last row to the first one.
         if (!mSysWin.isOpened()) {
-            u8 count = mEntries->mCount;
+            u8 count = mParamTable->mCount;
             if (count >= 8) {
                 mRow++;
                 if (mRow >= 8) {
                     mRow = 7;
-                    mPage++;
-                    if (mPage > count - 8) {
+                    mTop++;
+                    if (mTop > count - 8) {
                         mRow = 0;
-                        mPage = 0;
+                        mTop = 0;
                     }
                 }
             } else {
                 mRow++;
                 if (mRow >= count) {
                     mRow = 0;
-                    mPage = 0;
+                    mTop = 0;
                 }
             }
-            nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(mRow);
+            nw4r::math::VEC3 pos = mCrystalList.getSlotPos(mRow);
             mListCursor.setRootPaneTranslate(&pos);
-            ResetSlotList(1);
-            mScrollBar.PlaceThumb(mPage);
+            RefreshSkillList(1);
+            mScrollBar.PlaceThumb(mTop);
             playUISound(1);
         }
     } else if (pageUp) {
         // One page back.
         if (!mSysWin.isOpened()) {
-            if (mEntries->mCount >= 8) {
-                mPage -= 8;
-                if (mPage < 0) {
-                    mRow = mPage + 7;
-                    mPage = 0;
+            if (mParamTable->mCount >= 8) {
+                mTop -= 8;
+                if (mTop < 0) {
+                    mRow = mTop + 7;
+                    mTop = 0;
                     if (mRow < 0) {
                         mRow = 0;
                     }
                 }
             } else {
                 mRow = 0;
-                mPage = 0;
+                mTop = 0;
             }
-            nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(mRow);
+            nw4r::math::VEC3 pos = mCrystalList.getSlotPos(mRow);
             mListCursor.setRootPaneTranslate(&pos);
-            ResetSlotList(1);
-            mScrollBar.PlaceThumb(mPage);
+            RefreshSkillList(1);
+            mScrollBar.PlaceThumb(mTop);
             playUISound(1);
         }
     } else if (pageDown) {
         // One page on.
         if (!mSysWin.isOpened()) {
-            u8 count = mEntries->mCount;
+            u8 count = mParamTable->mCount;
             if (count >= 8) {
-                mPage += 8;
-                if (mPage > count - 8) {
-                    mRow = mPage - (count - 8);
-                    mPage = count - 8;
+                mTop += 8;
+                if (mTop > count - 8) {
+                    mRow = mTop - (count - 8);
+                    mTop = count - 8;
                     if (mRow >= 8) {
                         mRow = 7;
                     }
                 }
             } else {
                 mRow = count - 1;
-                mPage = 0;
+                mTop = 0;
                 if (mRow < 0) {
                     mRow = 0;
                 }
             }
-            nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(mRow);
+            nw4r::math::VEC3 pos = mCrystalList.getSlotPos(mRow);
             mListCursor.setRootPaneTranslate(&pos);
-            ResetSlotList(1);
-            mScrollBar.PlaceThumb(mPage);
+            RefreshSkillList(1);
+            mScrollBar.PlaceThumb(mTop);
             playUISound(1);
         }
     } else if (detail) {
@@ -928,8 +923,8 @@ void CModelDispMakeCrystal::StepCylinderInput() {
                 mListCursor.SetVisible(1);
             }
         } else {
-            s32 idx = mRow + mPage;
-            u16 ev = mEntries->mSlots[(u16)idx].mSkillId;
+            s32 idx = mRow + mTop;
+            u16 ev = mParamTable->mSlots[(u16)idx].mSkillId;
             char* s = BdatGetStrByTableKey("MNU_skill", "help", ev);
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin.setKindContent(s, nullptr);
@@ -945,28 +940,28 @@ void CModelDispMakeCrystal::StepCylinderUse() {
     mGauge.decrementLevel();
     u8 v = mGauge.getLevel();
     mEffCylinder.setNumber(v);
-    CMCCrystalParamTable* entries = mEntries;
+    CMCCrystalParamTable* entries = mParamTable;
     CItemData item;
     (&item)->initMadeCrystal(1);
     (item.getImpl())->setup(&item);
     (item.getImpl())->setCylinder(&item, 1);
-    (&item)->setRank(entries->mItemId);
+    (&item)->setRank(entries->mRank);
     for (u8 i = 0; i < 4; i++) {
         (item.getImpl())->setSlotSkill(&item, i, 0);
         (item.getImpl())->setSlotSkillValue(&item, i, 0);
     }
-    (item.getImpl())->setSlotSkill(&item, 0, entries->mSlots[(u16)(mRow + mPage)].mSkillId);
-    (item.getImpl())->setSlotSkillValue(&item, 0, entries->mSlots[(u16)(mRow + mPage)].mValue);
-    mStepTable[mStepCount++] = item;
-    entries->clearSlot((u16)(mRow + mPage));
+    (item.getImpl())->setSlotSkill(&item, 0, entries->mSlots[(u16)(mRow + mTop)].mSkillId);
+    (item.getImpl())->setSlotSkillValue(&item, 0, entries->mSlots[(u16)(mRow + mTop)].mValue);
+    mMadeItems[mMadeCount++] = item;
+    entries->clearSlot((u16)(mRow + mTop));
     entries->refreshCount();
     mRow = 0;
-    mPage = 0;
-    nw4r::math::VEC3 pos = mCrystalList.crystalListAlignSlot(0);
+    mTop = 0;
+    nw4r::math::VEC3 pos = mCrystalList.getSlotPos(0);
     mListCursor.setRootPaneTranslate(&pos);
-    ResetSlotList(1);
+    RefreshSkillList(1);
     mScrollBar.UpdateThumb(8, entries->mCount);
-    mScrollBar.PlaceThumb((u16)mPage);
+    mScrollBar.PlaceThumb((u16)mTop);
     playUISound(0xb1);
     if (entries->mCount != 0 &&
         mGauge.getLevel() != 0) {
@@ -1030,32 +1025,33 @@ void CMCCrystalParamTable::sortSlots()
 
 void CModelDispMakeCrystal::StepCylinderOut() {
     if (mEffCylinder.isFinished()) {
-        mStep = MC_STEP_FADE_IN;
-        mCrystalList.crystalListPlayBlOut();
+        mStep = MC_STEP_FADE_OUT;
+        mCrystalList.playBlOut();
     }
 }
 
-void CModelDispMakeCrystal::StepFadeIn() {
-    f32 v = (mAlpha += 0.2f);
+// The models disappear, then the skill list closes.
+void CModelDispMakeCrystal::StepFadeOut() {
+    f32 v = (mTransparency += 0.2f);
     if (v > 1.0f) {
-        mAlpha = 1.0f;
+        mTransparency = 1.0f;
         mState = MC_STATE_IDLE;
         mIdle = true;
         mFinished = true;
     }
     if (mpFurnaceModel) {
-        mpFurnaceModel->setTransparency(mAlpha);
+        mpFurnaceModel->setTransparency(mTransparency);
     }
     for (u8 i = 0; i < 2; i++) {
-        CScnItemModel* p = mSlots[i].mpModel;
+        CScnItemModel* p = mMembers[i].mpModel;
         if (p) {
-            p->setTransparency(mAlpha);
+            p->setTransparency(mTransparency);
         }
     }
-    if (!(mAlpha < 1.0f)) {
-        if (mCrystalList.crystalListIsIdle()) {
+    if (!(mTransparency < 1.0f)) {
+        if (mCrystalList.isIdle()) {
             mStep = MC_STEP_LIST_OUT;
-            mCrystalList.crystalListClose();
+            mCrystalList.close();
             mScrollBar.requestScrollOut();
             mListCursor.SetVisible(0);
         }
@@ -1064,11 +1060,11 @@ void CModelDispMakeCrystal::StepFadeIn() {
 
 // Then the box with the crystals, or the one with the gems when no crystal was made.
 void CModelDispMakeCrystal::StepListOut() {
-    if (mCrystalList.crystalListIsIdle() == 0) return;
+    if (mCrystalList.isIdle() == 0) return;
     TeardownUI();
     int found = 0;
-    for (u8 i = 0; i < mStepCount; i++) {
-        CItemData* p = &mStepTable[i];
+    for (u8 i = 0; i < mMadeCount; i++) {
+        CItemData* p = &mMadeItems[i];
         if (p && p->mWord.mKind == ITEM_KIND_CRYSTAL) {
             found = 1;
             break;
@@ -1076,10 +1072,10 @@ void CModelDispMakeCrystal::StepListOut() {
     }
     if (found) {
         mStep = MC_STEP_CRYSTAL_BOX_IN;
-        mItemBox.open(0x9, mStepTable, mStepCount);
+        mItemBox.open(ITEM_KIND_CRYSTAL, mMadeItems, mMadeCount);
     } else {
         mStep = MC_STEP_GEM_BOX_IN;
-        mItemBox.open(0x3, mStepTable, mStepCount);
+        mItemBox.open(ITEM_KIND_GEM, mMadeItems, mMadeCount);
     }
 }
 
@@ -1155,10 +1151,10 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
 void CModelDispMakeCrystal::StepCrystalBoxOut()
 {
     if (!mItemBox.isSettled()) return;
-    u8 count = mStepCount;
+    u8 count = mMadeCount;
     int found = 0;
     for (u8 i = 0; i < count; i++) {
-        CItemData* p = &mStepTable[i];
+        CItemData* p = &mMadeItems[i];
         if (p && p->mWord.mKind == ITEM_KIND_GEM) {
             found = 1;
             break;
@@ -1166,7 +1162,7 @@ void CModelDispMakeCrystal::StepCrystalBoxOut()
     }
     if (found) {
         mStep = MC_STEP_GEM_BOX_IN;
-        mItemBox.open(3, mStepTable, mStepCount);
+        mItemBox.open(ITEM_KIND_GEM, mMadeItems, mMadeCount);
     } else {
         mStep = MC_STEP_AGAIN_OPEN;
     }
@@ -1237,7 +1233,7 @@ void CModelDispMakeCrystal::StepCrystalBoxAskOut() {
             cf::CCharVoiceMan::flushAll();
             MenuSndManager::stopAll();
             CTaskGame::stopVoice();
-            CUICfManager::queueItemMenu(ITEM_KIND_CRYSTAL, mScene, 0x0);
+            CUICfManager::createItemMenu(ITEM_KIND_CRYSTAL, mScene, 0x0);
         } else {
             mStep = MC_STEP_CRYSTAL_BOX_OUT;
             mItemBox.close();
@@ -1382,7 +1378,7 @@ void CModelDispMakeCrystal::StepGemBoxAskOut() {
             cf::CCharVoiceMan::flushAll();
             MenuSndManager::stopAll();
             CTaskGame::stopVoice();
-            CUICfManager::queueItemMenu(ITEM_KIND_GEM, mScene, 0x0);
+            CUICfManager::createItemMenu(ITEM_KIND_GEM, mScene, 0x0);
         } else {
             mStep = MC_STEP_GEM_BOX_OUT;
             mItemBox.close();
@@ -1475,7 +1471,7 @@ void CModelDispMakeCrystal::StepAgainOut() {
     }
 }
 
-void CModelDispMakeCrystal::ReleaseAnimObj(CMCrystalDispSub* sub) {
+void CModelDispMakeCrystal::ReleaseMember(CMCMember* sub) {
     CDeviceVI::waitForDrawDone();
     if (sub->mpModel == nullptr) return;
     sub->mAnim.releaseAnimObj(sub->mpAnimItem);
@@ -1485,53 +1481,54 @@ void CModelDispMakeCrystal::ReleaseAnimObj(CMCrystalDispSub* sub) {
     sub->mpModel = nullptr;
     // Borrowed files belong to the loaded resources and are not freed.
     for (u8 i = 0; i < 6; i++) {
-        if (sub->mSubBufs[i].mBorrowed) {
-            sub->mSubBufs[i].mData = nullptr;
-            sub->mSubBufs[i].mBorrowed = 0;
-        } else if (sub->mSubBufs[i].mData != nullptr) {
-            mtl::MemManager::deallocate(sub->mSubBufs[i].mData);
-            sub->mSubBufs[i].mData = nullptr;
+        if (sub->mFiles[i].mBorrowed) {
+            sub->mFiles[i].mData = nullptr;
+            sub->mFiles[i].mBorrowed = 0;
+        } else if (sub->mFiles[i].mData != nullptr) {
+            mtl::MemManager::deallocate(sub->mFiles[i].mData);
+            sub->mFiles[i].mData = nullptr;
         }
     }
     sub->mPartyIndex = -1;
 }
 
-void CModelDispMakeCrystal::ResetSlotList(u8 keepRows) {
-    CMCCrystalParamTable* entries = mEntries;
+void CModelDispMakeCrystal::RefreshSkillList(u8 keepHeat) {
+    CMCCrystalParamTable* entries = mParamTable;
     if (entries == nullptr) return;
     entries->sortSlots();
-    mCrystalList.crystalListClearSlots(keepRows);
+    mCrystalList.clearSlots(keepHeat);
     u8 count = entries->mCount;
-    // The eight rows from mPage on.
+    // The eight rows from mTop on.
     for (u8 i = 0; i < 8; i++) {
-        int idx = (int)i + (s8)mPage;
+        int idx = (int)i + (s8)mTop;
         if (idx >= count) return;
         u16 value = entries->mSlots[(u16)idx].mValue;
         u8 heat = entries->mSlots[(u16)idx].mHeat;
         u16 skillId = entries->mSlots[(u16)idx].mSkillId;
-        mCrystalList.crystalListSetSlot(i, skillId, value);
-        if (keepRows == 0) {
-            mCrystalList.crystalListUpdateSlot(i, value, heat);
+        mCrystalList.setSlot(i, skillId, value);
+        if (keepHeat == 0) {
+            mCrystalList.showHeat(i, value, heat);
         }
         switch (heat) {
         case 0:
             if (value >= 0xc8) {
-                entries->mSlots[(u16)((int)i + (s8)mPage)].mHeat = 1;
+                entries->mSlots[(u16)((int)i + (s8)mTop)].mHeat = 1;
             }
             break;
         case 1:
             if (value >= 0x12c) {
-                entries->mSlots[(u16)((int)i + (s8)mPage)].mHeat = 2;
+                entries->mSlots[(u16)((int)i + (s8)mTop)].mHeat = 2;
             }
             break;
         }
     }
 }
 
-void CModelDispMakeCrystal::RefreshSlotEntries() {
+// The affinity of the two gives the power and by it the least and most rounds; the others of the party can help.
+void CModelDispMakeCrystal::InitRounds() {
     cf::CActorParamStatusTable* table;
-    int flagA = getPartyPcId(mSlots[0].mPartyIndex);
-    int flagB = getPartyPcId(mSlots[1].mPartyIndex);
+    int flagA = getPartyPcId(mMembers[0].mPartyIndex);
+    int flagB = getPartyPcId(mMembers[1].mPartyIndex);
     mPower = (s16)(0.04f * LookupRelateValue(flagA, flagB) + 100.0f);
     mRound = 0;
     mTimer = 0.0f;
@@ -1539,13 +1536,13 @@ void CModelDispMakeCrystal::RefreshSlotEntries() {
     mMaxRounds = mPower / 20;
     for (u8 k = 0; k < 7; k++) {
         if (k >= getPartyCount()) {
-            mCrystalIds[k] = 0;
+            mHelpers[k] = 0;
         } else {
-            mCrystalIds[k] = getPartyPcId(k);
+            mHelpers[k] = getPartyPcId(k);
         }
     }
-    mCrystalIds[mSlots[0].mPartyIndex] = 0;
-    mCrystalIds[mSlots[1].mPartyIndex] = 0;
+    mHelpers[mMembers[0].mPartyIndex] = 0;
+    mHelpers[mMembers[1].mPartyIndex] = 0;
     mFeverBonus = 0;
     table = &cf::CtrlObjectParamWork::getCharEntry(flagA)->mStatusTable;
     if (table->TestBit(0x90)) mFeverBonus += table->SumValues(0x90);
@@ -1553,7 +1550,7 @@ void CModelDispMakeCrystal::RefreshSlotEntries() {
     if (table->TestBit(0x90)) mFeverBonus += table->SumValues(0x90);
 }
 
-void CModelDispMakeCrystal::DispatchStep() {
+void CModelDispMakeCrystal::RunStep() {
     switch (mStep) {
     case MC_STEP_START: StepStart(); break;
     case MC_STEP_START_EFFECT: StepStartEffect(); break;
@@ -1576,7 +1573,7 @@ void CModelDispMakeCrystal::DispatchStep() {
     case MC_STEP_CYLINDER_INPUT: StepCylinderInput(); break;
     case MC_STEP_CYLINDER_USE: StepCylinderUse(); break;
     case MC_STEP_CYLINDER_OUT: StepCylinderOut(); break;
-    case MC_STEP_FADE_IN: StepFadeIn(); break;
+    case MC_STEP_FADE_OUT: StepFadeOut(); break;
     case MC_STEP_LIST_OUT: StepListOut(); break;
     case MC_STEP_CRYSTAL_BOX_IN:
         if (mItemBox.isSettled()) mStep = MC_STEP_CRYSTAL_BOX_INPUT;
@@ -1606,10 +1603,10 @@ void CModelDispMakeCrystal::DispatchStep() {
 }
 
 // Shows what each crystal gained this time.
-void CModelDispMakeCrystal::AdvanceSlotEntries()
+void CModelDispMakeCrystal::ShowGains()
 {
     u8 slot = 0;
-    CMCCrystalParamTable* entries = mEntries;
+    CMCCrystalParamTable* entries = mParamTable;
     u8 entryCount = entries->mCount;
     u8 i = 0;
     while (i < entryCount) {
@@ -1623,55 +1620,55 @@ void CModelDispMakeCrystal::AdvanceSlotEntries()
 }
 
 // Raises the powers after a draw: of one crystal, of all of them, or the gauge.
-void CModelDispMakeCrystal::PlaceCrystals() {
-    switch (sCrystalProbState.mColor) {
-    case CMCCrystalProb::COLOR_ONE: {
-        // One crystal gains 3 to 10; character 2 adds 1 to 5, character 4 gives the streak and one instead.
-        CMCCrystalParamTable* entries = mEntries;
+void CModelDispMakeCrystal::RaisePowers() {
+    switch (sColorDraw.mColor) {
+    case CMCColorDraw::COLOR_ONE: {
+        // One crystal gains 3 to 10; Reyn adds 1 to 5, Dunban gives the streak and one instead.
+        CMCCrystalParamTable* entries = mParamTable;
         s8 slot = ml::MTRand::getInstance()->rand(entries->mCount);
-        s8 d = ml::MTRand::getInstance()->rand(8);
-        d += 3;
-        int c = getPartyPcId(mSlots[0].mPartyIndex);
-        if (c == 2) {
+        s8 gain = ml::MTRand::getInstance()->rand(8);
+        gain += 3;
+        int charId = getPartyPcId(mMembers[0].mPartyIndex);
+        if (charId == cf::CHARA_REYN) {
             s8 bonus = (s8)ml::MTRand::getInstance()->rand(5) + 1;
-            d += bonus;
-        } else if (c == 4) {
-            d = sCrystalProbState.mStreak + 1;
+            gain += bonus;
+        } else if (charId == cf::CHARA_DUNBAN) {
+            gain = sColorDraw.mStreak + 1;
         }
-        entries->setSlotCount(slot, entries->getSlot(slot).mValue + d, d);
+        entries->setSlotValue(slot, entries->getSlot(slot).mValue + gain, gain);
         mEffUpRed.play();
-        AdvanceSlotEntries();
-        ResetSlotList(0);
+        ShowGains();
+        RefreshSkillList(0);
         playUISound(0x8d);
         break;
     }
-    case CMCCrystalProb::COLOR_ALL: {
-        // All crystals gain 1 to 5; character 7 adds 1 to 5, character 4 gives the streak and one instead.
-        CMCCrystalParamTable* entries = mEntries;
+    case CMCColorDraw::COLOR_ALL: {
+        // All crystals gain 1 to 5; Melia adds 1 to 5, Dunban gives the streak and one instead.
+        CMCCrystalParamTable* entries = mParamTable;
         u8 count = entries->mCount;
         for (u8 i = 0; i < count; i++) {
             ml::MTRand::getInstance()->rand(count);
-            s8 d = ml::MTRand::getInstance()->rand(5);
-            d += 1;
-            int c = getPartyPcId(mSlots[0].mPartyIndex);
-            if (c == 7) {
+            s8 gain = ml::MTRand::getInstance()->rand(5);
+            gain += 1;
+            int charId = getPartyPcId(mMembers[0].mPartyIndex);
+            if (charId == cf::CHARA_MELIA) {
                 s8 bonus = (s8)ml::MTRand::getInstance()->rand(5) + 1;
-                d += bonus;
-            } else if (c == 4) {
-                d = sCrystalProbState.mStreak + 1;
+                gain += bonus;
+            } else if (charId == cf::CHARA_DUNBAN) {
+                gain = sColorDraw.mStreak + 1;
             }
-            entries->setSlotCount(i, entries->getSlot(i).mValue + d, d);
+            entries->setSlotValue(i, entries->getSlot(i).mValue + gain, gain);
         }
         mEffUpBlue.play();
-        AdvanceSlotEntries();
-        ResetSlotList(0);
+        ShowGains();
+        RefreshSkillList(0);
         playUISound(0x8c);
         break;
     }
-    case CMCCrystalProb::COLOR_GAUGE: {
-        // The gauge rises, further with character 5.
-        int c = getPartyPcId(mSlots[0].mPartyIndex);
-        if (c == 5) {
+    case CMCColorDraw::COLOR_GAUGE: {
+        // The gauge rises, further with Sharla.
+        int charId = getPartyPcId(mMembers[0].mPartyIndex);
+        if (charId == cf::CHARA_SHARLA) {
             mGauge.addFillValue(
                 25.0f);
         } else {
@@ -1683,7 +1680,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
         break;
     }
     }
-    SpawnCrystalItem(2, 0);
+    PlayVoice(VOICE_POWER_UP, 0);
 }
 
 // name-guess
@@ -1691,15 +1688,16 @@ static inline f32 scaleValue(f32 value, f32 scale) {
     return value * scale;
 }
 
-void CModelDispMakeCrystal::AppendItemSteps()
+// Makes a gem of the first skill, two of them from 300 percent on, and takes the skill off the table.
+void CModelDispMakeCrystal::MakeGem()
 {
     u16 count;
-    CMCCrystalParamTable* entries = mEntries;
+    CMCCrystalParamTable* entries = mParamTable;
     if (entries == nullptr) return;
     u16 skillId = entries->mSlots[0].mSkillId;
     count = entries->mSlots[0].mValue;
     u8 rank;
-    u8 itemRank = entries->mItemId;
+    u8 itemRank = entries->mRank;
     BdatHeader* skillTable;
     BdatHeader* itemTable = ::cf::CfBdat::spItmItemListFileData;
     // The crystal's row in the item table: the last one with item type 3.
@@ -1756,13 +1754,13 @@ void CModelDispMakeCrystal::AppendItemSteps()
     }
     item.getImpl()->setSkillValue(&item, value);
     for (u8 i = 0; i < copies; i++) {
-        mStepTable[mStepCount++] = item;
+        mMadeItems[mMadeCount++] = item;
     }
     entries->clearSlot(0);
     entries->refreshCount();
-    ResetSlotList(0);
+    RefreshSkillList(0);
     mScrollBar.UpdateThumb(8, entries->mCount);
-    mCrystalList.crystalListRewindDrop();
+    mCrystalList.resetDrop();
 }
 
 void CModelDispMakeCrystal::TeardownUI() {
@@ -1797,17 +1795,17 @@ void CModelDispMakeCrystal::TeardownUI() {
             mModelData = nullptr;
         }
         for (u8 i = 0; i < 2; i++) {
-            CMCrystalDispSub* sub = &mSlots[i];
+            CMCMember* sub = &mMembers[i];
             for (u8 j = 0; j < 6; j++) {
-                closeFileHandle(&sub->mSubBufs[j].mHandle);
+                closeFileHandle(&sub->mFiles[j].mHandle);
             }
         }
         for (u8 i = 0; i < 2; i++) {
-            ReleaseAnimObj(&mSlots[i]);
+            ReleaseMember(&mMembers[i]);
         }
         mGauge.destroy();
-        mCrystalList.crystalListTerm();
-        mSupport.UnloadLayout();
+        mCrystalList.term();
+        mSupport.Unload();
         mEffStart.destroy();
         mEffUpRed.destroy();
         mEffUpBlue.destroy();
@@ -1825,52 +1823,53 @@ void CModelDispMakeCrystal::TeardownUI() {
     }
 }
 
-void CModelDispMakeCrystal::SpawnCrystalItem(int sel, u8 chIn)
+// One of the voice lines for the event, spoken by the speaker or by one of the two at random. Skipping a wait skips the line.
+void CModelDispMakeCrystal::PlayVoice(int event, u8 speaker)
 {
     if (mSkipped != 0) {
         mSkipped = 0;
         return;
     }
-    u8 ch = 0;
-    u16 off = 0;
-    switch (sel) {
-    case 0:
-        ch = chIn;
-        off = 0xe1f;
+    u8 charId = 0;
+    u16 voiceId = 0;
+    switch (event) {
+    case VOICE_CALL:
+        charId = speaker;
+        voiceId = 0xe1f;
         break;
-    case 1:
-        ch = chIn;
-        off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe11 : 0xe12;
+    case VOICE_TURN:
+        charId = speaker;
+        voiceId = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe11 : 0xe12;
         break;
-    case 2:
-        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
-        off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe13 : 0xe14;
+    case VOICE_POWER_UP:
+        charId = getPartyPcId((u8)mMembers[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
+        voiceId = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe13 : 0xe14;
         break;
-    case 3:
-        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
-        off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe19 : 0xe1a;
+    case VOICE_FEVER:
+        charId = getPartyPcId((u8)mMembers[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
+        voiceId = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe19 : 0xe1a;
         break;
-    case 4:
-        ch = chIn;
-        off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe17 : 0xe18;
+    case VOICE_HELP:
+        charId = speaker;
+        voiceId = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe17 : 0xe18;
         break;
-    case 5:
-        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
-        off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe1b : 0xe1c;
+    case VOICE_SUCCESS:
+        charId = getPartyPcId((u8)mMembers[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
+        voiceId = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe1b : 0xe1c;
         break;
-    case 6:
-        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
-        off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe1d : 0xe1e;
+    case VOICE_GREAT_SUCCESS:
+        charId = getPartyPcId((u8)mMembers[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
+        voiceId = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe1d : 0xe1e;
         break;
-    case 7:
-        ch = getPartyPcId((u8)mSlots[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
-        off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe15 : 0xe16;
+    case VOICE_RANK_UP:
+        charId = getPartyPcId((u8)mMembers[(s8)ml::MTRand::getInstance()->rand(2)].mPartyIndex);
+        voiceId = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe15 : 0xe16;
         break;
     }
-    CTaskGame::playVoice(ch, off, 1.0f, (u32)mtl::MemManager::getHandleMEM2(), 2, 1);
+    CTaskGame::playVoice(charId, voiceId, 1.0f, (u32)mtl::MemManager::getHandleMEM2(), 2, 1);
 }
 
-void CModelDispMakeCrystal::SetupDispBuffers() {
+void CModelDispMakeCrystal::BuildModels() {
     // Once the files are there: the furnace with its fire effect.
     if (mModelReady == 0 &&
         mModelFile == nullptr &&
@@ -1884,9 +1883,9 @@ void CModelDispMakeCrystal::SetupDispBuffers() {
         mpFurnaceModel->setLeafFlag4000(1);
         mpFurnaceModel->setDynamicsRestart(1);
         mpFurnaceModel->setTransparency(
-            mAlpha);
-        mpFurnaceModel->getTransform()->mPos = sCrystalLeafVecA;
-        mpFurnaceModel->getTransform()->mRot = sCrystalLeafVecB;
+            mTransparency);
+        mpFurnaceModel->getTransform()->mPos = sFurnacePos;
+        mpFurnaceModel->getTransform()->mRot = sFurnaceRot;
         EffectRoot* arc = &gEffectSystem;
         if (arc != nullptr) {
             CSchedule* e = arc->addSchedReq(mEffRes, mScene, 0, 1, 1);
@@ -1901,33 +1900,34 @@ void CModelDispMakeCrystal::SetupDispBuffers() {
 
     // The two characters: party places 0 to 2 are on the field and share its model, the others are loaded.
     for (u8 i = 0; i < 2; i++) {
-        CMCrystalDispSub* slot = &mSlots[i];
+        CMCMember* slot = &mMembers[i];
         if (slot->mReady == 0) {
             if (slot->mPartyIndex >= 0) {
                 if (slot->mPartyIndex < 3) {
-                    BuildCrystalList(slot);
+                    BuildFieldMember(slot);
                 } else {
-                    RebuildSubStruct(slot);
+                    BuildReserveMember(slot);
                 }
             }
         }
     }
 }
 
-void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
-    u32 filters[3] = { 0x10, 0x100000, 0x200000 };
+// The model of a character that is on the field.
+void CModelDispMakeCrystal::BuildFieldMember(CMCMember* sub) {
+    u32 filters[3] = { cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3 };
     CfEnumListHolder holder;
 
     // The character of this party place on the field.
     holder.get()->startEnumObjects(filters[sub->mPartyIndex], 0);
     if (holder.get()->mObjList.mCount == 0) {
-        ReleaseAnimObj(sub);
+        ReleaseMember(sub);
         return;
     }
 
     cf::CfObject* cfMove = holder.get()->getEntryAt(0)->object;
     if (cfMove == nullptr) {
-        ReleaseAnimObj(sub);
+        ReleaseMember(sub);
         return;
     }
 
@@ -1938,14 +1938,14 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         modelData = actor->mModelData;
         if (modelData == nullptr) ready = 0;
         if (!actor->isReady()) ready = 0;
-        if (sub->mSubBufs[5].mData == nullptr) {
-            if (sub->mSubBufs[5].mHandle == nullptr) {
-                // Its animation file. Character 3 uses number 8.
+        if (sub->mFiles[5].mData == nullptr) {
+            if (sub->mFiles[5].mHandle == nullptr) {
+                // Its animation file. Fiora uses the one of her Mechon body.
                 int ch = actor->mDataIndex;
-                if (ch == 3) ch = 8;
+                if (ch == cf::CHARA_FIORA) ch = cf::CHARA_FIORA_MECHON;
                 char buf[0x20];
                 sprintf(buf, "/chr/jp/pc/mu%02d%02d%02d.mca", ch, 0, 10);
-                sub->mSubBufs[5].mHandle = CDeviceFile::readFile(
+                sub->mFiles[5].mHandle = CDeviceFile::readFile(
                     mtl::MemManager::getHandleMEM2(), buf, this, 0, 0);
             }
             ready = 0;
@@ -1954,7 +1954,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
 
     if (sub->mpModel == nullptr && ready != 0) {
         sub->mpModel = mScene->loadModel(modelData, -1, 1);
-        sub->mCrystalVals[1] =
+        sub->mResIds[1] =
             (actor->getResId(1) >> 10) & 0x3ff;
         s16 be = actor->getResEntryIndex();
         ResInfoEntry* params = cf::CfRes::tryGetPcEntry(be, 0);
@@ -1963,11 +1963,11 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
             if (actor->getResId(idx) != 0) {
                 nw4r::g3d::ResFileData* obj = (nw4r::g3d::ResFileData*)params[idx].mInfo->getResourceBase(&params[idx], actor->mDataIndex);
                 sub->mpModel->attachModel(obj);
-                sub->mCrystalVals[idx] =
+                sub->mResIds[idx] =
                     (actor->getResId(idx) >> 10) & 0x3ff;
             }
         }
-        ActParamStream* mca = static_cast<ActParamStream*>(sub->mSubBufs[5].mData);
+        ActParamStream* mca = static_cast<ActParamStream*>(sub->mFiles[5].mData);
         sub->mpAnimItem = initMcaFile(mScene, mca, "ANM");
         sub->mAnim.initAnimState();
         sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, mca);
@@ -1975,41 +1975,42 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         setActParamParent(&sub->mAnim, this);
         sub->mpModel->getTransform()->mPos = sub->mPos;
         sub->mpModel->getTransform()->mRot = sub->mRot;
-        sub->mpModel->setTransparency(mAlpha);
+        sub->mpModel->setTransparency(mTransparency);
         sub->mpModel->setFixedLight(3, 0);
         sub->playAnim(0x21);
         sub->mReady = 1;
     } else if (sub->mpModel != nullptr && ready == 0) {
-        ReleaseAnimObj(sub);
+        ReleaseMember(sub);
     }
 
 }
 
-void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
+// The model of a character that is not on the field, from the files of its equipment.
+void CModelDispMakeCrystal::BuildReserveMember(CMCMember* sub) {
     if (sub->mpModel != nullptr) return;
     cf::CtrlObjectParamWork::getSlots();
     int ch = getPartyPcId(sub->mPartyIndex);
     if (ch == 0) return;
     cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(ch);
-    sub->mCrystalVals[1] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[0], 1, 0);
-    sub->mCrystalVals[2] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[1], 2, 0);
-    sub->mCrystalVals[3] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[2], 3, 0);
-    sub->mCrystalVals[4] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[3], 4, 0);
-    sub->mCrystalVals[5] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[4], 5, 0);
+    sub->mResIds[1] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[0], 1, 0);
+    sub->mResIds[2] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[1], 2, 0);
+    sub->mResIds[3] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[2], 3, 0);
+    sub->mResIds[4] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[3], 4, 0);
+    sub->mResIds[5] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[4], 5, 0);
 
     // The five equipment models, borrowed from the loaded resources.
     int allLoaded = 1;
     for (u32 i = 1, j = 0; i <= 5; i++, j++) {
-        if (sub->mCrystalVals[i] != 0) {
+        if (sub->mResIds[i] != 0) {
             ml::FixStr<64> path;
-            if (formatToken(path, sub->mCrystalVals[i], 1, 1) != 0) {
-                CMCrySubBuf* slot = &sub->mSubBufs[j];
+            if (formatToken(path, sub->mResIds[i], 1, 1) != 0) {
+                CMCMemberFile* slot = &sub->mFiles[j];
                 if (slot->mData == nullptr) {
                     allLoaded = 0;
-                    if (cf::CfRes::isGridLoadIdle()) {
+                    if (cf::CfRes::arePcFilesRead()) {
                         slot->mBorrowed = 1;
                         int outTag;
-                        slot->mData = cf::CfRes::tryResolveToken(sub->mCrystalVals[i], &outTag);
+                        slot->mData = cf::CfRes::tryGetResData(sub->mResIds[i], &outTag);
                         if (outTag == -1) {
                             cf::CfGameManager::requestCharResources(ch, false);
                         }
@@ -2020,26 +2021,26 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
     }
 
     // Its animation file; without it there is no model yet.
-    if (sub->mSubBufs[5].mData == nullptr) {
-        if (sub->mSubBufs[5].mHandle == nullptr) {
-            if (ch == 3) ch = 8;
+    if (sub->mFiles[5].mData == nullptr) {
+        if (sub->mFiles[5].mHandle == nullptr) {
+            if (ch == cf::CHARA_FIORA) ch = cf::CHARA_FIORA_MECHON;
             char buf[0x20];
             sprintf(buf, "/chr/jp/pc/mu%02d%02d%02d.mca", ch, 0, 10);
-            sub->mSubBufs[5].mHandle = CDeviceFile::readFile(
+            sub->mFiles[5].mHandle = CDeviceFile::readFile(
                 mtl::MemManager::getHandleMEM2(), buf, this, 0, 0);
         }
         allLoaded = 0;
     }
     if (allLoaded) {
-        sub->mpModel = mScene->loadModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[0].mData), -1, 1);
+        sub->mpModel = mScene->loadModel(static_cast<nw4r::g3d::ResFileData*>(sub->mFiles[0].mData), -1, 1);
         sub->mpModel->setLeafFlag4000(1);
         sub->mpModel->setDynamicsRestart(1);
         if (sub->mpModel == nullptr) return;
-        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[1].mData));
-        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[2].mData));
-        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[3].mData));
-        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[4].mData));
-        ActParamStream* motionData = static_cast<ActParamStream*>(sub->mSubBufs[5].mData);
+        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mFiles[1].mData));
+        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mFiles[2].mData));
+        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mFiles[3].mData));
+        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mFiles[4].mData));
+        ActParamStream* motionData = static_cast<ActParamStream*>(sub->mFiles[5].mData);
         sub->mpAnimItem = initMcaFile(
             mScene, motionData,
             "ANM");
@@ -2050,7 +2051,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         sub->mpModel->getTransform()->mPos = sub->mPos;
         sub->mpModel->getTransform()->mRot = sub->mRot;
         sub->mpModel->setTransparency(
-            mAlpha);
+            mTransparency);
         sub->mpModel->setFixedLight(3, 0);
         sub->playAnim(0x21);
         sub->mReady = 1;
@@ -2116,9 +2117,9 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
     // A file of one of the two characters.
     const CEventFile* file = ev;
     for (u8 i = 0; i < 2; i++) {
-        CMCrystalDispSub* slot = &mSlots[i];
+        CMCMember* slot = &mMembers[i];
         for (u8 j = 0; j < 6; j++) {
-            CMCrySubBuf* e = &slot->mSubBufs[j];
+            CMCMemberFile* e = &slot->mFiles[j];
             if (e->mHandle == file->mFileHandle) {
                 e->mData = e->mHandle->getData();
                 e->mHandle = nullptr;
@@ -2131,33 +2132,33 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
 
 void CModelDispMakeCrystal::SetMembers(int slotA, int slotB) {
     mItemBox.loadFiles();
-    // The same camera as CModelDisp::initPoseSlots.
+    // The same camera as CModelDisp::init.
     CScnItemCamera* camera = mScene->findCamera(-1);
     camera->pointAt(ml::CVec3(0.0f, 1.5f, 5.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
     for (u8 j = 0; j < 2; j++) {
-        CMCrystalDispSub* slot = &mSlots[j];
+        CMCMember* slot = &mMembers[j];
         for (u8 i = 0; i < 6; i++) {
-            closeFileHandle(&slot->mSubBufs[i].mHandle);
+            closeFileHandle(&slot->mFiles[i].mHandle);
         }
     }
     for (u8 k = 0; k < 2; k++) {
-        ReleaseAnimObj(&mSlots[k]);
+        ReleaseMember(&mMembers[k]);
     }
-    mSlots[0].mPartyIndex = slotA;
-    mSlots[1].mPartyIndex = slotB;
-    mSlots[0].mReady = 0;
-    mSlots[1].mReady = 0;
+    mMembers[0].mPartyIndex = slotA;
+    mMembers[1].mPartyIndex = slotB;
+    mMembers[0].mReady = 0;
+    mMembers[1].mReady = 0;
     getPartyPcId(slotA);
     getPartyPcId(slotB);
     setGameFlag(FLAG_AWARD_COUNT + 125, 0);
     setGameFlag(FLAG_AWARD_COUNT + 127, 0);
 }
 
-void CModelDispMakeCrystal::setEntries(CMCCrystalParamTable* table) { mEntries = table; }
+void CModelDispMakeCrystal::setParamTable(CMCCrystalParamTable* table) { mParamTable = table; }
 
 int CModelDispMakeCrystal::GetKeyHelpId() {
     if (mSysWin.isOpened()) return 0;
-    if ((u8)(mStep + 0xee) <= 1) return 0x38;
+    if (mStep == MC_STEP_CYLINDER_INPUT || mStep == MC_STEP_CYLINDER_USE) return 0x38;
     if (mStep == MC_STEP_CRYSTAL_BOX_INPUT || mStep == MC_STEP_GEM_BOX_INPUT)
         return mItemBox.getKeyHelpId();
     return (mStep < MC_STEP_CYLINDER_INPUT) ? 0x3b : 0;

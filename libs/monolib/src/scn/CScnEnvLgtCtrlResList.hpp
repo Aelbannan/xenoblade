@@ -46,7 +46,7 @@ struct CScnEnvLgtCtrlResList {
 
     IScnEnvCtl* createController(void* data, s32 lightCap);
     void removeController(IScnEnvCtl* target);
-    void setFlash(s32 slot, float duration);
+    void setWeather(s32 weather, float frames);
     void dispatchEnv(CLightEnv* env);
     void enableFilters(int enable);
     void showBlend(int show);
@@ -67,6 +67,6 @@ struct CScnEnvLgtCtrlResList {
     void updateFilters();
     void updateSlots();
     void resetFilters();
-    void setLightBit(int bit, int clear);
-    void startLightFade(int slot, int dir, float duration);
+    void enableLight(int id, int enable);
+    void fadeLight(int id, int fadeIn, float frames);
 };

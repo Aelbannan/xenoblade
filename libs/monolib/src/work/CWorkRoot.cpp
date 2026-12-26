@@ -259,7 +259,8 @@ void CWorkRoot::run(){
     //Initialize components
     initializeComponents();
     
-    //Wait for all devices to be initialized?
+    //Run the standby work until there is a device thread. The loop also goes on while the devices are
+    //ready, which looks like a mistake of the original.
     do {
         standbyWork();
     } while(CDevice::getInstance() == nullptr || CDevice::isColdStartReady());
@@ -285,7 +286,6 @@ void CWorkRoot::preRetraceCallback(u32 retraceCount){
 }
 
 void CWorkRoot::setException(CException* pException){
-    //Why not just = pException??
     sException = pException != nullptr ? pException : nullptr;
 }
 

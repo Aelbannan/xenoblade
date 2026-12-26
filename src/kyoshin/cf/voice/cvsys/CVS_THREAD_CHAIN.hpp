@@ -9,7 +9,7 @@ namespace cf {
 // Voice thread for the lines of a chain attack.
 class CVS_THREAD_CHAIN : public CVS_THREAD {
 public:
-    CVS_THREAD_CHAIN() : mVoiceHandle(nullptr) {}
+    CVS_THREAD_CHAIN() : mSpeaker(nullptr) {}
 
     static CVS_THREAD_CHAIN* create();
 
@@ -17,13 +17,13 @@ public:
     virtual int PlayVoice(cf::CfObjectMove* voice, int voiceId);
     virtual int GetPriority();
 
-    void clearIdleSlot();
+    void forgetSpeaker();
 
-    cf::CfObjectActor* mVoiceHandle;  // 0x20: voice handle (actor whose voice plays; cleared on detach)
+    cf::CfObjectActor* mSpeaker;  // 0x20
 };
 
 } // namespace cf
 
-// Plays a line without creating a thread, so it always returns NULL.
-cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag);
-cf::CVS_THREAD* chainVoiceActorTrigger(cf::CfObjectActor* handle, int flag);
+// Plays a line without a thread, always returns nullptr. name-guess
+cf::CVS_THREAD* playHitVoice(cf::CfObjectActor* handle, int heavy);
+cf::CVS_THREAD* playDeathVoice(cf::CfObjectActor* handle, int flag);

@@ -328,8 +328,8 @@ void CREvtModelObj::stepLoad() {
     int delegated = 0;
     if (mParam->mKind != CREvtModelParam::KIND_PC) {
         int resKind;
-        delegated = CfRes::tryDelegateLoad1(mResId, 4);
-        CfRes::tryResolveToken(mResId, &resKind);
+        delegated = CfRes::tryPreload(mResId, 4);
+        CfRes::tryGetResData(mResId, &resKind);
     }
 
     if (delegated == 0) {
@@ -524,7 +524,7 @@ void CREvtModelObj::stepSetup() {
         }
     } else {
         int resKind;
-        u8* data = static_cast<u8*>(CfRes::tryResolveToken(mResId, &resKind));
+        u8* data = static_cast<u8*>(CfRes::tryGetResData(mResId, &resKind));
         if (resKind == -1) {
             setFlag(FLAG_LOADED | FLAG_READY);
         } else {

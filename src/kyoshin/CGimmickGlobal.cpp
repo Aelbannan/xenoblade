@@ -275,7 +275,7 @@ void CGimmickGlobal::teardownAll() {
 // Hand `value` to every gimmick's effect.
 inline void CGimmickGlobal::pushRefreshValue(f32 value) {
     for (s32 i = 0; i < mGimmickCount; i++) {
-        mGimmicks[i]->PushRefreshValue(value);
+        mGimmicks[i]->setEffectSpeed(value);
     }
 }
 
@@ -456,7 +456,7 @@ void CGimmickGlobal::deactivateLocks() {
     for (s32 i = 0; i < mGimmickCount; i++) {
         cf::CfGimmick* g = mGimmicks[i];
         if (g->mGimmickType == cf::CfGimmick::GIMMICK_LOCK)
-            ((cf::CfGimmickLock*)g)->clearBinding();
+            ((cf::CfGimmickLock*)g)->hideArea();
     }
 }
 

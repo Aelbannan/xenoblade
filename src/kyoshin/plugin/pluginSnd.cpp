@@ -22,14 +22,14 @@ static inline void formatVoicePath(ml::FixStr<128>& path, const char* name) {
 int playBgm(VMThread* pThread) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int fixed = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
-    int enable;
+    int fadeOld;
     if (vmArgOmitChk(pThread, 3) != 0) {
-        enable = 0;
+        fadeOld = 0;
     } else {
-        enable = vmArgBoolGet(4, vmArgPtrGet(pThread, 3));
+        fadeOld = vmArgBoolGet(4, vmArgPtrGet(pThread, 3));
     }
     float fadeTime = (float)fixed / 4096.0f;
-    MenuSndManager::playBgm(name, fadeTime, 1.0f, enable != 0);
+    MenuSndManager::playBgm(name, fadeTime, 1.0f, fadeOld != 0);
     return 0;
 }
 
@@ -42,17 +42,17 @@ int stopBgm(VMThread* pThread) {
     return 0;
 }
 
-// Script command: set the field BGM.  Args 1-2 are int state selectors
-// (default 0), arg 3 a fixed-point fade time (default 0.0f),
-// arg 4 an enable flag (default 0).
+// Script command: set the field BGM.  Args 1-2 are the numbers of the day and the night theme
+// (default 0, none), arg 3 a fixed-point fade time (default 0.0f), arg 4 whether the old theme
+// fades out (default no).
 int setFieldBgm(VMThread* pThread) {
     int idx = 1;
-    int first = getOptInt(pThread, idx, 0);
-    int second = getOptInt(pThread, idx, 0);
+    int dayBgm = getOptInt(pThread, idx, 0);
+    int nightBgm = getOptInt(pThread, idx, 0);
     int fade = (int)getOptFixed(pThread, idx, 0.0f);
-    int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
+    int fadeOld = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
     float fadeTime = (float)fade / 4096.0f;
-    cf::CfGameManager::setFieldBgm(first, second, enable != 0, fadeTime);
+    cf::CfGameManager::setFieldBgm(dayBgm, nightBgm, fadeOld != 0, fadeTime);
     return 0;
 }
 
@@ -60,11 +60,11 @@ int setFieldBgm(VMThread* pThread) {
 // routed to the town BGM state entry instead.
 int setTownBgm(VMThread* pThread) {
     int idx = 1;
-    int first = getOptInt(pThread, idx, 0);
-    int second = getOptInt(pThread, idx, 0);
+    int dayBgm = getOptInt(pThread, idx, 0);
+    int nightBgm = getOptInt(pThread, idx, 0);
     int fade = (int)getOptFixed(pThread, idx, 0.0f);
-    int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
-    cf::CfGameManager::setTownBgm(first, second, (float)fade / 4096.0f, enable != 0);
+    int fadeOld = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
+    cf::CfGameManager::setTownBgm(dayBgm, nightBgm, (float)fade / 4096.0f, fadeOld != 0);
     return 0;
 }
 
@@ -88,9 +88,9 @@ int stopTownBgm(VMThread* pThread) {
     return 0;
 }
 
-// Script command: force the field BGM (CfGameManager::resetGameFlags mode 0).
+// Script command: end the battle BGM and start the field BGM again.
 int forceFieldBgm(VMThread* pThread) {
-    cf::CfGameManager::resetGameFlags(0);
+    cf::CfGameManager::resetBgmState(0);
     return 0;
 }
 
@@ -152,8 +152,8 @@ int playSeCommon(VMThread* pThread) {
     if ((gmGameFlags & GAME_FLAG_EVENT_QUIT) == 0) {
         float volume = (float)volInt / 4096.0f;
         int fadeFrames = (int)((float)fadeInt / 4096.0f);
-        u16 handle = cf::CfSoundMan::playActorSound(0, id, fadeFrames, 1, volume);
-        cf::CfSoundSlot* entry = cf::CfSoundMan::touchSlotById(handle);
+        u16 handle = cf::CfSoundMan::playSound(0, id, fadeFrames, 1, volume);
+        cf::CfSoundSlot* entry = cf::CfSoundMan::getSlotById(handle);
         if (entry != nullptr) {
             entry->mFlags |= 0x20;
         }
@@ -174,8 +174,8 @@ int playSeMap(VMThread* pThread) {
     if ((gmGameFlags & GAME_FLAG_EVENT_QUIT) == 0) {
         float volume = (float)volInt / 4096.0f;
         int fadeFrames = (int)((float)fadeInt / 4096.0f);
-        u16 handle = cf::CfSoundMan::playActorSound(1, id, fadeFrames, 1, volume);
-        cf::CfSoundSlot* entry = cf::CfSoundMan::touchSlotById(handle);
+        u16 handle = cf::CfSoundMan::playSound(1, id, fadeFrames, 1, volume);
+        cf::CfSoundSlot* entry = cf::CfSoundMan::getSlotById(handle);
         if (entry != nullptr) {
             entry->mFlags |= 0x20;
         }
@@ -183,15 +183,14 @@ int playSeMap(VMThread* pThread) {
     return 0;
 }
 
-// Script command: set a map SE slot's volume.  Arg 1 is the slot id, arg 2
-// an optional fixed-point volume (default 1.0f), arg 3 the
-// fade length in frames (default 0).
+// Script command: volume of a sound of the map until the event is over. Argument 1 is its row in the table of the map,
+// 0 for all, 2 the volume in 1/4096 (without one 1), 3 the frames of the fade (0).
 int volSeMap(VMThread* pThread) {
     int argPos = 2;
-    int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int row = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int volInt = (int)getOptFixed(pThread, argPos, 1.0f);
     int fadeFrames = vmArgOmitChk(pThread, argPos) ? 0 : vmArgIntGet(argPos, vmArgPtrGet(pThread, argPos++));
-    CtrlWork::applyVolumeStore(id, fadeFrames, (float)volInt / 4096.0f);
+    CMapSounds::setEventVolume(row, fadeFrames, (float)volInt / 4096.0f);
     return 0;
 }
 
@@ -200,7 +199,7 @@ int stopSeCommon(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int fadeFixed = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     float fade = (float)(s32)fadeFixed;
-    cf::CfSoundMan::stopSlotByMode(0, id, (int)(fade / 4096.0f));
+    cf::CfSoundMan::stopSound(0, id, (int)(fade / 4096.0f));
     return 0;
 }
 
@@ -209,12 +208,12 @@ int stopSeMap(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int fadeFixed = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     float fade = (float)(s32)fadeFixed;
-    cf::CfSoundMan::stopSlotByMode(1, id, (int)(fade / 4096.0f));
+    cf::CfSoundMan::stopSound(1, id, (int)(fade / 4096.0f));
     return 0;
 }
 
-// Script command: position of the camera for the sounds. The arguments 1 to 3 are the position in 1/4096; 4 to 6 are
-// read and not used.
+// Script command: where the sounds of the map are heard from. The arguments 1 to 3 are the position in 1/4096; 4 to 6
+// are read and not used. The other sounds with a place fall silent.
 int setCamPos(VMThread* pThread) {
     int x = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
     int y = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
@@ -238,14 +237,15 @@ int setCamPos(VMThread* pThread) {
     }
     ml::CVec3 pos((float)x / 4096.0f, (float)y / 4096.0f, (float)z / 4096.0f);
     ml::CVec3 target((float)x / 4096.0f, (float)y / 4096.0f, (float)z / 4096.0f);
-    CtrlWork::setPair(pos, target);
-    gSoundSystemInitFlag = 1;
+    CMapSounds::setListener(pos, target);
+    gSoundIsPositionalOff = 1;
     return 0;
 }
 
+// Script command: the sounds are heard from the camera again.
 int clearCamPos(VMThread* pThread) {
-    CtrlWork::clearPair();
-    gSoundSystemInitFlag = 0;
+    CMapSounds::clearListener();
+    gSoundIsPositionalOff = 0;
     return 0;
 }
 

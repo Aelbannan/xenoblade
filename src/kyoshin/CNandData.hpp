@@ -23,5 +23,5 @@ private:
 
     static const char* scNandBannerFilename;
     static const char* sNandIconTextureFilenames[9];
-    static int sNandIconTextureSomething[9];
+    static int sNandIconSpeeds[9];
 };

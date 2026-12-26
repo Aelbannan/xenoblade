@@ -1,4 +1,4 @@
-// Gradient bands (drawGradBands and its quad emitter).
+// Gradient bands (drawViewBands and its quad emitter).
 #include <types.h>
 #include "monolib/core/CEffectPool.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -19,9 +19,9 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 
-void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const ml::CVec3* size,
+void drawViewBandsQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const ml::CVec3* size,
                   const ml::CVec3* repeat, const ml::CCol4* color, int boundFlag, int flag,
-                  TexMtxSrc* mtxCtx, u8 mode);
+                  TexMtxSrc* mtxCtx, u8 mode); // name-guess
 
 // Copies the view into draw's texture, shrunk by repeat when the bands show the
 // view more than once. The shrink goes through a second texture and keeps the
@@ -54,15 +54,15 @@ static inline void captureView(CDrawCtx* draw, const ml::CVec3& repeat, f32 marg
         uv.z = 1.0f;
 
         blitEffectViewRect(&sub, GX_TEXMAP0, nullptr);
-        emitGradQuad(0, &sub, &ml::CVec3::zero, &size, &uv, &ml::CCol4::white, -1, 0, nullptr, 0);
+        drawViewBandsQuad(0, &sub, &ml::CVec3::zero, &size, &uv, &ml::CCol4::white, -1, 0, nullptr, 0);
         blitEffectViewRect(draw, GX_TEXMAP0, reinterpret_cast<const ml::CVec2*>(&size));
-        emitGradQuad(0, &sub, &ml::CVec3::zero, &ml::CVec3::unit, &ml::CVec3::unit, &ml::CCol4::white, -1, 0, nullptr, 0);
+        drawViewBandsQuad(0, &sub, &ml::CVec3::zero, &ml::CVec3::unit, &ml::CVec3::unit, &ml::CCol4::white, -1, 0, nullptr, 0);
         releaseEffectDrawTex(&sub);
     }
 }
 
 // Draws the view tinted by color over the quad at pos, repeated dir times.
-void drawGradBands(CScn* desktop, const ml::CVec3* pos, const ml::CVec3* dir, const ml::CCol4* color, s32 halfRes,
+void drawViewBands(CScn* desktop, const ml::CVec3* pos, const ml::CVec3* dir, const ml::CCol4* color, s32 halfRes,
                    TexMtxSrc* mtxSrc) {
     if (color->a <= 0.0f) return;
     snapTexCursor(desktop);
@@ -81,11 +81,11 @@ void drawGradBands(CScn* desktop, const ml::CVec3* pos, const ml::CVec3* dir, co
     if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
         if (mtxSrc == nullptr || mtxSrc->mTex == nullptr || mtxSrc->mIndex < 0) {
             captureView(&draw, repeat, 1.01f);
-            emitGradQuad(0, &draw, pos, &ml::CVec3::unit, &repeat, color, -1, 1, nullptr, 1);
+            drawViewBandsQuad(0, &draw, pos, &ml::CVec3::unit, &repeat, color, -1, 1, nullptr, 1);
         } else {
             captureView(&draw, repeat, 1.01f);
             mtxSrc->loadTexture(GX_TEXMAP1);
-            emitGradQuad(0, &draw, pos, &ml::CVec3::unit, &repeat, color, 1, 1, mtxSrc, 1);
+            drawViewBandsQuad(0, &draw, pos, &ml::CVec3::unit, &repeat, color, 1, 1, mtxSrc, 1);
         }
         releaseEffectDrawTex(&draw);
     }
@@ -96,7 +96,7 @@ void drawGradBands(CScn* desktop, const ml::CVec3* pos, const ml::CVec3* dir, co
 // pos->z the quad faces the camera at that depth; otherwise it covers size of the
 // screen from pos. With boundFlag >= 0 every vertex carries a second texture
 // coordinate, transformed by mtxCtx.
-void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const ml::CVec3* size,
+void drawViewBandsQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const ml::CVec3* size,
                   const ml::CVec3* repeat, const ml::CCol4* color, int boundFlag, int flag,
                   TexMtxSrc* mtxCtx, u8 mode) {
     GXColor col;

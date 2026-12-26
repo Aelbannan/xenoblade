@@ -5,11 +5,10 @@
 #include <types.h>
 
 void loadErrMesTable();
+void unloadErrMesTable();
 
-// Tail-call trampoline: sets error bdat index 6 and forwards to CBdat.
-void touchErrMesEntry();
-
-// Messages (UTF-8 cells of the code_mes bdat table), named after where they are shown. name-guess: the names.
+// Messages (UTF-8 cells of the code_mes bdat table), named after where they are shown. The three damage labels are
+// those that CMenuBattleDamage shows for LABEL_MESSAGE 1 to 3. name-guess: the names.
 const char* getNoDiscText();
 const char* getDiscErrorText();
 const char* getRetryText();
@@ -20,9 +19,9 @@ const char* getNoExtensionText();
 const char* getNandErrorText();
 const char* getSaveNandErrorText();
 const char* getExtraNandErrorText();
-const char* getErrMesText12();
-const char* getErrMesText13();
-const char* getErrMesText14();
+const char* getDamageLabelText1();
+const char* getDamageLabelText2();
+const char* getDamageLabelText3();
 const char* getFixedGemMarkText();
 const char* getGemSlotMarkText();
 const char* getBannerTitleText();
@@ -31,13 +30,13 @@ const char* getBannerSubtitleText();
 // The code_mes bdat image per SC language, indexed by CDeviceSC::getLanguage().
 extern const u8* sErrMesBdatTable[];
 
-// Paths with a language code, which setErrMesLanguage changes.
-extern char* sErrMesLangTable0[];
-extern char* sErrMesLangTable1[];
-extern char* sErrMesLangTable2[];
+// Paths with a language code, which setVoiceLanguage changes. ahx holds the voices.
+extern char* sImePaths[];
+extern char* sAhxPaths[];
+extern char* sChrPaths[];
 
-char** getErrMesLangTable0();
-char** getErrMesLangTable1();
-char** getErrMesLangTable2();
+char** getImePaths();
+char** getAhxPaths();
+char** getChrPaths();
 
-void setErrMesLanguage(s32 lang);
+void setVoiceLanguage(s32 lang);

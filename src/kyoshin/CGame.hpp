@@ -8,10 +8,11 @@
 
 class CGame : public CProc {
 public:
+    // name-guess
     enum ShutdownState {
-        SHUTDOWN_STATE_0,
-        SHUTDOWN_STATE_1,
-        SHUTDOWN_STATE_2
+        SHUTDOWN_RUNNING,
+        SHUTDOWN_WAIT_GAME,
+        SHUTDOWN_WAIT_CHILDREN
     };
 
     CGame(const char* pName, CWorkThread* pParent);
@@ -41,13 +42,14 @@ public:
 
     CView* mView; //0x1EC
     ShutdownState mShutdownState; //0x1F0
-    s16 mSceneReqId;
-    s16 mSceneReqId2;
-    s16 mSceneReqFlag;
+    // Arguments of CTaskGame::reqMission, which wkUpdate calls when mReqMapId is not negative.
+    s16 mReqMapId; //0x1F4
+    s16 mReqMapSub; //0x1F6
+    s16 mReqScriptNameIndex; //0x1F8
     u8 mPad1FA[2]; //0x1FA
-    ml::FixStr<32> mSceneReqCaption; // 0x1FC caption for CTaskGame::reqMission, empty for none
+    ml::FixStr<32> mReqScriptName; // 0x1FC empty for none
     u32 mTaskManUpdateCount; //0x220 - number of CTaskManager::Move() calls per frame (default 1)
-    float mPrevBgmSpeed; //0x224 - BGM speed before pause, restored on resume
+    float mPrevVolume; //0x224 - master volume before the pause
     int mPauseRefCount; //0x228 - nested pause refcount; 0 = unpaused
     u32 pad_22C; //0x22C - not written or read by any function
     s16 mLetterboxBorder; //0x230 - letterbox half-band in scanlines (initialized to 57 in ctor)

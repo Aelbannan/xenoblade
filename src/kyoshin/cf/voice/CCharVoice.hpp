@@ -12,17 +12,17 @@ namespace cf {
 
 class CfObjectModel;  // voice owner: an actor's CfObjectMove base / an NPC or enemy driver
 
-// One voice of a character: builds the file name of a line, plays, stops and updates
-// it. The owner decides which profile (field or battle) applies.
+// The voice of a character. The voice of a party member or a townsperson is an audio file per line, which the menu
+// sound manager plays; the voice of an enemy is a sound of its battle sound file.
 class CCharVoice {
 public:
     CfObjectModel* mOwner;     // 0x00
     s32   mVoiceId;          // 0x04
-    s32   mPriorityCheck;    // 0x08
+    s32   mPriority;    // 0x08
     s32   mSoundHandle;      // 0x0C
     ml::FixStr<32> mFileName;  // 0x10
     s32   mVoiceNoPos; // 0x34 place of the digits of the voice number in mFileName
-    u16   mBattleSndHandle;  // 0x38
+    u16   mEnemySoundHandle;  // 0x38
     // 2 bytes padding to 0x3C
 
     CCharVoice();
@@ -31,9 +31,10 @@ public:
     void updatePosition();
     ml::CVec3 getSoundPos();
     void stopCurrent();
-    void stopVoiceA();
+    // Stops the voice before the owner goes away. name-guess
+    void release();
     bool playGated(float volume, int voiceId, int priority);
-    void stopVoiceB();
+    void stop();
 };
 
 } // namespace cf

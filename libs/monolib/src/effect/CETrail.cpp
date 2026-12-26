@@ -204,9 +204,6 @@ inline bool CETrail::STRIP::create(s32 count, s32 segCount) {
     return true;
 }
 
-// ---------------------------------------------------------------------------
-// CETrail
-// ---------------------------------------------------------------------------
 CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams* params, u8* dataB,
                  bool alongX, EffectScene* bindSrc) {
     if (count < 2) {
@@ -232,7 +229,7 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams*
     if (dataB == nullptr) {
         mode = 0;
     } else {
-        mode = (CSchedEmitterParams::getShape(params) != 7) ? 1 : 2;
+        mode = (CSchedEmitterParams::getShape(params) != CSchedEmitterParams::SHAPE_PAIR) ? 1 : 2;
     }
     m_mode = mode;
 
@@ -246,9 +243,6 @@ CETrail::~CETrail() {
     m_points.destroy();
 }
 
-// ---------------------------------------------------------------------------
-// CETrail::releaseLinks: release both link attachments
-// ---------------------------------------------------------------------------
 void CETrail::releaseLinks() {
     m_link0.refreshPlayer();
     m_link1.refreshPlayer();
@@ -259,9 +253,6 @@ static inline void Trail_SendPos(const ml::CVec3& pos) {
     GXPosition3f32(pos.x, pos.y, pos.z);
 }
 
-// ---------------------------------------------------------------------------
-// CETrail::drawStrip: draw the trail strip
-// ---------------------------------------------------------------------------
 void CETrail::drawStrip(s32 mode, u8* color) {
     // Nothing to draw without a buffer, with fewer than two points or when it is transparent.
     bool draw;
@@ -310,12 +301,7 @@ void CETrail::drawStrip(s32 mode, u8* color) {
     mtl::MemManager::setMemInitFlag(true);
 }
 
-// ---------------------------------------------------------------------------
-// CETrail::updateGeom: update trail geometry from link matrices
-// ---------------------------------------------------------------------------
-// M * v by value. The result is copied out of the PSMTXMultVec target (retail
-// keeps both slots: the target among the inline temporaries, the copy with the
-// caller's bound temporaries).
+// M * v by value.
 static inline ml::CVec3 Trail_MulVec(const Mtx* m, const ml::CVec3& v) {
     ml::CVec3 r;
     PSMTXMultVec(*m, v, r);
@@ -372,9 +358,6 @@ void CETrail::updateGeom(const Mtx* M, const ml::CVec4* color, const ml::CVec4* 
     }
 }
 
-// ---------------------------------------------------------------------------
-// CETrail::AppendPoint
-// ---------------------------------------------------------------------------
 void CETrail::AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
                           const ml::CVec4* color, const ml::CVec4* scale) {
     // Distance from the newest point.

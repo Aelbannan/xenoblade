@@ -8,13 +8,8 @@ namespace cf {
 
 class CfGimmickJump;
 
-// Jump pad (size 0x170).  When fired it spawns the jump effect actor, raises
-// the players standing in its lift collider to the top height and, when the
-// bdat row gives a landing point, pulls them towards it.  Base fields used:
-// mPos (area position), mRot (area rotation), mCollider (trigger
-// area), mRowId (bdat row), mRectype (rectype flags), mMsgId (message
-// id), mStateFlags (state flags), mEffectObj (spawned work object), mMarker
-// (proximity object), mSoundHandle (lift sound handle), mGimmickType (type id 5).
+// Jump pad (size 0x170): lifts the players who stand on it to mTop and, when the table gives a landing point, pulls
+// them towards it.
 class CfGimmickJump : public CfGimmick {
 public:
     CfGimmickJump(int row);
@@ -26,7 +21,7 @@ public:
 
     // name-guess: values of mState, rows of sStateFuncs.
     enum State {
-        STATE_TRY_FIRE = 0,
+        STATE_WAIT_ARMED = 0,
         STATE_START_LIFT = 1,
         STATE_WAIT_LIFT = 2,
         STATE_RUN_LIFT = 3
@@ -54,7 +49,7 @@ public:
     enum { RECT_NO_TRIGGER = 8 }; // name-guess: bit of mRectype, launches without the trigger test
 
     // Motion states (dispatched through sStateFuncs by mState).
-    void tryFire();
+    void waitArmed();
     void startLift();
     void waitLift();
     void runLift();
@@ -72,7 +67,7 @@ public:
     /* 0x94 */ f32 mTop;           // top: rise height
     /* 0x98 */ f32 mRiseSpeed;     // height per frame (mTop / mRiseFrames)
     /* 0x9C */ f32 mRiseFrames;    // time (seconds, in frames), padded by exTime
-    /* 0xA0 */ CfGimmickCollider mLiftCollider;  // trigger area raised to mTop
+    /* 0xA0 */ CfGimmickCollider mLiftCollider;  // mCollider, with its top raised to mTop
     /* 0xE8 */ CfGimmickCollider mClCollider;    // standing area (Cl columns)
     /* 0x130 */ ml::CVec3 mLandPos;  // landing point (lnPos)
     /* 0x13C */ f32 mLandYaw;        // landing facing (lnRotY)

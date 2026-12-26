@@ -42,55 +42,55 @@ public:
 
     // mState. name-guess
     enum State {
-        PARTY_STATE_OPEN = 0,
-        PARTY_STATE_GATE_OPEN = 1,
-        PARTY_STATE_PARTY_INPUT = 2,
-        PARTY_STATE_SETTLE = 3,
-        PARTY_STATE_REFRESH = 4,
-        PARTY_STATE_EQUIP_INIT = 5,
-        PARTY_STATE_GATE_EQUIP = 6,
-        PARTY_STATE_EQUIP_INPUT = 7,
-        PARTY_STATE_REBUILD = 8,
-        PARTY_STATE_GATE_REOPEN = 9,
-        PARTY_STATE_EQUIP_NEXT = 10,
-        PARTY_STATE_EQUIP_PREV = 11,
-        PARTY_STATE_EQUIP_REFRESH = 12,
-        PARTY_STATE_WAIT_SYSWIN = 13,
-        PARTY_STATE_SHORTCUT_OPEN = 14,
-        PARTY_STATE_WAIT_SHORTCUT = 15,
-        PARTY_STATE_EQUIP_EXIT = 16,
-        PARTY_STATE_EQUIP_DISPLAY_WAIT = 17,
-        PARTY_STATE_EQUIP_DISPLAY = 18,
-        PARTY_STATE_EQUIP_MENU_OPEN = 19,
-        PARTY_STATE_MARK_EQUIP_ACTIVE = 20
+        PARTY_STATE_LOADING = 0,
+        PARTY_STATE_PARTY_IN = 1,
+        PARTY_STATE_PARTY = 2,
+        PARTY_STATE_PARTY_OUT = 3,
+        PARTY_STATE_PARTY_TO_EQUIP = 4,
+        PARTY_STATE_EQUIP_OPEN = 5,
+        PARTY_STATE_EQUIP_IN = 6,
+        PARTY_STATE_EQUIP = 7,
+        PARTY_STATE_EQUIP_TO_PARTY = 8,
+        PARTY_STATE_PARTY_REOPEN = 9,
+        PARTY_STATE_NEXT_MEMBER = 10,
+        PARTY_STATE_PREV_MEMBER = 11,
+        PARTY_STATE_EQUIP_CHANGED = 12,
+        PARTY_STATE_MESSAGE_IN = 13,
+        PARTY_STATE_MESSAGE = 14,
+        PARTY_STATE_MESSAGE_OUT = 15,
+        PARTY_STATE_EQUIP_TO_VIEW = 16,
+        PARTY_STATE_VIEW_IN = 17,
+        PARTY_STATE_VIEW = 18,
+        PARTY_STATE_VIEW_TO_EQUIP = 19,
+        PARTY_STATE_EQUIP_MODEL_IN = 20
     };
 
-    void OpenWindow();
-    void TeardownWindow();
-    void FrameStep();
+    void Init();
+    void Term();
+    void Update();
     bool IsClosed(); // name-guess
-    void StepPartySub();
-    int QueryMenuClose();
+    void RefreshBattleUI();
+    bool IsBusy();
 
 private:
     // One function for each value of mState.
-    void StateOpen();
-    void StateGateOpen();
-    void StatePartyInput();
-    void StateSettle();
-    void StateRefresh();
-    void StateGateEquip();
-    void StateEquipInput();
-    void StateRebuild();
-    void StateGateReopen();
-    void StateEquipNext();
-    void StateEquipPrev();
-    void StateEquipRefresh();
-    void StateShortcutOpen();
-    void StateEquipExit();
-    void StateEquipDisplay();
-    void StateEquipMenuOpen();
-    void StateMarkEquipActive();
+    void StateLoading();
+    void StatePartyIn();
+    void StateParty();
+    void StatePartyOut();
+    void StatePartyToEquip();
+    void StateEquipIn();
+    void StateEquip();
+    void StateEquipToParty();
+    void StatePartyReopen();
+    void StateNextMember();
+    void StatePrevMember();
+    void StateEquipChanged();
+    void StateMessage();
+    void StateEquipToView();
+    void StateView();
+    void StateViewToEquip();
+    void StateEquipModelIn();
     void RefreshTitleHelp();
 };
 

@@ -172,7 +172,7 @@ void cf::CfObjectEne::loadRow() {
         // Both column names end in the grade digit.
         sLvCol[3] = grade + '0';
         sScaleCol[3] = grade + '0';
-        BdatHeader* levelTable = ::cf::CfBdat::getFetchCache();
+        BdatHeader* levelTable = ::cf::CfBdat::getCurPopList();
         int levelUp = getBdatStringColumnValue(levelTable, sLvCol, level).asS8();
         int scaleUp = getBdatStringColumnValue(levelTable, sScaleCol, level).asS8();
         u8 baseScale = getBdatStringColumnValue(bdat, "scale", this->mDataIndex).b;
@@ -311,7 +311,7 @@ void cf::CfObjectEne::initEnemyBdatParams() {
     for (int i = 0; i < 6; i++)
         this->getAttackSet();
     resetEntries();
-    installArts(0, 0);
+    installTable(0, 0);
 }
 
 

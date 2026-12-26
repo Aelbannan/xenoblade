@@ -110,7 +110,7 @@ void CChainActorPc::setChainMode(u32 enable) {
         } else {
             mObj->mColi.mLevel = 100;
             mObj->mColi.setEnabled(1);
-            float healRate = getActorStatusRate(mObj, 0x44);
+            float healRate = getSkillRate(mObj, 0x44);
             if (0.0f < healRate) {
                 if (!mObj->isDead()) {
                     reslist<CfObject*>* list = getPcObjList();

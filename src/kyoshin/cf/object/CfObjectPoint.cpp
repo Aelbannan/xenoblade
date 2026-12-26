@@ -30,7 +30,7 @@ int CfObjectPoint::initialize(CfObjectImpl* impl) {
 
 CfObjectPoint::~CfObjectPoint() {
     if (mObjectFlags & OBJ_IN_SCRIPT) {
-        CArtsSelectContainer::getInstance()->remove(this);
+        CScriptObjectTable::getInstance()->remove(this);
     }
     release();
 }

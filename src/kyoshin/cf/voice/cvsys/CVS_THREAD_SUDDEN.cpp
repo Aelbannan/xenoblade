@@ -6,10 +6,10 @@
 
 namespace cf {
 
-// Factory: reserve the priority slot, placement-construct the thread in the
-// voice arena, then install the first voice-event handler.
+// The thread only waits; its owner gives it the lines with CCharVoiceMan::playVoice and ends it with
+// CCharVoiceMan::endVoice.
 CVS_THREAD_SUDDEN* CVS_THREAD_SUDDEN::create() {
-    if (CCharVoiceMan::dispatchById(1, 0) == 0) {
+    if (CCharVoiceMan::claimChannel(1, 0) == 0) {
         return nullptr;
     }
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_SUDDEN));
@@ -19,22 +19,21 @@ CVS_THREAD_SUDDEN* CVS_THREAD_SUDDEN::create() {
 
     CVS_THREAD_SUDDEN* thread = new (mem) CVS_THREAD_SUDDEN();
     thread->mState = static_cast<State>(
-        &CVS_THREAD_SUDDEN::clearIdleSlot);
+        &CVS_THREAD_SUDDEN::forgetSpeaker);
     return thread;
 }
 
-// If no active voice, clear the handle slot.
-void CVS_THREAD_SUDDEN::clearIdleSlot() {
+void CVS_THREAD_SUDDEN::forgetSpeaker() {
     if (!isThreadVoiceActive()) {
-        mVoiceHandle = nullptr;
+        mSpeaker = nullptr;
     }
 }
 
 void CVS_THREAD_SUDDEN::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    if (mVoiceHandle == voice) {
-        mVoiceHandle = nullptr;
+    if (mSpeaker == voice) {
+        mSpeaker = nullptr;
     }
 }
 
@@ -44,7 +43,7 @@ int CVS_THREAD_SUDDEN::PlayVoice(cf::CfObjectMove* voice, int voiceId) {
     }
 
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
-    mVoiceHandle = handle;
+    mSpeaker = handle;
 
     return tryRequestVoice(handle, voiceId);
 }

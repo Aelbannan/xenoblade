@@ -23,7 +23,7 @@
 
 CMenuShopSell::CMenuShopSell(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mItemBoxGrid(0, 0, nullptr, 1) {
-    mState = SHOP_SELL_STATE_HANDLE_PHASE0;
+    mState = SHOP_SELL_STATE_LOADING;
 }
 
 CMenuShopSell::~CMenuShopSell() {}
@@ -38,18 +38,18 @@ void CMenuShopSell::Init() {
     mTitleAHelp.load();
 
     mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_SELL, 0, nullptr, 1);
-    mItemBoxGrid.ClearListSlots();
-    mItemBoxGrid.PushToList(ITEM_KIND_WEAPON);
-    mItemBoxGrid.PushToList(ITEM_KIND_HEAD);
-    mItemBoxGrid.PushToList(ITEM_KIND_BODY);
-    mItemBoxGrid.PushToList(ITEM_KIND_ARM);
-    mItemBoxGrid.PushToList(ITEM_KIND_WAIST);
-    mItemBoxGrid.PushToList(ITEM_KIND_LEGG);
-    mItemBoxGrid.PushToList(ITEM_KIND_MATERIAL);
-    mItemBoxGrid.PushToList(ITEM_KIND_ARTS);
-    mItemBoxGrid.PushToList(ITEM_KIND_GEM);
-    mItemBoxGrid.PushToList(ITEM_KIND_CRYSTAL);
-    mItemBoxGrid.PushToList(ITEM_KIND_COLLECT);
+    mItemBoxGrid.ClearTabs();
+    mItemBoxGrid.AddTab(ITEM_KIND_WEAPON);
+    mItemBoxGrid.AddTab(ITEM_KIND_HEAD);
+    mItemBoxGrid.AddTab(ITEM_KIND_BODY);
+    mItemBoxGrid.AddTab(ITEM_KIND_ARM);
+    mItemBoxGrid.AddTab(ITEM_KIND_WAIST);
+    mItemBoxGrid.AddTab(ITEM_KIND_LEGG);
+    mItemBoxGrid.AddTab(ITEM_KIND_MATERIAL);
+    mItemBoxGrid.AddTab(ITEM_KIND_ARTS);
+    mItemBoxGrid.AddTab(ITEM_KIND_GEM);
+    mItemBoxGrid.AddTab(ITEM_KIND_CRYSTAL);
+    mItemBoxGrid.AddTab(ITEM_KIND_COLLECT);
     mItemBoxGrid.LoadItemBoxFiles();
 
     mScene->addRenderCB(this, 13, 0);
@@ -76,17 +76,17 @@ void CMenuShopSell::Move() {
         return;
 
     switch (mState) {
-    case SHOP_SELL_STATE_HANDLE_PHASE0:
-        HandlePhase0();
+    case SHOP_SELL_STATE_LOADING:
+        beginOpen();
         break;
-    case SHOP_SELL_STATE_HANDLE_PHASE1:
-        HandlePhase1();
+    case SHOP_SELL_STATE_OPENING:
+        waitOpen();
         break;
-    case SHOP_SELL_STATE_HANDLE_PHASE2:
-        HandlePhase2();
+    case SHOP_SELL_STATE_INPUT:
+        handleInput();
         break;
-    case SHOP_SELL_STATE_HANDLE_PHASE3:
-        markClosing();
+    case SHOP_SELL_STATE_CLOSING:
+        waitClose();
         break;
     default:
         break;
@@ -126,25 +126,27 @@ CMenuShopSell* CMenuShopSell::create(CProcess* parent, CScn* scene) {
 
 bool CMenuShopSell::isCreated() { return sInstance != nullptr; }
 
-void CMenuShopSell::HandlePhase0() {
+// Everything has loaded: open.
+void CMenuShopSell::beginOpen() {
     if (mBgTex.isLoaded() && mTitleAHelp.isInitialized() &&
         mItemBoxGrid.IsItemBoxReady()) {
         mTitleAHelp.beginOpen();
-        mItemBoxGrid.InitItemDisplay();
-        mState = SHOP_SELL_STATE_HANDLE_PHASE1;
+        mItemBoxGrid.Open();
+        mState = SHOP_SELL_STATE_OPENING;
         playUISound(0x6d);
     }
 }
 
-void CMenuShopSell::HandlePhase1() {
+// Starts the input once everything is open.
+void CMenuShopSell::waitOpen() {
     if (mTitleAHelp.isIdle() &&
         mItemBoxGrid.IsIdle()) {
-        mState = SHOP_SELL_STATE_HANDLE_PHASE2;
+        mState = SHOP_SELL_STATE_INPUT;
     }
 }
 
 // Input of the menu. The bit positions differ between Classic Controller and Wiimote/Nunchuk.
-void CMenuShopSell::HandlePhase2() {
+void CMenuShopSell::handleInput() {
     if (CMenuTutorial::isCreated()) return;
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -184,12 +186,12 @@ void CMenuShopSell::HandlePhase2() {
     if (select) {
         mItemBoxGrid.HandleConfirmBtn();
     } else if (cancel) {
-        if (mItemBoxGrid.IsItemBoxActive()) {
+        if (mItemBoxGrid.IsCovered()) {
             mItemBoxGrid.HandleCancelBtn(0);
         } else {
             mTitleAHelp.beginClose();
             mItemBoxGrid.Close();
-            mState = SHOP_SELL_STATE_HANDLE_PHASE3;
+            mState = SHOP_SELL_STATE_CLOSING;
         }
     } else if (up) {
         mItemBoxGrid.GridMoveCursorUp();
@@ -200,18 +202,19 @@ void CMenuShopSell::HandlePhase2() {
     } else if (right) {
         mItemBoxGrid.GridMoveCursorRight();
     } else if (sort) {
-        mItemBoxGrid.OpenSortMenu();
+        mItemBoxGrid.ToggleSortMenu();
     } else if (detail) {
         mItemBoxGrid.ShowSlotHelp();
     } else if (category) {
         mItemBoxGrid.CursorToTabs();
     }
 
-    u8 prompt = mItemBoxGrid.GetPromptState();
-    mTitleAHelp.layoutHelpRow(prompt);
+    u8 helpId = mItemBoxGrid.GetHelpRow();
+    mTitleAHelp.layoutHelpRow(helpId);
 }
 
-void CMenuShopSell::markClosing() {
+// Closed: the screen goes away.
+void CMenuShopSell::waitClose() {
     if (mTitleAHelp.isIdle() &&
         mItemBoxGrid.IsIdle()) {
         mRemoveRequest = true;

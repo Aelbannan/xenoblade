@@ -7,28 +7,28 @@
 
 namespace cf {
 
-// Voice thread for the lines when a member faints: the owner speaks first, then
-// another member answers.
+// Voice thread for the lines when a member wakes another one who fainted:
+// the helper speaks, then the one who was woken answers.
 class CVS_THREAD_FAINT : public CVS_THREAD {
 public:
-    CVS_THREAD_FAINT(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2)
-        : slot1(owner1), slot2(owner2) {}
+    CVS_THREAD_FAINT(cf::CfObjectActor* speaker, cf::CfObjectActor* answerer)
+        : mSpeaker(speaker), mAnswerer(answerer) {}
 
-    static CVS_THREAD_FAINT* create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2);
+    static CVS_THREAD_FAINT* create(cf::CfObjectActor* speaker, cf::CfObjectActor* answerer);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
-    // Voice-event state handlers installed into the inherited state member.
-    void advanceSlot1();
-    void advanceSlot2();
-    void onPlaybackComplete();
+    // The steps, values of mState. name-guess
+    void speak();
+    void answer();
+    void waitEnd();
 
-    cf::CfObjectActor* slot1;  // 0x20: owner-1 voice handle
-    cf::CfObjectActor* slot2;  // 0x24: owner-2 voice handle
+    cf::CfObjectActor* mSpeaker;  // 0x20
+    cf::CfObjectActor* mAnswerer;  // 0x24
 };
 
 } // namespace cf
 
-// Plays a line without creating a thread, so it always returns NULL.
+// Plays a line without a thread, always returns nullptr. name-guess
 cf::CVS_THREAD* playFaintVoice(cf::CfObjectActor* handle);

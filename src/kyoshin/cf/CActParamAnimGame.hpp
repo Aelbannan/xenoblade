@@ -34,20 +34,30 @@ public:
         MOVE_PUSHED_BY_OBJECT = 0x2000,
         MOVE_SHADOW_RAY = 0x4000, // the shadow is placed by a ray
         MOVE_ON_GROUND = 0x8000,
-        MOVE_LANDED_HARD = 0x10000,
+        MOVE_LANDED_HARD = 0x10000, // fell 10 or more and landed in this update: mFallDamage is due
         MOVE_GROUNDED = 0x20000,
         MOVE_FALLING = 0x40000,
-        MOVE_LANDED = 0x80000,
+        MOVE_LANDED = 0x80000, // the same, until the landing action starts
         MOVE_FALLING_DEEP = 0x100000,
         MOVE_ENTERED_WATER = 0x400000, // first update in the water
-        MOVE_FLAGGED_FLOOR = 0x800000, // collision flag 0x8000 of the floor
+        MOVE_OUTDOORS = 0x800000, // the floor counts as outdoors (SCN_COLI_OUTDOORS)
         MOVE_ON_VOLUME = 0x1000000,
         MOVE_HIT_WALL = 0x2000000,
         MOVE_ON_JUMP_GIMMICK = 0x4000000,
+        MOVE_OVER_WATER = 0x8000000, // the ground right below is water
         MOVE_FLOOR_FACES_DOWN = 0x20000000,
         MOVE_SUBMERGED = 0x40000000, // two units below the surface
         MOVE_PUSHED = 0x80000000,
         MOVE_ALL_OF_FRAME = 0xEB51A582 // found out anew by every update
+    };
+
+    // name-guess: values of mClimbDir, as the actor sees them.
+    enum ClimbDir {
+        CLIMB_DIR_NONE = 0,
+        CLIMB_DIR_UP = 1,
+        CLIMB_DIR_DOWN = 2,
+        CLIMB_DIR_LEFT = 3,
+        CLIMB_DIR_RIGHT = 4
     };
 
     // name-guess: bits of mClimbFlags, named after their use.
@@ -89,15 +99,14 @@ public:
     u32 getMoveFlags() const { return mMoveFlags; }
     bool isHeld() const { return mData.mMain.mPrevFlags.test(ACT_FLAG_FACE_AFTER) && !mData.mMain.mFlags.test(ACT_FLAG_NO_FACE_AFTER); }
     void endClimb() {
-        if ((mMoveFlags & MOVE_FIXED_LEVEL) && (mFlags.test(2) || (mMoveFlags & MOVE_IN_WATER))) {
+        if ((mMoveFlags & MOVE_FIXED_LEVEL) && (mFlags.test(ANIM_ON_GROUND) || (mMoveFlags & MOVE_IN_WATER))) {
             mMoveFlags.clear(MOVE_FIXED_LEVEL);
         }
     }
     // Flag/float accessors emitted out of line in CfCam.cpp. name-guess: named by the bits.
     bool isInWater() const { return (mMoveFlags.mBits & MOVE_IN_WATER) != 0; }
     bool isPushedByObject() { return (mMoveFlags.mBits & MOVE_PUSHED_BY_OBJECT) != 0; }
-    // Collision flag 0x8000 of the floor.
-    bool isOnFlaggedFloor() { return (mMoveFlags.mBits & MOVE_FLAGGED_FLOOR) != 0; }
+    bool isOutdoors() { return (mMoveFlags.mBits & MOVE_OUTDOORS) != 0; }
     bool isOnVolume() { return (mMoveFlags.mBits & MOVE_ON_VOLUME) != 0; }
     bool hasHitWall() { return (mMoveFlags.mBits & MOVE_HIT_WALL) != 0; }
     bool isOnJumpGimmick() { return (mMoveFlags.mBits & MOVE_ON_JUMP_GIMMICK) != 0; }
@@ -114,7 +123,7 @@ public:
     bool startIfWeaponDrawn(u32 type);
     void setJumpVelocity();
     int moveOnGround(ml::CVec3* pos, ml::CVec3* move);
-    void aimAtActorPos();
+    void turnToTarget();
     // name-guess: movement steps of a frame, and the probes for climbing on and off.
     void trackGroundAt();
     void updateSwim();
@@ -124,7 +133,7 @@ public:
     bool probeClimbOffTop();
     bool probeClimbOffBottom();
     bool probeClimbWall();
-    void syncYawToLink();
+    void passRotYToObject();
     bool isBlending();
     virtual int startFallAnim(u32 action);
     // Overrides of CActParamAnim, slots 0xD0 and 0xDC.
@@ -145,7 +154,7 @@ public:
     f32 mFixedLevelY;                 // +0x510
     ml::CVec3 mClimbPos;              // +0x514 where to climb on or off
     ml::CVec3 mFloorMove;             // +0x520 step of the ground below
-    int mClimbDir;                    // +0x52C 1 up, 2 down, 3 and 4 to the sides
+    int mClimbDir;                    // +0x52C ClimbDir
     ml::CFlags<u16> mClimbFlags;      // +0x530 ClimbFlag
     s16 mFallDamage;                  // +0x532 percent of the HP
     s16 mOffGroundFrames;             // +0x534

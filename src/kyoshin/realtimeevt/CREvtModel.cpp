@@ -19,7 +19,7 @@
 namespace cf {
 
 CREvtModel::CREvtModel(CREvtModelParam* pData, int kind)
-    : CREvtObj(3), mModelKind(kind), mFlags(0), mParam(pData), mModel(nullptr), mAnim(nullptr),
+    : CREvtObj(TYPE_MODEL), mModelKind(kind), mFlags(0), mParam(pData), mModel(nullptr), mAnim(nullptr),
       mPrevAnim(nullptr), mMonochrome(0), mMonoRgb(0), mToggleIndex(0) {
     setFlag(0x8);
 }
@@ -112,7 +112,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
 
     if (mAnim != nullptr) {
         releasePrevAnim();
-        if (!CREvtCamera::followsEvent()) {
+        if (!CREvtCamera::isSameShot()) {
             applyHideParts(mAnim, mModel, 1);
         }
         mPrevAnim = mAnim;
@@ -121,7 +121,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
 
     if (pData != nullptr) {
         mAnim = gmScene->createItemAnim(pData, nullptr);
-        mModel->setDynamicsRestart(!CREvtCamera::followsEvent());
+        mModel->setDynamicsRestart(!CREvtCamera::isSameShot());
         mModel->playChrAnim(mAnim, 0, 0, 0, 1, -1);
         setupShadow(mModel);
         mModel->setHidden(0);
@@ -130,8 +130,8 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
 
         mMonochrome = 0;
         mMonoRgb = 0;
-        EvtSeqResolveAnmChr(mAnim, "Monochrome", &mMonochrome);
-        EvtSeqResolveAnmChr(mAnim, "MonoRGB", &mMonoRgb);
+        EvtSeqGetUserInt(mAnim, "Monochrome", &mMonochrome);
+        EvtSeqGetUserInt(mAnim, "MonoRGB", &mMonoRgb);
         if (!CREvtCamera::isMonochrome()) {
             setMono(mMonochrome == 1);
         } else {
@@ -139,19 +139,19 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
         }
 
         s32 noDynamics = 0;
-        EvtSeqResolveAnmChr(mAnim, "noDynamics", &noDynamics);
+        EvtSeqGetUserInt(mAnim, "noDynamics", &noDynamics);
         if (noDynamics >= 1) {
             mModel->setDynamicsOff(1);
         }
 
         s32 lightId = 1;
-        EvtSeqResolveAnmChr(mAnim, "LgtID", &lightId);
+        EvtSeqGetUserInt(mAnim, "LgtID", &lightId);
         mModel->mEnvLight.setFlag(CScnEnvLgtData::FLAG_GROUND, lightId != 0);
 
-        if (!CREvtCamera::followsEvent()) {
+        if (!CREvtCamera::isSameShot()) {
             applyHideParts(mAnim, mModel, 0);
         }
-        mModel->setHidden(EvtSeqCheckRegionStatus(mAnim));
+        mModel->setHidden(EvtSeqIsHiddenNow(mAnim));
     } else if (!(mParam->mFlags & 8)) {
         mModel->setHidden(1);
     }
@@ -167,11 +167,11 @@ void CREvtModel::setupShadow(CScnItemModel* pModel) {
     s32 type = 0;
     f32 radius = 0.9f;
     f32 pow = 0.35f;
-    EvtSeqResolveAnmChr(mAnim, "SdwType", &type);
+    EvtSeqGetUserInt(mAnim, "SdwType", &type);
     if (type > 0) {
         type--;
-        EvtSeqFindResFloat(mAnim, "SdwRadius", &radius);
-        EvtSeqFindResFloat(mAnim, "SdwPow", &pow);
+        EvtSeqGetUserFloat(mAnim, "SdwRadius", &radius);
+        EvtSeqGetUserFloat(mAnim, "SdwPow", &pow);
     } else {
         type = 1;
     }

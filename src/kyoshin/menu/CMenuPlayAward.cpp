@@ -21,8 +21,8 @@
 
 CMenuPlayAward::CMenuPlayAward(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mPlayAwardList(0) {
-    mPhaseTimer = 0.0f;
-    mPhaseState = STATE_LOADING;
+    mTimer = 0.0f;
+    mState = STATE_LOADING;
 }
 
 CMenuPlayAward::~CMenuPlayAward() {}
@@ -73,22 +73,22 @@ void CMenuPlayAward::Move() {
             mainMenu->requestClose();
             playUISound(6);
         }
-        mPhaseState = STATE_CLOSED;
+        mState = STATE_CLOSED;
         mRemoveRequest = true;
     }
 
-    switch (mPhaseState) {
+    switch (mState) {
     case STATE_LOADING:
-        showHelp();
+        beginOpen();
         break;
     case STATE_OPENING:
         waitOpen();
         break;
-    case STATE_SELECT:
+    case STATE_INPUT:
         handleInput();
         break;
     case STATE_CLOSING:
-        markClosing();
+        waitClose();
         break;
     }
 
@@ -125,30 +125,29 @@ CMenuPlayAward* CMenuPlayAward::create(CProcess* parent, CScn* scene) {
 // Menus ask whether an award screen is live before drawing it.
 bool CMenuPlayAward::isCreated() { return sInstance != nullptr; }
 
-// Help-bar show: when the background, title/help bar and award list are all
-// ready, display the help bar, play its sound, and flag the menu (STATE_OPENING).
-void CMenuPlayAward::showHelp() {
+// Everything has loaded: open.
+void CMenuPlayAward::beginOpen() {
     if (mBgTex.isLoaded()
         && mTitleAHelp.isInitialized()
         && mPlayAwardList.IsListReady()) {
         mTitleAHelp.beginOpen();
         mPlayAwardList.RequestOpen();
-        mPhaseState = STATE_OPENING;
+        mState = STATE_OPENING;
         playUISound(0x6d);
     }
 }
 
-// Starts the input once everything is open. name-guess
+// Starts the input once everything is open.
 void CMenuPlayAward::waitOpen() {
     if (mTitleAHelp.isIdle() && mPlayAwardList.IsIdle()) {
-        mPhaseState = STATE_SELECT;
+        mState = STATE_INPUT;
     }
 }
 
 void CMenuPlayAward::handleInput() {
-    mPhaseTimer += 1.0f;
-    if (mPhaseTimer > 10.0f) {
-        mPhaseTimer = 10.0f;
+    mTimer += 1.0f;
+    if (mTimer > 10.0f) {
+        mTimer = 10.0f;
     }
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -157,8 +156,8 @@ void CMenuPlayAward::handleInput() {
     bool up, down, pageUp, pageDown;
     bool flipPage, confirm, cancel;
     if (cf::CfGameManager::isClassicController(-1)) {
-        u32 turbo = pad->mTurboPressButtonFlags;   // +0x104
-        u32 pressed = pad->mPad.mPressedButtonFlags;       // +0x04
+        u32 turbo = pad->mTurboPressButtonFlags;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
@@ -183,7 +182,7 @@ void CMenuPlayAward::handleInput() {
     } else if (cancel) {
         mTitleAHelp.beginClose();
         mPlayAwardList.RequestClose();
-        mPhaseState = STATE_CLOSING;
+        mState = STATE_CLOSING;
     } else if (up) {
         mPlayAwardList.MoveCursorUp();
     } else if (down) {
@@ -195,11 +194,12 @@ void CMenuPlayAward::handleInput() {
     } else if (flipPage) {
         mPlayAwardList.FlipPage();
     }
-    s32 page = mPlayAwardList.GetKeyHelpId();
-    mTitleAHelp.layoutHelpRow((u8)page);
+    s32 helpId = mPlayAwardList.GetKeyHelpId();
+    mTitleAHelp.layoutHelpRow((u8)helpId);
 }
 
-void CMenuPlayAward::markClosing() {
+// Closed: the screen goes away.
+void CMenuPlayAward::waitClose() {
     if (mTitleAHelp.isIdle() && mPlayAwardList.IsIdle()) {
         mRemoveRequest = true;
     }

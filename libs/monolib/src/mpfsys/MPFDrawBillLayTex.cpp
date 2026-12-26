@@ -13,16 +13,16 @@ struct MPFDrawBillData {
     f32 halfHeight;            // 0x04
     u8 gap08[4];               // 0x08
     s16 texIndex;              // 0x0C
-    u8 texMap;                 // 0x0E
+    u8 fogIndex;               // 0x0E see MpfDrawState::setFogIndex
     u8 layerIndex;             // 0x0F
-    u8 colors[4];              // 0x10
+    u8 texCoords[4];           // 0x10 texture coordinate index of each corner
     u32 flags;                 // 0x14
-    f32 texScale;              // 0x18
+    f32 lodBias;               // 0x18
     f32 layerDepth;            // 0x1C
 };
 
 struct MPFDrawBillIndexList {
-    u32 entries[1];            // 0x00: number of entries (itself included), then the billboard indices
+    u32 entries[1];            // 0x00: number of entries (itself included), then the elements
 };
 
 struct MPFDrawBillPair {
@@ -35,8 +35,9 @@ struct MPFDrawBillPairList {
     MPFDrawBillPair pairs[1];
 };
 
-const u32 sBillBlendOrderAsc[4] = {0, 1, 2, 3};
-const u32 sBillBlendOrderDesc[4] = {3, 2, 1, 0};
+// Texture coordinates of the corners; every second billboard is mirrored.
+const u32 sBillCornerOrder[4] = {0, 1, 2, 3}; // name-guess
+const u32 sBillCornerOrderFlipped[4] = {3, 2, 1, 0}; // name-guess
 
 namespace mpfsys {
 
@@ -49,7 +50,7 @@ MPFDrawBillLayTex* MPFDrawBillLayTex::getInstance() {
 
 // Fog and ambient light of a billboard.
 static inline void setupBillLight(const MPFDrawBillData* billboard) { // name-guess
-    mpfsys::MpfDrawState::setFogIndex(billboard->texMap);
+    mpfsys::MpfDrawState::setFogIndex(billboard->fogIndex);
     if (billboard->flags & 8) {
         mpfsys::MpfDrawState::applyAmbient();
     } else {
@@ -166,31 +167,31 @@ void drawBillIndexed(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBi
     entry = &list->entries[1];
     for (i = 1; i < count; i++, entry++) {
         u32 value = *entry;
-        const u16* texCoord = &sBillboardTexCoordTable[value];
-        const ml::CVec3* corner = &sBillboardCornerTable[value];
+        const u16* color = &sMpfElementColors[value];
+        const ml::CVec3* elementPos = &sMpfElementPositions[value];
         u32 first = ((value & MpfBillboardIndexMask) << 1 & mask) + 2;
         nw4r::math::VEC3 vertex1;
         nw4r::math::VEC3 vertex3;
         nw4r::math::VEC3 vertex2;
         nw4r::math::VEC3 vertex0;
-        nw4r::math::VEC3Add(&vertex0, *corner, positions[0]);
-        nw4r::math::VEC3Add(&vertex1, *corner, positions[1]);
-        nw4r::math::VEC3Add(&vertex2, *corner, (const nw4r::math::VEC3*)&positions[first]);
-        nw4r::math::VEC3Add(&vertex3, *corner, (const nw4r::math::VEC3*)&positions[first + 1]);
+        nw4r::math::VEC3Add(&vertex0, *elementPos, positions[0]);
+        nw4r::math::VEC3Add(&vertex1, *elementPos, positions[1]);
+        nw4r::math::VEC3Add(&vertex2, *elementPos, (const nw4r::math::VEC3*)&positions[first]);
+        nw4r::math::VEC3Add(&vertex3, *elementPos, (const nw4r::math::VEC3*)&positions[first + 1]);
 
-        const u32* order = value & 1 ? sBillBlendOrderDesc : sBillBlendOrderAsc; // corner colour order
+        const u32* order = value & 1 ? sBillCornerOrderFlipped : sBillCornerOrder;
         GXPosition3f32(vertex0.x, vertex0.y, vertex0.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[order[0]]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[order[0]]);
         GXPosition3f32(vertex2.x, vertex2.y, vertex2.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[order[1]]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[order[1]]);
         GXPosition3f32(vertex3.x, vertex3.y, vertex3.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[order[2]]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[order[2]]);
         GXPosition3f32(vertex1.x, vertex1.y, vertex1.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[order[3]]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[order[3]]);
     }
 }
 
@@ -209,32 +210,32 @@ void drawBillPaired(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBil
         mpfsys::MpfDrawState::setKeyAlpha(pair->parameter);
 
         u32 value = pair->index;
-        const u16* texCoord = &sBillboardTexCoordTable[value];
-        const ml::CVec3* corner = &sBillboardCornerTable[value];
+        const u16* color = &sMpfElementColors[value];
+        const ml::CVec3* elementPos = &sMpfElementPositions[value];
         u32 first = ((value & MpfBillboardIndexMask) << 1 & mask) + 2;
-        const u32* order = value & 1 ? sBillBlendOrderDesc : sBillBlendOrderAsc; // corner colour order
+        const u32* order = value & 1 ? sBillCornerOrderFlipped : sBillCornerOrder;
         nw4r::math::VEC3 vertex1;
         nw4r::math::VEC3 vertex3;
         nw4r::math::VEC3 vertex2;
         nw4r::math::VEC3 vertex0;
-        nw4r::math::VEC3Add(&vertex0, *corner, positions[0]);
-        nw4r::math::VEC3Add(&vertex1, *corner, positions[1]);
-        nw4r::math::VEC3Add(&vertex2, *corner, (const nw4r::math::VEC3*)&positions[first]);
-        nw4r::math::VEC3Add(&vertex3, *corner, (const nw4r::math::VEC3*)&positions[first + 1]);
+        nw4r::math::VEC3Add(&vertex0, *elementPos, positions[0]);
+        nw4r::math::VEC3Add(&vertex1, *elementPos, positions[1]);
+        nw4r::math::VEC3Add(&vertex2, *elementPos, (const nw4r::math::VEC3*)&positions[first]);
+        nw4r::math::VEC3Add(&vertex3, *elementPos, (const nw4r::math::VEC3*)&positions[first + 1]);
 
         GXBegin(GX_QUADS, GX_VTXFMT0, 4);
         GXPosition3f32(vertex0.x, vertex0.y, vertex0.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[order[0]]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[order[0]]);
         GXPosition3f32(vertex2.x, vertex2.y, vertex2.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[order[1]]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[order[1]]);
         GXPosition3f32(vertex3.x, vertex3.y, vertex3.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[order[2]]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[order[2]]);
         GXPosition3f32(vertex1.x, vertex1.y, vertex1.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[order[3]]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[order[3]]);
     }
 }
 
@@ -244,7 +245,7 @@ void mpfsys::MPFDrawBillboard::draw(void* billboardRaw, void* listRaw) {
     MPFDrawBillIndexList* list = static_cast<MPFDrawBillIndexList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
         mpfsys::MpfDrawState::setupGfxMode0();
-        mpfsys::MpfDrawState::bindTexture(billboard->texIndex, billboard->texScale);
+        mpfsys::MpfDrawState::bindTexture(billboard->texIndex, billboard->lodBias);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboardRaw;
     }
@@ -253,7 +254,7 @@ void mpfsys::MPFDrawBillboard::draw(void* billboardRaw, void* listRaw) {
     } else {
         mpfsys::MpfDrawState::disableAlphaBlend();
     }
-    mpfsys::MpfDrawState::disableZMode();
+    mpfsys::MpfDrawState::enableZWrite();
     setupBillLight(billboard);
     drawBillIndexed(billboard, positions, list);
 }
@@ -264,19 +265,19 @@ void mpfsys::MPFDrawBillboard::drawPaired(void* billboardRaw, void* listRaw) {
     MPFDrawBillPairList* list = static_cast<MPFDrawBillPairList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
         mpfsys::MpfDrawState::setupGfxMode0();
-        mpfsys::MpfDrawState::bindTexture(billboard->texIndex, billboard->texScale);
+        mpfsys::MpfDrawState::bindTexture(billboard->texIndex, billboard->lodBias);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboardRaw;
     }
     setupBillLight(billboard);
-    mpfsys::MpfDrawState::enableZMode();
+    mpfsys::MpfDrawState::disableZWrite();
     mpfsys::MpfDrawState::enableAlphaBlend();
     drawBillPaired(billboard, positions, list);
     mpfsys::MpfDrawState::loadTevKColor();
 }
 
 void mpfsys::MPFDrawCross::setupBillDraw(MPFDrawBillData* billboard, ml::CVec3* positions) {
-    mpfsys::MpfDrawState::bindTexture(billboard->texIndex, billboard->texScale);
+    mpfsys::MpfDrawState::bindTexture(billboard->texIndex, billboard->lodBias);
     mpfsys::MpfDrawState::setupGfxMode0();
 
     if (billboard->flags & 2) {
@@ -378,7 +379,7 @@ void mpfsys::MPFDrawCross::draw(void* billboardRaw, void* listRaw) {
         }
     }
     setupBillLight(billboard);
-    mpfsys::MpfDrawState::disableZMode();
+    mpfsys::MpfDrawState::enableZWrite();
     if (billboard->flags & 1) {
         mpfsys::MpfDrawState::enableAlphaBlend();
     } else {
@@ -388,42 +389,42 @@ void mpfsys::MPFDrawCross::draw(void* billboardRaw, void* listRaw) {
     GXBegin(GX_QUADS, GX_VTXFMT0, (list->entries[0] - 1) * 8);
     for (u32 i = 1; i < list->entries[0]; i++) {
         u32 value = list->entries[i];
-        const u16* texCoord = &sBillboardTexCoordTable[value];
-        const ml::CVec3* corner = &sBillboardCornerTable[value];
+        const u16* color = &sMpfElementColors[value];
+        const ml::CVec3* elementPos = &sMpfElementPositions[value];
         u32 first = (value & MpfBillboardIndexMask) << 2 & mask;
         nw4r::math::VEC3 vertex3;
         nw4r::math::VEC3 vertex2;
         nw4r::math::VEC3 vertex1;
         nw4r::math::VEC3 vertex0;
-        nw4r::math::VEC3Add(&vertex0, (const nw4r::math::VEC3*)corner, (const nw4r::math::VEC3*)&positions[first]);
-        nw4r::math::VEC3Add(&vertex1, (const nw4r::math::VEC3*)corner, (const nw4r::math::VEC3*)&positions[first + 1]);
-        nw4r::math::VEC3Add(&vertex2, (const nw4r::math::VEC3*)corner, (const nw4r::math::VEC3*)&positions[first + 2]);
-        nw4r::math::VEC3Add(&vertex3, (const nw4r::math::VEC3*)corner, (const nw4r::math::VEC3*)&positions[first + 3]);
+        nw4r::math::VEC3Add(&vertex0, (const nw4r::math::VEC3*)elementPos, (const nw4r::math::VEC3*)&positions[first]);
+        nw4r::math::VEC3Add(&vertex1, (const nw4r::math::VEC3*)elementPos, (const nw4r::math::VEC3*)&positions[first + 1]);
+        nw4r::math::VEC3Add(&vertex2, (const nw4r::math::VEC3*)elementPos, (const nw4r::math::VEC3*)&positions[first + 2]);
+        nw4r::math::VEC3Add(&vertex3, (const nw4r::math::VEC3*)elementPos, (const nw4r::math::VEC3*)&positions[first + 3]);
 
-        GXPosition3f32(corner->x - billboard->halfWidth, corner->y, corner->z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[0]);
+        GXPosition3f32(elementPos->x - billboard->halfWidth, elementPos->y, elementPos->z);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[0]);
         GXPosition3f32(vertex0.x, vertex0.y, vertex0.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[1]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[1]);
         GXPosition3f32(vertex1.x, vertex1.y, vertex1.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[2]);
-        GXPosition3f32(corner->x + billboard->halfWidth, corner->y, corner->z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[3]);
-        GXPosition3f32(corner->x, corner->y, corner->z - billboard->halfWidth);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[0]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[2]);
+        GXPosition3f32(elementPos->x + billboard->halfWidth, elementPos->y, elementPos->z);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[3]);
+        GXPosition3f32(elementPos->x, elementPos->y, elementPos->z - billboard->halfWidth);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[0]);
         GXPosition3f32(vertex2.x, vertex2.y, vertex2.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[1]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[1]);
         GXPosition3f32(vertex3.x, vertex3.y, vertex3.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[2]);
-        GXPosition3f32(corner->x, corner->y, corner->z + billboard->halfWidth);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[3]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[2]);
+        GXPosition3f32(elementPos->x, elementPos->y, elementPos->z + billboard->halfWidth);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[3]);
     }
 }
 
@@ -444,7 +445,7 @@ void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
         }
     }
     setupBillLight(billboard);
-    mpfsys::MpfDrawState::enableZMode();
+    mpfsys::MpfDrawState::disableZWrite();
     mpfsys::MpfDrawState::enableAlphaBlend();
 
     s32 count = (s32)(list->count >> 1);
@@ -452,43 +453,43 @@ void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
     for (s32 i = 0; i < count; i++, pair++) {
         mpfsys::MpfDrawState::setKeyAlpha(pair->parameter);
         u32 value = pair->index;
-        const u16* texCoord = &sBillboardTexCoordTable[value];
-        const ml::CVec3* corner = &sBillboardCornerTable[value];
+        const u16* color = &sMpfElementColors[value];
+        const ml::CVec3* elementPos = &sMpfElementPositions[value];
         u32 first = (value & MpfBillboardIndexMask) << 2 & mask;
         nw4r::math::VEC3 vertex3;
         nw4r::math::VEC3 vertex2;
         nw4r::math::VEC3 vertex1;
         nw4r::math::VEC3 vertex0;
-        nw4r::math::VEC3Add(&vertex0, *corner, (const nw4r::math::VEC3*)&positions[first]);
-        nw4r::math::VEC3Add(&vertex1, *corner, (const nw4r::math::VEC3*)&positions[first + 1]);
-        nw4r::math::VEC3Add(&vertex2, *corner, (const nw4r::math::VEC3*)&positions[first + 2]);
-        nw4r::math::VEC3Add(&vertex3, *corner, (const nw4r::math::VEC3*)&positions[first + 3]);
+        nw4r::math::VEC3Add(&vertex0, *elementPos, (const nw4r::math::VEC3*)&positions[first]);
+        nw4r::math::VEC3Add(&vertex1, *elementPos, (const nw4r::math::VEC3*)&positions[first + 1]);
+        nw4r::math::VEC3Add(&vertex2, *elementPos, (const nw4r::math::VEC3*)&positions[first + 2]);
+        nw4r::math::VEC3Add(&vertex3, *elementPos, (const nw4r::math::VEC3*)&positions[first + 3]);
 
         GXBegin(GX_QUADS, GX_VTXFMT0, 8);
-        GXPosition3f32(corner->x - billboard->halfWidth, corner->y, corner->z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[0]);
+        GXPosition3f32(elementPos->x - billboard->halfWidth, elementPos->y, elementPos->z);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[0]);
         GXPosition3f32(vertex0.x, vertex0.y, vertex0.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[1]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[1]);
         GXPosition3f32(vertex1.x, vertex1.y, vertex1.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[2]);
-        GXPosition3f32(corner->x + billboard->halfWidth, corner->y, corner->z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[3]);
-        GXPosition3f32(corner->x, corner->y, corner->z - billboard->halfWidth);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[0]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[2]);
+        GXPosition3f32(elementPos->x + billboard->halfWidth, elementPos->y, elementPos->z);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[3]);
+        GXPosition3f32(elementPos->x, elementPos->y, elementPos->z - billboard->halfWidth);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[0]);
         GXPosition3f32(vertex2.x, vertex2.y, vertex2.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[1]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[1]);
         GXPosition3f32(vertex3.x, vertex3.y, vertex3.z);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[2]);
-        GXPosition3f32(corner->x, corner->y, corner->z + billboard->halfWidth);
-        GXTexCoord1u16(*texCoord);
-        GXColor1x8(billboard->colors[3]);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[2]);
+        GXPosition3f32(elementPos->x, elementPos->y, elementPos->z + billboard->halfWidth);
+        GXColor1u16(*color);
+        GXTexCoord1x8(billboard->texCoords[3]);
     }
     mpfsys::MpfDrawState::loadTevKColor();
 }
@@ -498,7 +499,7 @@ void mpfsys::MPFDrawBillLayTex::draw(void* billboardRaw, void* listRaw) {
     ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillIndexList* list = static_cast<MPFDrawBillIndexList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
-        mpfsys::MpfDrawState::setupLayerDraw(billboard->texIndex, billboard->texScale);
+        mpfsys::MpfDrawState::setupLayerDraw(billboard->texIndex, billboard->lodBias);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboardRaw;
     }
@@ -507,10 +508,10 @@ void mpfsys::MPFDrawBillLayTex::draw(void* billboardRaw, void* listRaw) {
     } else {
         mpfsys::MpfDrawState::disableAlphaBlend();
     }
-    mpfsys::MpfDrawState::disableZMode();
+    mpfsys::MpfDrawState::enableZWrite();
     setupBillLight(billboard);
     drawBillIndexed(billboard, positions, list);
-    mpfsys::MpfDrawState::enableZMode();
+    mpfsys::MpfDrawState::disableZWrite();
     mpfsys::MpfDrawState::enableAlphaBlend();
     setupSecondPass();
     drawBillIndexed(billboard, positions, list);
@@ -525,12 +526,12 @@ void mpfsys::MPFDrawBillLayTex::drawPaired(void* billboardRaw, void* listRaw) {
     ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillPairList* list = static_cast<MPFDrawBillPairList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
-        mpfsys::MpfDrawState::setupLayerDraw(billboard->texIndex, billboard->texScale);
+        mpfsys::MpfDrawState::setupLayerDraw(billboard->texIndex, billboard->lodBias);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboardRaw;
     }
     setupBillLight(billboard);
-    mpfsys::MpfDrawState::enableZMode();
+    mpfsys::MpfDrawState::disableZWrite();
     mpfsys::MpfDrawState::enableAlphaBlend();
     drawBillPaired(billboard, positions, list);
     setupSecondPass();

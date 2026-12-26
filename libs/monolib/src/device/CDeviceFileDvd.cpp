@@ -10,7 +10,7 @@
 CDeviceFileDvd::CDeviceFileDvd(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0x100) {
     mState = FILE_STATE_OPEN;
-    mActiveWorkID = (WORK_ID)-1;
+    mActiveWorkID = INVALID_WORK_ID;
     mTransferredSize = 0;
     mFileOpen = false;
     mRetryCounter = 0;

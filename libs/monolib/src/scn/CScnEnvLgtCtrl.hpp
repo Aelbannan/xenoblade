@@ -39,15 +39,28 @@ struct CScnEnvLgtCol {
 
 // One element of the resource: its type and the offset of its control block.
 struct CScnEnvLgtElem {
-    u32 mType;    // +0x00 (1 lights, 2 fog, 3 timeline, 5 filters, 6 flash rows)
+    enum Type {
+        TYPE_LIGHTS = 1,
+        TYPE_FOGS = 2,
+        TYPE_ANIM = 3,
+        TYPE_FILTERS = 5,
+        TYPE_WEATHER_ROWS = 6
+    };
+
+    u32 mType;    // +0x00
     u32 mOffset;  // +0x04
 };
 
 struct CScnEnvLgtCtrlHeader {
+    enum Flag {
+        FLAG_KEEP = 0x1,      // is not suspended by an exclusive one, has no light slots
+        FLAG_EXCLUSIVE = 0x2
+    };
+
     u32 mMagic;                // +0x00 'STGL'
     u32 pad_04;                // +0x04
     u32 mElemCount;            // +0x08
-    u32 mFlags;                // +0x0C (bit 0: no light slots, bit 1: exclusive)
+    u32 mFlags;                // +0x0C
     u32 pad_10[3];             // +0x10
     CScnEnvLgtElem mElems[1];  // +0x1C
 };
@@ -59,7 +72,7 @@ struct CScnEnvLgtLight {
         FLAG_START_OFF = 0x4000,
         FLAG_ANIM = 0x8000,        // has tracks
         FLAG_KEYS = 0x10000,       // has keys
-        FLAG_FLASH = 0x3C0000      // has colours for flash slots 0-3 (0x40000 << slot)
+        FLAG_WEATHER = 0x3C0000      // has colours for weather areas 0-3 (0x40000 << area)
     };
 
     u16 mId;               // +0x00 light number, see enableLight
@@ -72,8 +85,8 @@ struct CScnEnvLgtLight {
     u16 mTrackList;        // +0x1C track list
     u16 mAnimIndex;        // +0x1E animated light, with flag 0x8000
     u16 mStateIndex;       // +0x20 current state, with flag 0x10000
-    u16 mPrevStateIndex;   // +0x22 state saved for a flash
-    u32 mFlashRow;         // +0x24 first value in the flash rows
+    u16 mPrevStateIndex;   // +0x22 state saved for a change of the weather
+    u32 mWeatherRow;       // +0x24 first value in the weather rows
 };
 
 // Ambient light (0x30 bytes).
@@ -119,7 +132,12 @@ struct CScnEnvLgtSpotLight {
 
 // Light control block (element type 1).
 struct CScnEnvLgtLightCtl {
-    u32 mFlags;           // +0x00 (bit 0: has saved states, bit 1: has animated lights)
+    enum Flag {
+        FLAG_PREV_STATES = 0x1,
+        FLAG_ANIM_LIGHTS = 0x2
+    };
+
+    u32 mFlags;           // +0x00
     u32 mAmbientNum;      // +0x04 ambient lights
     u32 mAmbientOffset;   // +0x08
     u32 mDirNum;          // +0x0C directional lights
@@ -142,11 +160,13 @@ struct CScnEnvLgtLightCtl {
 
 // Key of a light's colour track (0x20 bytes); times are in minutes.
 struct CScnEnvLgtLightKey {
+    enum Flag { FLAG_OFF = 0x1 };
+
     CScnEnvLgtCol mColor;  // +0x00
     f32 mIntensity;        // +0x0C
     u16 mTime;             // +0x10
     u16 mFade;             // +0x12 fade-in time
-    u16 mFlags;            // +0x14 (bit 0: light off)
+    u16 mFlags;            // +0x14
     u8 pad_16[0x0A];
 };
 
@@ -168,8 +188,13 @@ struct CScnEnvLgtSphereLight {
 
 // Fog control block (element type 2).
 struct CScnEnvLgtFogCtl {
-    u16 mFlags;         // +0x00 (bit 0: the two view fogs are in use, bit 1: has saved states)
-    u16 mFogId;         // +0x02 fog of view 0
+    enum Flag {
+        FLAG_FOGS = 0x1,        // there is a fog indoors and one outdoors
+        FLAG_PREV_STATES = 0x2
+    };
+
+    u16 mFlags;         // +0x00
+    u16 mFogId;         // +0x02 scene fog that is used indoors; outdoors it is 0
     u32 mFogNum;        // +0x04 fog entries
     u32 mFogOffset;     // +0x08
     u8 pad_0C[0x04];    // +0x0C
@@ -180,7 +205,7 @@ struct CScnEnvLgtFogCtl {
 
 // Fog entry (0x3C bytes).
 struct CScnEnvLgtFog {
-    enum Flag { FLAG_FLASH = 0x1E };  // has values for flash slots 0-3 (2 << slot)
+    enum Flag { FLAG_WEATHER = 0x1E };  // has values for weather areas 0-3 (2 << area)
 
     u32 pad_00;
     u32 mFlags;            // +0x04
@@ -188,8 +213,8 @@ struct CScnEnvLgtFog {
     u16 mKeyNum;           // +0x0A
     u8 pad_0C[0x04];
     u16 mStateIndex;       // +0x10 current state
-    u16 mPrevStateIndex;   // +0x12 state saved for a flash
-    u32 mFlashRow;         // +0x14 first value in the flash rows
+    u16 mPrevStateIndex;   // +0x12 state saved for a change of the weather
+    u32 mWeatherRow;       // +0x14 first value in the weather rows
     u16 pad_18;            // +0x18
     u16 pad_1A;
     u8 pad_1C[0x08];
@@ -233,11 +258,11 @@ struct CScnEnvLgtFilterDesc {
 
     // name-guess
     enum Flag {
-        FLAG_CURVES_1 = 0x1,      // has the first of its two curves
-        FLAG_CURVES_2 = 0x2,
-        FLAG_ANIMATED = 0x4,      // has mTrackList
-        FLAG_FLASH_ROWS_1 = 0x8,  // has rows for the two flash slots
-        FLAG_FLASH_ROWS_2 = 0x10
+        FLAG_CURVES_1 = 0x1,        // has a curve for outdoors
+        FLAG_CURVES_2 = 0x2,        // has a curve for indoors
+        FLAG_ANIMATED = 0x4,        // has mTrackList
+        FLAG_WEATHER_ROWS_1 = 0x8,  // has rows for the two weather areas
+        FLAG_WEATHER_ROWS_2 = 0x10
     };
 
     u32 mFlags;           // +0x00
@@ -255,17 +280,20 @@ struct CScnEnvLgtFilterDesc {
     u16 mTrackList;       // +0x26
     f32 mValues[8];       // +0x28
     u8 pad_48[0x10];      // +0x48
-    u32 mFlashRowOffset;  // +0x58
+    u32 mWeatherRowOffset;  // +0x58
 };
 
 // Filter control block (element type 5).
 struct CScnEnvLgtFilterCtl {
     // name-guess
     enum Flag {
+        FLAG_BLEND = 0x1,        // kinds of filters that there are
+        FLAG_SCENE_BLOOM = 0x2,
+        FLAG_BLOOM = 0x4,
         FLAG_ANIMATED = 0x10
     };
 
-    u32 mFlags;                        // +0x00 flags (bits 0-2: blend, scene bloom and bloom filters in use, FLAG_ANIMATED)
+    u32 mFlags;                        // +0x00
     u32 mFilterNum;                    // +0x04
     u8 pad_08[0x08];                   // +0x08
     CScnEnvLgtFilterDesc mFilters[1];  // +0x10
@@ -296,8 +324,8 @@ struct CScnEnvLgtSlot {
 struct CScnEnvLgtLightState {
     enum Flag {
         FLAG_OFF = 0x1,
-        FLAG_CENTER = 0x2,        // the flash follows this light
-        FLAG_FLASH_COLOR = 0x4    // the light sets the colour of the flash
+        FLAG_SUN = 0x2,         // name-guess: the first directional light that changes with the time
+        FLAG_MODEL_COLOR = 0x4  // models outdoors take mModelSunColor instead of the colour
     };
 
     f32 getF() const { return mIntensity; }
@@ -309,15 +337,19 @@ struct CScnEnvLgtLightState {
 
 // Current state of a fog (0x1C bytes).
 struct CScnEnvLgtFogState {
+    enum Flag { FLAG_TYPE_SAVED = 0x1 };
+
     ml::CCol3 mColor;    // +0x00
     f32 mStart;          // +0x0C
     f32 mEnd;            // +0x10
     GXFogType mFogType;  // +0x14 fog type of the scene, once saved
-    u16 mFlags;          // +0x18 flags (bit 0: fog type saved)
+    u16 mFlags;          // +0x18
 };
 
 // Animated light (0x40 bytes), rebuilt every frame by animateLights.
 struct CScnEnvLgtAnimLight {
+    enum Flag { FLAG_OFF = 0x1 };
+
     f32 getAttnRef() const { return mAttnRef; }
     f32 getAttnRefBright() const { return mAttnRefBright; }
     f32 getWeight() const { return mIntensity; }
@@ -331,11 +363,11 @@ struct CScnEnvLgtAnimLight {
     f32 mCutoff;           // +0x30
     GXDistAttnFn mAttnFn;  // +0x34
     GXSpotFn mSpotFn;      // +0x38
-    u32 mFlags;            // +0x3C (bit 0: off)
+    u32 mFlags;            // +0x3C
 };
 
-// Fog of the two views.
-struct CScnEnvLgtViewFog {
+// The fogs indoors and outdoors.
+struct CScnEnvLgtFogs {
     GXColor mColor[2];   // +0x00
     GXFogType mType[2];  // +0x08
     f32 mStart[2];       // +0x10
@@ -361,51 +393,52 @@ public:
     virtual void setTime(u32 val);
     virtual void exportAmbient(CLightEnv* env);
     virtual void exportLights(CLightEnv* env, const ml::CVec3* pos);
-    virtual void importFogs(nw4r::g3d::ScnRoot* root, u32 flag);
+    virtual void importFogs(nw4r::g3d::ScnRoot* root, u32 monochrome);
     virtual bool getMapAmbient(ml::CCol4* out) const;
     virtual bool getIndoorAmbient(ml::CCol4* out) const;
     virtual void exportModelAmbient(CScnEnvLgtData* data);
-    virtual u32 exportModelLights(CScnEnvLgtData* data, const ml::CVec3* pos, u32 index, float radiusBias);
+    virtual u32 exportModelLights(CScnEnvLgtData* data, const ml::CVec3* pos, u32 index, float radius);
     virtual void loadIndoorFog(nw4r::g3d::ScnRoot* root);
     virtual void loadOutdoorFog(nw4r::g3d::ScnRoot* root);
-    virtual void loadBlendedFog(nw4r::g3d::ScnRoot* root, float f);
-    virtual int applyBlend(CScnBlend* blend, int row);
-    virtual int applySceneBloom(CScnBloomView* view, int row);
-    virtual int applyBloom(CScnBloom* bloom, int row);
-    virtual void setFlash(int enable, int slot, float duration);
+    virtual void loadBlendedFog(nw4r::g3d::ScnRoot* root, float indoorRate);
+    virtual int applyBlend(CScnBlend* blend, int indoor);
+    virtual int applySceneBloom(CScnBloomView* view, int indoor);
+    virtual int applyBloom(CScnBloom* bloom, int indoor);
+    virtual void setWeather(int enable, int area, float frames);
     virtual bool isRunning();
-    virtual void setActive(int flag);
-    virtual void setSuspended(int flag);
-    virtual void enableLight(int bit, int clear);
-    virtual void fadeLight(int slot, int dir, float duration);
+    virtual void setActive(int active);
+    virtual void setSuspended(int suspended);
+    virtual void enableLight(int id, int enable);
+    virtual void fadeLight(int id, int fadeIn, float frames);
     virtual void getActiveFog(u32* out);
     virtual bool isKept();
     virtual bool isExclusive();
-    virtual void enableSlots(int set, int bit);
-    virtual void setDirectionalSlot(int unit, int sub, const ml::CVec3* pos, const ml::CCol3* color);
-    virtual void setPointSlot(int unit, int sub, const ml::CCol3* color, float radius);
-    virtual void clearSlot(int unit, int sub);
-    virtual void setSlotWindow(int unit, int sub, int base0, int idx0, int base1, int idx1, int raw);
-    virtual void clearSlotWindow(int unit, int sub);
-    virtual void pickFlashLight(int set);
+    virtual void enableSlots(int enable, int indoor);
+    virtual void setDirectionalSlot(int indoor, int index, const ml::CVec3* dir, const ml::CCol3* color);
+    virtual void setPointSlot(int indoor, int index, const ml::CCol3* color, float radius);
+    virtual void clearSlot(int indoor, int index);
+    virtual void setSlotWindow(int indoor, int index, int startHour, int startMinute, int endHour,
+                               int endMinute, int fadeMinutes);
+    virtual void clearSlotWindow(int indoor, int index);
+    virtual void pickSunLight(int enable);
 
     enum Flag {
         FLAG_BLEND = 0x1,              // has a blend filter
         FLAG_SCENE_BLOOM = 0x2,        // has a scene bloom filter
         FLAG_BLOOM = 0x4,              // has a bloom filter
-        FLAG_FLASH = 0x8,              // a flash slot is selected
-        FLAG_FLASH_LIGHT = 0x10,       // the lights show a flash slot
-        FLAG_FLASH_FOG = 0x20,         // the fogs show a flash slot
+        FLAG_WEATHER = 0x8,            // the weather of an area is selected
+        FLAG_WEATHER_LIGHT = 0x10,     // the lights show it
+        FLAG_WEATHER_FOG = 0x20,       // the fogs show it
         FLAG_UPDATED = 0x40,           // the states are valid
         FLAG_ANIM = 0x80,              // has an animation
         FLAG_ANIM_HOLD = 0x100,        // the animation stops at its end
-        FLAG_AMBIENT1 = 0x200,         // mAmbient1 is valid
-        FLAG_AMBIENT3 = 0x400,         // mAmbient3 is valid
-        FLAG_SLOTS0 = 0x800,           // light slots 0 and 1 are used
-        FLAG_SLOTS1 = 0x1000,          // light slots 2 and 3 are used
+        FLAG_MAP_AMBIENT = 0x200,      // mMapAmbient is valid
+        FLAG_INDOOR_AMBIENT = 0x400,   // mIndoorAmbient is valid
+        FLAG_OUTDOOR_SLOTS = 0x800,    // models outdoors get light slots 0 and 1
+        FLAG_INDOOR_SLOTS = 0x1000,    // models indoors get light slots 2 and 3
         FLAG_FADE_IN = 0x2000,         // a light fades in
         FLAG_FADE_OUT = 0x4000,        // a light fades out
-        FLAG_FLASH_COLOR = 0x8000,     // lights take mFlashColor
+        FLAG_MODEL_COLOR = 0x8000,     // the lights are for a model outdoors: use mModelSunColor
         FLAG_KEEP = 0x10000000,        // is not suspended by an exclusive controller
         FLAG_EXCLUSIVE = 0x20000000,   // suspends the other controllers
         FLAG_SUSPENDED = 0x40000000,
@@ -425,16 +458,19 @@ public:
     template <typename T>
     T* getWork(u32 offset) const { return reinterpret_cast<T*>(mBuffer + offset); }
 
+    enum { LIGHT_ID_NUM = 0x140 };
+    enum { FOG_INDOOR, FOG_OUTDOOR, FOG_NUM };  // mFogs
+
     u32 mFlags;                              // +0x04
     u8* mBuffer;                             // +0x08 owned buffer holding every array below that is not in the resource
     CScnEnvLgtLightState* mLightStates;      // +0x0C current light colours
     CScnEnvLgtFogState* mFogStates;          // +0x10 current fogs
     CScnEnvLgtFilter* mFilters;              // +0x14 blend / bloom filter entries
-    CScnEnvLgtLightState* mPrevLightStates;  // +0x18 light colours saved when a flash starts
-    CScnEnvLgtFogState* mPrevFogStates;      // +0x1C fogs saved when a flash starts
+    CScnEnvLgtLightState* mPrevLightStates;  // +0x18 light colours before the weather changed
+    CScnEnvLgtFogState* mPrevFogStates;      // +0x1C fogs before the weather changed
     CScnEnvLgtAnimLight* mAnimLights;        // +0x20 animated lights
     CScnEnvLgtSlot* mSlots;                  // +0x24 two pairs of light slots
-    u32* mOffBits;                           // +0x28 0x140 bits: lights that are switched off
+    u32* mOffBits;                           // +0x28 LIGHT_ID_NUM bits: lights that are switched off
     const u8* mResource;                     // +0x2C
     const CScnEnvLgtLightCtl* mLightCtl;     // +0x30
     const CScnEnvLgtLightKey* mLightKeys;    // +0x34
@@ -444,30 +480,30 @@ public:
     const CScnEnvLgtFogKey* mFogKeys;        // +0x44
     const CScnEnvLgtFilterCtl* mFilterCtl;   // +0x48
     const CScnEnvLgtAnimCtl* mAnimCtl;       // +0x4C
-    const f32* mFlashRows;                   // +0x50 colours of the flash slots
-    ml::CCol4 mAmbient1;                     // +0x54 ambient colour of layer 1
-    ml::CCol4 mAmbient3;                     // +0x64 ambient colour of layer 3
-    f32 mFlashWeights[7];                    // +0x74 always 1
-    ml::CCol3 mFlashColor;                   // +0x90 colour of the light that the flash follows
-    ml::CCol3 mPrevFlashColor;               // +0x9C colour of the light that the flash follows saved when a flash starts
+    const f32* mWeatherRows;                 // +0x50 colours of the weather areas
+    ml::CCol4 mMapAmbient;                   // +0x54 ambient light of CLightEnv::SLOT_MAP_AMBIENT
+    ml::CCol4 mIndoorAmbient;                // +0x64 ambient light of CLightEnv::SLOT_INDOOR
+    f32 mWeights[7];                           // +0x74 always 1, never read (name-guess)
+    ml::CCol3 mModelSunColor;                // +0x90 colour of the sun on models outdoors: grey at its first key
+    ml::CCol3 mPrevModelSunColor;            // +0x9C the same before the weather changed
     s32 mTime;                               // +0xA8 time of day, in seconds
     s32 mLightCap;                           // +0xAC highest number of lights
     f32 mFadeTime;                           // +0xB0 light fade: elapsed
     f32 mFadeLength;                         // +0xB4 light fade: length
     f32 mFadeWeight;                         // +0xB8 light fade: weight
     s16 mFadeLightId;                        // +0xBC light fade: light id, -1 when idle
-    s16 mFlashSlot;                          // +0xBE flash slot
-    f32 mFlashWeight;                        // +0xC0 flash weight
-    f32 mFlashStep;                          // +0xC4 flash weight step
+    s16 mWeatherArea;                        // +0xBE 0: WEATHER_AREA_A, 1: WEATHER_AREA_B
+    f32 mWeatherWeight;                      // +0xC0 share of the new weather, rises to 1
+    f32 mWeatherStep;                        // +0xC4 per frame
     f32 mAnimTime;                           // +0xC8 animation time
     f32 mSpeed;                              // +0xCC animation speed
     ml::CVec3 mPos;                          // +0xD0 lit position
     u32 mLayerBit;                           // +0xDC layer bit of the lights being gathered
-    u32 mLightGroup;                         // +0xE0 light group being gathered
+    u32 mOtherLayers;                        // +0xE0 point and spot lights with exactly these layers are gathered too
     s32 mLightNum;                           // +0xE4 gathered lights
     s32 mFirstSphereLight;                   // +0xE8 gathered lights before the sphere tree
     f32 mRadius;                             // +0xEC radius around mPos
-    CScnEnvLgtViewFog mFog;                  // +0xF0
+    CScnEnvLgtFogs mFogs;                    // +0xF0
     f32 mLightDistSq[8];                     // +0x110 gathered lights: squared distance to mPos
     f32 mLightPriority[8];                   // +0x130 gathered lights: priority
     u16 mLightRow[8];                        // +0x150 gathered lights: row index
@@ -476,19 +512,19 @@ public:
     void setLightOff(int id) { mOffBits[id >> 5] |= 1 << (id & 31); }
     void updateAnim(float f);
     void updateAmbient(CLightEnv* env);
-    int setupDirLight(CLight* view, const CScnEnvLgtDirLight* ctl);
-    int setupPointLight(CLight* view, const CScnEnvLgtPointLight* ctl, float intensity);
-    int setupSpotLight(CLight* view, const CScnEnvLgtSpotLight* ctl, float intensity);
-    void gatherSlotLights(CLight* lights, int flag);
-    int getLightColor(ml::CCol4* out, const CScnEnvLgtLight* ctl, float intensity);
-    void updateStates(float f);
+    int setupDirLight(CLight* light, const CScnEnvLgtDirLight* row);
+    int setupPointLight(CLight* light, const CScnEnvLgtPointLight* row, float intensity);
+    int setupSpotLight(CLight* light, const CScnEnvLgtSpotLight* row, float intensity);
+    void gatherSlotLights(CLight* lights, int indoor);
+    int getLightColor(ml::CCol4* out, const CScnEnvLgtLight* light, float intensity);
+    void updateStates(float step);
     void updateFilters();
-    void updateLightState(const CScnEnvLgtLight* item);
-    void updateFogState(const CScnEnvLgtFog* ent);
-    void blendFlashFog(f32* out4, f32* out5, f32* out6, f32 prevWeight, f32 scale, u32 col, u32 rowIdx);
+    void updateLightState(const CScnEnvLgtLight* light);
+    void updateFogState(const CScnEnvLgtFog* fog);
+    void blendWeatherFog(f32* color, f32* start, f32* end, f32 prevWeight, f32 weight, u32 firstRow, u32 rowIdx);
     void saveStates();
-    u32 gatherLights(CLight* light, u32 slot, u32 reset);
-    void gatherSphereLights(const CScnEnvLgtSphere* gate);
+    u32 gatherLights(CLight* light, u32 layer, u32 otherLayers);
+    void gatherSphereLights(const CScnEnvLgtSphere* sphere);
 };  // size = 0x168
 
 // State shared by the animation handlers while one frame is applied.
@@ -588,16 +624,17 @@ struct CScnEnvLgtFilter {
         FLAG_OFF = 0x1,           // nothing to draw
         FLAG_CURVES = 0x6,        // has curve 0 or 1 (2 << curve)
         FLAG_ANIMATED = 0x8,
-        FLAG_FLASH_ROWS = 0x10,   // has rows for flash slot 0 or 1 (0x10 << slot)
-        FLAG_FLASH = 0x8000       // a flash blend runs
+        FLAG_WEATHER_ROWS = 0x10, // has rows for weather area 0 or 1 (0x10 << area)
+        FLAG_WEATHER = 0x8000     // the weather of an area is in the values
     };
-    // Rows of mValues: the values of the two curves, their copies from before the flash, and the output.
+    // Rows of mValues: the values of the two curves (outdoors and indoors), their copies from before the
+    // weather changed, and the output.
     enum Row { ROW_CURVE = 0, ROW_SAVED = 2, ROW_OUT = 4, ROW_NUM = 5 };
 
     void init(const CScnEnvLgtFilterDesc* src, const u8* resource);
-    int applyBlend(CScnBlend* blend, int row);
-    int applyBloom(CScnBloomBase* bloom, int row);
-    void updateValues(u32 time, int idx, float val);
+    int applyBlend(CScnBlend* blend, int indoor);
+    int applyBloom(CScnBloomBase* bloom, int indoor);
+    void updateValues(u32 time, int weather, float weight);
     void saveValues();
     bool checkFlag(u32 mask) const { return (mFlags & mask) != 0; }
 
@@ -615,7 +652,7 @@ struct CScnEnvLgtFilter {
     u16 mTrackList;                           // +0x16
     int mKeyNum[2];                           // +0x18 keys of the curves
     const CScnEnvLgtFilterCurve* mCurves[2];  // +0x20
-    const f32* mFlashRows[2][2];              // +0x28 rows of each curve for the two flash slots
+    const f32* mWeatherRows[2][2];            // +0x28 rows of each curve for the two weather areas
     f32 mValues[ROW_NUM][8];                  // +0x38 colour, then the tint or the bloom parameters
 };
 

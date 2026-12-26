@@ -6,12 +6,10 @@
 #include <revolution/ARC.h>
 #include <cstring>
 
-//I don't wanna type these several times
 #define HOME_BUTTON_PRESSED(channel) (CDeviceRemotePad::getPressedButtonFlags(channel) & PAD_INPUT_FLAG_HOME)
 #define HOME_BUTTON_HELD(channel) (CDeviceRemotePad::getHeldButtonFlags(channel) & PAD_INPUT_FLAG_HOME)
 
-// HOME Menu archive paths (.sdata pointers; the default and the alternate
-// picked by console language in loadHbmArcFile).
+// Archives of the HOME Menu: the usual one, and the one for a Dutch console.
 const char* sHbmArcPathJp = "hbm/jp/hbm.arc";
 const char* sHbmArcPathNd = "hbm/nd/hbm.arc";
 int CLibHbm::sCurWpadChannel = -1;
@@ -155,9 +153,8 @@ void CLibHbm::loadHbmArcFile(){
         spInstance->mHandle = mtl::MemManager::getHandleMEM2();
     }
 
-    // Pick the archive path by console language (6 = Japanese).
     const char* pArcFile = sHbmArcPathJp;
-    if(CDeviceSC::getLanguage() == 6){
+    if(CDeviceSC::getLanguage() == SC_LANG_NL){
         pArcFile = sHbmArcPathNd;
     }
 
@@ -374,7 +371,7 @@ bool CLibHbm::OnFileEvent(CEventFile* pFile){
     return true;
 }
 
-//Doesn't work as an inline :/
+//Adds a textured rectangle around the centre of the screen, moved by x and y.
 #define ADD_CENTERED_TEX(draw, x, y, width, height, texWidth, texHeight) \
 draw.add((CDeviceVI::getRenderModeObj()->fbWidth - width + x*2)/2, (CDeviceVI::getRenderModeObj()->efbHeight - height + y*2)/2, 0, 0);                \
 draw.add((CDeviceVI::getRenderModeObj()->fbWidth + width + x*2)/2, (CDeviceVI::getRenderModeObj()->efbHeight - height + y*2)/2, texWidth,0);          \
@@ -424,13 +421,13 @@ void CLibHbm::renderHbmstopIcon(){
     draw.setZCompare(0);
     draw.setZWriteEnable(0);
 
-    float smth = spInstance->mIconTimer * 4;
+    float alpha = spInstance->mIconTimer * 4;
 
-    if(smth > 1){
-        smth = 1;
+    if(alpha > 1){
+        alpha = 1;
     }
 
-    draw.setCol(ml::CCol4(1, 1, 1, smth));
+    draw.setCol(ml::CCol4(1, 1, 1, alpha));
     draw.setBlend(true);
     draw.setTex(&sTplTexObj, tplData->imageHeader.width, tplData->imageHeader.height);
 

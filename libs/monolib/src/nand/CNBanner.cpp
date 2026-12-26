@@ -10,9 +10,6 @@
 #include <revolution/NAND.h>
 #include <revolution/ENC.h>
 
-// --- constructor ---------------------------------------------------------
-
-// Zeroes the id array and resets the count and flag fields (mPrevDriveCheck starts at true).
 CNBanner::CNBanner() {
     this->mBanner = nullptr;
     this->mSize = 0;
@@ -25,8 +22,6 @@ CNBanner::CNBanner() {
     this->mPrevDriveCheck = true;
 }
 
-// --- destructor ----------------------------------------------------------
-
 CNBanner::~CNBanner() {
     unload();
 }
@@ -37,11 +32,7 @@ void CNBanner::setSubtitle(const char* str) { mSubtitle.format(str); }
 
 void CNBanner::setBannerPath(const char* str) { mBannerPath.format(str); }
 
-// --- setIcons -------------------------------------------------------
-
-// (Re)builds the banner slot list from a NULL-terminated array of
-// path strings. Copies each name into a FixStr slot, records its id, then
-// fills any remaining slots up to 8 with the empty format string.
+// Sets the files and the speeds of the icon's animation frames; `paths` ends with a null pointer.
 void CNBanner::setIcons(const char** paths, int* speeds) {
     int i = 0;
     while (paths[i] != nullptr) {
@@ -57,19 +48,9 @@ void CNBanner::setIcons(const char** paths, int* speeds) {
     }
 }
 
-// --- load ------------------------------------------------------------------
-
-// Builds and starts loading the NAND banner block. Allocates a NANDBanner
-// (0xF0A0) from MEM2, renders the UTF-8 title/subtitle fields to UTF-16 locals,
-// zeroes the block and initialises its header with NANDInitBanner, packs the
-// per-slot file ids into the u16 icon-speed bitset (2 bits per slot), then
-// issues async archive reads of the banner texture and each icon's texture
-// through CDeviceFile. Returns true on success, or false if the allocation or either
-// encoding conversion failed.
 bool CNBanner::load() {
     this->mReadFailed = 0;
 
-    // Allocate the NAND banner data block from the MEM2 heap.
     this->mBanner = static_cast<NANDBanner*>(::operator new(
         sizeof(NANDBanner), mtl::MemManager::getHandleMEM2(), 0x20));
     if (this->mBanner == nullptr) {
@@ -120,8 +101,7 @@ bool CNBanner::load() {
                    reinterpret_cast<const wchar_t*>(title),
                    reinterpret_cast<const wchar_t*>(subtitle));
 
-    // Pack each live slot's file id into the u16 icon-speed bitset (2 bits per
-    // slot); the second loop clears the remaining idle slots.
+    // Two bits of speed for each frame; 0 ends the animation.
     int i = 0;
     for (; i < this->mIconCount; i++) {
         u16 v = this->mBanner->iconSpeed;
@@ -134,7 +114,6 @@ bool CNBanner::load() {
             (u16)(v & ~(3 << (2 * i)));
     }
 
-    // Register the primary banner texture for async load, then each icon.
     this->mBusy = 1;
     this->mPendingReads = 0;
     CDeviceFile::readCommonArchiveFile(
@@ -155,8 +134,6 @@ bool CNBanner::load() {
     return true;
 }
 
-// --- task-block destructor ------------------------------------------------
-
 // Cancels the reads that still run and frees the banner. The destructor calls it too.
 void CNBanner::unload() {
     if (this->mBusy != 0) {
@@ -175,12 +152,7 @@ void CNBanner::unload() {
     }
 }
 
-// --- OnFileEvent ----------------------------------------------------------
-
-// Matches a completed file-load event against the primary path and
-// then the per-slot paths. On a match, decrement the pending counter; the last
-// one out (counter reaches 0) re-arms the count latch. Returns whether the
-// event belonged to this banner.
+// Counts the textures that have arrived. Returns whether the file belonged to this banner.
 bool CNBanner::OnFileEvent(CEventFile* event) {
     const char* name = event->mName;
     u32 type = (u32)event->mResult;

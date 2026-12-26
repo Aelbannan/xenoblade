@@ -26,10 +26,10 @@
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 // Text pane for each kind of window.
-const char* TalkWinPagePaneName[4] = {"win_n", "win_a", "win_n", "win_n"};
+const char* TalkWinPaneName[4] = {"win_n", "win_a", "win_n", "win_n"};
 
 // Places on the screen for <POS=...>, counted from 1.
-ml::CVec3 TalkWinPagePos[16] = {
+ml::CVec3 TalkWinPos[16] = {
     ml::CVec3(0.0f, 0.0f, 0.0f),
     ml::CVec3(-320.0f, 240.0f, 0.0f),
     ml::CVec3(0.0f, 240.0f, 0.0f),
@@ -48,15 +48,15 @@ ml::CVec3 TalkWinPagePos[16] = {
     ml::CVec3(0.0f, 0.0f, 0.0f),
 };
 
-u8 gTalkWinPageModeFlag = 0; // name-guess: page-mode flag
-u32 gTalkWinLiveCount = 0; // name-guess: number of open talk windows
+u8 gTalkWinTailOff = 0; // the tail is hidden; never read
+u32 gTalkWinLiveCount = 0;
 
 // The layout is created by Init.
-CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, wchar_t* msg, u32 defaultAnimFlag, u32 tailOverFlag,
-                         u32 voiceEnable)
+CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, wchar_t* msg, u32 replacesWindow, u32 tailOver,
+                         u32 animateSpeaker)
     : mScene(scene), mMemRegion(), mAnimIn(nullptr), mAnimDefault(nullptr), mAnimOut(nullptr),
-      mAnimFadeOut(nullptr), mAnimFadeIn(nullptr), mMsgBuffer(msg), mDefaultAnimFlag(defaultAnimFlag), mTailOverFlag(tailOverFlag),
-      mPageIndex(0), mPagePosIndex(0), mCloseWhenDone(0), mWindowState(CTalkWindow::TALK_WINDOW_STATE_INTRO), mVoiceEnable(voiceEnable) {
+      mAnimFadeOut(nullptr), mAnimFadeIn(nullptr), mMsgBuffer(msg), mReplacesWindow(replacesWindow), mTailOver(tailOver),
+      mType(0), mPos(0), mCloseWhenDone(0), mWindowState(TALK_WINDOW_STATE_IN), mAnimateSpeaker(animateSpeaker) {
     mObjectId = sourceId;
 }
 
@@ -78,11 +78,11 @@ void CTalkWindow::Init() {
     CTagProcessor* tagProc = mTagProc;
 
     // The message either opens another window or is shown in this one.
-    u8 type = tagProc->mParam.mCode;
-    switch (type) {
+    u8 code = tagProc->mParam.mCode;
+    switch (code) {
     case TagParam::TAG_PARAM_CODE_FADE: {
         f32 time = tagProc->mParam.mFadeTime;
-        CUICfManager::queueFadeMenu(tagProc->mParam.mFadeKind, 0, time, -1.0f, -1.0f);
+        CUICfManager::createFadeMenu(tagProc->mParam.mFadeKind, 0, time, -1.0f, -1.0f);
         mRemoveRequest = true;
         break;
     }
@@ -112,15 +112,12 @@ void CTalkWindow::Init() {
         mRemoveRequest = true;
         break;
     case TagParam::TAG_PARAM_CODE_MAKE_CRYSTAL:
-        CUICfManager::queueMakeCrystalMenu();
+        CUICfManager::createMakeCrystalMenu();
         mRemoveRequest = true;
         break;
     case TagParam::TAG_PARAM_CODE_CLEAR:
     case TagParam::TAG_PARAM_CODE_SELECTOR: {
-        // Full layout build: page index, layout + 5 animations from the
-        // shared arc (re-acquired per build call), font binding, then the
-        // message / corner panes.
-        mPageIndex = tagProc->mParam.mType;
+        mType = tagProc->mParam.mType;
 
         buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf00_twin00.brlyt");
         bindLayoutAnimTransform(mLayout, &mAnimIn, CUICfManager::getArcResourceAccessor(), "mf70_cf00_twin00_in.brlan");
@@ -133,20 +130,20 @@ void CTalkWindow::Init() {
         IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, font->getFont());
 
-        // Prime the message-window pane and bind the four corner panes.
+        // The name of the speaker, with four shadows.
         nw4r::lyt::TextBox* nameBox =
             static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_name", true));
         nameBox->FreeStringBuffer();
         nameBox->AllocStringBuffer(0x20);
 
-        const char* msg = GetBdatNameByNumId(findObjectById(mObjectId)->getObjectName());
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name", msg, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_01", msg, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_02", msg, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_03", msg, nullptr);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_04", msg, nullptr);
+        const char* speakerName = GetBdatNameByNumId(findObjectById(mObjectId)->getObjectName());
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name", speakerName, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_01", speakerName, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_02", speakerName, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_03", speakerName, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_04", speakerName, nullptr);
 
-        // Page-select pane: attach the tag processor and name the sub-panes.
+        // The message goes into the first text box through the tag processor.
         nw4r::lyt::TextBox* messageBox =
             static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_mess00", true));
         messageBox->FreeStringBuffer();
@@ -158,21 +155,21 @@ void CTalkWindow::Init() {
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess03", "", nullptr);
 
         nw4r::lyt::Pane* messagePane = mLayout->GetRootPane()->FindPaneByName("txt_mess00", true);
-        nw4r::lyt::Pane* windowPane = mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], true);
+        nw4r::lyt::Pane* windowPane = mLayout->GetRootPane()->FindPaneByName(TalkWinPaneName[mType], true);
         nw4r::lyt::Pane* namePane = mLayout->GetRootPane()->FindPaneByName("txt_name", true);
         mTagProc->renderPage(static_cast<nw4r::lyt::TextBox*>(messagePane),
                           static_cast<nw4r::lyt::TextBox*>(windowPane),
                           static_cast<nw4r::lyt::TextBox*>(namePane), nullptr);
 
-        update();
+        moveToSpeaker();
         layoutTalkPanes();
 
-        // Hide the arrow panes, then reveal the active side.
+        // Only the tail on the side of the speaker is shown.
         mLayout->GetRootPane()->
             FindPaneByName("pic_tail_over", true)->SetVisible(false);
         mLayout->GetRootPane()->
             FindPaneByName("pic_tail_under", true)->SetVisible(false);
-        if (mTailOverFlag != 0) {
+        if (mTailOver != 0) {
             mLayout->GetRootPane()->
                 FindPaneByName("pic_tail_over", true)->SetVisible(true);
         } else {
@@ -180,9 +177,8 @@ void CTalkWindow::Init() {
                 FindPaneByName("pic_tail_under", true)->SetVisible(true);
         }
 
-        // Default animation set: intro anim active, page anims off.
-        if (mDefaultAnimFlag == 0) {
-            gTalkWinPageModeFlag = 0;
+        if (mReplacesWindow == 0) {
+            gTalkWinTailOff = 0;
             mLayout->SetAnimationEnable(mAnimDefault, false);
             mLayout->SetAnimationEnable(mAnimOut, false);
             mLayout->SetAnimationEnable(mAnimFadeOut, false);
@@ -192,28 +188,28 @@ void CTalkWindow::Init() {
         }
         mLayout->Animate(0);
 
-        // Page-mode banner panes + the shared 'timg' page texture.
-        u8 opt = tagProc->mParam.mFlags;
+        // The look of a plain window; the options below change it.
+        u8 flags = tagProc->mParam.mFlags;
         mLayout->GetRootPane()->
             FindPaneByName("win_n", true)->SetVisible(true);
         mLayout->GetRootPane()->
             FindPaneByName("win_a", true)->SetVisible(false);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
+        TPLPalette* tailPicture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_tail_n.tpl", nullptr));
         CUICfManager::getArcResourceAccessor()->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_line_n.tpl", nullptr);
         playUISound(0x29);
 
         // A plain message has no options.
-        if (type != TagParam::TAG_PARAM_CODE_CLEAR) {
-            if ((opt & TagParam::TAG_PARAM_FLAG_TYPE) != 0) {
-                switch (mPageIndex) {
+        if (code != TagParam::TAG_PARAM_CODE_CLEAR) {
+            if ((flags & TagParam::TAG_PARAM_FLAG_TYPE) != 0) {
+                switch (mType) {
                 case 0:
                     mLayout->GetRootPane()->
                         FindPaneByName("win_n", true)->SetVisible(true);
                     mLayout->GetRootPane()->
                         FindPaneByName("win_a", true)->SetVisible(false);
-                    res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
+                    tailPicture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                          nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_tail_n.tpl", nullptr));
                     CUICfManager::getArcResourceAccessor()->GetResource(
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_line_n.tpl", nullptr);
@@ -224,11 +220,11 @@ void CTalkWindow::Init() {
                         FindPaneByName("win_n", true)->SetVisible(false);
                     mLayout->GetRootPane()->
                         FindPaneByName("win_a", true)->SetVisible(true);
-                    res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
+                    tailPicture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                          nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_tail_a.tpl", nullptr));
                     CUICfManager::getArcResourceAccessor()->GetResource(
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_line_a.tpl", nullptr);
-                    gTalkWinPageModeFlag = 1;
+                    gTalkWinTailOff = 1;
                     mLayout->GetRootPane()->
                         FindPaneByName("pic_tail_over", true)->SetVisible(false);
                     mLayout->GetRootPane()->
@@ -240,7 +236,7 @@ void CTalkWindow::Init() {
                         FindPaneByName("win_n", true)->SetVisible(true);
                     mLayout->GetRootPane()->
                         FindPaneByName("win_a", true)->SetVisible(false);
-                    res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
+                    tailPicture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                          nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_tail_t.tpl", nullptr));
                     CUICfManager::getArcResourceAccessor()->GetResource(
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_line_t.tpl", nullptr);
@@ -248,21 +244,21 @@ void CTalkWindow::Init() {
                     break;
                 }
             }
-            if ((opt & TagParam::TAG_PARAM_FLAG_TAIL_OFF) != 0) {
-                gTalkWinPageModeFlag = 1;
+            if ((flags & TagParam::TAG_PARAM_FLAG_TAIL_OFF) != 0) {
+                gTalkWinTailOff = 1;
                 mLayout->GetRootPane()->
                     FindPaneByName("pic_tail_over", true)->SetVisible(false);
                 mLayout->GetRootPane()->
                     FindPaneByName("pic_tail_under", true)->SetVisible(false);
             }
-            if ((opt & TagParam::TAG_PARAM_FLAG_POS) != 0) {
-                mPagePosIndex = tagProc->mParam.mPos;
+            if ((flags & TagParam::TAG_PARAM_FLAG_POS) != 0) {
+                mPos = tagProc->mParam.mPos;
             }
         }
 
-        if (res != nullptr) {
-            PaneSetTexPaletteByName(mLayout, "pic_tail_over", res);
-            PaneSetTexPaletteByName(mLayout, "pic_tail_under", res);
+        if (tailPicture != nullptr) {
+            PaneSetTexPaletteByName(mLayout, "pic_tail_over", tailPicture);
+            PaneSetTexPaletteByName(mLayout, "pic_tail_under", tailPicture);
         }
 
         mScene->addRenderCB(this, 0xa, 0);
@@ -297,23 +293,23 @@ void CTalkWindow::Move() {
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (!isMenuEnabled()) return;
     if (cf::CfGameManager::isSceneStopped()) return;
-    update();
+    moveToSpeaker();
 
     switch (mWindowState) {
-    case CTalkWindow::TALK_WINDOW_STATE_INTRO:
-        driveTalkIntro();
+    case TALK_WINDOW_STATE_IN:
+        stepIn();
         break;
-    case CTalkWindow::TALK_WINDOW_STATE_MESSAGE:
-        driveTalkMessage();
+    case TALK_WINDOW_STATE_MESSAGE:
+        stepMessage();
         break;
-    case CTalkWindow::TALK_WINDOW_STATE_ADVANCE:
+    case TALK_WINDOW_STATE_OUT:
         if (advanceAnimTransform(mAnimOut, 1.0f) != 0) {
             mScene->removeRenderCB(this);
             mRemoveRequest = true;
-            mWindowState = CTalkWindow::TALK_WINDOW_STATE_CLOSED;
+            mWindowState = TALK_WINDOW_STATE_CLOSED;
         }
         break;
-    case CTalkWindow::TALK_WINDOW_STATE_ACCEPT_FADE: {
+    case TALK_WINDOW_STATE_PAGE_OUT: {
         if (advanceAnimTransform(mAnimFadeOut, 1.0f) == 0) break;
         mLayout->SetAnimationEnable(mAnimOut, false);
         mLayout->SetAnimationEnable(mAnimFadeOut, false);
@@ -325,15 +321,15 @@ void CTalkWindow::Move() {
         nw4r::lyt::Pane* textPane = mLayout->GetRootPane()->
             FindPaneByName("txt_mess00", 1);
         windowPane = mLayout->GetRootPane()->FindPaneByName(
-            TalkWinPagePaneName[mPageIndex], 1);
+            TalkWinPaneName[mType], 1);
         nw4r::lyt::Pane* namePane = mLayout->GetRootPane()->FindPaneByName(
             "txt_name", 1);
-        mTagProc->resetPage(textPane, windowPane, namePane);
+        mTagProc->nextPage(textPane, windowPane, namePane);
         layoutTalkPanes();
-        mWindowState = CTalkWindow::TALK_WINDOW_STATE_FADE_IN;
+        mWindowState = TALK_WINDOW_STATE_PAGE_IN;
         break;
     }
-    case CTalkWindow::TALK_WINDOW_STATE_FADE_IN:
+    case TALK_WINDOW_STATE_PAGE_IN:
         if (advanceAnimTransform(mAnimFadeIn, 1.0f) != 0) {
             mLayout->SetAnimationEnable(mAnimOut, false);
             mLayout->SetAnimationEnable(mAnimFadeOut, false);
@@ -341,7 +337,7 @@ void CTalkWindow::Move() {
             mLayout->SetAnimationEnable(mAnimFadeIn, false);
             mLayout->SetAnimationEnable(mAnimDefault, true);
             mAnimDefault->SetFrame(0.0f);
-            mWindowState = CTalkWindow::TALK_WINDOW_STATE_MESSAGE;
+            mWindowState = TALK_WINDOW_STATE_MESSAGE;
         }
         break;
     default:
@@ -370,15 +366,15 @@ void CTalkWindow::cbRenderBefore(CScn*) {
 
 // Creates a talk window for an object.
 CTalkWindow* CTalkWindow::create(CProcess* parent, CScn* scene, u32 sourceId,
-                                 const char* msgSrc, u32 defaultAnimFlag,
-                                 u32 tailOverFlag, u32 voiceEnable) {
+                                 const char* msgSrc, u32 replacesWindow,
+                                 u32 tailOver, u32 animateSpeaker) {
     wchar_t buf[0x400];
     memset(buf, 0, sizeof(buf));
     Utf8ToWcsCopyFix(msgSrc, buf, 0x400);
 
     u32 workMem = CWorkThreadSystem::getWorkMem();
     CTalkWindow* obj = new (workMem)
-        CTalkWindow(scene, sourceId, buf, defaultAnimFlag, tailOverFlag, voiceEnable);
+        CTalkWindow(scene, sourceId, buf, replacesWindow, tailOver, animateSpeaker);
     obj->Regist(parent, 0);
     return obj;
 }
@@ -387,12 +383,13 @@ bool CTalkWindow::isActive() {
     return (s32)gTalkWinLiveCount > 0;
 }
 
-void CTalkWindow::update() {
+// Places the window at the speaker, or where the message says; without a speaker it goes away.
+void CTalkWindow::moveToSpeaker() {
     cf::CfObject* speaker = findObjectById(mObjectId);
     if (speaker == nullptr) {
         mScene->removeRenderCB(this);
         mRemoveRequest = true;
-        mWindowState = CTalkWindow::TALK_WINDOW_STATE_CLOSED;
+        mWindowState = TALK_WINDOW_STATE_CLOSED;
         return;
     }
 
@@ -407,30 +404,30 @@ void CTalkWindow::update() {
     screenToLayoutPos(windowPos);
     speakerPos = windowPos;
 
-    nw4r::lyt::Pane* page = mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], 1);
-    nw4r::lyt::Size pageSize = page->GetSize();
-    windowPos.y += pageSize.height / 2;
+    nw4r::lyt::Pane* window = mLayout->GetRootPane()->FindPaneByName(TalkWinPaneName[mType], 1);
+    nw4r::lyt::Size windowSize = window->GetSize();
+    windowPos.y += windowSize.height / 2;
     windowPos.y += 20.0f;
-    if (mTailOverFlag != 0) {
+    if (mTailOver != 0) {
         windowPos.y *= -1.0f;
     }
-    if (mPagePosIndex != 0) {
-        windowPos = ml::CVec3(TalkWinPagePos[mPagePosIndex]);
+    if (mPos != 0) {
+        windowPos = ml::CVec3(TalkWinPos[mPos]);
     }
 
     // Keep the whole window on the screen.
-    if (windowPos.x - pageSize.width / 2 < -320.0f) {
-        windowPos.x += -320.0f - (windowPos.x - pageSize.width / 2);
-    } else if (windowPos.x + pageSize.width / 2 > 320.0f) {
-        windowPos.x -= windowPos.x + pageSize.width / 2 - 320.0f;
+    if (windowPos.x - windowSize.width / 2 < -320.0f) {
+        windowPos.x += -320.0f - (windowPos.x - windowSize.width / 2);
+    } else if (windowPos.x + windowSize.width / 2 > 320.0f) {
+        windowPos.x -= windowPos.x + windowSize.width / 2 - 320.0f;
     }
-    if (windowPos.y + pageSize.height / 2 > 224.0f) {
-        windowPos.y -= windowPos.y + pageSize.height / 2 - 224.0f;
-    } else if (windowPos.y - pageSize.height / 2 < -224.0f) {
-        windowPos.y += -224.0f - (windowPos.y - pageSize.height / 2);
+    if (windowPos.y + windowSize.height / 2 > 224.0f) {
+        windowPos.y -= windowPos.y + windowSize.height / 2 - 224.0f;
+    } else if (windowPos.y - windowSize.height / 2 < -224.0f) {
+        windowPos.y += -224.0f - (windowPos.y - windowSize.height / 2);
     }
 
-    if (mTailOverFlag != 0 && mPagePosIndex == 0) {
+    if (mTailOver != 0 && mPos == 0) {
         windowPos.y += 50.0f;
     }
     mLayout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(windowPos));
@@ -536,30 +533,30 @@ void CTalkWindow::layoutTalkPanes() {
     pane->SetTranslate(nw4r::math::VEC3(namePos.x - 0.8f, namePos.y - 0.8f, namePos.z));
     pane->SetSize(nameSize);
 
-    pane = mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], 1);
-    nw4r::math::VEC3 pagePos = pane->GetTranslate();
-    nw4r::lyt::Size pageSize = pane->GetSize();
+    pane = mLayout->GetRootPane()->FindPaneByName(TalkWinPaneName[mType], 1);
+    nw4r::math::VEC3 windowPos = pane->GetTranslate();
+    nw4r::lyt::Size windowSize = pane->GetSize();
 
     // The tail sits a sixth of the window width off centre, on the side the
     // window was moved away from.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     nw4r::math::VEC3 rootPos = rootPane->GetTranslate();
-    pagePos.x = pageSize.width / 3.0f / 2.0f;
+    windowPos.x = windowSize.width / 3.0f / 2.0f;
     if (rootPos.x <= 0.0f) {
-        pagePos.x *= -1.0f;
+        windowPos.x *= -1.0f;
     }
 
     pane = rootPane->FindPaneByName("pic_tail_over", 1);
     nw4r::math::VEC3 tailPos = pane->GetTranslate();
     nw4r::lyt::Size tailSize = pane->GetSize();
     pane->SetTranslate(nw4r::math::VEC3(
-        pagePos.x, pagePos.y + pageSize.height / 2.0f + tailSize.height / 2.0f - 39.0f, pagePos.z));
+        windowPos.x, windowPos.y + windowSize.height / 2.0f + tailSize.height / 2.0f - 39.0f, windowPos.z));
 
     pane = mLayout->GetRootPane()->FindPaneByName("pic_tail_under", 1);
     tailPos = pane->GetTranslate();
     tailSize = pane->GetSize();
     pane->SetTranslate(nw4r::math::VEC3(
-        pagePos.x, pagePos.y - pageSize.height / 2.0f - tailSize.height / 2.0f + 39.0f, pagePos.z));
+        windowPos.x, windowPos.y - windowSize.height / 2.0f - tailSize.height / 2.0f + 39.0f, windowPos.z));
 
     pane = mLayout->GetRootPane()->FindPaneByName("txt_mess00", 1);
     nw4r::math::VEC3 messagePos = pane->GetTranslate();
@@ -582,29 +579,29 @@ void CTalkWindow::layoutTalkPanes() {
 }
 
 // When the window has come in, the speaker starts to move its mouth and plays its talk animation.
-void CTalkWindow::driveTalkIntro() {
+void CTalkWindow::stepIn() {
     f32 frame = 1.0f;
     if (advanceAnimTransform(mAnimIn, frame) == 0) return;
-    if (mVoiceEnable != 0) {
+    if (mAnimateSpeaker != 0) {
         if (!isSimpleEvent()) {
             cf::CfObject* obj = findObjectById(mObjectId);
             if (obj != nullptr) {
-                cf::CfObjectMove* src = getMoveObject(obj);
-                if (src->mTarget[0] != nullptr) {
-                    // Talk-stop flag: leave the intro playing.
-                    if (src->mTarget[0]->mData.mMain.mFlags.test(ACT_FLAG_TURN_OVER_ANIM)) return;
-                    src->mModel->setTalking(1, 0);
-                    int page = src->mTarget[0]->getCurrentActionId();
-                    if (page < 0x21 || 0x26 < page) {
-                        src->mTarget[0]->startAnimSlot(0x1f, 0, -1, 0);
+                cf::CfObjectMove* speaker = getMoveObject(obj);
+                if (speaker->mTarget[0] != nullptr) {
+                    // It still turns: the window waits.
+                    if (speaker->mTarget[0]->mData.mMain.mFlags.test(ACT_FLAG_TURN_OVER_ANIM)) return;
+                    speaker->mModel->setTalking(1, 0);
+                    int actionId = speaker->mTarget[0]->getCurrentActionId();
+                    if (actionId < 0x21 || 0x26 < actionId) {
+                        speaker->mTarget[0]->startAnimSlot(0x1f, 0, -1, 0);
                     }
                 }
             }
         } else if (isKizunaTalk()) {
             cf::CfObject* obj = findObjectById(mObjectId);
             if (obj != nullptr) {
-                cf::CfObjectMove* src = getMoveObject(obj);
-                src->mModel->setTalking(1, 0);
+                cf::CfObjectMove* speaker = getMoveObject(obj);
+                speaker->mModel->setTalking(1, 0);
             }
         }
     }
@@ -613,15 +610,15 @@ void CTalkWindow::driveTalkIntro() {
     mLayout->SetAnimationEnable(mAnimFadeIn, false);
     mLayout->SetAnimationEnable(mAnimIn, false);
     mLayout->SetAnimationEnable(mAnimDefault, true);
-    mWindowState = CTalkWindow::TALK_WINDOW_STATE_MESSAGE;
+    mWindowState = TALK_WINDOW_STATE_MESSAGE;
 }
 
-// Shows the message, at once with the confirm button. At its end the speaker stops talking and the window goes out, or
+// Shows the message, at once with the A or the B button. At its end the speaker stops talking and the window goes out, or
 // the next page comes in.
-void CTalkWindow::driveTalkMessage() {
+void CTalkWindow::stepMessage() {
     nw4r::lyt::TextBox* windowBox;
     nw4r::lyt::TextBox* textBox = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_mess00", true));
-    windowBox = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], true));
+    windowBox = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(TalkWinPaneName[mType], true));
     nw4r::lyt::TextBox* nameBox = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_name", true));
 
     int state;
@@ -629,20 +626,19 @@ void CTalkWindow::driveTalkMessage() {
         state = mTagProc->pumpMessage(textBox, windowBox, nameBox);
     } else {
         CPad* pad = cf::CfGameManager::getCurrentPad();
-        int confirm;
-        // A, of the Classic Controller or of the Wii Remote.
+        int read;
         if (cf::CfGameManager::isClassicController(-1))
-            confirm = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
+            read = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
         else
-            confirm = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
-        if (confirm != 0)
+            read = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
+        if (read != 0)
             state = mTagProc->pumpMessage(textBox, windowBox, nameBox);
         else
             state = mTagProc->stepMessage(textBox, windowBox, nameBox);
     }
 
     if (state == 4) {
-        // Selection accepted: play the confirm voice and switch to state 4.
+        // The page has been read and another follows.
         mLayout->SetAnimationEnable(mAnimIn, false);
         mLayout->SetAnimationEnable(mAnimDefault, false);
         mLayout->SetAnimationEnable(mAnimFadeIn, false);
@@ -650,29 +646,28 @@ void CTalkWindow::driveTalkMessage() {
         mLayout->SetAnimationEnable(mAnimFadeOut, true);
         mAnimFadeOut->SetFrame(0.0f);
         playUISound(0x2b);
-        mWindowState = CTalkWindow::TALK_WINDOW_STATE_ACCEPT_FADE;
+        mWindowState = TALK_WINDOW_STATE_PAGE_OUT;
     } else if (state == 0 || mCloseRequest != 0 || mForceClose != 0) {
-        // Page-advance path: clear the pending flag, run the character-voice
-        // playback, then switch the enabled animations to state 3.
+        // The message has ended: the speaker stops talking and the window goes out.
         if (mCloseRequest != 0) mCloseRequest = 0;
-        if (mVoiceEnable != 0) {
+        if (mAnimateSpeaker != 0) {
             if (!isSimpleEvent()) {
                 cf::CfObject* obj = findObjectById(mObjectId);
                 if (obj != nullptr) {
-                    cf::CfObjectMove* src = getMoveObject(obj);
-                    if (src->mTarget[0] != nullptr) {
-                        src->mModel->setTalking(0, 0);
-                        int page = src->mTarget[0]->getCurrentActionId();
-                        if (page < 0x21 || 0x26 < page) {
-                            src->mTarget[0]->startAnimSlot(1, 0, -1, 0);
+                    cf::CfObjectMove* speaker = getMoveObject(obj);
+                    if (speaker->mTarget[0] != nullptr) {
+                        speaker->mModel->setTalking(0, 0);
+                        int actionId = speaker->mTarget[0]->getCurrentActionId();
+                        if (actionId < 0x21 || 0x26 < actionId) {
+                            speaker->mTarget[0]->startAnimSlot(1, 0, -1, 0);
                         }
                     }
                 }
             } else if (isKizunaTalk()) {
                 cf::CfObject* obj = findObjectById(mObjectId);
                 if (obj != nullptr) {
-                    cf::CfObjectMove* src = getMoveObject(obj);
-                    src->mModel->setTalking(0, 0);
+                    cf::CfObjectMove* speaker = getMoveObject(obj);
+                    speaker->mModel->setTalking(0, 0);
                 }
             }
         }
@@ -682,7 +677,7 @@ void CTalkWindow::driveTalkMessage() {
         mLayout->SetAnimationEnable(mAnimFadeIn, false);
         mLayout->SetAnimationEnable(mAnimOut, true);
         mAnimOut->SetFrame(0.0f);
-        switch (mPageIndex) {
+        switch (mType) {
         case 0:
             playUISound(0x2a);
             break;
@@ -695,7 +690,7 @@ void CTalkWindow::driveTalkMessage() {
         default:
             break;
         }
-        mWindowState = CTalkWindow::TALK_WINDOW_STATE_ADVANCE;
+        mWindowState = TALK_WINDOW_STATE_OUT;
     } else {
         if (state == 1) {
             if (mCloseRequest == 0) mCloseRequest = 1;

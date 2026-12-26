@@ -30,14 +30,14 @@ public:
     /* 0x60 */ CScn* mScn;                 // owning scene (render-callback target)
     /* 0x64 */ CLayoutRegion mMemRegion; // scratch region
     /* 0x74 */ nw4r::lyt::Layout* mLayout; // layout drawn in cbRenderBefore
-    /* 0x78 */ s32 mShown;              // open state (openKeyAssignPlayer: 3 = already open) (name-guess)
+    /* 0x78 */ s32 mShown;              // first row shown, or 100 times the sum of the rows of showRowSet
 
-    void hideKeyAssignPanes();
-    void setKeyAssignLabels(char* str, int idx);
-    void openKeyAssignPlayer();
-    void openKeyAssignColumns(int state, int count, int mode);
+    void hidePanes();
+    void setText(char* text, int place);
+    void showPartyHelp();
+    void showRows(int row, int count, int wide);
     void showRowPicture(const char* column, int row, int place);
     void showRowText(int row, int place);
-    void openKeyAssignPick(cf::CfObjectMove* player, int& handled);
-    void openKeyAssignButtons(int a, int b, int c, int d, int e, int mode);
+    void showCommandHelp(cf::CfObjectMove* player, int& handled);
+    void showRowSet(int a, int b, int c, int d, int e, int wide);
 };

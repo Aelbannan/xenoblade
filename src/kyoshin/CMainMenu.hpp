@@ -26,7 +26,7 @@ class CSubCur;
 class CEventFile;
 class CFileHandle;
 
-// The main cursor; its pane "Param" follows the position.
+// The cursor on the seven icons; only its pane "txt_cursor" moves.
 class CMainCur : public CBaseCur {
 public:
     CMainCur(nw4r::lyt::ArcResourceAccessor* arcResAcc = nullptr) : CBaseCur(arcResAcc) {}
@@ -35,6 +35,7 @@ public:
     virtual void setRootPaneTranslate(const nw4r::math::VEC3* pos);
 };
 
+// The row of icons that opens the other menus.
 class CMainMenu : public IUICf, public IWorkEvent, public IScnRender {
 public:
     CMainMenu(CScn* scene);
@@ -105,15 +106,15 @@ public:
     void updateText(int id);
     void updateMainText();
     void updateMainCursor();
-    void updateSubCursorPos();
+    void updateSubCursor();
     void handleInput();
     void stepSubIn();
     void handleSubInput();
     void openSubScreen();
-    bool isInputBlocked();
-    void refreshFlags();
+    bool isMenuForbidden();
+    void updateLocks();
 
     static CMainMenu* getInstance();
     static bool isOpen();
-    static u32 checkOpenState();
+    static bool isAnyScreenOpen();
 };

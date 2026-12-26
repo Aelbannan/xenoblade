@@ -174,7 +174,7 @@ void CSchedule::Update(f32 dt) {
                 for (j = 0; j < 32; j++, h++) {
                     CScheduleItem* item = SchedItem_FetchByHandle(h[76]);
                     if (item != nullptr) {
-                        item->ReleaseObjects();
+                        item->UpdateNodes();
                     }
                 }
             }
@@ -207,19 +207,19 @@ void CSchedule::StepEntries(f32 delta) {
     mTime += delta;
 }
 
-void CSchedule::ReleaseAllItems() {
+void CSchedule::UpdateNodes() {
     if (mEntryCount == 0) {
         return;
     }
     for (int i = 0; i < 32; i++) {
         CScheduleItem* item = SchedItem_FetchByHandle(mHandles[i]);
         if (item != nullptr) {
-            item->ReleaseObjects();
+            item->UpdateNodes();
         }
     }
 }
 
-void CSchedule::FeedTargetDist() {
+void CSchedule::AddToDrawList() {
     if (mEntryCount == 0) {
         return;
     }
@@ -237,7 +237,7 @@ void CSchedule::FeedTargetDist() {
     for (int i = 0; i < 32; i++) {
         CScheduleItem* item = SchedItem_FetchByHandle(mHandles[i]);
         if (item != nullptr) {
-            item->FeedDistance(dist, this);
+            item->AddToDrawList(dist, this);
         }
     }
 }

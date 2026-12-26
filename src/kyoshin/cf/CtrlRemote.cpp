@@ -140,7 +140,7 @@ void cf::CtrlRemote::updateInput()
     u32 mask = getPadConfigEntry(BUTTON_MENU);
     CPad* sub = getActivePad();
     if ((sub->mPressedButtonFlags & mask) != 0) {
-        CUICfManager::queueMainMenu();
+        CUICfManager::createMainMenu();
     }
 
     // Remember the move angle.
@@ -866,7 +866,7 @@ void cf::CtrlRemote::updateBattleButton()
             return;
         }
         mInputFlags |= INPUT_BATTLE_END;
-        CCharVoiceMan::flagPendingVoice();
+        CCharVoiceMan::noteEscapePressed();
     }
 }
 
@@ -926,7 +926,7 @@ void cf::CtrlRemote::updateOrderButtons()
                 acc->ring.mFlags &= ~cf::CAIActionRing::RING_ORDER_GIVEN;
             }
             if (flag) {
-                CCharVoiceMan::enqueueOrderVoice1();
+                CCharVoiceMan::enqueueCancelOrderVoice();
             }
         } else {
             u32 attackButton = getPadConfigEntry(BUTTON_ORDER_ATTACK);
@@ -951,8 +951,8 @@ void cf::CtrlRemote::updateOrderButtons()
                     acc->ring.mFlags &= ~cf::CAIActionRing::RING_ORDER_GIVEN;
                 }
                 if (flag2) {
-                    CCharVoiceMan::enqueueOrderVoice0();
-                    CTaskGameEff::bindIndexedEffect(0xBC,
+                    CCharVoiceMan::enqueueAttackOrderVoice();
+                    CTaskGameEff::createCasterEffect(0xBC,
                         static_cast<cf::CfObjectMove*>(getObjectActor(handle)));
                 }
             } else {
@@ -974,8 +974,8 @@ void cf::CtrlRemote::updateOrderButtons()
                         acc->ring.mFlags |= cf::CAIActionRing::RING_ORDER_GIVEN;
                     }
                     if (flag3) {
-                        CCharVoiceMan::enqueueOrderVoice2();
-                        CTaskGameEff::bindIndexedEffect(0xBC, static_cast<cf::CfObjectMove*>(player()));
+                        CCharVoiceMan::enqueueReturnOrderVoice();
+                        CTaskGameEff::createCasterEffect(0xBC, static_cast<cf::CfObjectMove*>(player()));
                     }
                 }
             }
@@ -1017,12 +1017,12 @@ void cf::CtrlRemote::updatePromptButton()
                 return;
             case 1:
                 impl->onZealSuccess(0);
-                tickAwardCounter29();
+                countBattleStartAffinity();
                 zeal->addEffect(0);
                 return;
             case 2:
                 impl->onZealSuccess(1);
-                tickAwardCounter29();
+                countBattleStartAffinity();
                 zeal->addEffect(1);
                 break;
             }
@@ -1093,7 +1093,7 @@ void cf::CtrlRemote::updatePromptButton()
             visionActorId = cf::CBattleManager::getInstance()->getActiveVision()->mActorId;
             if (cf::CBattleManager::getInstance()->mVisionTell.start(
                     player(), target, visionActorId) != 0) {
-                CCharVoiceMan::pushVisionTellNode(player(), target);
+                CCharVoiceMan::enqueueVisionTellVoice(player(), target);
                 vision->mIsTellUsed = 1;
                 cf::CBattleManager::getInstance()->mPartyGauge.addClamped(-100);
             }

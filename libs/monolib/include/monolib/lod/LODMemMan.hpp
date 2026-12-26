@@ -50,7 +50,7 @@ struct LODElem {
     u8  mGroup;                // 0x1E
     u8  mPrevGroup;            // 0x1F
 
-    void checkLodFlagState();
+    void onFrameSet();
 };
 
 // Where an element is placed, and how it is animated.
@@ -87,17 +87,17 @@ struct LODTypeDesc {
         FLAG_OPAQUE = 0x1,      // draw chains it is in
         FLAG_TRANSLUCENT = 0x2,
         FLAG_BLOOM = 0x4,
-        FLAG_WANDER = 0x8,      // follows LODSwing::mWalks
-        FLAG_SWING_1 = 0x10,    // follow the three sets of LODSwing::mElems
-        FLAG_SWING_2 = 0x20,
-        FLAG_SWING_3 = 0x40,
+        FLAG_WANDER = 0x8,      // follows LODSwing::mWanderPoints
+        FLAG_SWING_STANDING = 0x10,    // follow the three sets of LODSwing::mChains
+        FLAG_SWING_HANGING = 0x20,
+        FLAG_SWING_LYING = 0x40,
         FLAG_NEAR_FADE = 0x80,  // fades out near the camera
         FLAG_IN_BLOCK = 0x8000
     };
 
     u32 mData;                 // 0x00 model index, draw object offset or block index, by mKind and mFlags
     u16 mFlags;                // 0x04 Flag
-    u16 mKind;                 // 0x06 1: model of the ResFile, else LodDrawDispatchTable index + 2
+    u16 mKind;                 // 0x06 1: model of the ResFile, else LodDrawTable index + 2
     u8  mPad_08[0x0C - 0x08];
     f32 mDrawDistance;         // 0x0C
     f32 mFadeDistanceSq;       // 0x10
@@ -338,7 +338,7 @@ public:
 
     LODMemMan() : mName(true) {
         mData = nullptr;
-        mSecondaryData = nullptr;
+        mTables = nullptr;
         mFlags = 0;
         mFile = nullptr;
         mName = "";
@@ -346,23 +346,23 @@ public:
     virtual ~LODMemMan() {}
     virtual bool OnFileEvent(CEventFile* evt);
 
-    void initElementBuffers(u32 handle, u32 size);
-    void driveArchiveLoadState();
-    LODBlockHeader* getOrCreatePoolData(int id);
+    void allocFileBuffer(u32 handle, u32 size);
+    void updateLoading();
+    LODBlockHeader* requestBlock(int id);
     static void allocPersistentBuffer(u32 handle, u32 size);
     static void freePersistentBuffer();
-    void resetManagerState();
-    void cancelFileAndRelease();
-    void clearFlagAndResetName();
-    void setArchiveReadyFlag();
+    void releaseAll();
+    void closeFile();
+    void forgetFile();
+    void setFileGiven();
     u32 getFlags() const { return mFlags; }
     LODFileHeader* getData() const { return mData; }
-    void allocSecondaryBuffers(u32 elemCount, u32 typeCount, u32 animCount, u32 texNameCount,
+    void allocTables(u32 elemCount, u32 typeCount, u32 animCount, u32 texNameCount,
                                LODElem** elems, LODElem*** chains, LODAnimElem** anims,
                                nw4r::g3d::ResTexPlttInfo** texPlttInfos);
-    void adjustBufferOffsets(int elemCount, int typeCount, int fileSize);
+    void setupPool(int elemCount, int typeCount, int fileSize);
 
-    static void handleViewUpdate(nw4r::g3d::ScnProc* proc, bool opa);
+    static void drawTranslucentProc(nw4r::g3d::ScnProc* proc, bool opa);
     static void freeBlock(LODMemMan* memMan, LODBlockHeader* data);
     static void freePoolBlock(LODPoolBlock* list, LODBlockHeader* data);
     static LODBlockHeader* allocatePoolBlock(LODPoolBlock* list, u32 size, int id);
@@ -372,7 +372,7 @@ public:
 
 private:
     /* 0x04 */ LODFileHeader* mData;  // the file
-    /* 0x08 */ u8* mSecondaryData;    // tables made from it (allocSecondaryBuffers)
+    /* 0x08 */ u8* mTables;    // tables made from it (allocTables)
     /* 0x0C */ LODPoolBlock* mPool;   // first pool block
     /* 0x10 */ u32 pad_10;
     /* 0x14 */ u32 pad_14;

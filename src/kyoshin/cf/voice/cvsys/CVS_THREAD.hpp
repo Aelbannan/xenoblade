@@ -8,24 +8,18 @@ class CfObjectActor;
 }
 #include <new>
 
-// ── Helper types for voice-ID selector functions ──────────────────────────
-
 namespace cf {
-
-class CCharVoice;
 
 // Base of all character voice threads: a node of the voice list of CCharVoiceMan with
 // a state function that runs every frame. The member names are guesses.
 class CVS_THREAD {
 public:
-    // 0x00-0x0B: installed voice-event handler ptmf. Subclasses install
-    // their own state handlers here.
     typedef void (CVS_THREAD::*State)();
-    State mState;
-    CVS_THREAD* mNext;          // 0x0C  CCharVoiceMan node list (ctor zeroes it)
-    cf::CfObjectMove* mTarget;        // 0x10  playing voice (released by DetachThreadVoice)
-    s32 mTargetSub;             // 0x14
-    u32 mId;                    // 0x18  CCharVoiceMan::makeVoiceEventId(...)
+    State mState;               // 0x00  the current step, runs every frame
+    CVS_THREAD* mNext;  // 0x0C the next thread in the list of CCharVoiceMan
+    cf::CfObjectMove* mPlayingActor;  // 0x10 who speaks now, or null
+    s32 mPlayingVoiceId;  // 0x14 the line he speaks, or -1
+    u32 mId;  // 0x18 see CCharVoiceMan::makeVoiceEventId
 
     CVS_THREAD();                                            // CVS_THREAD.cpp
 
@@ -42,12 +36,12 @@ public:
 
     virtual void EndThread();                          // +0x08  CVS_THREAD.cpp
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);       // +0x0C  CVS_THREAD.cpp
-    // Which voice goes first; see CCharVoiceMan::dispatchById.
+    // The lower number goes first, see CCharVoiceMan::claimChannel.
     virtual int GetPriority() = 0;                           // +0x10  pure
     virtual bool IsReleasable();                             // +0x14  CCharVoiceMan.cpp
     virtual int PlayVoice(cf::CfObjectMove* voice, int voiceId);   // +0x18  CCharVoiceMan.cpp
 
-    // Node sweep entry point: invokes each voice-event node's stored handler.
+    // Runs the current step.
     void runHandler();
     int tryRequestVoice(CfObjectMove* voice, int voiceId);
     void stopThreadVoice();
@@ -57,13 +51,10 @@ public:
 
 } // namespace cf
 
+// Plays a line without a thread.
 int  RequestVoicePlayback(cf::CfObjectMove* voice, int voiceId, int priority);
 
+// These play a line without a thread and always return nullptr (BattleVoiceSelect.cpp). name-guess
+cf::CVS_THREAD* playArtsVoice(cf::CfObjectActor* actor);
+cf::CVS_THREAD* playAttackVoice(cf::CfObjectActor* actor);
 
-// Direct-play requests (CVS_THREAD.cpp): play a line without creating a
-// thread node, so they always return NULL.
-cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor);
-cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor);
-
-
-// Equipment-category table lookup + category check used by CheckEquipVoiceTarget.

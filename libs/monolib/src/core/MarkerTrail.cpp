@@ -21,20 +21,20 @@
 
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
-// Last emitted trail point: screen position, then texcoord (written by recordMarkerPos).
-f32 sMarkerTailX;
-f32 sMarkerTailY;
-f32 sMarkerTrailX;
-f32 sMarkerTrailY;
+// First point of the fan, which also closes it: screen position, then texture coordinates.
+f32 sFanStartX; // name-guess
+f32 sFanStartY; // name-guess
+f32 sFanStartU; // name-guess
+f32 sFanStartV; // name-guess
 
-void drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
-                     s32 density, IRandomizer* randomizer, s32 boundFlag, TexMtxSrc* mtxSrc);
-void recordMarkerPos(CScn* scene, f32 scale, const ml::CVec3* origin, const ml::CVec3* extent,
+void drawViewCopiesFan(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
+                     s32 density, IRandomizer* randomizer, s32 boundFlag, TexMtxSrc* mtxSrc); // name-guess
+void addViewCopiesEdge(CScn* scene, f32 scale, const ml::CVec3* origin, const ml::CVec3* extent,
                      const ml::CVec3* center, s32 count, const u8* color,
-                     IRandomizer* randomizer, s32 textured, bool saveFirst);
+                     IRandomizer* randomizer, s32 textured, bool saveFirst); // name-guess
 
 // Marker/overlay draw entry point: copies the view and draws it as a trail around pos.
-void drawMarkerEntry(CScn* desktop, f32 alpha, const ml::CVec3* pos, const ml::CCol4* color, s32 density,
+void drawViewCopies(CScn* desktop, f32 alpha, const ml::CVec3* pos, const ml::CCol4* color, s32 density,
                      s32 halfRes, TexMtxSrc* mtxSrc, IRandomizer* randomizer) {
     if (color->a <= 0.0f) return;
     if (alpha <= 0.0f) return;
@@ -46,11 +46,11 @@ void drawMarkerEntry(CScn* desktop, f32 alpha, const ml::CVec3* pos, const ml::C
     if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
         if (mtxSrc == nullptr || mtxSrc->mTex == nullptr || mtxSrc->mIndex < 0) {
             blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
-            drawMarkerTrail(0, alpha, &draw, pos, color, density, randomizer, -1, nullptr);
+            drawViewCopiesFan(0, alpha, &draw, pos, color, density, randomizer, -1, nullptr);
         } else {
             blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
             mtxSrc->loadTexture(GX_TEXMAP1);
-            drawMarkerTrail(0, alpha, &draw, pos, color, density, randomizer, 1, mtxSrc);
+            drawViewCopiesFan(0, alpha, &draw, pos, color, density, randomizer, 1, mtxSrc);
         }
         releaseEffectDrawTex(&draw);
     }
@@ -87,7 +87,7 @@ static inline void putVertex(const f32& x, const f32& y, const f32& u, const f32
 // edges of the screen, about density points in all, each pushed outwards by up to
 // alpha. With boundFlag >= 0 every vertex carries a second texture coordinate,
 // transformed by mtxSrc.
-void drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
+void drawViewCopiesFan(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
                      s32 density, IRandomizer* randomizer, s32 boundFlag, TexMtxSrc* mtxSrc) {
     f32 width = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
     f32 height = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
@@ -162,23 +162,23 @@ void drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos
         putTexCoord(v.x, v.y);
     }
 
-    recordMarkerPos(draw->mScene, alpha, &corners[0], &corners[1], &v, count0, &col.r, randomizer, textured, true);
-    recordMarkerPos(draw->mScene, alpha, &corners[1], &corners[2], &v, count1, &col.r, randomizer, textured, false);
-    recordMarkerPos(draw->mScene, alpha, &corners[2], &corners[3], &v, count2, &col.r, randomizer, textured, false);
-    recordMarkerPos(draw->mScene, alpha, &corners[3], &corners[0], &v, count3, &col.r, randomizer, textured, false);
+    addViewCopiesEdge(draw->mScene, alpha, &corners[0], &corners[1], &v, count0, &col.r, randomizer, textured, true);
+    addViewCopiesEdge(draw->mScene, alpha, &corners[1], &corners[2], &v, count1, &col.r, randomizer, textured, false);
+    addViewCopiesEdge(draw->mScene, alpha, &corners[2], &corners[3], &v, count2, &col.r, randomizer, textured, false);
+    addViewCopiesEdge(draw->mScene, alpha, &corners[3], &corners[0], &v, count3, &col.r, randomizer, textured, false);
 
     // Close the fan on the first rim point.
-    texU = sMarkerTrailX;
-    texV = sMarkerTrailY;
-    putVertex(sMarkerTailX, sMarkerTailY, texU, texV, col.r, col.g, col.b, col.a);
+    texU = sFanStartU;
+    texV = sFanStartV;
+    putVertex(sFanStartX, sFanStartY, texU, texV, col.r, col.g, col.b, col.a);
     if (textured) {
-        putTexCoord(sMarkerTrailX, sMarkerTrailY);
+        putTexCoord(sFanStartU, sFanStartV);
     }
 }
 
 // Walks from `origin` to `extent` in `count` steps. Each point is pushed away from
 // `center`, by a random amount up to `scale`, and streamed as a strip vertex.
-void recordMarkerPos(CScn* scene, f32 scale, const ml::CVec3* origin, const ml::CVec3* extent,
+void addViewCopiesEdge(CScn* scene, f32 scale, const ml::CVec3* origin, const ml::CVec3* extent,
                      const ml::CVec3* center, s32 count, const u8* color,
                      IRandomizer* randomizer, s32 textured, bool saveFirst) {
     f32 scrX = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
@@ -207,10 +207,10 @@ void recordMarkerPos(CScn* scene, f32 scale, const ml::CVec3* origin, const ml::
             GXTexCoord2f32(cur.x, cur.y);
         }
         if (saveFirst && i == 0) {
-            sMarkerTailX = px;
-            sMarkerTailY = py;
-            sMarkerTrailX = cur.x;
-            sMarkerTrailY = cur.y;
+            sFanStartX = px;
+            sFanStartY = py;
+            sFanStartU = cur.x;
+            sFanStartV = cur.y;
         }
         cur += step;
     }

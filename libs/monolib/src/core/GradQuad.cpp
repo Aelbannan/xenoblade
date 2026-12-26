@@ -1,4 +1,4 @@
-// Full-screen tint quad (drawGradQuad).
+// Full-screen tint quad (drawScreenTint).
 #include <types.h>
 #include "monolib/core/CEffectPool.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -19,7 +19,7 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 
-void drawTexQuad(s32 texMap, CDrawCtx* draw, const ml::CCol4* color, s32 mode, TexMtxSrc* ctx);
+void drawScreenTintQuad(s32 texMap, CDrawCtx* draw, const ml::CCol4* color, s32 mode, TexMtxSrc* ctx); // name-guess
 
 // Whether the tint leaves the view's colour as it is.
 static inline bool isOpaqueWhite(const ml::CCol4& color) {
@@ -40,7 +40,7 @@ static inline void captureView(CDrawCtx* draw, const ml::CCol4* color, s32 mode)
     } else if (!(color->a < 1.0f)) {
         DbgSetTevSwapMode(mode);
         blitEffectViewRect(draw, GX_TEXMAP0, nullptr);
-        drawTexQuad(0, draw, &white, -1, nullptr);
+        drawScreenTintQuad(0, draw, &white, -1, nullptr);
         blitEffectViewRect(draw, GX_TEXMAP0, nullptr);
         DbgSetTevSwapMode(COLOR_CHANNEL_ALL);
     } else {
@@ -49,17 +49,17 @@ static inline void captureView(CDrawCtx* draw, const ml::CCol4* color, s32 mode)
         if (setupEffectDrawCtx(&sub, draw->mScene, 0) != 0) {
             blitEffectViewRect(&sub, GX_TEXMAP0, nullptr);
             DbgSetTevSwapMode(mode);
-            drawTexQuad(0, &sub, &white, -1, nullptr);
+            drawScreenTintQuad(0, &sub, &white, -1, nullptr);
             blitEffectViewRect(draw, GX_TEXMAP0, nullptr);
             DbgSetTevSwapMode(COLOR_CHANNEL_ALL);
-            drawTexQuad(0, &sub, &white, -1, nullptr);
+            drawScreenTintQuad(0, &sub, &white, -1, nullptr);
             releaseEffectDrawTex(&sub);
         }
     }
 }
 
 // Draws the view over the whole screen, tinted by color.
-void drawGradQuad(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, TexMtxSrc* mtxSrc) {
+void drawScreenTint(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, TexMtxSrc* mtxSrc) {
     if (color->a <= 0.0f) return;
     snapTexCursor(desktop);
     CDrawCtx draw;
@@ -67,12 +67,12 @@ void drawGradQuad(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, 
     if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
         if (mtxSrc == nullptr || mtxSrc->mTex == nullptr || mtxSrc->mIndex < 0) {
             captureView(&draw, color, mode);
-            drawTexQuad(0, &draw, color, -1, nullptr);
+            drawScreenTintQuad(0, &draw, color, -1, nullptr);
             DbgSetTevSwapMode(COLOR_CHANNEL_ALL);
         } else {
             captureView(&draw, color, mode);
             mtxSrc->loadTexture(GX_TEXMAP1);
-            drawTexQuad(0, &draw, color, 1, mtxSrc);
+            drawScreenTintQuad(0, &draw, color, 1, mtxSrc);
             DbgSetTevSwapMode(COLOR_CHANNEL_ALL);
         }
         releaseEffectDrawTex(&draw);
@@ -82,7 +82,7 @@ void drawGradQuad(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, 
 
 // Draws draw's texture over the whole screen, tinted by color. With mode >= 0
 // every vertex carries a second texture coordinate, transformed by ctx.
-void drawTexQuad(s32 texMap, CDrawCtx* draw, const ml::CCol4* color, s32 mode, TexMtxSrc* ctx) {
+void drawScreenTintQuad(s32 texMap, CDrawCtx* draw, const ml::CCol4* color, s32 mode, TexMtxSrc* ctx) {
     f32 left = 0.0f;
     f32 right = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
     f32 top = 0.0f;

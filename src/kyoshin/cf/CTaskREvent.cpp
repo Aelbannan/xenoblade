@@ -750,7 +750,7 @@ void cf::CTaskREvent::updateKeepAwake(int force) {
         isWatching = 0;
     }
     if (gmPauseFlags.test(PAUSE_FLAG_PAUSE_MODE)) {
-        isWatching = CTaskGame::isMoveFuncActive();
+        isWatching = CTaskGame::isTitleRunning();
     }
     if (isWatching != 0) {
         if (gmGameFlags.test(GAME_FLAG_EVENT_STARTED) &&
@@ -776,7 +776,7 @@ void cf::CTaskREvent::updateKeepAwake(int force) {
             if ((mEventFlags & (FLAG_AUTO_SLEEP | FLAG_SCENE_LOADING)) == 0) {
                 VIEnableDimming(0);
                 mEventFlags &= ~FLAG_DIMMING;
-                if (CTaskGame::isMoveFuncActive()) {
+                if (CTaskGame::isTitleRunning()) {
                     WPADSetAutoSleepTime(5);
                 } else {
                     WPADSetAutoSleepTime(0);
@@ -791,7 +791,7 @@ void cf::CTaskREvent::updateKeepAwake(int force) {
         if (gDimmingCountdown > 0) {
             gDimmingCountdown -= 1;
             if (gDimmingCountdown == 0) {
-                if (!CTaskGame::isMoveFuncActive() &&
+                if (!CTaskGame::isTitleRunning() &&
                     (mEventFlags & FLAG_DIMMING) == 0) {
                     VIEnableDimming(1);
                     VISetTimeToDimming(0);

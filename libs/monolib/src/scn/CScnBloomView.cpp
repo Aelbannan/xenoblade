@@ -15,14 +15,14 @@
 #include <string.h>
 
 // ============================================================================
-// Constructor: base params, owning view, default blur color,
-// scale and viewport, then the color is overridden with CCol4::white.
+// Constructor: base params, scene, defaults of the extra blur pass; the bloom
+// is white.
 // ============================================================================
 CScnBloomView::CScnBloomView(CScn* scene) {
     mScene = scene;
     mTexture = nullptr;
     mUnk50 = 1;
-    mFlags = (u8)((u32)mTexture | 1);
+    mFlags = (u8)((u32)mTexture | FLAG_ON);
     ml::CCol4 blurColor(1.0f, 1.0f, 1.0f, 0.5f);
     ml::CVec3 blurScale(0.0f, 0.0f, 0.0f);
     mBlurColor = blurColor;
@@ -178,7 +178,7 @@ void CScnBloomView::renderCached() {
         GXLoadTexObj(&bufs[i]->mTexObj, GX_TEXMAP0);
         drawTexturedQuad(&rect, &col, &col3);
     }
-    if (mFlags & 4) {
+    if (mFlags & FLAG_BLUR_PASS) {
         drawBlurPass(mTexture, &rect);
     }
     for (int i = 0; i < count; i++) {

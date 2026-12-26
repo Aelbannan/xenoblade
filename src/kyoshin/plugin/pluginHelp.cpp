@@ -1,5 +1,4 @@
-// Help system plugin registrations - checks resource availability,
-// creates help entries, and manages pad input gating.
+// Script commands "help": tutorials and notices.
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/plugin/pluginHelp.hpp"
@@ -13,7 +12,7 @@
 /// records that it was shown. Waits while a tutorial is open.
 int gameStart(VMThread* pThread) {
     if (getGameFlag(FLAG_TUTORIAL_GAME_START) == 0) {
-        CUICfManager::queueTutorialMenu(1, nullptr, 0);
+        CUICfManager::createTutorialMenu(1, nullptr, 0);
         setGameFlag(FLAG_TUTORIAL_GAME_START, 1);
     }
 
@@ -24,11 +23,11 @@ int gameStart(VMThread* pThread) {
     return 0;
 }
 
-/// Script command: show the item-vision tutorial (menu 0x3E) once; bit 0x337D
+/// Script command: show the item-vision tutorial (menu 0x3E) once; FLAG_TUTORIAL_ITEM_VISION
 /// records that it was shown. Waits while a tutorial is open.
 int itemVision(VMThread* pThread) {
     if (getGameFlag(FLAG_TUTORIAL_ITEM_VISION) == 0) {
-        CUICfManager::queueTutorialMenu(0x3E, nullptr, 0);
+        CUICfManager::createTutorialMenu(0x3E, nullptr, 0);
         setGameFlag(FLAG_TUTORIAL_ITEM_VISION, 1);
     }
 
@@ -39,7 +38,7 @@ int itemVision(VMThread* pThread) {
     return 0;
 }
 
-/// Script command: open the party-change menu, after any open tutorial closes.
+/// Script command: tell that the party can be changed now, after any open tutorial closes.
 int ptChange(VMThread* pThread) {
     if (CMenuTutorial::isCreated()) {
         vmWaitModeSet(pThread);

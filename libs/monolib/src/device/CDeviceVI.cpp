@@ -434,7 +434,6 @@ void CDeviceVI::endFrame(){
 
     spInstance->setNextFrameBuffer();
 
-    //TODO: this feel like it should be an inline, but the instance accesses don't let it work :p
     spInstance->mPrevXfb = spInstance->mCurXfb;
 
     if(++spInstance->mCurXfb >= spInstance->mXfbCount){
@@ -447,13 +446,12 @@ void CDeviceVI::endFrame(){
         VIWaitForRetrace();
     }
 
-    //Also feels like an inline
     spInstance->mFrameRetraces = VIGetRetraceCount() - spInstance->mLastRetraceCount;
     spInstance->mLastRetraceCount = VIGetRetraceCount();
 
 }
 
-//This is meant to run code when preretrace happens, but it got stubbed for some reason.
+//Called before every retrace; does nothing.
 bool CDeviceVI::onPreRetrace(){
     return true;
 }

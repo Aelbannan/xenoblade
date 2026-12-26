@@ -25,7 +25,7 @@ void resetChainVoice() {
 // name-guess
 static inline void releaseChainVoice() {
     if (sChainVoiceId != -1) {
-        cf::CCharVoiceMan::playNodeById(sChainVoiceId);
+        cf::CCharVoiceMan::endVoice(sChainVoiceId);
         sChainVoiceId = -1;
     }
 }
@@ -33,7 +33,7 @@ static inline void releaseChainVoice() {
 // Lets the voice go once it has ended.
 void updateChainVoice() {
     if (sChainVoiceId != -1) {
-        if (!cf::CCharVoiceMan::isNodeActive(sChainVoiceId)) {
+        if (!cf::CCharVoiceMan::isVoiceActive(sChainVoiceId)) {
             releaseChainVoice();
         }
     }
@@ -42,10 +42,10 @@ void updateChainVoice() {
 void playChainVoice(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* other) {
     int ret = pickChainVoiceId(mode, speaker, other);
     releaseChainVoice();
-    u32 id = cf::CCharVoiceMan::allocChainVoiceId();
+    u32 id = cf::CCharVoiceMan::startChainVoice();
     sChainVoiceId = id;
     if (id != -1) {
-        cf::CCharVoiceMan::forwardNodeCall(id, static_cast<cf::CfObjectMove*>(speaker), ret);
+        cf::CCharVoiceMan::playVoice(id, static_cast<cf::CfObjectMove*>(speaker), ret);
     }
 }
 // Fiora in her second form (8) speaks as Fiora, the ones behind her move up by one. name-guess
@@ -131,5 +131,5 @@ void discardChainVoice() {
 // Whether a voice is still running.
 int isChainVoiceActive() {
     if (sChainVoiceId == -1) return 0;
-    return cf::CCharVoiceMan::isNodeActive(sChainVoiceId);
+    return cf::CCharVoiceMan::isVoiceActive(sChainVoiceId);
 }

@@ -8,8 +8,8 @@
 #include "monolib/core/CResEntry.hpp"
 #include "monolib/core/CEffectPool.hpp"
 
-// Texture-matrix source for the effect draw entry points (drawGradBands,
-// drawGradQuad, blitTexQuad, drawMarkerEntry): the bound texture, its texgen
+// Texture-matrix source for the effect draw entry points (drawViewBands,
+// drawScreenTint, drawViewFan, drawViewCopies): the bound texture, its texgen
 // index (negative: none) and wrap mode, plus the texture scroll/repeat the
 // draw workers turn into the 2x4 texture matrix built in place at 0x24.
 // The node-walk renderers in EffectScene build one on the stack.
@@ -55,13 +55,13 @@ class IRandomizer;
 namespace ml { struct CMat44; struct CCol4; }
 
 // Screen effects: each copies the view into a texture and draws it back, tinted by color.
-void drawGradBands(CScn* desktop, const ml::CVec3* pos, const ml::CVec3* dir, const ml::CCol4* color, s32 halfRes,
-                   TexMtxSrc* mtxSrc);
-void drawMarkerEntry(CScn* desktop, f32 alpha, const ml::CVec3* pos, const ml::CCol4* color, s32 density,
-                     s32 halfRes, TexMtxSrc* mtxSrc, IRandomizer* randomizer);
-void blitTexQuad(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f32 alpha, f32 alphaMax, s32 halfRes,
-                 TexMtxSrc* mtxSrc);
-void drawGradQuad(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, TexMtxSrc* mtxSrc);
+void drawViewBands(CScn* desktop, const ml::CVec3* pos, const ml::CVec3* dir, const ml::CCol4* color, s32 halfRes,
+                   TexMtxSrc* mtxSrc); // name-guess
+void drawViewCopies(CScn* desktop, f32 alpha, const ml::CVec3* pos, const ml::CCol4* color, s32 density,
+                     s32 halfRes, TexMtxSrc* mtxSrc, IRandomizer* randomizer); // name-guess
+void drawViewFan(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f32 alpha, f32 alphaMax, s32 halfRes,
+                 TexMtxSrc* mtxSrc); // name-guess
+void drawScreenTint(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, TexMtxSrc* mtxSrc); // name-guess
 
 // Draws the view, tinted by color, over a fan of size around pos (CLytBind.cpp).
 void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, const ml::CVec3* size,

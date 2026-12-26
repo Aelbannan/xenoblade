@@ -15,26 +15,25 @@ using LOD::LODSwingChain;
 using LOD::LODWanderPoint;
 
 LOD::LODSwing::LODSwing() {
-    this->initLodState();
+    this->reset();
 }
 
 LOD::LODSwing::~LODSwing() {}
 
-// Clears the walkers and chain velocities, gives every chain a
-// random horizontal direction, and lays the chains out by batch: up from the
-// origin, down from it, and along X.
-void LOD::LODSwing::initLodState() {
+// Puts the wandering points at the origin and the chains at rest: a set that stands, a
+// set that hangs and a set that lies along X.
+void LOD::LODSwing::reset() {
     for (int i = 0; i < 8; i++) {
-        mWalks[i].mVel.set(0.0f, 0.0f, 0.0f);
-        mWalks[i].mPos.set(0.0f, 0.0f, 0.0f);
-        mWalks[i].mDir.set(0.0f, 0.0f, 1.0f);
+        mWanderPoints[i].mVel.set(0.0f, 0.0f, 0.0f);
+        mWanderPoints[i].mPos.set(0.0f, 0.0f, 0.0f);
+        mWanderPoints[i].mDir.set(0.0f, 0.0f, 1.0f);
     }
 
     // Identity matrices and a random horizontal direction.
     for (int i = 0; i < 24; i++) {
-        LODSwingChain* e = &mElems[i];
-        e->mMtxA.setUnit();
-        e->mMtxB.setUnit();
+        LODSwingChain* e = &mChains[i];
+        e->mTipMtx.setUnit();
+        e->mMidMtx.setUnit();
         e->mDir.set(0.01f * (rand() % 100) - 0.5f, 0.0f, 0.01f * (rand() % 100) - 0.5f);
         if (e->mDir.x || e->mDir.y || e->mDir.z) {
             e->mDir.normalizeSub();
@@ -46,24 +45,23 @@ void LOD::LODSwing::initLodState() {
     // Rest positions: up from the origin, down to the origin, and along X.
     for (int i = 0; i < 8; i++) {
         for (int j = 0; j < 3; j++) {
-            mElems[i].mPos[j].set(0.0f, j, 0.0f);
-            mElems[i].mVel[j].setZero();
+            mChains[i].mPos[j].set(0.0f, j, 0.0f);
+            mChains[i].mVel[j].setZero();
         }
     }
     for (int i = 8; i < 16; i++) {
         for (int j = 0; j < 3; j++) {
-            mElems[i].mPos[j].set(0.0f, 2 - j, 0.0f);
-            mElems[i].mVel[j].setZero();
+            mChains[i].mPos[j].set(0.0f, 2 - j, 0.0f);
+            mChains[i].mVel[j].setZero();
         }
     }
     for (int i = 16; i < 24; i++) {
         for (int j = 0; j < 3; j++) {
-            mElems[i].mPos[j].set(j, 0.0f, 0.0f);
-            mElems[i].mVel[j].setZero();
+            mChains[i].mPos[j].set(j, 0.0f, 0.0f);
+            mChains[i].mVel[j].setZero();
         }
     }
 
-    // Tail fields: blend limits, frame step and the 10-frame reset counter.
     mPowerRange = 0.3f;
     mPowerMin = 0.1f;
     mPower = 0.6f;
@@ -71,26 +69,26 @@ void LOD::LODSwing::initLodState() {
     mStep = 1.0f;
     mChangeInterval = 10.0f;
     mChangeTimer = 10.0f;
-    mVariation = 0xa;
+    mWind = 0xa;
 }
 
-void LOD::LODSwing::isLodActive(int flags, f32 scale) { advanceLodAnim(flags, scale); }
+void LOD::LODSwing::update(int flags, f32 frames) { advance(flags, frames); }
 
-void LOD::LODSwing::setVariation(int type) {
-    mVariation = type;
-    if (type == 0) {
+void LOD::LODSwing::setWind(int wind) {
+    mWind = wind;
+    if (wind == 0) {
         mPowerRange = 0.0f;
         mPowerMin = 0.0f;
         mPower = 0.0f;
         return;
     }
-    if (type == 1) {
+    if (wind == 1) {
         mPowerRange = 0.3f;
         mPowerMin = 0.1f;
         mPower = 0.3f;
         return;
     }
-    if (type == 2) {
+    if (wind == 2) {
         mPowerRange = 0.5f;
         mPowerMin = 0.1f;
         mPower = 0.5f;
@@ -101,51 +99,49 @@ void LOD::LODSwing::setVariation(int type) {
     mPower = 1.5f;
 }
 
-// Advance the animation by `scale`; when the countdown runs
-// out, pick a new countdown and blend factor, then step the walkers and the
-// chain batches that `flags` selects.
-
-void LOD::LODSwing::advanceLodAnim(int flags, f32 scale) {
-    f32 step = mPlaySpeed * scale;
+// Advances by `frames`. From time to time the strength of the push changes. `flags`
+// (LODTypeDesc::Flag) are the kinds of motion in use.
+void LOD::LODSwing::advance(int flags, f32 frames) {
+    f32 step = mPlaySpeed * frames;
     mStep = step;
-    f32 counter = mChangeTimer - step;
-    mChangeTimer = counter;
-    if (counter <= 0.0f) {
+    f32 timer = mChangeTimer - step;
+    mChangeTimer = timer;
+    if (timer <= 0.0f) {
         mChangeTimer = mChangeInterval * ((rand() % 1000) / 1000.0f);
         mPower = mPowerRange * ((rand() % 20) / 20.0f) + mPowerMin;
     }
     if (flags & LODTypeDesc::FLAG_WANDER) {
         for (int i = 0; i < 8; i++) {
-            updateLodWalk(&mWalks[i]);
+            updateWanderPoint(&mWanderPoints[i]);
         }
     }
-    if (flags & LODTypeDesc::FLAG_SWING_1) {
+    if (flags & LODTypeDesc::FLAG_SWING_STANDING) {
         for (int i = 0; i < 8; i++) {
-            updateLodBatch0(&mElems[i], 0.4f);
+            updateStandingChain(&mChains[i], 0.4f);
         }
     }
-    if (flags & LODTypeDesc::FLAG_SWING_2) {
+    if (flags & LODTypeDesc::FLAG_SWING_HANGING) {
         for (int i = 0; i < 8; i++) {
-            updateLodBatch1(&mElems[i + 8], 0.4f);
+            updateHangingChain(&mChains[i + 8], 0.4f);
         }
     }
-    if (flags & LODTypeDesc::FLAG_SWING_3) {
+    if (flags & LODTypeDesc::FLAG_SWING_LYING) {
         for (int i = 0; i < 8; i++) {
-            updateLodBatch2(&mElems[i + 16], 0.4f);
+            updateLyingChain(&mChains[i + 16], 0.4f);
         }
     }
 }
 
-// The push along a direction.
-static inline void setPush(ml::CVec3& out, const ml::CVec3& dir, f32 push) { // name-guess
+// The push of the wind along a direction.
+static inline void setWindPush(ml::CVec3& out, const ml::CVec3& dir, f32 push) { // name-guess
     out.y = dir.y * push;
     out.x = dir.x * push;
     out.z = dir.z * push;
 }
 
-// Each walker turns its direction at random, is pushed along it
-// with a damped velocity, and is pulled back when it strays from the origin.
-void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
+// Turns the direction of the push at random, pushes the point along it, and pulls it
+// back to the origin.
+void LOD::LODSwing::updateWanderPoint(LODWanderPoint* e) {
     ml::CVec3 t;
     ml::CVec3 delta;
     ml::CVec3 turn;
@@ -164,7 +160,7 @@ void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     e->mDir.normalizeSub();
 
     // Push along the direction.
-    setPush(t, e->mDir, push);
+    setWindPush(t, e->mDir, push);
     nw4r::math::VEC3Scale(delta, t, 0.033333335f * mStep);
     nw4r::math::VEC3Add(e->mVel, e->mVel, delta);
 
@@ -192,10 +188,10 @@ static inline void dampChain(LODSwingChain* e, f32 step) { // name-guess
     }
 }
 
-// Moves one three-point chain (elements 0-7) that stands on
-// its fixed first point: a random push, two springs, a pull back to the rest
-// positions, then the two orientation matrices against the Y axis.
-void LOD::LODSwing::updateLodBatch0(LODSwingChain* e, f32 rate) {
+// Moves a chain that stands on its fixed first point (chains 0-7): a random push, two
+// springs, a pull back to the rest positions, then the two matrices that turn the Y axis
+// to its points.
+void LOD::LODSwing::updateStandingChain(LODSwingChain* e, f32 rate) {
     static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
     ml::CVec3 rnd;
@@ -212,7 +208,7 @@ void LOD::LODSwing::updateLodBatch0(LODSwingChain* e, f32 rate) {
             mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
     nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
     e->mDir.normalizeSub();
-    setPush(dir, e->mDir, push);
+    setWindPush(dir, e->mDir, push);
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
@@ -266,19 +262,19 @@ void LOD::LODSwing::updateLodBatch0(LODSwingChain* e, f32 rate) {
     nw4r::math::VEC3Sub(axis, e->mPos[2], e->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3::unitY, axis);
-    e->mMtxA.setRotQuat(quat);
+    e->mTipMtx.setRotQuat(quat);
 
     nw4r::math::VEC3Sub(axis, e->mPos[1], e->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3::unitY, axis);
-    e->mMtxB.setRotQuat(quat);
+    e->mMidMtx.setRotQuat(quat);
 
     e->mVel[0].setZero();
 }
 
 // The same chain hanging down from its fixed first point
-// (elements 8-15); the push is random in all three axes.
-void LOD::LODSwing::updateLodBatch1(LODSwingChain* e, f32 rate) {
+// (chains 8-15); the push is random in all three axes.
+void LOD::LODSwing::updateHangingChain(LODSwingChain* e, f32 rate) {
     static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
     ml::CVec3 rnd;
@@ -295,7 +291,7 @@ void LOD::LODSwing::updateLodBatch1(LODSwingChain* e, f32 rate) {
             mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
     nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
     e->mDir.normalizeSub();
-    setPush(dir, e->mDir, push);
+    setWindPush(dir, e->mDir, push);
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
@@ -349,18 +345,18 @@ void LOD::LODSwing::updateLodBatch1(LODSwingChain* e, f32 rate) {
     nw4r::math::VEC3Sub(axis, e->mPos[2], e->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3(0.0f, -1.0f, 0.0f), axis);
-    e->mMtxA.setRotQuat(quat);
+    e->mTipMtx.setRotQuat(quat);
 
     nw4r::math::VEC3Sub(axis, e->mPos[1], e->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3(0.0f, -1.0f, 0.0f), axis);
-    e->mMtxB.setRotQuat(quat);
+    e->mMidMtx.setRotQuat(quat);
 
     e->mVel[0].setZero();
 }
 
-// The same chain lying along the X axis (elements 16-23).
-void LOD::LODSwing::updateLodBatch2(LODSwingChain* e, f32 rate) {
+// The same chain lying along the X axis (chains 16-23).
+void LOD::LODSwing::updateLyingChain(LODSwingChain* e, f32 rate) {
     static f32 velocityScale = 0.005f;
     ml::CVec3 dir;
     ml::CVec3 rnd;
@@ -377,7 +373,7 @@ void LOD::LODSwing::updateLodBatch2(LODSwingChain* e, f32 rate) {
             mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
     nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
     e->mDir.normalizeSub();
-    setPush(dir, e->mDir, push);
+    setWindPush(dir, e->mDir, push);
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
@@ -431,19 +427,19 @@ void LOD::LODSwing::updateLodBatch2(LODSwingChain* e, f32 rate) {
     nw4r::math::VEC3Sub(axis, e->mPos[2], e->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3::unitX, axis);
-    e->mMtxA.setRotQuat(quat);
+    e->mTipMtx.setRotQuat(quat);
 
     nw4r::math::VEC3Sub(axis, e->mPos[1], e->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3::unitX, axis);
-    e->mMtxB.setRotQuat(quat);
+    e->mMidMtx.setRotQuat(quat);
 
     e->mVel[0].setZero();
 }
 
 // The frame was set from outside: updates the collision once, also of an element
 // that is stopped.
-void LODElem::checkLodFlagState() {
+void LODElem::onFrameSet() {
     u32 v = mFlags | FLAG_FRAME_SET;
     mFlags = v;
     if (!(v & FLAG_STOPPED)) {
@@ -452,6 +448,6 @@ void LODElem::checkLodFlagState() {
     mFlags = (v & ~FLAG_STOPPED) | FLAG_STOP_NEXT;
 }
 
-void LOD::LODManager::initElementBuffers(u32 handle, u32 size) {
-    mMemMan.initElementBuffers(handle, size);
+void LOD::LODManager::allocFileBuffer(u32 handle, u32 size) {
+    mMemMan.allocFileBuffer(handle, size);
 }

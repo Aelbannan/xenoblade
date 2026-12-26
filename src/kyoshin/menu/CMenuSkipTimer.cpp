@@ -59,14 +59,14 @@ void CMenuSkipTimer::Move() {
     }
 
     CPad* pad = cf::CfGameManager::getCurrentPad();
-    u32 pressed;
+    u32 leave;
     if (cf::CfGameManager::isClassicController(-1)) {
-        pressed = (pad->mPressedButtonFlags >> 23) & 1;
+        leave = (pad->mPressedButtonFlags >> 23) & 1;
     } else {
-        pressed = (pad->mPressedButtonFlags >> 10) & 1;
+        leave = (pad->mPressedButtonFlags >> 10) & 1;
     }
 
-    if (pressed) {
+    if (leave) {
         if (!mSkipTimer.isBusy()) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != nullptr) {
@@ -79,10 +79,10 @@ void CMenuSkipTimer::Move() {
     }
 
     switch (mState) {
-    case STATE_LOADING: updateLoading(); break;
-    case STATE_OPENING: updateOpening(); break;
-    case STATE_SELECT: updateSelect(); break;
-    case STATE_CLOSING: updateClosing(); break;
+    case STATE_LOADING: beginOpen(); break;
+    case STATE_OPENING: waitOpen(); break;
+    case STATE_INPUT: handleInput(); break;
+    case STATE_CLOSING: waitClose(); break;
     }
 
     mBgTex.update();
@@ -119,7 +119,8 @@ CMenuSkipTimer* CMenuSkipTimer::create(CProcess* registParent, CScn* scene) {
 
 bool CMenuSkipTimer::isCreated() { return sInstance != nullptr; }
 
-void CMenuSkipTimer::updateLoading() {
+// Everything has loaded: open.
+void CMenuSkipTimer::beginOpen() {
     if (mBgTex.isLoaded() &&
         mTitleAHelp.isInitialized() &&
         mSkipTimer.isReady()) {
@@ -130,33 +131,34 @@ void CMenuSkipTimer::updateLoading() {
     }
 }
 
-void CMenuSkipTimer::updateOpening() {
+// Starts the input once everything is open.
+void CMenuSkipTimer::waitOpen() {
     if (mTitleAHelp.isIdle() &&
         mSkipTimer.isIdle()) {
-        mState = STATE_SELECT;
+        mState = STATE_INPUT;
     }
 }
 
-void CMenuSkipTimer::updateSelect() {
+void CMenuSkipTimer::handleInput() {
     if (!mSkipTimer.isReady()) return;
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     bool next, prev;
     u32 confirm, cancel;
     if (cf::CfGameManager::isClassicController(-1)) {
-        u32 held = pad->mPad.mPressedButtonFlags;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
         next = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         prev = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        confirm = (held >> 21) & 1;
-        cancel = (held >> 22) & 1;
+        confirm = (pressed >> 21) & 1;
+        cancel = (pressed >> 22) & 1;
     } else {
-        u32 held = pad->mPad.mPressedButtonFlags;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
         next = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
         prev = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        confirm = (held >> 4) & 1;
-        cancel = (held >> 5) & 1;
+        confirm = (pressed >> 4) & 1;
+        cancel = (pressed >> 5) & 1;
     }
 
     if (confirm) {
@@ -176,7 +178,8 @@ void CMenuSkipTimer::updateSelect() {
     }
 }
 
-void CMenuSkipTimer::updateClosing() {
+// Closed: the screen goes away.
+void CMenuSkipTimer::waitClose() {
     if (mTitleAHelp.isIdle() &&
         mSkipTimer.isIdle()) {
         mRemoveRequest = true;

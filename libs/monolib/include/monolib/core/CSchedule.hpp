@@ -88,9 +88,9 @@ struct CSchedule {
     void ReleaseHandles();
     void Update(f32 dt);
     void StepEntries(f32 delta);
-    void FeedTargetDist();
+    void AddToDrawList(); // name-guess
     // Release the effect objects of every resolved item.
-    void ReleaseAllItems();
+    void UpdateNodes(); // name-guess
     // Clear the running bit and drop the schedule from both schedule lists.
     void Retire();
     // Starts `time` frames into the effect (ignored when either is 0).

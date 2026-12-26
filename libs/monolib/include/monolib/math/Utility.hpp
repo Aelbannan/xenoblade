@@ -100,7 +100,8 @@ namespace ml{
         return nw4r::math::Atan2Rad(y, x);
     }
 
-    inline float dot(const float* vec){
+    // Squared length of three floats.
+    inline float lenSq(const float* vec){
         return vec[0]*vec[0] + vec[1]*vec[1] + vec[2]*vec[2];
     }
 

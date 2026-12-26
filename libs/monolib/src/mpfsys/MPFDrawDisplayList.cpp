@@ -30,7 +30,7 @@ void MPFDrawDisplayList::updateSlotChain(u32 mask) {
     MPFDrawSlot* prev = nullptr;
     while (slot != nullptr) {
         u8 flags = slot->flags;
-        if (flags & MPFDrawSlot::FLAG_1) {
+        if (flags & MPFDrawSlot::FLAG_STALE) {
             if (flags & MPFDrawSlot::FLAG_FADE_OUT) {
                 if (!(flags & MPFDrawSlot::FLAG_FADING) || mInitialFade != 0) {
                     slot->flags = 0;
@@ -57,7 +57,7 @@ void MPFDrawDisplayList::updateSlotChain(u32 mask) {
             if (flags & MPFDrawSlot::FLAG_USED) {
                 slot->flags = flags & (u8)~(MPFDrawSlot::FLAG_FADE_OUT | MPFDrawSlot::FLAG_FADING);
             }
-            slot->flags |= MPFDrawSlot::FLAG_1;
+            slot->flags |= MPFDrawSlot::FLAG_STALE;
         }
         prev = slot;
         slot = slot->next;
@@ -466,12 +466,12 @@ bool MPFDrawDisplayList::shiftDrawSlot() {
 
 // The items are placed in turn, one a frame.
 inline void MPFDrawDisplayList::nextItem() {
-    s32 next = sMpfsysDrawState->mCellIndex;
+    s32 next = sMpfsysDrawState->mItemIndex;
     next++;
     if (mHeader->itemCount <= next) {
         next = 0;
     }
-    sMpfsysDrawState->mCellIndex = next;
+    sMpfsysDrawState->mItemIndex = next;
 }
 
 // Whether there is ground in a grid square.
@@ -587,7 +587,7 @@ bool MPFDrawDisplayList::trackGridStep(s32 index, s32 density, f32 range) {
             f32 dx = slot->pos.x - sMpfViewPos.x;
             f32 dz = slot->pos.z - sMpfViewPos.z;
             if (dx * dx + dz * dz <= reachSq) {
-                slot->flags &= ~MPFDrawSlot::FLAG_1;
+                slot->flags &= ~MPFDrawSlot::FLAG_STALE;
                 s32 bit = (slot->gridX - gridX) / step * squares + (slot->gridZ - gridZ) / step;
                 placed[bit >> 5] |= 1 << (bit & 31);
             }
@@ -761,7 +761,7 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
                 dx = slot->pos.x - viewX;
                 dz = slot->pos.z - viewZ;
                 if (dx * dx + dz * dz <= reachSq) {
-                    slot->flags &= ~MPFDrawSlot::FLAG_1;
+                    slot->flags &= ~MPFDrawSlot::FLAG_STALE;
                 }
             }
         }
@@ -907,7 +907,7 @@ void MPFDrawDisplayList::paintDrawNode(MPFDrawHeader* node, s32 updateAll, s32 p
 
     OSSetGQR5(OS_GQR_TYPE_S16, 14);
     for (s32 i = 0; i < count; i++) {
-        s32 current = sMpfsysDrawState->mCellIndex;
+        s32 current = sMpfsysDrawState->mItemIndex;
         u32 keepMask = 0;
         for (s32 k = 0; k < mHeader->itemCount; k++) {
             if (current == k || updateAll != 0) {
@@ -1354,8 +1354,8 @@ void MPFDrawDisplayList::setColorHeader(MPFDrawHeader* node) {
 
 // Sets up the material of an entry and draws it.
 static inline void drawEntry(MPFDrawItem* items, MPFDispEntry* entry, u8* entries, u32 positions, u32 colors) { // name-guess
-    MpfDrawState::bindTexture(items[entry->item].texIndex, items[entry->item].texScale);
-    MpfDrawState::setFogIndex(items[entry->item].texMap);
+    MpfDrawState::bindTexture(items[entry->item].texIndex, items[entry->item].lodBias);
+    MpfDrawState::setFogIndex(items[entry->item].fogIndex);
     if (items[entry->item].flags & MPFDrawItem::FLAG_AMBIENT) {
         MpfDrawState::applyAmbient();
     } else {
@@ -1388,7 +1388,7 @@ void MPFDrawDisplayList::drawPlainList() {
 
     MpfDrawState::setupGfxMode5();
     MpfDrawState::disableAlphaBlend();
-    MpfDrawState::disableZMode();
+    MpfDrawState::enableZWrite();
 
     for (i = 0, offset = 0; i < count; offset += sizeof(MPFDispEntry), i++) {
         MPFDispEntry* entry = (MPFDispEntry*)(entries + offset);
@@ -1423,7 +1423,7 @@ void MPFDrawDisplayList::drawColoredList() {
 
     MpfDrawState::setupGfxMode5();
     MpfDrawState::enableAlphaBlend();
-    MpfDrawState::enableZMode();
+    MpfDrawState::disableZWrite();
     GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
 
     for (i = 0, offset = 0; i < count; offset += sizeof(MPFDispEntry), i++) {

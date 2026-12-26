@@ -1,9 +1,10 @@
-// CVS_THREAD_VISION_BREAK: Voice thread for vision-break status effect.
+// Voice thread for the line when a vision has been averted.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
@@ -15,32 +16,27 @@
 
 namespace cf {
 
-// Factory for CVS_THREAD_VISION_BREAK. The phase must be positive, the
-// owner's factory-active flag (bit 1 of 0x3F00) set and its voice idle; the
-// priority slot is reserved first, then the object is placement-constructed
-// in the voice arena and the first voice-event handler is installed.
-CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* handle, int phase) {
-    if (phase <= 0) return nullptr;
+CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* handle, int degree) {
+    if (degree <= 0) return nullptr;
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return nullptr;
 
     if (handle->isDead()) return nullptr;
 
-    if (CCharVoiceMan::dispatchById(0xF, 1) == 0) return nullptr;
+    if (CCharVoiceMan::claimChannel(0xF, 1) == 0) return nullptr;
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_BREAK));
     if (mem == nullptr) return nullptr;
 
-    CVS_THREAD_VISION_BREAK* obj = new (mem) CVS_THREAD_VISION_BREAK(handle, phase);
+    CVS_THREAD_VISION_BREAK* obj = new (mem) CVS_THREAD_VISION_BREAK(handle, degree);
     obj->mState = static_cast<State>(
-        &CVS_THREAD_VISION_BREAK::dispatchPlayback);
+        &CVS_THREAD_VISION_BREAK::speak);
     return obj;
 }
 
-// A character speaks about the vision that did not come true.
-void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
+void CVS_THREAD_VISION_BREAK::speak() {
     mState = static_cast<State>(
-        &CVS_THREAD_VISION_BREAK::tryRunSlotAction);
-    cf::CfObjectActor* handle = this->mOwnerActor;
+        &CVS_THREAD_VISION_BREAK::waitEnd);
+    cf::CfObjectActor* handle = this->mSpeaker;
 
     if (handle == nullptr) {
         return;
@@ -50,7 +46,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
         return;
     }
 
-    // Iterate through the global object list, processing voice handles.
+    // Everybody else is silent.
     reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObject* obj = *it;
@@ -60,35 +56,31 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
         }
     }
 
-    // Select a voice ID from the appropriate phase table based on mPhase.
-    if (this->mPhase >= 3) {
-        // Late phase: handle + voice IDs from visionBreakLateVoiceIds.
-        if (tryRequestVoice(this->mOwnerActor, visionBreakLateVoiceIds[ml::math::mtRand(3)]) == 0) {
+    if (this->mDegree >= cf::CVision::CHANGE_TARGET) {
+        if (tryRequestVoice(this->mSpeaker, sVisionBreakHighVoiceIds[ml::math::mtRand(3)]) == 0) {
             this->EndThread();
         }
     } else {
-        // Early phase: handle + voice IDs from visionBreakEarlyVoiceIds.
-        if (tryRequestVoice(this->mOwnerActor, visionBreakEarlyVoiceIds[ml::math::mtRand(3)]) == 0) {
+        if (tryRequestVoice(this->mSpeaker, sVisionBreakVoiceIds[ml::math::mtRand(3)]) == 0) {
             this->EndThread();
         }
     }
 }
 
 
-void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
+// Ends the thread when the last line is over.
+void CVS_THREAD_VISION_BREAK::waitEnd() {
     if (!isThreadVoiceActive()) {
         EndThread();
     }
 }
 
 
-
-// Removes a voice that goes away.
 void CVS_THREAD_VISION_BREAK::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    if (this->mOwnerActor == voicePtr) {
-        this->mOwnerActor = nullptr;
+    if (this->mSpeaker == voicePtr) {
+        this->mSpeaker = nullptr;
     }
 }
 
@@ -99,47 +91,40 @@ int CVS_THREAD_VISION_BREAK::GetPriority() {
 
 } // namespace cf
 
-// Plays the line for a broken vision without a thread; always returns NULL. The line
-// depends on the story.
-cf::CVS_THREAD* playVisionBreakVoice() {
-    cf::CfObjectActor* handle = findLivingMember(1);
+// Shulk sees a vision. The line depends on the story. Always returns nullptr.
+cf::CVS_THREAD* playVisionStartVoice() {
+    cf::CfObjectActor* handle = findLivingMember(cf::CHARA_SHULK);
     if (handle == nullptr) {
         return nullptr;
     }
 
-    // Allocate a 0x32-byte playback buffer.
-    if (cf::CCharVoiceMan::dispatchById(0x32, 1) == 0) {
+    if (cf::CCharVoiceMan::claimChannel(0x32, 1) == 0) {
         return nullptr;
     }
 
     int voiceId;
     if (cf::CfGameManager::getStoryProgress() < 0x38u) {
-        // Early phase: voice IDs 0x65-0x66.
         voiceId = ml::math::mtRand(2) + 0x65;
     } else if (cf::CfGameManager::getStoryProgress() < 0x62u) {
-        // Mid phase: voice IDs 0x67-0x68.
         voiceId = ml::math::mtRand(2) + 0x67;
     } else {
-        // Late phase: voice IDs 0x69-0x6A.
         voiceId = ml::math::mtRand(2) + 0x69;
     }
-
-    // Bias the handle to its embedded CCharVoice.
 
     RequestVoicePlayback(handle, voiceId, 0x32);
     return nullptr;
 }
 
-// name-guess: late-phase vision-break voice IDs from usage in dispatchPlayback.
-s16 visionBreakLateVoiceIds[4] = {
+// For a degree of 3 or more; the last entry is not used. name-guess
+s16 sVisionBreakHighVoiceIds[4] = {
     0x192,
     0x195,
     0x196,
     0,
 };
 
-// name-guess: early-phase vision-break voice IDs from usage in dispatchPlayback.
-s16 visionBreakEarlyVoiceIds[4] = {
+// For a lower degree. name-guess
+s16 sVisionBreakVoiceIds[4] = {
     0x191,
     0x193,
     0x194,

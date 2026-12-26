@@ -24,7 +24,7 @@
 
 // name-guess: the object that a script handle stands for.
 static inline cf::CfObject* getOCObject(int handle) {
-    return CArtsSelectContainer::getInstance()->lookup(handle);
+    return CScriptObjectTable::getInstance()->lookup(handle);
 }
 
 // name-guess: object argument `n`, or null when the script leaves it out.
@@ -49,7 +49,7 @@ static inline void setScriptSpawnFlag(int on) {
 
 // name-guess: hands a new object to the script.
 static inline int returnNewObject(VMThread* pThread, cf::CfObject* object, u16 retType) {
-    u32 handle = CArtsSelectContainer::getInstance()->insert(object);
+    u32 handle = CScriptObjectTable::getInstance()->insert(object);
     object->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     VMArg retVal;
     retVal.type = VM_TYPE_OC;
@@ -59,8 +59,8 @@ static inline int returnNewObject(VMThread* pThread, cf::CfObject* object, u16 r
     return 1;
 }
 
-// 1 when an NPC cannot be spoken to now.
-bool isTalkBlocked(cf::CfObject* obj) {
+// Whether a script may turn the character now. An npc that has just been walking is left alone. name-guess
+bool isDirSettable(cf::CfObject* obj) {
     bool result = true;
     int talkable;
     cf::CfObjectMove* cur = getMoveObject(obj);
@@ -124,9 +124,9 @@ int unit(VMThread* pThread, int handle, u16 unk) {
     }
     u32 oc;
     if (strcmp(str, "player") == 0) {
-        oc = CArtsSelectContainer::getInstance()->cacheEntry(found);
+        oc = CScriptObjectTable::getInstance()->cacheEntry(found);
     } else {
-        oc = CArtsSelectContainer::getInstance()->insert(found);
+        oc = CScriptObjectTable::getInstance()->insert(found);
     }
     found->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     VMArg retVal;
@@ -368,7 +368,7 @@ int getMoveMode(VMThread* pThread, int handle) {
 
 int isSetDir(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
-    bool r = isTalkBlocked(obj);
+    bool r = isDirSettable(obj);
     VMArg retVal;
     retVal.type = !r + VM_TYPE_TRUE;
     vmRetValSet(pThread, &retVal);
@@ -454,7 +454,7 @@ int moveTo(VMThread* pThread, int handle) {
     int idx = 5;
     int angle = getOptInt(pThread, idx, 360);
     int flag = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
-    obj = static_cast<cf::CfObjectMove*>(CArtsSelectContainer::getInstance()->lookup(handle));
+    obj = static_cast<cf::CfObjectMove*>(CScriptObjectTable::getInstance()->lookup(handle));
     float time = frames * CDeviceVI::getSecPerFrame();
     ml::CVec3 pos(posX / 4096.0f, posY / 4096.0f, posZ / 4096.0f);
     obj->moveTo(&pos, time, angle, flag);
@@ -858,7 +858,7 @@ int setBtlState(VMThread* pThread, int handle) {
 
     int interval = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
-    CArtsSelectContainer* ctx = CArtsSelectContainer::getInstance();
+    CScriptObjectTable* ctx = CScriptObjectTable::getInstance();
     cf::CfObjectActor* actor =
         dynamic_cast<cf::CfObjectActor*>(ctx->lookup(handle));
     if (actor) {
@@ -1417,7 +1417,7 @@ OCSelector sAttrSelectors[] = {
 OCData sAttrData = { "attr", (OCCtorFunc)attr, sAttrProperties, sAttrSelectors };
 
 void ocUnitRegist() {
-    CArtsSelectContainer::getInstance()->clear();
+    CScriptObjectTable::getInstance()->clear();
     vmOCRegist(&sUnitData);
     vmOCRegist(&sObjData);
     vmOCRegist(&sPointData);

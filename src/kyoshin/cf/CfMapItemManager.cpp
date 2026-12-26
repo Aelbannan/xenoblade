@@ -36,7 +36,6 @@ char sMapItemPerScratchKey[] = "itm?Per";
 #include "kyoshin/CFlagBuffer.hpp"
 #include "kyoshin/CMainMenu.hpp"
 
-
 // Set by CfGameManager; read by updateMapItems.
 u8 gFixedMapItemFlag;
 
@@ -49,13 +48,11 @@ CfMapItemManager::CfMapItemManager() : mCount(0), mShownCount(0) {
 
 CfMapItemManager::~CfMapItemManager() {}
 
-// Clear every loaded map item (releasing each through the hikari-item
-// manager singleton), then reset the manager's bookkeeping and item array.
 void CfMapItemManager::clearMapItems() {
     for (u32 i = 1; i < mCount; i++) {
-        if (mItems[i].handle != nullptr) {
-            cf::CfHikariItemManager::getInstance()->removeRecord(mItems[i].handle);
-            mItems[i].handle = nullptr;
+        if (mItems[i].mGlow != nullptr) {
+            cf::CfHikariItemManager::getInstance()->removeRecord(mItems[i].mGlow);
+            mItems[i].mGlow = nullptr;
         }
     }
     mCount = 0;
@@ -64,26 +61,26 @@ void CfMapItemManager::clearMapItems() {
 }
 
 inline void CfMapItemManager::removeItem(CfMapItem* item) {
-    if (item->handle != nullptr) {
-        cf::CfHikariItemManager::getInstance()->removeRecord(item->handle);
-        item->handle = nullptr;
+    if (item->mGlow != nullptr) {
+        cf::CfHikariItemManager::getInstance()->removeRecord(item->mGlow);
+        item->mGlow = nullptr;
         if (mShownCount != 0) mShownCount--;
     }
 }
 
 inline void CfMapItemManager::expireItem(CfMapItem* item) {
-    if (item->handle != nullptr) {
-        item->handle->startFade();
-        item->handle = nullptr;
+    if (item->mGlow != nullptr) {
+        item->mGlow->startFade();
+        item->mGlow = nullptr;
         if (mShownCount != 0) mShownCount--;
     }
 }
 
-// name-guess: give the item its glow record, then let it settle for a few frames.
+// name-guess: gives the item its glow, then lets it settle for a few frames.
 inline void CfMapItemManager::showItem(u32 index) {
-    if (mItems[index].handle == nullptr) {
-        bool visible = !isEventActive();
-        mItems[index].handle = cf::CfHikariItemManager::getInstance()->addRecord(&mItems[index].pos, visible);
+    if (mItems[index].mGlow == nullptr) {
+        bool visible = !isValueItemManager();
+        mItems[index].mGlow = cf::CfHikariItemManager::getInstance()->addRecord(&mItems[index].pos, visible);
         mItems[index].mSettleFrames = 3;
         mShownCount++;
     } else if (mItems[index].mSettleFrames > 0) {
@@ -96,103 +93,96 @@ static inline u16 getItemColumn16(BdatHeader* table, const char* column, u32 row
     return getBdatStringColumnValue(table, column, row).h;
 }
 
-int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
-
+int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* item, int pick) {
     BdatHeader* table = this->getItemTable();
-    // Build the "itm<pick>Per" weight-column key for this lottery slot.
     sMapItemIdScratchKey[3] = '1' + pick;
 
-    // Spawn-offset columns (x/y/z) arrive as signed shorts converted to float.
-    ml::CVec3 offs;
+    ml::CVec3 origin;
     BdatValue cellX = getBdatStringColumnValue(table, "posX", row);
-    offs.x = cellX.s;
+    origin.x = cellX.s;
 
     BdatValue cellY = getBdatStringColumnValue(table, "posY", row);
-    offs.y = cellY.s;
+    origin.y = cellY.s;
 
     BdatValue cellZ = getBdatStringColumnValue(table, "posZ", row);
-    offs.z = cellZ.s;
+    origin.z = cellZ.s;
 
-    BdatValue cellCount = getBdatStringColumnValue(table, "Radius", row);
-    u32 count = cellCount.h;
+    BdatValue cellRadius = getBdatStringColumnValue(table, "Radius", row);
+    u32 radius = cellRadius.h;
 
-    BdatValue cellFlag = getBdatStringColumnValue(table, "snap", row);
-    u8 flag = cellFlag.b;
+    BdatValue cellSnap = getBdatStringColumnValue(table, "snap", row);
+    u8 snap = cellSnap.b;
 
-    u16 weight = getItemColumn16(table, sMapItemIdScratchKey, row);
+    u16 itemId = getItemColumn16(table, sMapItemIdScratchKey, row);
 
-    buf->mPick = pick;
-    buf->mFloating = 0;
+    item->mPick = pick;
+    item->mFloating = 0;
 
-    if (weight == 0) {
-        // No weight for this pick: fall back to the plain itm1Per column.
+    if (itemId == 0) {
+        // Nothing in this column: takes the first one.
         sMapItemIdScratchKey[3] = '1';
-        weight = getItemColumn16(table, sMapItemIdScratchKey, row);
-        if (weight != 0) {
-            buf->mPick = 0;
+        itemId = getItemColumn16(table, sMapItemIdScratchKey, row);
+        if (itemId != 0) {
+            item->mPick = 0;
         }
     }
 
-    u16 sel = weight;
-    if (sel != 0) {
-        // Try up to 16 randomized offsets around the spawn point until a
-        // ground probe succeeds.
+    u16 chosenId = itemId;
+    if (chosenId != 0) {
+        // Up to 16 tries for a place with ground around the point.
         int placed = 0;
         ml::CVec3 probe;    // where the ground probe starts
-        ml::CVec3 cur;      // accepted position
+        ml::CVec3 place;
         for (int i = 0; i < 16; i++) {
-            probe = randomAngleOffset(count * 100) * 0.01f + offs;
-            cur = probe;
-            if (flag != 0) {
+            probe = randomAngleOffset(radius * 100) * 0.01f + origin;
+            place = probe;
+            if (snap != 0) {
                 f32 ang;
-                if (isEventActive()) {
+                if (isValueItemManager()) {
                     ang = 0.0f;
                 } else {
                     ang = nw4r::math::SinRad(ml::math::degToRad(45.0f));
                 }
                 probe.y -= 1.0f;
-                if (probeGroundDown(&probe, &cur, 0x4a05, 30.0f, ang)) {
+                if (probeGroundDown(&probe, &place, 0x4a05, 30.0f, ang)) {
                     placed = 1;
                     break;
                 }
             } else {
-                // Unsnapped rows take any offset drawn.
                 placed = 1;
             }
-            // Try closer to the spawn point next.
-            count = count * 15 / 16;
+            // Closer to the point next time.
+            radius = radius * 15 / 16;
         }
 
-        // Snap to the ground height when the object supports it.
-        if (this->isEventActive() && placed == 0) {
+        // A value item is there in any case.
+        if (this->isValueItemManager() && placed == 0) {
             placed = 1;
-            cur = offs;
-            buf->mFloating = 1;
+            place = origin;
+            item->mFloating = 1;
         }
 
         if (placed != 0) {
-            // Lift the item off the ground.
-            cur.y += 0.5f;
-            buf->pos = cur;
-            buf->mItemId = sel;
-            buf->handle = nullptr;
-            buf->mRow = row;
-            buf->mRespawn = 0;
-            buf->mInRange = 0;
-            buf->mReady = 0;
-            buf->mRespawnTime = 0.0f;
-            buf->mSettleFrames = 0;
+            place.y += 0.5f;
+            item->pos = place;
+            item->mItemId = chosenId;
+            item->mGlow = nullptr;
+            item->mRow = row;
+            item->mRespawn = 0;
+            item->mInRange = 0;
+            item->mReady = 0;
+            item->mRespawnTime = 0.0f;
+            item->mSettleFrames = 0;
         } else {
-            this->isEventActive();
-            sel = 0;
+            this->isValueItemManager();
+            chosenId = 0;
         }
     }
 
-    return sel != 0;
+    return chosenId != 0;
 }
 
-// No event active.
-bool CfMapItemManager::isEventActive() { return false; }
+bool CfMapItemManager::isValueItemManager() { return false; }
 
 // Draws one of the eight columns by their shares in percent and places its item.
 int CfMapItemManager::placeItem(u32 row, CfMapItem* item) {
@@ -214,7 +204,7 @@ int CfMapItemManager::placeItem(u32 row, CfMapItem* item) {
     return placeMapItemPick(row, item, pick);
 }
 
-// Place with lottery pick 0.
+// Value items are always those of the first column.
 int CfValueItemManager::placeItem(u32 row, CfMapItem* item) {
     return placeMapItemPick(row, item, 0);
 }
@@ -223,7 +213,8 @@ BdatHeader* CfMapItemManager::getItemTable() { return ::cf::CfBdat::spCurLItemLi
 
 BdatHeader* CfValueItemManager::getItemTable() { return ::cf::CfBdat::spFldValPopListFileData; }
 
-// Collects the items of the current map. With gFixedMapItemFlag they get the position 0 in place of a drawn item.
+// Collects the items of the current map. With gFixedMapItemFlag all places start empty and get their item after a
+// minute.
 void CfMapItemManager::collectItems() {
     CBdat::getInstance();
     // `end` is declared in front: at its first use it changes the code.
@@ -248,7 +239,7 @@ void CfMapItemManager::collectItems() {
                 buf.pos = ml::CVec3::zero;
                 buf.mSettleFrames = 0;
                 buf.mItemId = 0;
-                buf.handle = nullptr;
+                buf.mGlow = nullptr;
                 buf.mRow = 0;
                 buf.mPick = 0;
                 buf.mRespawn = 0;
@@ -291,7 +282,7 @@ void CfValueItemManager::collectItems() {
 }
 
 void CfMapItemManager::setItemEnable(u32 enable) {
-    cf::CfHikariItemManager::getInstance()->SetEnableBit0(enable);
+    cf::CfHikariItemManager::getInstance()->setVisible(enable);
 }
 
 // Counts an empty place down and puts an item there again when its time is up; when that fails it tries again after a
@@ -309,7 +300,6 @@ void CfMapItemManager::tickRespawn(CfMapItem* item) {
         }
     }
 }
-
 
 // Runs the respawn times, places and takes away items by area, clock, story and season. Returns the index of the
 // nearest item that can be picked up.
@@ -374,7 +364,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
             }
         }
 
-        if (!isEventActive()) {
+        if (!isValueItemManager()) {
             BdatValue gimmickId = getBdatStringColumnValue(table, "gimmickID", row);
             if (gimmickId.h != 0 && !cf::CfGimmick::isFlagSet(gimmickId.h)) {
                 expireItem(&mItems[i]);
@@ -432,9 +422,9 @@ void CfMapItemManager::tryPickupMapItem() {
     if (!cf::CfGameManager::isPlayerFree(0)) return;
     cf::CfObjectActor* actor = getObjectActor(player);
     if (actor == nullptr) return;
-    if (CMainMenu::checkOpenState() != 0 || CMenuMapSelectSC::isCreated()) return;
+    if (CMainMenu::isAnyScreenOpen() != 0 || CMenuMapSelectSC::isCreated()) return;
 
-    // Not in battle, and in one of the statuses 3 / 4.
+    // Not in battle, and only while he stands, walks or jumps.
     bool inBattle = false;
     cf::CBattleManager* battle = cf::CBattleManager::getInstance();
     if (battle != nullptr) {
@@ -452,27 +442,26 @@ void CfMapItemManager::tryPickupMapItem() {
         cf::CHelpManager::sInstance->mGotCollectible = true;
     }
     expireItem(item);
-    cf::CfSoundMan::playActorSound(0, 0x45, 0, 0, 0.6f);
-    if (isEventActive()) {
+    cf::CfSoundMan::playSound(0, 0x45, 0, 0, 0.6f);
+    if (isValueItemManager()) {
         // Value items are taken for good.
-        CUICfManager::queueGetItemMenu(itemId);
+        CUICfManager::createGetItemMenu(itemId);
         setGameFlag(item->mRow + FLAG_VAL_POP, 1);
         item->clear();
     } else {
-        CUICfManager::queueGetItemMenu(itemId);
+        CUICfManager::createGetItemMenu(itemId);
         BdatValue minutes = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime", gCurFldMapRow);
         if (minutes.b != 0) {
             item->mItemId = 0;
-            item->handle = nullptr;
+            item->mGlow = nullptr;
             item->mRespawn = 1;
             item->mRespawnTime = 60.0f * (30.0f * minutes.b);
         } else {
             item->clear();
         }
     }
-    CFlagBuffer::updateRecord(QUEST_GOAL_ITEM, itemId, 0);
+    CQuestData::reportToQuests(QUEST_GOAL_ITEM, itemId, 0);
     cf::CfGameManager::disableButtons(6.0f);
 }
 
-// An event is always active.
-bool CfValueItemManager::isEventActive() { return true; }
+bool CfValueItemManager::isValueItemManager() { return true; }

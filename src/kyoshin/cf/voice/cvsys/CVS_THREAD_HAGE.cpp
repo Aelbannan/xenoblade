@@ -1,4 +1,4 @@
-// Voice thread for the "Hage" lines.
+// Voice thread for the lines when a member encourages another one ("hage" is short for the Japanese hagemasu, name-guess).
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -8,54 +8,43 @@
 
 namespace cf {
 
-// Factory for CVS_THREAD_HAGE. Both owners must have their factory-active
-// flag (bit 1 of 0x3F00) set; the priority slot is reserved first, then the
-// object is placement-constructed in the voice arena and the first
-// voice-event handler is installed.
-CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2) {
-    if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
-    if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
+// Both must be party members.
+CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(cf::CfObjectActor* speaker, cf::CfObjectActor* answerer) {
+    if (!(speaker->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
+    if (!(answerer->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
 
-    if (CCharVoiceMan::dispatchById(0xF0, 1) == 0) return nullptr;
+    if (CCharVoiceMan::claimChannel(0xF0, 1) == 0) return nullptr;
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_HAGE));
     if (mem == nullptr) return nullptr;
 
-    CVS_THREAD_HAGE* thread = new (mem) CVS_THREAD_HAGE(owner1, owner2);
+    CVS_THREAD_HAGE* thread = new (mem) CVS_THREAD_HAGE(speaker, answerer);
     thread->mState = static_cast<State>(
-        &CVS_THREAD_HAGE::advanceSlot1);
+        &CVS_THREAD_HAGE::speak);
     return thread;
 }
 
-// Advance/play function for voice slot 1 (slot1). Uses a weighted
-// random selection: mtRand(4) picks between three specific voice IDs
-// (0xC24, 0xC25, 0xC26) or a dynamic ID based on the slot 2 iterator
-// (iter + 0xC1C) if the iterator check and slot conflict check both pass.
-// Retries until a voice ID is selected, then plays via CVS_THREAD::tryRequestVoice.
-void CVS_THREAD_HAGE::advanceSlot1() {
+// The one who encourages speaks.
+void CVS_THREAD_HAGE::speak() {
     mState = static_cast<State>(
-        &CVS_THREAD_HAGE::advanceSlot2);
-    cf::CfObjectActor* handle = this->slot1;
+        &CVS_THREAD_HAGE::answer);
+    cf::CfObjectActor* handle = this->mSpeaker;
 
-    // Both slots must be populated (slot 2 is re-read from memory here)
     if (handle == nullptr) return;
-    if (this->slot2 == nullptr) return;
+    if (this->mAnswerer == nullptr) return;
 
     if (handle->isDead()) return;
 
-    // Get voice iterator from slot 2 handle
-    int iter = getVoiceMemberId(this->slot2);
+    int memberId = getVoiceMemberId(this->mAnswerer);
     int voiceId = -1;
 
-    // Loop until a voice ID is selected
     while (voiceId == -1) {
         int roll = ml::math::mtRand(4);
         switch (roll) {
-        default: // 0 -- dynamic selection: iterator must pass its check and
-                 // the two slots must not conflict, otherwise retry.
-            if (isVoiceMemberId(iter) &&
-                !isVoicePair26(this->slot1, this->slot2)) {
-                voiceId = iter + 0xC1C;
+        default: // a line with the name of the other one, else another try
+            if (isVoiceMemberId(memberId) &&
+                !isEarlyReynAndRiki(this->mSpeaker, this->mAnswerer)) {
+                voiceId = memberId + 0xC1C;
             }
             break;
         case 1:
@@ -70,31 +59,26 @@ void CVS_THREAD_HAGE::advanceSlot1() {
         }
     }
 
-    cf::CfObjectActor* playHandle = this->slot1;
+    cf::CfObjectActor* playHandle = this->mSpeaker;
     if (tryRequestVoice(playHandle, voiceId) == 0) {
-        // Playback failed -- call completion callback
         this->EndThread();
     }
 }
 
-// Advance/play function for voice slot 2 (slot2).
-// Installs onComplete as the next handler, checks if
-// the voice is still active (CActorParam slot 138 at 0x2BC), and if
-// inactive, plays a random voice ID (mtRand(2) + 0xC27).
-void CVS_THREAD_HAGE::advanceSlot2() {
+// The other one answers.
+void CVS_THREAD_HAGE::answer() {
     if (!isThreadVoiceActive()) {
         mState = static_cast<State>(
-            &CVS_THREAD_HAGE::onComplete);
-        cf::CfObjectActor* handle = this->slot2;
+            &CVS_THREAD_HAGE::waitEnd);
+        cf::CfObjectActor* handle = this->mAnswerer;
 
         if (handle != nullptr) {
             if (!handle->isDead()) {
-                cf::CfObjectActor* tmpHandle = this->slot2;
+                cf::CfObjectActor* tmpHandle = this->mAnswerer;
                 cf::CfObjectMove* voicePtr = tmpHandle;
                 int voiceId = ml::math::mtRand(2);
                 voiceId += 0xC27;
                 if (tryRequestVoice(voicePtr, voiceId) == 0) {
-                    // Playback failed -- call completion callback
                     this->EndThread();
                 }
             }
@@ -102,8 +86,8 @@ void CVS_THREAD_HAGE::advanceSlot2() {
     }
 }
 
-// Completion callback: if no active voice, end the thread.
-void CVS_THREAD_HAGE::onComplete() {
+// Ends the thread when the last line is over.
+void CVS_THREAD_HAGE::waitEnd() {
     if (!isThreadVoiceActive()) {
         EndThread();
     }
@@ -112,12 +96,12 @@ void CVS_THREAD_HAGE::onComplete() {
 void CVS_THREAD_HAGE::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    if (slot1 == voicePtr) {
-        this->slot1 = nullptr;
+    if (mSpeaker == voicePtr) {
+        this->mSpeaker = nullptr;
     }
 
-    if (slot2 == voicePtr) {
-        this->slot2 = nullptr;
+    if (mAnswerer == voicePtr) {
+        this->mAnswerer = nullptr;
     }
 }
 

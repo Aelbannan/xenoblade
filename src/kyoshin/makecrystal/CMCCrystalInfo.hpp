@@ -8,16 +8,16 @@
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/makecrystal/CMCCrystalData.hpp"
 
-// Texts of one crystal: BuildItemBuf fills it, ShowSlots shows it.
-struct CrystalItemBuf {
-    u8 count;          // 0x00 rank
+// What ShowCrystal shows of a crystal.
+struct CMCCrystalInfoRec {
+    u8 rank;           // 0x00
     u8 pad00[3];       // 0x01
-    char* str;         // 0x04 rank name
-    char* names[4];    // 0x08 skill names
+    char* rankName;    // 0x04
+    char* skillNames[4]; // 0x08
     u32 pad18;         // 0x18
-    u8 flags[4];       // 0x1c skill values
+    u8 skillValues[4]; // 0x1c
     u8 pad_20;         // 0x20
-    u8 storedEntryCount;   // 0x21 number of skills
+    u8 skillCount;         // 0x21
     u8 pad22[2];       // 0x22 (size 0x24)
 };
 
@@ -40,9 +40,9 @@ public:
     void PlayBox();
     void PlayBoxBack();
     void ShowItem(u16 itemNo, CItemData* item);
-    void FillSlot(u8 idxBase, u16 skillId, u16 value, u8 fromCursor);
-    void ClearSlots();
-    nw4r::math::VEC3 GetListPanePos(u32 paneIdx);
+    void SetSkill(u8 idxBase, u16 skillId, u16 value, u8 fromCursor);
+    void ClearSkills();
+    nw4r::math::VEC3 GetListPos(u32 paneIdx);
     void StepIn();
     void StepInfoIn();
     void StepInfoOut();
@@ -50,8 +50,8 @@ public:
     void StepOut();
     void StepBox();
     void StepBoxBack();
-    CrystalItemBuf BuildItemBuf(u16 data, CItemData* item);
-    void ShowSlots(u16 itemId, CItemData* item);
+    CMCCrystalInfoRec BuildCrystalRec(u16 itemNo, CItemData* item);
+    void ShowCrystal(u16 itemId, CItemData* item);
     void ClearTexts();
     void BindInAnim();
     void BindInfoAnim();
@@ -59,10 +59,10 @@ public:
     void BindOutAnim();
 
     /* 0x00 */
-    /* 0x04 */ CLayoutRegion mMemRegion1;
-    /* 0x14 */ CLayoutRegion mMemRegion2; // icon archive
-    /* 0x24 */ CFileHandle* mFileHandle1; // menu/jp/McCrystalInfo.arc
-    /* 0x28 */ CFileHandle* mFileHandle2; // menu/jp/tpl/CrystalIcon.arc
+    /* 0x04 */ CLayoutRegion mMemRegion;
+    /* 0x14 */ CLayoutRegion mIconMemRegion; // icon archive
+    /* 0x24 */ CFileHandle* mArcFile; // menu/jp/McCrystalInfo.arc
+    /* 0x28 */ CFileHandle* mIconFile; // menu/jp/tpl/CrystalIcon.arc
     /* 0x2C */ nw4r::lyt::ArcResourceAccessor* mArcResAccessor;
     /* 0x30 */ nw4r::lyt::ArcResourceAccessor* mIconArcResAccessor;
     /* 0x34 */ nw4r::lyt::Layout* mLayout;
@@ -76,7 +76,7 @@ public:
     /* 0x51 */ bool mIdle; // no animation runs
     bool isReady() const;
 
-    void activateIfReady();
+    void OnFileLoaded();
     /* 0x52 */ s16 pad_52[4];              // not touched by this class
     /* 0x5A */ s16 pad_5A[4];              // not touched by this class
     // Named after the animation that runs (name-guess).

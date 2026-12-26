@@ -42,7 +42,7 @@ CMenuUpdate::CMenuUpdate(CScn* scene, u32 type, u32 id, u32 target, u32 delta)
     memset(mEntries, 0, sizeof(mEntries));
     memset(&mCurrent, 0, sizeof(mCurrent));
 
-    UpsertEntry(type, id, target, delta);
+    addMessage(type, id, target, delta);
 }
 
 CMenuUpdate::~CMenuUpdate() {}
@@ -66,7 +66,6 @@ void CMenuUpdate::Init() {
     IDeviceFontInfo* fontInfo = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(mLayout->GetRootPane(), fontInfo->getFont());
 
-    // Disable the alt animation, enable the main one, then tick the layout.
     mLayout->SetAnimationEnable(mAnimKizunaIn, false);
     mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
@@ -92,12 +91,12 @@ void CMenuUpdate::Move() {
     if (taskGame->isExiting() || isPauseFlagSet(PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled()) return;
-    if (CheckBootGates()) return;
+    if (isHeldBack()) return;
 
     switch ((int)mMode) {
-    case MODE_START: EnterMode1Chime(); break;
-    case MODE_SHOW: MaintainActive(); break;
-    case MODE_IDLE: GuardFirstEntry(); break;
+    case MODE_START: stepStart(); break;
+    case MODE_SHOW: stepShow(); break;
+    case MODE_IDLE: stepIdle(); break;
     }
 
     mLayout->Animate(0);
@@ -108,7 +107,7 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
     if (taskGame->isExiting() || isPauseFlagSet(PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled()) return;
-    if (CheckBootGates()) return;
+    if (isHeldBack()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
 
@@ -117,13 +116,12 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-// Opens the message or adds one to the open message. Mode 6 is the help for a buff,
-// which can be limited to the first time.
-CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int id, int target, int delta) {
-    if (mode == 2) { cf::CHelpManager::getInstance()->setKizunaChanged(); }
-    if (mode == 6) {
-        u16 result = BdatGetU16Direct(getBuffTable(), "help", id);
-        if (!result) return nullptr;
+// Opens the window or gives the open one another message. The help for a buff can be limited to the first time.
+CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int type, int id, int target, int delta) {
+    if (type == CUIWindowManager::NOTICE_KIZUNAGRAM) { cf::CHelpManager::getInstance()->setKizunaChanged(); }
+    if (type == CUIWindowManager::NOTICE_BUFF) {
+        u16 help = BdatGetU16Direct(getBuffTable(), "help", id);
+        if (!help) return nullptr;
         if (getGameFlag(id + FLAG_BUFF_HELP)) {
             if (isBuffHelpOnce()) {
                 return nullptr;
@@ -133,12 +131,12 @@ CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int i
         }
     }
     if (gpMenuUpdate != nullptr) {
-        gpMenuUpdate->UpsertEntry(mode, id, target, delta);
+        gpMenuUpdate->addMessage(type, id, target, delta);
         return nullptr;
     }
     mtl::ALLOC_HANDLE workMem = CWorkThreadSystem::getWorkMem();
     CMenuUpdate* obj = new (workMem)
-        CMenuUpdate(scene, mode, id, target, delta);
+        CMenuUpdate(scene, type, id, target, delta);
     gpMenuUpdate = obj;
     gpMenuUpdate->Regist(process, 0);
     return gpMenuUpdate;
@@ -154,25 +152,25 @@ void CMenuUpdate::requestRemove() {
     }
 }
 
-// Shows a picture with a formatted name in the message.
-void CMenuUpdate::FormatNotifyText(const char* name, const char* fmtArg) {
-    if (!name) return;
-    if (!fmtArg) return;
+// Puts the picture `<tplName>.tpl` into a pane.
+void CMenuUpdate::setPicture(const char* paneName, const char* tplName) {
+    if (!paneName) return;
+    if (!tplName) return;
 
-    ml::FixStr<32> buf;
-    buf.format("%s.tpl", fmtArg);
-    const char* str = buf.c_str();
+    ml::FixStr<32> fileName;
+    fileName.format("%s.tpl", tplName);
+    const char* str = fileName.c_str();
 
     nw4r::lyt::ResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
-    TPLPalette* text = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str, nullptr));
-    if (text) PaneSetTexPaletteByName(mLayout, name, text);
+    TPLPalette* picture = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str, nullptr));
+    if (picture) PaneSetTexPaletteByName(mLayout, paneName, picture);
 }
 
 // Shows the texts, pictures and animation of the current message.
-void CMenuUpdate::RebindLayout() {
+void CMenuUpdate::showCurrent() {
     mLayout->UnbindAllAnimation();
 
-    // Shared icon texture: message id picked by controller type.
+    // The button to press.
     char* icon = MakeTplNameSysFile(
         BdatGetU16ByTableKey("MNU_kyeassign",
                       cf::CfGameManager::isClassicController(-1) ? "fileID_2"
@@ -203,35 +201,35 @@ void CMenuUpdate::RebindLayout() {
         }
     }
 
-    char* animName =
+    char* helpText =
         BdatGetStrByTableKey("MNU_kyeassign", "help",
                       0x2a);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_q", animName, nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_g", animName, nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_b", animName, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_q", helpText, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_g", helpText, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_b", helpText, nullptr);
 
-    nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName("nul_kizuna", true);
-    nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName("nul_quest", true);
-    nw4r::lyt::Pane* paneC = mLayout->GetRootPane()->FindPaneByName("nul_gram", true);
-    nw4r::lyt::Pane* paneD = mLayout->GetRootPane()->FindPaneByName("nul_buf", true);
-    paneA->SetVisible(false);
-    paneB->SetVisible(false);
-    paneC->SetVisible(false);
-    paneD->SetVisible(false);
+    nw4r::lyt::Pane* affinityPane = mLayout->GetRootPane()->FindPaneByName("nul_kizuna", true);
+    nw4r::lyt::Pane* questPane = mLayout->GetRootPane()->FindPaneByName("nul_quest", true);
+    nw4r::lyt::Pane* gramPane = mLayout->GetRootPane()->FindPaneByName("nul_gram", true);
+    nw4r::lyt::Pane* buffPane = mLayout->GetRootPane()->FindPaneByName("nul_buf", true);
+    affinityPane->SetVisible(false);
+    questPane->SetVisible(false);
+    gramPane->SetVisible(false);
+    buffPane->SetVisible(false);
 
     switch (mCurrent.mType) {
     case CUIWindowManager::NOTICE_QUEST:
-        paneB->SetVisible(true);
+        questPane->SetVisible(true);
         mActiveAnim = mAnimIn;
         break;
 
-    TPLPalette* res;
+    TPLPalette* picture;
     case CUIWindowManager::NOTICE_KIZUNAGRAM: {
-        paneC->SetVisible(true);
-        res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
+        gramPane->SetVisible(true);
+        picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf52_sideinfo03.tpl", nullptr));
-        if (res != nullptr) {
-            PaneSetTexPaletteByName(mLayout, "pic_icon_g", res);
+        if (picture != nullptr) {
+            PaneSetTexPaletteByName(mLayout, "pic_icon_g", picture);
         }
         mActiveAnim = mAnimIn;
         break;
@@ -240,56 +238,55 @@ void CMenuUpdate::RebindLayout() {
     case CUIWindowManager::NOTICE_TOWN_AFFINITY: {
         const char* faceArea = "mf00_com12_face_area";
         char* s = BdatGetStrByTableKey("SYS_filelist", "filename", mCurrent.mId + 0x6f);
-        FormatNotifyText("pic_face00", faceArea);
-        FormatNotifyText("pic_face01", s);
+        setPicture("pic_face00", faceArea);
+        setPicture("pic_face01", s);
 
-        // The picture depends on the kind of the message.
-        res = nullptr;
+        // The picture of the town.
+        picture = nullptr;
         switch (mCurrent.mTarget) {
         case 1:
-            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
+            picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                       ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area01.tpl", nullptr));
             break;
         case 2:
-            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
+            picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                       ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area02.tpl", nullptr));
             break;
         case 3:
-            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
+            picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                       ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area03.tpl", nullptr));
             break;
         case 4:
-            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
+            picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                       ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area04.tpl", nullptr));
             break;
         case 5:
-            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
+            picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                       ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area05.tpl", nullptr));
             break;
         }
-        if (res != nullptr) {
-            PaneSetTexPaletteByName(mLayout, "pic_face00", res);
+        if (picture != nullptr) {
+            PaneSetTexPaletteByName(mLayout, "pic_face00", picture);
         }
 
-        // Counter sign selects the countdown vs count-up gauge group; the
-        // magnitude picks the number-strip texture bound to the gauge pane.
+        // A fall and a rise have their own panes, and the picture grows with the change.
         if (mCurrent.mDelta < 0) {
             mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true)->SetVisible(true);
             mLayout->GetRootPane()->FindPaneByName("nul_anim_g", true)->SetVisible(false);
             mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true)->SetVisible(false);
             mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(true);
             if (mCurrent.mDelta <= -200) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp03.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp03.tpl",
                     nullptr));
             } else if (mCurrent.mDelta <= -100) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp02.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp02.tpl",
                     nullptr));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp01.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp01.tpl",
                     nullptr));
             }
-            if (res != nullptr) {
-                PaneSetTexPaletteByName(mLayout, "pic_rp_b", res);
+            if (picture != nullptr) {
+                PaneSetTexPaletteByName(mLayout, "pic_rp_b", picture);
             }
         } else {
             mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true)->SetVisible(false);
@@ -297,50 +294,50 @@ void CMenuUpdate::RebindLayout() {
             mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true)->SetVisible(false);
             mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(true);
             if (mCurrent.mDelta >= 500) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp00.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp00.tpl",
                     nullptr));
             } else if (mCurrent.mDelta >= 300) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp04.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp04.tpl",
                     nullptr));
             } else if (mCurrent.mDelta >= 200) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp03.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp03.tpl",
                     nullptr));
             } else if (mCurrent.mDelta >= 100) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp02.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp02.tpl",
                     nullptr));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp01.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp01.tpl",
                     nullptr));
             }
-            if (res != nullptr) {
-                PaneSetTexPaletteByName(mLayout, "pic_rp_g", res);
+            if (picture != nullptr) {
+                PaneSetTexPaletteByName(mLayout, "pic_rp_g", picture);
             }
         }
-        paneA->SetVisible(true);
+        affinityPane->SetVisible(true);
         mActiveAnim = mAnimKizunaIn;
         break;
     }
 
     case CUIWindowManager::NOTICE_PARTY_AFFINITY: {
         // Later in the story the faces are other ones.
-        u32 wideFlag = 0;
-        u32 len = BdatGetU16ByTableKey("JNL_PCrelatelist",
+        u32 lateStory = 0;
+        u32 lateScenario = BdatGetU16ByTableKey("JNL_PCrelatelist",
                                 "flg_s1", 5);
-        if ((u32)getGameFlag(FLAG_SCENARIO) >= (u32)(u16)len) {
-            wideFlag = 1;
+        if ((u32)getGameFlag(FLAG_SCENARIO) >= (u32)(u16)lateScenario) {
+            lateStory = 1;
         }
 
         // Columns of the faces before and after that.
         const char* face1Cols[2] = {"face_n01", "face_m01"};
         const char* face2Cols[2] = {"face_n02", "face_m02"};
         u16 faces[2];
-        faces[0] = BdatGetU16ByTableKey("JNL_PClinelist", face1Cols[wideFlag], mCurrent.mTarget);
-        faces[1] = BdatGetU16ByTableKey("JNL_PClinelist", face2Cols[wideFlag], mCurrent.mTarget);
+        faces[0] = BdatGetU16ByTableKey("JNL_PClinelist", face1Cols[lateStory], mCurrent.mTarget);
+        faces[1] = BdatGetU16ByTableKey("JNL_PClinelist", face2Cols[lateStory], mCurrent.mTarget);
         char* names[2];
         names[0] = BdatGetStrByTableKey("SYS_filelist", "filename", faces[0]);
         names[1] = BdatGetStrByTableKey("SYS_filelist", "filename", faces[1]);
-        FormatNotifyText("pic_face00", names[0]);
-        FormatNotifyText("pic_face01", names[1]);
+        setPicture("pic_face00", names[0]);
+        setPicture("pic_face01", names[1]);
         PaneSetVtxColorByName(mLayout, "pic_face00", -1);
 
         if (mCurrent.mDelta < 0) {
@@ -349,17 +346,17 @@ void CMenuUpdate::RebindLayout() {
             mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true)->SetVisible(true);
             mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(false);
             if (mCurrent.mDelta <= -50) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl",
                     nullptr));
             } else if (mCurrent.mDelta <= -16) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl",
                     nullptr));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp01.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp01.tpl",
                     nullptr));
             }
-            if (res != nullptr) {
-                PaneSetTexPaletteByName(mLayout, "pic_kiz_b", res);
+            if (picture != nullptr) {
+                PaneSetTexPaletteByName(mLayout, "pic_kiz_b", picture);
             }
         } else {
             mLayout->GetRootPane()->FindPaneByName("nul_anim_b", true)->SetVisible(false);
@@ -367,26 +364,26 @@ void CMenuUpdate::RebindLayout() {
             mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true)->SetVisible(true);
             mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(false);
             if (mCurrent.mDelta >= 300) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp00.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp00.tpl",
                     nullptr));
             } else if (mCurrent.mDelta >= 50) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl",
                     nullptr));
             } else if (mCurrent.mDelta >= 21) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp03.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp03.tpl",
                     nullptr));
             } else if (mCurrent.mDelta >= 16) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl",
                     nullptr));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp01.tpl",
+                picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp01.tpl",
                     nullptr));
             }
-            if (res != nullptr) {
-                PaneSetTexPaletteByName(mLayout, "pic_kiz_g", res);
+            if (picture != nullptr) {
+                PaneSetTexPaletteByName(mLayout, "pic_kiz_g", picture);
             }
         }
-        paneA->SetVisible(true);
+        affinityPane->SetVisible(true);
         mActiveAnim = mAnimKizunaIn;
         break;
     }
@@ -396,16 +393,16 @@ void CMenuUpdate::RebindLayout() {
                       BdatGetStrDirect(getBuffTable(),
                                     "name", mCurrent.mId),
                       nullptr);
-        paneD->SetVisible(true);
+        buffPane->SetVisible(true);
         mActiveAnim = mAnimIn;
         break;
 
     case CUIWindowManager::NOTICE_TUTORIAL: {
-        paneC->SetVisible(true);
-        res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
+        gramPane->SetVisible(true);
+        picture = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_tut.tpl", nullptr));
-        if (res != nullptr) {
-            PaneSetTexPaletteByName(mLayout, "pic_icon_g", res);
+        if (picture != nullptr) {
+            PaneSetTexPaletteByName(mLayout, "pic_icon_g", picture);
         }
         mActiveAnim = mAnimIn;
         break;
@@ -418,22 +415,22 @@ void CMenuUpdate::RebindLayout() {
     mLayout->Animate(0);
 }
 
-// Queues a message. Types below 4 wait only once, type 6 once for each help.
-void CMenuUpdate::UpsertEntry(int type, u32 id, u32 target, u32 delta) {
+// Queues a message. Quests, the kizunagram and tutorials wait only once each, a buff once for each buff.
+void CMenuUpdate::addMessage(int type, u32 id, u32 target, u32 delta) {
     u32 targetCopy = target;
     u32 idCopy = id;
     u32 deltaCopy = delta;
 
     // The original does not look at the last of the eight entries here.
-    int found = 0;
-    if (mEntries[0].mType == CUIWindowManager::NOTICE_NONE) found = 1;
-    else if (mEntries[1].mType == CUIWindowManager::NOTICE_NONE) found = 1;
-    else if (mEntries[2].mType == CUIWindowManager::NOTICE_NONE) found = 1;
-    else if (mEntries[3].mType == CUIWindowManager::NOTICE_NONE) found = 1;
-    else if (mEntries[4].mType == CUIWindowManager::NOTICE_NONE) found = 1;
-    else if (mEntries[5].mType == CUIWindowManager::NOTICE_NONE) found = 1;
-    else if (mEntries[6].mType == CUIWindowManager::NOTICE_NONE) found = 1;
-    if (!found) return;
+    int hasRoom = 0;
+    if (mEntries[0].mType == CUIWindowManager::NOTICE_NONE) hasRoom = 1;
+    else if (mEntries[1].mType == CUIWindowManager::NOTICE_NONE) hasRoom = 1;
+    else if (mEntries[2].mType == CUIWindowManager::NOTICE_NONE) hasRoom = 1;
+    else if (mEntries[3].mType == CUIWindowManager::NOTICE_NONE) hasRoom = 1;
+    else if (mEntries[4].mType == CUIWindowManager::NOTICE_NONE) hasRoom = 1;
+    else if (mEntries[5].mType == CUIWindowManager::NOTICE_NONE) hasRoom = 1;
+    else if (mEntries[6].mType == CUIWindowManager::NOTICE_NONE) hasRoom = 1;
+    if (!hasRoom) return;
 
     if (type < CUIWindowManager::NOTICE_TOWN_AFFINITY) {
         if (mCurrent.mType == type) return;
@@ -471,88 +468,88 @@ void CMenuUpdate::UpsertEntry(int type, u32 id, u32 target, u32 delta) {
     }
 
     // The new message goes behind those about affinity and before the others.
-    CMenuUpdateEntry keepA[8];
+    CMenuUpdateEntry affinity[8];
 
     u8 i;
-    u8 nA = 0;
+    u8 affinityCount = 0;
     for (i = 0; i < 8; i++) {
         CMenuUpdateEntry* e = &mEntries[i];
         if (e->mType != CUIWindowManager::NOTICE_TOWN_AFFINITY && e->mType != CUIWindowManager::NOTICE_PARTY_AFFINITY) break;
-        keepA[nA++] = *e;
+        affinity[affinityCount++] = *e;
     }
 
-    CMenuUpdateEntry keepB[8];
+    CMenuUpdateEntry others[8];
 
-    u8 idx = nA;
-    u8 nB = 0;
+    u8 idx = affinityCount;
+    u8 otherCount = 0;
     for (; idx < 8; idx++) {
         if (mEntries[idx].mType == CUIWindowManager::NOTICE_NONE) break;
-        keepB[nB++] = mEntries[idx];
+        others[otherCount++] = mEntries[idx];
     }
 
     for (u8 k = 0; k < 8; k++) {
         mEntries[k] = CMenuUpdateEntry();
     }
 
-    // Back into the table: those of type 4 and 5, the new one, the others.
-    u8 w = 0;
-    for (u8 j = 0; j < nA; j++) {
-        mEntries[w++] = keepA[j];
+    // Back into the table: those about affinity, the new one, the others.
+    u8 count = 0;
+    for (u8 j = 0; j < affinityCount; j++) {
+        mEntries[count++] = affinity[j];
     }
 
-    mEntries[w++] = CMenuUpdateEntry(type, idCopy, targetCopy, deltaCopy);
+    mEntries[count++] = CMenuUpdateEntry(type, idCopy, targetCopy, deltaCopy);
 
-    for (u8 j = 0; j < nB; j++) {
-        mEntries[w++] = keepB[j];
+    for (u8 j = 0; j < otherCount; j++) {
+        mEntries[count++] = others[j];
     }
 }
 
-int CMenuUpdate::CheckBootGates() {
+bool CMenuUpdate::isHeldBack() {
     if (!isKizunaTalk() && !cf::CfGameManager::testGameFlags(GAME_FLAG_TALK_EVENT) &&
         cf::CfGameManager::testGameFlags((int)(GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT))) {
-        return 1;
+        return true;
     }
     if (CMenuTutorial::isCreated()) mTutorialWait = 4.0f;
-    if (cf::CfGameManager::isSceneStopped()) return 1;
-    if (cf::CfGameManager::isFadeOutDone()) return 1;
-    if (!cf::CfGameManager::isFadeInDone()) return 1;
-    if (CMenuKizunaTalk::isCreated()) return 1;
-    if (CMenuSkipTimer::isCreated()) return 1;
+    if (cf::CfGameManager::isSceneStopped()) return true;
+    if (cf::CfGameManager::isFadeOutDone()) return true;
+    if (!cf::CfGameManager::isFadeInDone()) return true;
+    if (CMenuKizunaTalk::isCreated()) return true;
+    if (CMenuSkipTimer::isCreated()) return true;
     mTutorialWait = mTutorialWait - 1.0f;
     if (mTutorialWait < 0.0f) {
         mTutorialWait = 0.0f;
     }
-    return 0;
+    return false;
 }
 
-void CMenuUpdate::EnterMode1Chime() {
+void CMenuUpdate::stepStart() {
     playUISound(0x1F);
     mMode = MODE_SHOW;
 }
 
-void CMenuUpdate::MaintainActive() {
+void CMenuUpdate::stepShow() {
     if (cf::CfGameManager::testGameFlags(GAME_FLAG_TALK_EVENT) && mCurrent.mType != CUIWindowManager::NOTICE_TOWN_AFFINITY &&
         mCurrent.mType != CUIWindowManager::NOTICE_PARTY_AFFINITY) {
         // The message goes back into the table behind those about affinity.
         mMode = MODE_IDLE;
         mActiveAnim->SetFrame(0.0f);
 
-        u8 nAct, iA, nRest, iB, k, w, j, iRest;
-        CMenuUpdateEntry act[8];
-        nAct = 0;
+        u8 affinityCount, iA, otherCount, iB, k, count, j, iRest;
+        CMenuUpdateEntry affinity[8];
+        affinityCount = 0;
         iA = 0;
         for (; iA < 8; iA++) {
             s32 f = mEntries[iA].mType;
             if (f != CUIWindowManager::NOTICE_TOWN_AFFINITY && f != CUIWindowManager::NOTICE_PARTY_AFFINITY) break;
-            act[nAct++] = mEntries[iA];
+            affinity[affinityCount++] = mEntries[iA];
         }
 
-        CMenuUpdateEntry rest[8];
-        iB = nAct;
-        nRest = 0;
+        CMenuUpdateEntry others[8];
+        iB = affinityCount;
+        otherCount = 0;
         while (iB < 8) {
             if (mEntries[iB].mType == CUIWindowManager::NOTICE_NONE) break;
-            rest[nRest++] = mEntries[iB];
+            others[otherCount++] = mEntries[iB];
             iB++;
         }
 
@@ -560,13 +557,13 @@ void CMenuUpdate::MaintainActive() {
             mEntries[k] = CMenuUpdateEntry();
         }
 
-        w = 0;
-        for (j = 0; j < nAct; j++) {
-            mEntries[w++] = act[j];
+        count = 0;
+        for (j = 0; j < affinityCount; j++) {
+            mEntries[count++] = affinity[j];
         }
-        mEntries[w++] = mCurrent;
-        for (iRest = 0; iRest < nRest; iRest++) {
-            mEntries[w++] = rest[iRest];
+        mEntries[count++] = mCurrent;
+        for (iRest = 0; iRest < otherCount; iRest++) {
+            mEntries[count++] = others[iRest];
         }
 
         mCurrent = CMenuUpdateEntry();
@@ -577,14 +574,14 @@ void CMenuUpdate::MaintainActive() {
                 CMenuQstCnt::isCreated()) {
                 playUISound(5);
             } else {
-                f32 v = getSceneFadeRemain(CfRes_getGameScene());
-                if (!(v >= 1.0f) || !(mTutorialWait <= 0.0f)) {
+                f32 visible = getSceneFadeRemain(CfRes_getGameScene());
+                if (!(visible >= 1.0f) || !(mTutorialWait <= 0.0f)) {
                 } else {
                     switch (mCurrent.mType) {
-                    case CUIWindowManager::NOTICE_QUEST: CUICfManager::queueQuestLogMenu(mCurrent.mId & 0xFFFF); break;
-                    case CUIWindowManager::NOTICE_KIZUNAGRAM: CUICfManager::queueKizunagramMenu(0); break;
+                    case CUIWindowManager::NOTICE_QUEST: CUICfManager::createQuestLogMenu(mCurrent.mId & 0xFFFF); break;
+                    case CUIWindowManager::NOTICE_KIZUNAGRAM: CUICfManager::createKizunagramMenu(0); break;
                     case CUIWindowManager::NOTICE_BUFF: CUIWindowManager::createSysWinBuff(mCurrent.mId & 0xFFFF); break;
-                    case CUIWindowManager::NOTICE_TUTORIAL: CUICfManager::queueTutorialListMenu(mCurrent.mId & 0xFFFF); break;
+                    case CUIWindowManager::NOTICE_TUTORIAL: CUICfManager::createTutorialListMenu(mCurrent.mId & 0xFFFF); break;
                     }
                 }
             }
@@ -594,15 +591,13 @@ void CMenuUpdate::MaintainActive() {
     }
 }
 
-// Remaining visibility (1 - fade alpha) of `scene`.
+// How much of the scene is seen: 1 without a fade, 0 when it is faded out.
 f32 getSceneFadeRemain(CScn* scene) {
     return 1.0f - scene->getFadeColor()->a;
 }
 
-// GuardFirstEntry
-// GuardFirstEntry - handler of MODE_IDLE: closes the front window and
-// compacts the remaining non-empty entries toward the front.
-void CMenuUpdate::GuardFirstEntry() {
+// Takes the next waiting message, or closes the window when there is none.
+void CMenuUpdate::stepIdle() {
     if (cf::CfGameManager::testGameFlags(GAME_FLAG_TALK_EVENT) && mEntries[0].mType != CUIWindowManager::NOTICE_TOWN_AFFINITY &&
         mEntries[0].mType != CUIWindowManager::NOTICE_PARTY_AFFINITY)
         return;
@@ -621,7 +616,7 @@ void CMenuUpdate::GuardFirstEntry() {
     {
         mEntries[0] = CMenuUpdateEntry();
     }
-    RebindLayout();
+    showCurrent();
 
     // The others move up.
     CMenuUpdateEntry packed[8];

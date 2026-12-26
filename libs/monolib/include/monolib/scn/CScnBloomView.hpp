@@ -9,6 +9,12 @@ class CScn;
 // name-guess: retail gives it no RTTI, so the class name is ours.
 class CScnBloomView : public CScnBloomBase {
 public:
+    // name-guess
+    enum Flag {
+        FLAG_ON = 0x1,
+        FLAG_BLUR_PASS = 0x4
+    };
+
     CScnBloomView(CScn* scene);
     ~CScnBloomView();
 
@@ -22,7 +28,7 @@ public:
     u8 mUnk50;                 // 0x50
     u8 pad_51[3];
     ml::CCol4 mClearColor;     // 0x54 clear colour to restore
-    u8 mFlags;                 // 0x64 bit 0: on, bit 2: extra blur pass
+    u8 mFlags;                 // 0x64
     u8 pad_65[3];
     ml::CCol4 mBlurColor;      // 0x68 blur pass
     ml::CVec3 mBlurTint;       // 0x78

@@ -38,7 +38,7 @@ bool mpfsys::MpfDrawState::tryAttach(
             }
             resFile.Init();
             *outFile = resFile;
-            mCamera = scene;
+            mScene = scene;
             mView = view;
         }
         initLayerRecords();
@@ -51,14 +51,14 @@ void mpfsys::MpfDrawState::update(void) { updateLayers(); }
 
 // Draws the display-list part of a map, if it has one.
 void mpfsys::MpfDrawState::submitDraw(
-    MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 paintMode) {
+    MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 place) {
     sMpfsysDrawState = this;
     if (desc->ofsBillboards != 0) {
-        CScnItemCamera* camera = mCamera->findViewCamera(mView);
+        CScnItemCamera* camera = mScene->findViewCamera(mView);
         f32 fovY = camera->mFovY;
         pushLayerDraw(desc, camera->mTransform.mLocalMat, slotChain, drawCfg, fovY);
         MPFDrawDisplayList::getInstance()->paintDrawNode(
-            desc->getData<MPFDrawHeader>(desc->ofsBillboards), mDirty, paintMode);
+            desc->getData<MPFDrawHeader>(desc->ofsBillboards), mDirty, place);
     }
     mDirty = 0;
 }
@@ -145,7 +145,7 @@ void mpfsys::MpfDrawState::setFlag(int index) {
 
 // Reads two slot colours of the scene's light as opaque GX colours.
 void mpfsys::MpfDrawState::getLayerColors(GXColor* outMat, GXColor* outFog) {
-    CScnItemLight* light = mCamera->mLightMan->mLight;
+    CScnItemLight* light = mScene->mLightMan->mLight;
     *outMat = light->mEnv.mSlotColors[1];
     *outFog = light->mEnv.mSlotColors[3];
     outMat->a = 0xFF;
@@ -183,7 +183,7 @@ void mpfsys::MpfDrawState::initLayerRecords() {
     mTimeScale = 1.0f;
     mPushInterval = 10.0f;
     mPushTimeLeft = 10.0f;
-    mCellIndex = 0;
+    mItemIndex = 0;
     mLayerColorMode = 0xA;
     mDirty = 0;
     memset(mFlags, 0, sizeof(mFlags));
@@ -317,7 +317,7 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
 void mpfsys::MpfDrawState::updateLayers() {
     // Decay the shared scale by the scene-provided step; when it bottoms out,
     // re-randomise both the scale and the wobble amplitude.
-    f32 decay = mTimeScale * mCamera->getFrameDelta();
+    f32 decay = mTimeScale * mScene->getFrameDelta();
     mTimeStep = decay;
     f32 next = mPushTimeLeft - decay;
     mPushTimeLeft = next;

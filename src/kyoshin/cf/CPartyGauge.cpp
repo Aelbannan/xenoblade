@@ -35,7 +35,7 @@ inline s32 CPartyGauge::setGauge(s32 newVal) {
     if ((oldVal < 0x64 && clamped >= 0x64) ||
         (oldVal < 0xc8 && clamped >= 0xc8))
     {
-        cf::CfSoundMan::playActorSound(0, 0x64, 0, 0, 0.6f);
+        cf::CfSoundMan::playSound(0, 0x64, 0, 0, 0.6f);
     }
 
     return gaugeValue;
@@ -50,7 +50,7 @@ static bool hasPartyGaugeHold() {
     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
         if ((actor->getStatusTable() != nullptr
-                 ? actor->getStatusTable()->TestBit(0x69)
+                 ? actor->getStatusTable()->TestBit(cf::SKILL_HOLDS_PARTY_GAUGE)
                  : 0) != 0) {
             return true;
         }

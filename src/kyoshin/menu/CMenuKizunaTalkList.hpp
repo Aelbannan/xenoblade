@@ -8,7 +8,7 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CKizunaTalkList.hpp"
 
-// The list of the affinity talks.
+// The screen with the list of the heart-to-hearts.
 class CMenuKizunaTalkList : public IUICf, public IScnRender {
 public:
     CMenuKizunaTalkList(CScn* scene);
@@ -23,11 +23,10 @@ public:
 
     static bool isCreated();
 
-    // Phase handlers referenced by Move() before their definitions below.
-    void show();
+    void beginOpen();
     void waitOpen();
     void handleInput();
-    void finish();
+    void waitClose();
     static CMenuKizunaTalkList* sInstance;
 
     CScn* mScene;  // 0x5C
@@ -37,10 +36,10 @@ public:
     u8 mState;                       // 0x154C
 
     enum State { // name-guess
-        KIZUNA_TALK_LIST_STATE_SHOW = 0,
-        KIZUNA_TALK_LIST_STATE_WAIT_OPEN = 1,
+        KIZUNA_TALK_LIST_STATE_LOADING = 0,
+        KIZUNA_TALK_LIST_STATE_OPENING = 1,
         KIZUNA_TALK_LIST_STATE_INPUT = 2,
-        KIZUNA_TALK_LIST_STATE_FINISH = 3,
+        KIZUNA_TALK_LIST_STATE_CLOSING = 3,
         KIZUNA_TALK_LIST_STATE_CLOSED = 4
     };
 };

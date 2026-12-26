@@ -93,9 +93,9 @@ public:
     /* 0x0CC */ CfGimmickCollider mColliderB;
     /* 0x114 */ CfGimmickCollider mColliderC;
     /* 0x15C */ CfGimmickCollider mColliderD;
-    /* 0x1A4 */ CfGimmickReg mMarkerB;
-    /* 0x1A8 */ CfGimmickReg mMarkerC;
-    /* 0x1AC */ CfGimmickReg mMarkerD;
+    /* 0x1A4 */ CfGimmickMarker mMarkerB;
+    /* 0x1A8 */ CfGimmickMarker mMarkerC;
+    /* 0x1AC */ CfGimmickMarker mMarkerD;
     /* 0x1B0 */ u8 mRectypeB;
     /* 0x1B1 */ u8 mRectypeC;
     /* 0x1B2 */ u8 mRectypeD;

@@ -40,7 +40,7 @@ int defeatingCount(VMThread* pThread) {
     VMArg* argPtr = vmArgPtrGet(pThread, 1);
     int key = vmArgIntGet(2, argPtr);
     VMArg arg;
-    arg.type = 3;
+    arg.type = VM_TYPE_INT;
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     arg.value.uintVal = bm->getDefeatCount(key);
     vmRetValSet(pThread, &arg);
@@ -73,17 +73,17 @@ int end(VMThread* pThread) {
 
 
 int attack(VMThread* pThread) {
-    int showArt;
+    int begin;
     if (vmArgOmitChk(pThread, 1) != 0) {
-        showArt = 1;
+        begin = 1;
     } else {
-        showArt = vmArgBoolGet(2, vmArgPtrGet(pThread, 1));
+        begin = vmArgBoolGet(2, vmArgPtrGet(pThread, 1));
     }
     for (int i = 0; i < 3; i++) {
         cf::CfObjectPc* actor = dynamic_cast<cf::CfObjectPc*>(cf::CfGameManager::getPlayer(i));
         if (actor != nullptr) {
-            // showArt set: player-side arts on / enemy-side off; cleared: swapped.
-            if (showArt != 0) {
+            // The party draws its weapons and fights, or stops.
+            if (begin != 0) {
                 actor->setObjFlags(cf::ACTOR_WANTS_BATTLE_START);
                 actor->clearObjFlags(cf::ACTOR_WANTS_BATTLE_END);
             } else {
@@ -122,22 +122,22 @@ int selectTgt(VMThread* pThread) {
         ocObj = vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     }
     if (ocObj != nullptr) {
-        CArtsSelectContainer* mgr = CArtsSelectContainer::getInstance();
-        cf::CfObject* slot = mgr->lookup(ocObj->value.uintVal);
-        if (slot != nullptr) {
-            cf::CfObjectSelectorData::getInstance()->requestTarget((unsigned int)slot->mObjectId);
+        CScriptObjectTable* objects = CScriptObjectTable::getInstance();
+        cf::CfObject* target = objects->lookup(ocObj->value.uintVal);
+        if (target != nullptr) {
+            cf::CfObjectSelectorData::getInstance()->requestTarget((unsigned int)target->mObjectId);
         }
     } else {
         CfEnumListHolder holder;
         cf::CfObjEnumList* list = holder.get();
         list->startEnumObjects(cf::CfObjEnumList::ENUM_ENE, cf::CfObjEnumList::ENUM_OPT_VISIBLE |
                 cf::CfObjEnumList::ENUM_OPT_ALIVE);
-        ml::CVec3* target = cf::CfGameManager::getPlayer(0)->getPosVector();
+        ml::CVec3* leaderPos = cf::CfGameManager::getPlayer(0)->getPosVector();
         list = holder.get();
-        list->sortEntriesByDistance(target);
+        list->sortEntriesByDistance(leaderPos);
         cf::CfObjectSelectorData::getInstance()->setRequestParams(cf::CfObjEnumList::ENUM_TARGET_ENE, 0, 0);
-        u32 val = holder.get()->findFirstUnmarkedId();
-        cf::CfObjectSelectorData::getInstance()->requestTarget(val);
+        u32 id = holder.get()->findFirstUnmarkedId();
+        cf::CfObjectSelectorData::getInstance()->requestTarget(id);
     }
     return 0;
 }
@@ -243,16 +243,16 @@ int breakVision(VMThread* pThread) {
         vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     }
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    cf::CVisionSub* visionList = bm->getActiveVision();
-    if (visionList != nullptr) {
-        cf::CfObject* actor = findObjectById(visionList->mActorId);
-        cf::CfObjectActor* voiceAction = getObjectActor(actor);
+    cf::CVisionSub* vision = bm->getActiveVision();
+    if (vision != nullptr) {
+        cf::CfObject* object = findObjectById(vision->mActorId);
+        cf::CfObjectActor* actor = getObjectActor(object);
         // The manager is fetched again here.
         bm = cf::CBattleManager::getInstance();
-        bm->mVision.applyChange(visionList, cf::CVision::CHANGE_DEAD, 1, nullptr);
-        if (voiceAction != nullptr) {
-            voiceAction->rebootAction();
-            voiceAction->clearHoldFlags();
+        bm->mVision.applyChange(vision, cf::CVision::CHANGE_DEAD, 1, nullptr);
+        if (actor != nullptr) {
+            actor->rebootAction();
+            actor->clearHoldFlags();
         }
     }
     return 0;
@@ -276,7 +276,7 @@ int getPTG(VMThread* pThread) {
         ptg = bm->mPartyGauge.gaugeValue;
     }
     VMArg arg;
-    arg.type = 3;
+    arg.type = VM_TYPE_INT;
     arg.value.uintVal = ptg;
     vmRetValSet(pThread, &arg);
     return 1;

@@ -10,7 +10,7 @@ class CScnItemModelNw4r;
 // Shadow of a scene model.
 class __declspec(novtable) IScnPolyShadow {
 public:
-    virtual void setFadeIn(int condition) = 0;        // 0x08
+    virtual void setFadeIn(int enable) = 0;        // 0x08
     virtual bool isEnabled() = 0;                     // 0x0C
     virtual void draw(CScnItemModelNw4r* model) = 0; // 0x10
     virtual void setGroundPos(const ml::CVec3* pos) = 0; // 0x14
@@ -30,7 +30,7 @@ public:
     CScnMaruShadowNw4r();
     ~CScnMaruShadowNw4r();
 
-    virtual void setFadeIn(int condition);
+    virtual void setFadeIn(int enable);
     virtual bool isEnabled() { return true; }
     virtual void draw(CScnItemModelNw4r* model);
     virtual void setGroundPos(const ml::CVec3* pos);

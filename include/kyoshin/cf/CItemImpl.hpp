@@ -26,7 +26,7 @@ public:
     virtual const char* getName(CItemData* item) = 0;              // 0x20 ("name" column)
     virtual const char* getQuestName(CItemData* item) = 0;         // 0x24 ("qst_name" column)
     virtual u32 getBdatValue(CItemData* item, const char* col);    // 0x28 (defined in CtrlObjectParam.cpp)
-    // Not const: writeArtsSlotIn reads the record it gets from here as a non-const one.
+    // Not const: addGemStatus reads the record it gets from here as a non-const one.
     virtual CItemRec* getSlotGem(CItemData* item, u32 idx) { return nullptr; } // 0x2C (8-byte gem sub-record)
     virtual u16 getSlotNum(const CItemData* item) { return 0; }    // 0x30 (gem slot count)
     virtual void setSlotNum(CItemData* item, u32 num) {}           // 0x34
@@ -39,8 +39,8 @@ public:
     virtual void setSlotSkill(CItemData* item, int idx, u16 id);   // 0x50 (skill id + its rank)
     virtual u16 getSkillId(CItemData* item);                       // 0x54
     virtual void setSkillId(CItemData* item, u16 id);              // 0x58
-    virtual u32 getSlotSkillRank(CItemData* item, u32 idx);        // 0x5C
-    virtual u32 getSkillRank(CItemData* item);                     // 0x60
+    virtual u32 getSlotSkillGroup(CItemData* item, u32 idx);        // 0x5C
+    virtual u32 getSkillGroup(CItemData* item);                     // 0x60
     virtual u32 getSlotSkillValue(CItemData* item, u32 idx);       // 0x64
     virtual void setSlotSkillValue(CItemData* item, u32 idx, u16 value); // 0x68
     virtual u8 getCrystalType(CItemData* item);                    // 0x6C ("crs_type")
@@ -105,7 +105,7 @@ public:
     virtual const char* getQuestName(CItemData* item);
     virtual u32 getSlotSkillId(CItemData* item, u32 idx);
     virtual void setSlotSkill(CItemData* item, int idx, u16 id);
-    virtual u32 getSlotSkillRank(CItemData* item, u32 idx);
+    virtual u32 getSlotSkillGroup(CItemData* item, u32 idx);
     virtual u32 getSlotSkillValue(CItemData* item, u32 idx);
     virtual void setSlotSkillValue(CItemData* item, u32 idx, u16 value);
     virtual u8 getCrystalType(CItemData* item);
@@ -146,7 +146,7 @@ public:
     virtual CItemRec* getSlotGem(CItemData* item, u32 idx);
     virtual u16 getSkillId(CItemData* item);
     virtual void setSkillId(CItemData* item, u16 id);
-    virtual u32 getSkillRank(CItemData* item);
+    virtual u32 getSkillGroup(CItemData* item);
     virtual int getSkillValue(CItemData* item);
     virtual void setSkillValue(CItemData* item, u32 value);
     virtual u32 getSkillRate(CItemData* item);

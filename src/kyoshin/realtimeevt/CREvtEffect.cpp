@@ -1,4 +1,3 @@
-// An effect of a realtime event.
 
 #include <types.h>
 #include "monolib/scn/CScn.hpp"
@@ -24,7 +23,7 @@ static const char* eff = "eff";
 
 // The nodes and mEffects are not initialised.
 cf::CREvtEffect::CREvtEffect(CREvtParam* param)
-    : CREvtObj(1), mPtr18(nullptr), mParam(param), mModel(nullptr), mAnim(nullptr), mPrevAnim(nullptr),
+    : CREvtObj(TYPE_EFFECT), mPtr18(nullptr), mParam(param), mModel(nullptr), mAnim(nullptr), mPrevAnim(nullptr),
       mBind(nullptr), mEffectCount(0), mEffNodeId(-1), mAtrNodeId(-1), mTgtNodeId(-1) {
     mAtrTranslate.x = 0.0f;
     mAtrTranslate.y = 0.0f;
@@ -61,19 +60,17 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     mMonochrome = 0;
     mMonoRgb = 0;
 
-    SchedResData* file = static_cast<SchedResData*>(CTaskREvtSequence::getResource(param->mBdatId));
+    SchedResData* file = static_cast<SchedResData*>(CTaskREvtSequence::getResource(param->mResourceIdx));
     mEffectRes = file;
     if (file != nullptr) {
         gEffectSystem.loadRes(file);
     }
 }
 
-// Destructor. The CREvtObj base dtor and class operator delete
-// follow implicitly.
 cf::CREvtEffect::~CREvtEffect() {
     releasePrevAnim();
 
-    // Wait for the effect system to release all running effects
+    // Retire takes the effect out of mEffects (OnScheduleDelete).
     while (mEffectCount != 0) {
         mEffects[0]->Retire();
     }
@@ -104,7 +101,7 @@ void cf::CREvtEffect::updateFrame() {
     updateEffects();
 }
 
-// Updates animation from model's chr results
+// Takes what the animation says at the current frame.
 void cf::CREvtEffect::refreshChrAnim() {
     if (mAnim == nullptr) {
         return;
@@ -125,30 +122,28 @@ void cf::CREvtEffect::refreshChrAnim() {
     resultAtr->GetRotateDeg(&mAtrRotate);
     resultAtr->GetScale(&mAtrScale);
 
-    // Normalize the alpha in mAtrScale.z: keep the integer part and add one
-    // when the fractional part is above the 0.9 threshold.
-    f32 alpha = mAtrScale.z;
-    if (alpha > 0.0f) {
-        int intPart = (int)alpha;
-        f32 fracPart = alpha - (f32)intPart;
+    // The channel: a value just below a whole number counts as that number.
+    f32 channel = mAtrScale.z;
+    if (channel > 0.0f) {
+        int intPart = (int)channel;
+        f32 fracPart = channel - (f32)intPart;
         if (fracPart > 0.9f) {
             fracPart = 1.0f;
         }
         mAtrScale.z = (f32)(int)mAtrScale.z + fracPart;
     }
 
-    // Copy rotate into mColor.rgb and translate.z into mColor.a
+    // The rotation of "effAtr" is the colour, its translation z the alpha.
     mColor.r = mAtrRotate.x;
     mColor.g = mAtrRotate.y;
     mColor.b = mAtrRotate.z;
     mColor.a = mAtrTranslate.z;
 
-    // "effTgt" animation -> mTgtTranslate
     nw4r::g3d::ChrAnmResult* resultTgt =
         evalModelNodeAnim(model, effTgt, (f32)CTaskREvtSequence::getStepFrame());
     resultTgt->GetTranslate(&mTgtTranslate);
 
-    // Refresh the spawned effects when the translate.y threshold is crossed
+    // Its translation y starts an effect, once per frame of the step; while time stands still only the first one.
     if (mAtrTranslate.y > 0.95f) {
         if (mLastFrame != CTaskREvtSequence::getStepFrame()) {
             if (gmScene->getFrameDelta() >= 0.001f ||
@@ -175,7 +170,7 @@ bool cf::CREvtEffect::spawnEffect() {
         lang = 1;
     }
 
-    // The bdat entry may declare a specific language (bits 24-31)
+    // An effect may be for one language only.
     u32 langByte = mParam->mLangInfo >> 24;
     if (langByte != lang && langByte != 0xFF && langByte != 0) {
         return 0;
@@ -190,29 +185,28 @@ bool cf::CREvtEffect::spawnEffect() {
 
     effect->AttachChild(this);
 
-    // Scale: mAtrScale.y clamped below 0.5 to 1.0
-    f32 scale = mAtrScale.y;
-    if (scale < 0.5f) {
-        scale = 1.0f;
+    // Step interval; without one every frame counts.
+    f32 interval = mAtrScale.y;
+    if (interval < 0.5f) {
+        interval = 1.0f;
     }
 
-    // Culling mode forces effect state 7
+    // At night, unless the animation gives a channel.
     if (CTaskREvtSequence::isNight()) {
         effect->mChannel = 7;
     }
 
-    effect->setSkip(mAtrScale.x, scale);
+    effect->setSkip(mAtrScale.x, interval);
 
-    // Priority from the bdat entry
     if (mBind->mPriority >= 0) {
         effect->mPriority = (u8)mBind->mPriority;
     }
 
-    // Copy the entry's name into a local buffer
-    IEffectAct* nameObj = CTaskREvtSequence::findEventByName(mBind->mNameId);
+    // The name is not used.
+    IEffectAct* act = CTaskREvtSequence::findEffectAct(mBind->mNameId);
     ml::FixStr<32> nameBuf;
-    if (nameObj != nullptr) {
-        nameBuf = nameObj->getName();
+    if (act != nullptr) {
+        nameBuf = act->getName();
     }
 
     // Mark the effect as spawned this frame
@@ -241,11 +235,11 @@ bool cf::CREvtEffect::spawnEffect() {
 
 void cf::CREvtEffect::updateEffects() {
     if (mBind != nullptr) {
-        // Resolve the entry's name object; used for parent binding below.
-        IEffectAct* nameObj = nullptr;
+        // The model that the effects are bound to.
+        IEffectAct* act = nullptr;
         s32 nameId = mBind->mNameId;
         if (nameId >= 0) {
-            nameObj = CTaskREvtSequence::findEventByName(nameId);
+            act = CTaskREvtSequence::findEffectAct(nameId);
         }
 
         // Push the current anim state into every running effect.
@@ -258,29 +252,29 @@ void cf::CREvtEffect::updateEffects() {
             effect->mScale = mEffScale;
             effect->mColor = mColor;
 
-            // Alpha byte, rounded up by 0.1.
+            // The channel, when there is one.
             if (mAtrScale.z > 0.1f) {
                 effect->mChannel = (u8)(int)(0.1f + mAtrScale.z);
             }
 
-            // Bind the effect to the name object's model when it accepts it.
-            if (effect->mAct == nullptr && nameObj != nullptr) {
-                if (nameObj->isMtxReady()) {
+            // An effect is invisible until the model it is bound to has its matrices.
+            if (effect->mAct == nullptr && act != nullptr) {
+                if (act->isMtxReady()) {
                     effect->mFlags.mVisible = 1;
-                    effect->mAct = nameObj;
+                    effect->mAct = act;
                 } else {
                     effect->mFlags.mVisible = 0;
                 }
             }
         }
 
-        // Random chance to clear the spawn flag.
+        // Time goes on: the next frame may start an effect again.
         if (mSpawned != 0 &&
             gmScene->getFrameDelta() >= 0.001f) {
             mSpawned = 0;
         }
 
-        // Invalidate the last-frame cache once per new frame.
+        // And so may the last one, when the sequence comes back to it.
         if (gmScene->getFrameDelta() >= 0.001f &&
             mLastFrame != CTaskREvtSequence::getStepFrame()) {
             mLastFrame = -1;
@@ -288,16 +282,16 @@ void cf::CREvtEffect::updateEffects() {
     }
 }
 
-// Creates the model of the effect and puts the resources of its file on it.
-void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectBind* bind) {
+// Takes the animation of a step; the model that it moves is made for the first one.
+void cf::CREvtEffect::setEventData(nw4r::g3d::ResFileData* data, const EvtSeqEffectBind* bind) {
     if (mAnim != nullptr) {
         releasePrevAnim();
 
         mPrevAnim = mAnim;
         mAnim = nullptr;
 
-        // Drain remaining effects unless the event system is already doing so.
-        if (!CREvtCamera::followsEvent()) {
+        // A cut ends all effects.
+        if (!CREvtCamera::isSameShot()) {
             while (mEffectCount != 0) {
                 mEffects[0]->Retire();
             }
@@ -305,16 +299,14 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
 
         mLastFrame = -1;
 
-        // Free the old model when no new source is provided.
-        if (src == nullptr && mModel != nullptr) {
+        if (data == nullptr && mModel != nullptr) {
             CScn::releaseItem(mModel);
             mModel = nullptr;
         }
     }
 
-    if (src != nullptr) {
+    if (data != nullptr) {
         if (mModel == nullptr) {
-            // Load the monochrome layout model from the static archive.
             StaticDataHandle handle;
             CLibStaticData::getStaticFileData("EFF", &handle, nullptr);
 
@@ -322,7 +314,6 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
             mModel->setAnimSpeed(0.0f);
             mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
 
-            // Bind the three anim nodes by name.
             mAtrNode = mModel->getNodeMtx(effAtr);
             mEffNode = mModel->getNodeMtx(eff);
             mTgtNode = mModel->getNodeMtx(effTgt);
@@ -336,8 +327,7 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
             mModel->setWholeFrames(1);
         }
 
-        // Load the animation.
-        CScnItemAnim* anim = gmScene->createItemAnim(src, nullptr);
+        CScnItemAnim* anim = gmScene->createItemAnim(data, nullptr);
         mAnim = anim;
         if (anim != nullptr) {
             mModel->playChrAnim(anim, 0, 0, 0, 1, -1);
@@ -345,8 +335,8 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
             // mAnim is read again for each call.
             mMonochrome = 0;
             mMonoRgb = 0;
-            EvtSeqResolveAnmChr(mAnim, "Monochrome", &mMonochrome);
-            EvtSeqResolveAnmChr(mAnim, "MonoRGB", &mMonoRgb);
+            EvtSeqGetUserInt(mAnim, "Monochrome", &mMonochrome);
+            EvtSeqGetUserInt(mAnim, "MonoRGB", &mMonoRgb);
         }
     }
 

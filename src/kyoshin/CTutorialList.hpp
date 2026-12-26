@@ -18,8 +18,8 @@
 struct CTutorialIdTable {
     u16 mIds[0x80];   // 0x00: collected tutorial ids
     u16 mCount;       // 0x100: number of entries
-    s16 mSelRow;      // 0x102: row of the selected entry within its page
-    s16 mScrollBase;  // 0x104: scroll offset of the selected entry's page
+    s16 mCursorRow;      // 0x102: row of the selected entry within its page
+    s16 mTopRow;  // 0x104: scroll offset of the selected entry's page
 
     CTutorialIdTable();
     ~CTutorialIdTable();
@@ -96,5 +96,5 @@ public:
     };
 };
 
-// Plays a line directly; always returns null, so the caller has no thread to add.
-cf::CVS_THREAD* playTutorialVoice(cf::CfObjectActor* actor);
+// Plays a line without a thread; always returns nullptr. name-guess
+cf::CVS_THREAD* playCoolOffVoice(cf::CfObjectActor* actor);

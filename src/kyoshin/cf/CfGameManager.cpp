@@ -218,8 +218,8 @@ class CScn;
 // Small inline functions of this file. Retail's copies stand after the first function that uses each.
 inline bool cf::CfGameManager::isSavedInWater() { return gmSavedInWater; }
 
-inline bool cf::CfGameManager::isAllEventsDone() {
-    return gNandTeardownFlag != 0;
+inline bool cf::CfGameManager::isApplyingSave() {
+    return gNandIsApplying != 0;
 }
 
 inline u32 cf::CfGameManager::getPrevMapRow() {
@@ -262,7 +262,7 @@ void CfGameManager::clearBgmEntries() {
 namespace cf {
 
 
-void CfGameManager::resetGameFlags(int mode) {
+void CfGameManager::resetBgmState(int mode) {
     if (mode == 0) {
         gmGameFlags |= GAME_FLAG_RESTART_BGM;
     }
@@ -352,7 +352,7 @@ cf::CfGameManager::CfGameManager() {
     mBattleUiFrames = 0;
     mMapEffects = nullptr;
     mMapObjList = nullptr;
-    mCtrlWork = nullptr;
+    mMapSounds = nullptr;
     mResBuffer = nullptr;
     mCamera = nullptr;
     mCamEvents = nullptr;
@@ -370,14 +370,14 @@ cf::CfGameManager::CfGameManager() {
 cf::CfGameManager::~CfGameManager() {
     gmRemoveObject(mMap);
     mMap = nullptr;
-    if (mCtrlWork != nullptr) {
-        mCtrlWork->reset();
+    if (mMapSounds != nullptr) {
+        mMapSounds->reset();
     }
     if (mMapEffects != nullptr) {
         mMapEffects->release();
     }
     if (mMapObjList != nullptr) {
-        mMapObjList->freeSlots();
+        mMapObjList->removeAll();
     }
     if (mCamEvents != nullptr) {
         mCamEvents->releaseAllSlots();
@@ -396,10 +396,10 @@ void cf::CfGameManager::resetManagerState() {
         manager->mMapEffects->release();
     }
     if (manager->mMapObjList != nullptr) {
-        manager->mMapObjList->freeSlots();
+        manager->mMapObjList->removeAll();
     }
-    if (manager->mCtrlWork != nullptr) {
-        manager->mCtrlWork->reset();
+    if (manager->mMapSounds != nullptr) {
+        manager->mMapSounds->reset();
     }
     if (gmMenuSound != nullptr) {
         gmMenuSound->stopAllSlots();
@@ -466,7 +466,7 @@ void cf::CfGameManager::createSubsystems(CScn* scene) {
 
     gmMenuSound = new (CfRes::getAllocHandle()) MenuSndManager();
 
-    mCtrlWork = new (CfRes::getAllocHandle()) CtrlWork();
+    mMapSounds = new (CfRes::getAllocHandle()) CMapSounds();
 
     CTaskColiManager* coliManager = sColiManager;
     if (coliManager != nullptr) {
@@ -491,10 +491,10 @@ int cf::CfGameManager::runFrame() {
     CCharVoiceMan::tick();
     if (gmScene != nullptr &&
         gmScene->getFrameDelta() > 0.0f) {
-        ++gCfTEventFrameCounter;
+        ++gCfTSceneFrames;
     }
     if (!(gmPauseFlags & PAUSE_FLAG_PAUSE_MODE)) {
-        advanceFrameTimer();
+        advancePlayTime();
     }
     if (cf::CfGameManager::isMapReady()) {
         ++gmFrameCounter;
@@ -506,9 +506,9 @@ int cf::CfGameManager::runFrame() {
             this->mMapEffects->update();
         }
         if ((gmGameFlags & GAME_FLAG_MAP_OBJ_LOADED) && !(gmPauseFlags & PAUSE_FLAG_PAUSE_MODE)) {
-            this->mMapEffects->updateSceneEffect();
+            this->mMapEffects->updateTimeBanner();
         }
-        this->updateCameraState();
+        this->updateLeaderInside();
     }
     if ((gmGameFlags & GAME_MASK_BUSY) == 0 ||
         (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
@@ -543,7 +543,7 @@ int cf::CfGameManager::runFrame() {
 }
 
 
-bool cf::CfGameManager::isGameFlagEnabled() {
+bool cf::CfGameManager::isFieldReady() {
     return (gmGameFlags & GAME_FLAG_FIELD_READY) != 0;
 }
 
@@ -582,7 +582,7 @@ void cf::CfGameManager::checkPauseButton() {
 
     if (gmTestGameFlags(GAME_FLAG_EVENT_STARTED)) {
         int resourceReady;
-        if (gmTestGameFlags(GAME_FLAG_EVENT_SCRIPT) && cf::CfScriptManager::testEventFlags(0x20) == 0) {
+        if (gmTestGameFlags(GAME_FLAG_EVENT_SCRIPT) && cf::CfScriptManager::testEventFlags(CfScript::FLAG_UPDATED) == 0) {
             resourceReady = 0;
         } else {
             resourceReady = areObjectsReady();
@@ -616,13 +616,13 @@ void cf::CfGameManager::checkPauseButton() {
     if (isKizunaTalk()) {
         return;
     }
-    CUICfManager::queuePauseMenu();
+    CUICfManager::createPauseMenu();
     gmPauseButtonTimer = 30.0f;
 }
 
 // Notes whether the leader is inside, for the light; in an event the lights know it better. For 15 frames after
-// a menu nothing changes.
-void cf::CfGameManager::updateCameraState() {
+// a menu nothing changes. The sounds of the map are updated here too.
+void cf::CfGameManager::updateLeaderInside() {
     cf::CfGameManager* manager = this;
     if ((gmGameFlags & GAME_FLAG_MAP_OBJ_LOADED) == 0) {
         return;
@@ -649,7 +649,7 @@ void cf::CfGameManager::updateCameraState() {
             }
         }
     }
-    manager->mCtrlWork->tick();
+    manager->mMapSounds->tick();
 }
 
 void cf::CfGameManager::updateWeather() {
@@ -667,9 +667,9 @@ void cf::CfGameManager::updateWeather() {
 static inline void startDayBgm(const CfBgmEntry* entry, bool isDay, float volume) { // name-guess
     if (gmBattleEnemyCount > 0) {
         if (isDay != 0) {
-            MenuSndManager::stopBgmAndKeepName(entry->dayName.c_str());
+            MenuSndManager::stopBgmAndSetName(entry->dayName.c_str());
         } else {
-            MenuSndManager::stopBgmAndKeepName(entry->nightName.c_str());
+            MenuSndManager::stopBgmAndSetName(entry->nightName.c_str());
         }
     } else if (isDay != 0) {
         MenuSndManager::playBgm(entry->dayName.c_str(), entry->fadeTime, volume, entry->fadeOld);
@@ -693,7 +693,7 @@ void cf::CfGameManager::updateFieldBgm() {
     if (player == nullptr || !player->isReady()) {
         return;
     }
-    if (gEventWindowFlags.test(MenuSndFlags::EVENT_BGM)) {
+    if (gMenuSndFlags.test(MenuSndFlags::EVENT_BGM)) {
         gmBgmTimer = 0.0f;
         return;
     }
@@ -815,7 +815,7 @@ void cf::CfGameManager::updateBattleBgm() {
     if (battle == nullptr) {
         return;
     }
-    if (gEventWindowFlags.test(MenuSndFlags::EVENT_BGM)) {
+    if (gMenuSndFlags.test(MenuSndFlags::EVENT_BGM)) {
         return;
     }
 
@@ -972,10 +972,10 @@ void cf::CfGameManager::syncMapObjects() {
 // Leaves the scene: removes the windows, the objects and the scripts, and clears the game and pause flags but for
 // those that belong to the way to the next map.
 void cf::CfGameManager::leaveScene() {
-    CtrlWork::clearPair();
-    gSoundSystemInitFlag = 0;
-    CArtsSelectContainer::getInstance()->clear();
-    CfSoundMan::stopAllModes(1);
+    CMapSounds::clearListener();
+    gSoundIsPositionalOff = 0;
+    CScriptObjectTable::getInstance()->clear();
+    CfSoundMan::stopAllSounds(1);
     CfSoundMan::clearFxEffect(0, 0);
     CfSoundMan::clearFxEffect(1, 0);
     CUIBattleManager::removeAll(0);
@@ -997,14 +997,14 @@ void cf::CfGameManager::leaveScene() {
     gmBgmTimer = zero;
     gmLeaderInsideDelay = 0;
     gmPauseButtonTimer = zero;
-    if (mCtrlWork != nullptr) {
-        mCtrlWork->reset();
+    if (mMapSounds != nullptr) {
+        mMapSounds->reset();
     }
     if (mMapEffects != nullptr) {
         mMapEffects->release();
     }
     if (mMapObjList != nullptr) {
-        mMapObjList->freeSlots();
+        mMapObjList->removeAll();
     }
     CfCamEventManager* camManager = mCamEvents;
     mPlayerMove = ml::CVec3::zero;
@@ -1148,26 +1148,26 @@ bool cf::CfGameManager::loadCharResources(s32 charId, s32* current, u32 priority
     bool changed = false;
     if (charId > 0) {
         cf::CtrlObjectParamEntry* entry = CtrlObjectParamWork::getCharEntry(charId);
-        s32 slot = CfRes::acquireSlot(charId, 0, 0);
+        s32 slot = CfRes::acquirePcSlot(charId, 0, 0);
         if (slot >= 0 && slot != *current) {
             CtrlObjectParamWork::getCharEntry(charId)->getSlotRes(0);
-            CfRes::tryResolveByBits(slot,
+            CfRes::tryLoadPcFile(slot,
                           CtrlObjectParamWork::getCharEntry(charId)->getSlotRes(0),
                           priority);
-            CfRes::tryResolveByBits(slot,
+            CfRes::tryLoadPcFile(slot,
                           CtrlObjectParamWork::getCharEntry(charId)->getSlotRes(1),
                           priority);
-            CfRes::tryResolveByBits(slot,
+            CfRes::tryLoadPcFile(slot,
                           CtrlObjectParamWork::getCharEntry(charId)->getSlotRes(2),
                           priority);
-            CfRes::tryResolveByBits(slot,
+            CfRes::tryLoadPcFile(slot,
                           CtrlObjectParamWork::getCharEntry(charId)->getSlotRes(3),
                           priority);
-            CfRes::tryResolveByBits(slot,
+            CfRes::tryLoadPcFile(slot,
                           CtrlObjectParamWork::getCharEntry(charId)->getSlotRes(4),
                           priority);
-            CfRes::tryResolveByBits(slot,
-                          cf::CfBdat::resolveWpnTok(entry->getBaseRow5()), priority);
+            CfRes::tryLoadPcFile(slot,
+                          cf::CfBdat::toWeaponRes(entry->getBaseRow5()), priority);
             *current = slot;
             changed = true;
         } else if (slot >= 0 && slot == *current) {
@@ -1247,22 +1247,22 @@ void cf::CfGameManager::teardown() {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     gmRemoveObject(manager->mMap);
     manager->mMap = nullptr;
-    if (manager->mCtrlWork != nullptr) {
-        manager->mCtrlWork->reset();
+    if (manager->mMapSounds != nullptr) {
+        manager->mMapSounds->reset();
     }
     if (manager->mMapEffects != nullptr) {
         manager->mMapEffects->release();
     }
     if (manager->mMapObjList != nullptr) {
-        manager->mMapObjList->freeSlots();
+        manager->mMapObjList->removeAll();
     }
     if (manager->mCamEvents != nullptr) {
         manager->mCamEvents->releaseAllSlots();
     }
     manager->mCamera = nullptr;
-    if (manager->mCtrlWork != nullptr) {
-        delete manager->mCtrlWork;
-        manager->mCtrlWork = nullptr;
+    if (manager->mMapSounds != nullptr) {
+        delete manager->mMapSounds;
+        manager->mMapSounds = nullptr;
     }
     if (manager->mMapEffects != nullptr) {
         delete manager->mMapEffects;
@@ -1356,9 +1356,9 @@ void cf::CfGameManager::enterMap(int mapId, int areaId, const char* name, int na
     gmAreaId = areaId;
     gmGameFlags &= ~(GAME_FLAG_MAP_SET_UP | GAME_FLAG_MAP_OBJ_LOADED);
     gmPauseFlags &= ~PAUSE_FLAG_EVENT_SKIP;
-    manager->mCtrlWork->reset();
+    manager->mMapSounds->reset();
     manager->mMapEffects->release();
-    manager->mMapObjList->freeSlots();
+    manager->mMapObjList->removeAll();
     manager->mAreaScriptPeriod = 0;
     gmShortRangeTimer = 0.0f;
     for (u32 i = 0; i < 3; ++i) {
@@ -1372,8 +1372,8 @@ void cf::CfGameManager::enterMap(int mapId, int areaId, const char* name, int na
         manager->mScriptName.format("%02d%02df", mapId, areaId);
     }
     clearGameFlagData();
-    CArtsSelectContainer::getInstance()->clear();
-    CCharVoiceMan::clearFieldFlag();
+    CScriptObjectTable::getInstance()->clear();
+    CCharVoiceMan::clearStoryLine();
     if (gmPendingStoryProgress >= 0) {
         setStoryProgress(gmPendingStoryProgress, false);
         gmPendingStoryProgress = -1;
@@ -1387,7 +1387,7 @@ void cf::CfGameManager::enterMap(int mapId, int areaId, const char* name, int na
     gmGameFlags |= GAME_FLAG_MAP_ENTERED;
     resetSoundVolumes();
     if (restore) {
-        resetBattlePresentation();
+        continueSavedGame();
         return;
     }
     if (!reentered && mapId != 0 && areaId != 0) {
@@ -1405,8 +1405,8 @@ void cf::CfGameManager::loadMapTables(u32 mapId, u32 areaId) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     cf::CfBdat::loadMapBdatFileDataPointers(mapId, areaId);
     cf::CfGameManager::setMapPopSheet(mapId, areaId);
-    if (manager->mCtrlWork != nullptr) {
-        manager->mCtrlWork->fill();
+    if (manager->mMapSounds != nullptr) {
+        manager->mMapSounds->fill();
     }
 }
 
@@ -1446,9 +1446,9 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
     for (int slot = 0; slot <= 5; ++slot) {
         u32 row = entry->getSlotRowId(slot);
         u32 kind = getSlotItemKind(slot);
-        CItemData* stored = CItemBlock::getKindSlot(kind, charId, 0);
+        CItemData* stored = CItemBlock::getHeldItem(kind, charId, 0);
         if (joining) {
-            CItemBlock::setKindFlag(charId, 0, kind);
+            CItemBlock::setHeldFlag(charId, 0, kind);
             if (row == 0 && slot == 5) {
                 row = getBdatStringColumnValue(bdat, "def_wpn", charId).h;
             }
@@ -1458,7 +1458,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                 if (CItemBlock::findOrCreateItem(row, &index, 1, &extra) == nullptr) {
                     return false;
                 }
-                getItemKindFromFamily(row);
+                getItemKind(row);
                 entry->writeEquipSlot(slot, index);
                 CItemData* equipped = entry->getEquipItem(slot);
                 u32 storedKind = 0;
@@ -1476,7 +1476,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                     storedKind = ITEM_KIND_WEAPON;
                 }
                 CItemData* previous =
-                    CItemBlock::getKindSlot(storedKind, charId, 0);
+                    CItemBlock::getHeldItem(storedKind, charId, 0);
                 if (previous != nullptr && previous->getId() != 0) {
                     int gemCount = previous->getGemSlotNum();
                     if (gemCount > 4) {
@@ -1489,7 +1489,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                                 CItemGemOwner* owner = CItemBlock::getGemOwner(charId, i);
                                 if (slot == owner->mSlot - 1 && gem == owner->mGem) {
                                     CItemData* stash =
-                                        CItemBlock::getKindSlot(ITEM_KIND_GEM, charId, i);
+                                        CItemBlock::getHeldItem(ITEM_KIND_GEM, charId, i);
                                     if (stash->mBits != 0) {
                                         owner->mSlot = 0;
                                         owner->mGem = 0;
@@ -1509,7 +1509,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                         }
                     }
                 }
-                entry->refreshArtsStatus();
+                entry->refreshGemsAndHeal();
             }
         } else {
             s16 index = entry->getEquipSlot(slot);
@@ -1522,7 +1522,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                         CItemData* rec = equipped->slotRec(gem);
                         if (rec != nullptr) {
                             CItemGemOwner* owner = CItemBlock::getGemOwner(charId, gemSlot);
-                            CItemData* stash = CItemBlock::getKindSlot(ITEM_KIND_GEM, charId, gemSlot);
+                            CItemData* stash = CItemBlock::getHeldItem(ITEM_KIND_GEM, charId, gemSlot);
                             owner->mSlot = slot + 1;
                             owner->mGem = gem;
                             *stash = *rec;
@@ -1532,10 +1532,10 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                     }
                 }
                 stored->getImpl()->clearSlotGems(stored);
-                CItemBlock::setKindFlag(charId, 1, kind);
+                CItemBlock::setHeldFlag(charId, 1, kind);
                 entry->removeEquipSlot(slot);
             } else {
-                CItemBlock::setKindFlag(charId, 0, kind);
+                CItemBlock::setHeldFlag(charId, 0, kind);
                 stored->getImpl()->clear(stored);
             }
         }
@@ -1543,7 +1543,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
     if (!joining && 1 <= charId && charId <= 11) {
         for (int i = gemSlot; i < 8; ++i) {
             CItemGemOwner* owner = CItemBlock::getGemOwner(charId, i);
-            CItemData* stash = CItemBlock::getKindSlot(ITEM_KIND_GEM, charId, i);
+            CItemData* stash = CItemBlock::getHeldItem(ITEM_KIND_GEM, charId, i);
             owner->mSlot = 0;
             owner->mGem = 0;
             stash->getImpl()->clear(stash);
@@ -1591,16 +1591,16 @@ void cf::CfGameManager::checkAllItems() {
     for (u16 dataId = 1; dataId <= 11; ++dataId) {
         CtrlObjectParamWork::getCharEntry(dataId);
         for (s32 index = 0; index <= 5; ++index) {
-            if (CItemBlock::testKindFlag(
+            if (CItemBlock::testHeldFlag(
                     dataId, cf::CfGameManager::getSlotItemKind(index))) {
-                CItemData* packed = CItemBlock::getKindSlot(
+                CItemData* packed = CItemBlock::getHeldItem(
                     cf::CfGameManager::getSlotItemKind(index), dataId, 0);
                 CfBdat::getItemName(packed->getId());
             }
         }
         for (s32 slot = 0; slot < 8; ++slot) {
             if (CItemBlock::getGemOwner(dataId, slot)->mSlot > 0) {
-                CItemBlock::getKindSlot(ITEM_KIND_GEM, dataId, slot);
+                CItemBlock::getHeldItem(ITEM_KIND_GEM, dataId, slot);
             }
         }
     }
@@ -1630,8 +1630,8 @@ void cf::CfGameManager::setParty(const s16* list, s32 mode) {
     s16 oldIds[9] = {party->ids.all[0], party->ids.all[1], party->ids.all[2], party->ids.all[3], party->ids.all[4],
                     party->ids.all[5], party->ids.all[6], party->ids.all[7], party->ids.all[8]};
 
-    if (cf::CfGameManager::getActiveCameraObject()) {
-        cf::CfGameManager::getActiveCameraObject()->setTarget(nullptr);
+    if (cf::CfGameManager::getFollowCamera()) {
+        cf::CfGameManager::getFollowCamera()->setTarget(nullptr);
     }
 
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
@@ -1646,7 +1646,7 @@ void cf::CfGameManager::setParty(const s16* list, s32 mode) {
     for (int i = 0; i < ARRAY_SIZE(oldIds); ++i) {
         if (oldIds[i] != 0 && !isMemberListed(list, oldIds[i])) {
             cf::CfGameManager::transferMemberEquipment(oldIds[i], 0);
-            party->clearValue(oldIds[i]);
+            party->removeMember(oldIds[i]);
         }
     }
     if (mode) {
@@ -1656,16 +1656,16 @@ void cf::CfGameManager::setParty(const s16* list, s32 mode) {
     // Those who join.
     for (int i = 0; i < ARRAY_SIZE(oldIds); ++i) {
         if (list[i] != 0 && !isMemberListed(oldIds, list[i])) {
-            CItemBlock::setFamilyFlag(list[i], 1);
+            CItemBlock::setCharPlaces(list[i], 1);
             cf::CfGameManager::transferMemberEquipment(list[i], 1);
             if (mode) {
-                if (!party->insertValue(list[i], 1)) {
-                    party->insertValue(list[i], 2);
+                if (!party->addMember(list[i], 1)) {
+                    party->addMember(list[i], 2);
                 }
             } else if (i < 3) {
-                party->insertEntry(list[i], 1, i);
+                party->insertMember(list[i], 1, i);
             } else {
-                party->insertEntry(list[i], 2, i - 3);
+                party->insertMember(list[i], 2, i - 3);
             }
         }
     }
@@ -1724,16 +1724,16 @@ void cf::CfGameManager::setParty(const s16* list, s32 mode) {
 }
 
 
-void cf::CfGameManager::copyCharParam(u32 charId, u32 itemId) {
+void cf::CfGameManager::copyCharParam(u32 fromId, u32 toId) {
     reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
         cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
-        if (pc->getDataIndex() == itemId) {
-            pc->applyArtsEntry(charId, itemId);
+        if (pc->getDataIndex() == toId) {
+            pc->copyParamFrom(fromId, toId);
             return;
         }
     }
-    CtrlObjectParamWork::copyCharRow(charId, itemId);
+    CtrlObjectParamWork::copyCharRow(fromId, toId);
 }
 
 
@@ -1806,7 +1806,7 @@ void cf::CfGameManager::updateField() {
         cf::CfScriptManager::updateInstance();
     }
     dispatchTextCallbacks();
-    CActParamAnim::clrAnimGate();
+    CActParamAnim::allowVision();
 
     manager->trackPlayerMove();
     if (manager->mCamEvents != nullptr) {
@@ -1863,7 +1863,7 @@ bool cf::CfGameManager::hasSceneCommand(u32 command) {
 
 void cf::CfGameManager::stubEmptyC(int flag) {}
 
-void cf::CfGameManager::stubEmptyD(int flag, int enable) {}
+void cf::CfGameManager::setDebugFlag(int mask, int enable) {}
 
 void cf::CfGameManager::stubEmptyE(u32 mask) {}
 
@@ -2103,7 +2103,7 @@ cf::CfObjectMove* cf::CfGameManager::changeLeader(u16 id, u32 reset) {
             CfRes_setPauseFlags(PAUSE_FLAG_KEEP_PARTY_PLACE);
         }
     }
-    if (reset != 0 && cf::CfGameManager::isGameFlagEnabled()) {
+    if (reset != 0 && cf::CfGameManager::isFieldReady()) {
         CUIBattleManager::releaseAll();
     }
     return leader;
@@ -2150,9 +2150,9 @@ void cf::CfGameManager::fillPcSpawnRecord(u16 charId, CfSpawnRecord* rec, u32 is
     }
 
     u32 handle = entry->getSlotRes5();
-    u16 a = getItemNameIdFromFamily(entry->getWeaponId());
+    u16 a = getItemRow(entry->getWeaponId());
     u16 b = 0;
-    u16 kind = CfBdat::getMountValue(a, 1);
+    u16 kind = CfBdat::getWeaponMountColumn(a, 1);
     if (kind == 3) {
         b = a;
     } else if (kind == 1) {
@@ -2461,7 +2461,7 @@ cf::CfCam* cf::CfGameManager::getCamera() {
 }
 
 
-cf::CfCam* cf::CfGameManager::getActiveCameraObject() {
+cf::CfCam* cf::CfGameManager::getFollowCamera() {
     CfCamEventManager* manager = getInstance()->mCamEvents;
     return manager != nullptr ? manager->getFollowCam() : nullptr;
 }
@@ -2471,7 +2471,7 @@ void cf::CfGameManager::addPopId(int popId) { gmAddPopId(popId); }
 
 
 void cf::CfGameManager::setPopSheet(const char* name) {
-    CfBdat::fetchCache(name);
+    CfBdat::setPopList(name);
     gmSetPopSheet(name);
 }
 
@@ -2579,7 +2579,7 @@ u32 cf::CfGameManager::isAwardEarned(u32 awardId) { return getGameFlag(awardId +
 void cf::CfGameManager::setAwardEarned(u32 awardId, bool earned) {
     if (cf::CfGameManager::getStoryProgress() > 3 ||
         cf::CfGameManager::isNewGamePlus()) {
-        if (!isAllEventsDone()) {
+        if (!isApplyingSave()) {
             setGameFlag(awardId + FLAG_AWARD, earned);
         }
     }
@@ -2590,7 +2590,7 @@ u32 cf::CfGameManager::getAwardCount(u32 awardId) { return getGameFlag(awardId +
 
 
 void cf::CfGameManager::setAwardCount(u32 awardId, u32 count) {
-    if (count <= 0xFFFF && !isAllEventsDone()) {
+    if (count <= 0xFFFF && !isApplyingSave()) {
         setGameFlag(awardId + FLAG_AWARD_COUNT, count);
     }
 }
@@ -2641,7 +2641,7 @@ bool cf::CfGameManager::isMapReady() {
 }
 
 
-void cf::CfGameManager::setMapRow(u32 mapId, u32 areaId) { CfBdat::setResRow(mapId, areaId); }
+void cf::CfGameManager::setMapRow(u32 mapId, u32 areaId) { CfBdat::setCurMapRow(mapId, areaId); }
 
 
 void cf::CfGameManager::setTimeStop(bool enable) {
@@ -2823,7 +2823,7 @@ bool cf::CfGameManager::isLeaderFree(int) {
                 result = false;
             } else if (actor->getHp() <= 0.0f) {
                 result = false;
-            } else if (state->testAnimMoveBit() || state->isInWater()) {
+            } else if (state->isOnGround() || state->isInWater()) {
                 if (!state->isFatal()) {
                     result = true;
                 }
@@ -2949,16 +2949,16 @@ void cf::CfGameManager::preloadPartyModels() {
                 CfSpawnRecord resource;
                 fillPcSpawnRecord(value, &resource, true, true);
                 u32 handle = packFourFields(RES_KIND_MOTION_NPC, value, 0, 0);
-                if (CfRes::lookupLocalIndex(handle) == -1) {
-                    CfRes::tryDelegateLoad1(handle, 6);
+                if (CfRes::getResState(handle) == -1) {
+                    CfRes::tryPreload(handle, 6);
                 }
                 u32 field = CfRes_getWeaponId(&resource);
                 if (field != 0) {
                     u32 first = getTagId1(field);
                     getTagId2(field);
                     u32 packed = packTwoFieldIds(first, 1);
-                    if (CfRes::lookupLocalIndex(packed) == -1) {
-                        CfRes::tryDelegateLoad1(packed, 6);
+                    if (CfRes::getResState(packed) == -1) {
+                        CfRes::tryPreload(packed, 6);
                     }
                 }
             }
@@ -3040,7 +3040,7 @@ void cf::CfGameManager::startMapJump(u32 mode, u32 mapId, u32 areaId,
         } else {
             cf::CfGameManager::startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
         }
-        CfSoundMan::stopAllModes(0);
+        CfSoundMan::stopAllSounds(0);
     } else if (mode == 1) {
         ml::CCol4 color(*CfRes_getGameScene()->getFadeColor());
         if (color == ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f)) {
@@ -3048,7 +3048,7 @@ void cf::CfGameManager::startMapJump(u32 mode, u32 mapId, u32 areaId,
         } else {
             cf::CfGameManager::startFade(30, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
         }
-        CfSoundMan::stopAllModes(28);
+        CfSoundMan::stopAllSounds(28);
         cf::CfGameManager::pushSceneCommand(SCENE_CMD_WAIT_FADE, 0, 0, nullptr, 0);
     } else if (mode == 2) {
         cf::CfGameManager::pushSceneCommand(SCENE_CMD_WAIT_FRAMES, 35, 0, nullptr, 0);
@@ -3128,7 +3128,7 @@ void cf::CfGameManager::playJumpOutEffects(u32 effectId,
             }
             if (soundId && i == 0) {
                 const ml::CVec3* pos = player->getPosVector();
-                CfSoundMan::playLinkedParam(1, soundId, pos,
+                CfSoundMan::playSoundAt(1, soundId, pos,
                               1.0f, 30.0f);
             }
             player->setTransparency(0.0f);
@@ -3151,7 +3151,7 @@ void cf::CfGameManager::playJumpInEffects(u32 effectId, u32 soundId, float speed
             }
             if (soundId && i == 0) {
                 const ml::CVec3* pos = player->getPosVector();
-                CfSoundMan::playLinkedParam(1, soundId, pos,
+                CfSoundMan::playSoundAt(1, soundId, pos,
                               1.0f, 30.0f);
             }
             player->stopFade();
@@ -3186,7 +3186,7 @@ static inline void readLandmarkPose(u16 landmarkId, ml::CVec3* pos, f32* yaw, u1
     OSs16tof32(&y, &pos->y);
     OSs16tof32(&z, &pos->z);
     OSs16tof32(&angle, yaw);
-    cf::CfBdat::unpackRes(mapId, areaId,
+    cf::CfBdat::getMapAndAreaOfRow(mapId, areaId,
                   getBdatStringColumnValue(::cf::CfBdat::spLandmarkListFileData,
                                                            "mapID", landmarkId).b);
 }
@@ -3202,9 +3202,9 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
     readLandmarkPose(landmarkId, &pos, &yaw, &mapId, &areaId);
 
     if (restart) {
-        resetGameFlags(0);
+        resetBgmState(0);
         cf::CHelpManager::sInstance->mAfterGameOver = 1;
-        checkAwardOpenGate();
+        countPartyDefeat();
     } else {
         // Awards for the first jump to a landmark and for the fiftieth.
         u32 warps = cf::CfGameManager::getAwardCount(105) + 1;
@@ -3220,7 +3220,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         setGameFlag(FLAG_LAST_LANDMARK, landmarkId);
     }
     CfCam::syncFollowDistance();
-    gEventWindowFlags.clear(MenuSndFlags::EVENT_BGM);
+    gMenuSndFlags.clear(MenuSndFlags::EVENT_BGM);
 
     if (gmMapId == mapId && gmAreaId == areaId && !restart) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
@@ -3230,8 +3230,8 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         ml::CCol4 black(0.0f, 0.0f, 0.0f, 1.0f);
         cf::CfGameManager::startFade(0, black, 1);
         CfCamEventManager::stopShake(0);
-        CtrlWork::setDisabled(1);
-        CfSoundMan::stopAllModes(15);
+        CMapSounds::setDisabled(1);
+        CfSoundMan::stopAllSounds(15);
         CfObjectManager* objects = ::getInstance();
         if (objects != nullptr) {
             objects->removeByKind(cf::CfObject::KIND_ENE);
@@ -3285,7 +3285,7 @@ void cf::CfGameManager::beginGameOver(u32 faint) {
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 if (getObjectEne(*it)->getDataIndex() == 2501) {
                     setGameFlag(0x30E3, 0);
-                    CFlagBuffer::build(0x375)->forget();
+                    CQuestData::loadById(0x375)->forget();
                 }
             }
         }
@@ -3301,7 +3301,7 @@ void cf::CfGameManager::beginGameOver(u32 faint) {
         gmGameFlags |= GAME_FLAG_GAME_OVER;
         gmPauseFlags |= PAUSE_FLAG_GAME_OVER;
         enablePadFlags(PAD_MASK_BUTTONS, false);
-        CItemFour::clearSharedBox();
+        CItemFour::clearStolenItems();
 
         if (faint == 1) {
             cf::CfObjectMove* leader = cf::CfGameManager::getLeader();
@@ -3340,12 +3340,14 @@ void cf::CfGameManager::cancelGameOver() {
     gmEnabledPadFlags |= 0xFFFFFFFF;
 }
 
-void cf::CfGameManager::commitArtsStatus(u32 mask) {
+// Gives full HP back to all actors of the kinds in `mask` (CfObject::KIND_...).
+void cf::CfGameManager::refillHp(u32 mask) {
     reslist<cf::CfObject*>& list = getGameMgr()->mObjList;
     for (reslist<cf::CfObject*>::iterator it = list.begin(); it != list.end(); ++it) {
         cf::CfObject* obj = *it;
         u32 flags = obj->mKindFlags;
-        if ((flags & 0x18E) != 0 && (mask & flags) != 0) {
+        if ((flags & (cf::CfObject::KIND_PC | cf::CfObject::KIND_ENE | cf::CfObject::KIND_NPC |
+                      cf::CfObject::KIND_OBJ | cf::CfObject::KIND_TBOX)) != 0 && (mask & flags) != 0) {
             cf::CfObjectActor* actor = getObjectActor(obj);
             if (actor != nullptr) {
                 actor->fillHpAndValue08(1);
@@ -3356,16 +3358,17 @@ void cf::CfGameManager::commitArtsStatus(u32 mask) {
 
 
 bool cf::CfGameManager::isEventResReady() {
-    if ((gmGameFlags & GAME_FLAG_EVENT_SCRIPT) != 0 && !cf::CfScriptManager::testEventFlags(0x20)) {
+    if ((gmGameFlags & GAME_FLAG_EVENT_SCRIPT) != 0 && !cf::CfScriptManager::testEventFlags(CfScript::FLAG_UPDATED)) {
         return false;
     }
     return areObjectsReady();
 }
 
 
-bool cf::CfGameManager::isFieldBlockedByFlag() {
+// name-guess: whether an event scene is up and its script has begun to work.
+bool cf::CfGameManager::isEventScriptRunning() {
     if ((gmGameFlags & GAME_MASK_EVENT_SCENE) != 0) {
-        if (cf::CfScriptManager::testEventFlags(0x20)) {
+        if (cf::CfScriptManager::testEventFlags(CfScript::FLAG_UPDATED)) {
             return true;
         }
     }
@@ -3423,7 +3426,7 @@ void cf::CfGameManager::requestEventFile(u32 mapId, u32 areaId, u32 eventId, boo
 }
 
 // Continues the saved game: waits while the save is still being read, else puts the party on its map.
-void cf::CfGameManager::resetBattlePresentation() {
+void cf::CfGameManager::continueSavedGame() {
     cf::CfGameManager::getInstance();
     if ((gmGameFlags & GAME_FLAG_INITIALIZED) == 0) {
         return;
@@ -3445,7 +3448,7 @@ void cf::CfGameManager::resetBattlePresentation() {
     CfMapMineManager::resetAll();
     CTaskREvent::endSequence();
     cf::CHelpManager::sInstance->reset();
-    CCharVoiceMan::clearFieldFlag();
+    CCharVoiceMan::clearStoryLine();
     if (CfNandManager::isQueueBusy()) {
         cf::CfGameManager::pushSceneCommand(SCENE_CMD_WAIT_NAND, 0, 0, nullptr, 0);
     } else {
@@ -3453,7 +3456,7 @@ void cf::CfGameManager::resetBattlePresentation() {
             CtrlObjectParamWork::getCharEntry(i)->activateCharRow();
         }
         CfNandManager::applyPendingImage();
-        CItemBlock::rerankAllKinds();
+        CItemBlock::renumberAllAges();
         if (gCfNandRestoredEventFlag != 0) {
             if (isGameFlagSet(FLAG_GAME_CLEAR) && cf::CfGameManager::getStoryProgress() == 0) {
                 s16 firstParty[9];
@@ -3464,7 +3467,7 @@ void cf::CfGameManager::resetBattlePresentation() {
                 cf::CfGameManager::setParty(firstParty, 1);
             }
         }
-        CfNandPartySnapshot* snap = NandPartySnap();
+        CfNandPartySnapshot* snap = getNandPartySnapshot();
         gmLeaderId = CtrlObjectParamWork::getSlots()->ids.battle[0];
         CtrlObjectParamWork::getSlots()->moveToHead(gmLeaderId);
         cf::CtrlObjectParamWork* work = CtrlObjectParamWork::getInstance();
@@ -3533,7 +3536,7 @@ void cf::CfGameManager::quitScene() {
 
     clearBgmEntries();
     gmPauseFlags |= PAUSE_FLAG_EVENT_SKIP;
-    gEventWindowFlags.clear(MenuSndFlags::EVENT_BGM);
+    gMenuSndFlags.clear(MenuSndFlags::EVENT_BGM);
     MenuSndManager::setBgmVolume(1, 1.0f, 0.0f);
     refreshPartyBattleStatus();
     gmPauseFlags &= ~PAUSE_FLAG_VISION_BGM;
@@ -3596,7 +3599,7 @@ void cf::CfGameManager::markMapDirty() {
 }
 
 
-void cf::CfGameManager::setPartyPointsEnabled(u32 enable) {
+void cf::CfGameManager::setPartyVisible(u32 enable) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     for (int i = 0; i < 3; i++) {
         cf::CfObjectMove* player = manager->mPlayers[i];
@@ -3647,7 +3650,7 @@ void cf::CfGameManager::setEventRunning(int running) {
             }
         }
         gmShortRangeTimer = gmShortRangeTime;
-        CfSoundMan::stopSlotByMode(0, 0x1bb, 15);
+        CfSoundMan::stopSound(0, 0x1bb, 15);
     } else {
         if (wasRunning) {
             CfRes::tryUpdateHighGridFiltered();
@@ -3700,8 +3703,8 @@ void cf::CfGameManager::startEvent(u32 eventId, u32 second) {
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
     gm->mEventId = eventId;
     gm->mEventArg = second;
-    setPartyPointsEnabled(0);
-    cf::CfMapObjList::notifyAll(0);
+    setPartyVisible(0);
+    cf::CfMapObjList::setHideWhenCulled(0);
 }
 
 // Hands control back to the field after a scripted scene: input, camera and events are
@@ -3712,13 +3715,13 @@ void cf::CfGameManager::endEvent(int mode) {
     CfRes::tryUpdateHighGridFlagged();
     mgr->mCamEvents->stopTracks();
     CfCamEventManager::stopShake(0);
-    CtrlWork::clearPair();
-    gSoundSystemInitFlag = 0;
+    CMapSounds::clearListener();
+    gSoundIsPositionalOff = 0;
     ::getInstance()->removeByKind(cf::CfObject::KIND_EVENT);
     gmGameFlags &= ~GAME_MASK_EVENT_SCENE;
 
-    // Re-enable the points of the party members flagged in +0x64 bit 1.
-    setPartyPointsEnabled(1);
+    // The scene may have hidden the party.
+    setPartyVisible(1);
 
     ::getInstance()->setDispOffArea(nullptr, 0, 0.0f);
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
@@ -3728,7 +3731,7 @@ void cf::CfGameManager::endEvent(int mode) {
     if ((gmPauseFlags & PAUSE_FLAG_FIELD_VISION) == 0) {
         cf::CfGameManager::assignCameraTarget(player);
     }
-    CfCam* cam = getActiveCameraObject();
+    CfCam* cam = getFollowCamera();
     if (cam != nullptr && player != nullptr) {
         if (!player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA)) {
             cam->setFlag(CfCam::CAM_NO_PAD_X | CfCam::CAM_NO_PAD_Y, 1);
@@ -3741,7 +3744,7 @@ void cf::CfGameManager::endEvent(int mode) {
         }
     }
     loadMapDispRange();
-    cf::CfMapObjList::notifyAll(1);
+    cf::CfMapObjList::setHideWhenCulled(1);
     if ((gmPauseFlags & PAUSE_FLAG_FIELD_VISION) == 0) {
         refreshPartyBattleStatus();
         gmPauseFlags &= ~PAUSE_FLAG_VISION_BGM;
@@ -3824,7 +3827,7 @@ void cf::CfGameManager::beginEventSequence() {
 void cf::CfGameManager::endEventSequence() {
     cf::CfGameManager::getInstance();
     gmGameFlags &= ~GAME_FLAG_EVENT_SEQUENCE;
-    CfRes::rolloverResFields();
+    CfRes::dropPreloadRefs();
 }
 
 // Creates, once per map, the trigger areas of its landmarks: a cylinder when the row has a
@@ -3912,9 +3915,10 @@ reslist<cf::CfObject*>* cf::CfGameManager::getEffectList() { return getEffectObj
 
 bool cf::CfGameManager::isObjectAlive(CfObjectMove* obj) { return isLiveObject(obj); }
 
+// The row of the current map in FLD_maplist.
 u32 cf::CfGameManager::getMapId() { return gCurFldMapRow; }
 
-BdatHeader* cf::CfGameManager::getPopSheet() { return gpBdatFetchCache; }
+BdatHeader* cf::CfGameManager::getPopSheet() { return gpCurPopList; }
 
 BdatHeader* cf::CfGameManager::getFldMapList() { return ::cf::CfBdat::spFldMapListFileData; }
 
@@ -3923,7 +3927,7 @@ BdatHeader* cf::CfGameManager::getCurRouteList() { return ::cf::CfBdat::spCurRou
 BdatHeader* cf::CfGameManager::getWeaponList() { return ::cf::CfBdat::spItmWpnListFileData; }
 
 
-int cf::CfGameManager::getCurRouteCount() { return CfBdat::getTotalRows(); }
+int cf::CfGameManager::getCurRouteEndRow() { return CfBdat::getCurRouteEndRow(); }
 
 
 float cf::CfGameManager::getPlayRate() { return getPlayClockRate(); }
@@ -4013,7 +4017,7 @@ void cf::CfGameManager::setTimeSpeed(int speed) { setPlayClockSpeed(speed); }
 u32 cf::CfGameManager::getTimeSpeed() { return getPlayClockSpeed(); }
 
 
-u32 cf::CfGameManager::getEventFrameCount() { return gCfTEventFrameCounter; }
+u32 cf::CfGameManager::getSceneFrameCount() { return gCfTSceneFrames; }
 
 
 u32 cf::CfGameManager::getTimeOfDay() { return getClockTimeOfDay(); }
@@ -4044,7 +4048,10 @@ void cf::CfGameManager::disableButtons(float time) {
     cf::CfPadTask::setButtonDisableTime(time);
     if (gmCurrentPad != nullptr && time > 0.0f) {
         u32 enabledFlags = gmEnabledPadFlags;
-        enabledFlags &= ~0x6006F0;
+        // All but the directions, the home button and the sticks.
+        enabledFlags &= ~(PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_1 | PAD_INPUT_FLAG_2 |
+                          PAD_INPUT_FLAG_PLUS | PAD_INPUT_FLAG_MINUS | PAD_INPUT_FLAG_CLASSIC_A |
+                          PAD_INPUT_FLAG_CLASSIC_B);
         gmCurrentPad->mPressedButtonFlags &= enabledFlags;
         gmCurrentPad->mTurboPressButtonFlags &= enabledFlags;
         gmCurrentPad->mReleasedButtonFlags &= enabledFlags;

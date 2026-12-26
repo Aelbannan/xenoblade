@@ -38,7 +38,7 @@ void CDrawGX::clear(){
 void CDrawGX::setMatrix(const ml::CMat34& mat){
     mModelMtx = mat;
 
-    setFlag(FLAG_5, true);
+    setFlag(FLAG_MODEL_MTX, true);
     setFlag(FLAG_INITIALIZED, false);
 }
 
@@ -104,11 +104,11 @@ void CDrawGX::setPrimType(u32 primType){
             mPrimitive = GX_QUADS;
             mFlags |= FLAG_20;
             break;
-        case PRIM_10:
+        case PRIM_RECT_OUTLINES:
             mPrimitive = GX_LINESTRIP;
             mFlags |= (FLAG_20 | FLAG_19 | FLAG_LINES);
             break;
-        case PRIM_4:
+        case PRIM_LINESTRIP:
             mPrimitive = GX_LINESTRIP;
             mFlags |= (FLAG_19 | FLAG_LINES);
             break;
@@ -180,11 +180,11 @@ void CDrawGX::setupGX(){
     if(mCol.a < 1.0f){
         CDeviceGX::getCacheInstance()->setBlendState(1, 0);
     }else{
-        CDeviceGX::getCacheInstance()->setBlendState((mFlags >> 4) & 1, 0);
+        CDeviceGX::getCacheInstance()->setBlendState(checkFlag(FLAG_BLEND), 0);
     }
 
     if(checkFlag(FLAG_PERSPECTIVE)){
-        if(checkFlag(FLAG_5)){
+        if(checkFlag(FLAG_MODEL_MTX)){
             CDeviceGX::getCacheInstance()->setPerspProj(mFovy, mZNear, mZFar);
             ml::CMat34 mat;
             ml::CMat34::mul(mat, mModelMtx, mViewMtx);
@@ -218,10 +218,10 @@ void CDrawGX::begin(u32 primType, u32 vertCount){
         case PRIM_QUADS:
             mVerts = vertCount * 4;
             break;
-        case PRIM_10:
+        case PRIM_RECT_OUTLINES:
             mVerts = vertCount * 5;
             break;
-        case PRIM_4:
+        case PRIM_LINESTRIP:
             mVerts = vertCount;
             break;
         case PRIM_TRIANGLESTRIP:
@@ -308,7 +308,7 @@ void CDrawGX::add(const ml::CVec3& vec){
     if(checkFlag(FLAG_PERSPECTIVE)){
         GXPosition3f32(vec.x, vec.y, vec.z);
     }else{
-        //Convert to unsigned 16 bit values
+        //Convert to signed 16 bit values
         GXPosition3s16(vec.x, vec.y, vec.z);
     }
 
@@ -397,8 +397,9 @@ void CDrawGX::renderCube(const ml::CVec3& boxMin, const ml::CVec3& boxMax){
     add(boxMin);
     add(ml::CVec3(boxMax.x, boxMin.y, boxMin.z));
 
-    //Left side
     end();
+
+    //Left side
 
     begin(PRIM_TRIANGLESTRIP, 4);
 
@@ -407,8 +408,9 @@ void CDrawGX::renderCube(const ml::CVec3& boxMin, const ml::CVec3& boxMax){
     add(ml::CVec3(boxMin.x, boxMin.y, boxMax.z));
     add(ml::CVec3(boxMin.x, boxMax.y, boxMax.z));
 
-    //Right side
     end();
+
+    //Right side
 
     begin(PRIM_TRIANGLESTRIP, 4);
 
@@ -430,7 +432,7 @@ void CDrawGX::renderCircle(const ml::CVec3& pos, int sides, float r){
         add(pos);
 
         for(int i = sides; i >= 0; i--){
-            add(ml::CVec3(pos.x + r * nw4r::math::SinFIdx((float)i * (ml::tau / (float)sides) * 40.743664f), pos.y, pos.z + r * nw4r::math::CosFIdx((float)i * (ml::tau / (float)sides) * 40.743664f)));
+            add(ml::CVec3(pos.x + r * nw4r::math::SinFIdx(NW4R_MATH_RAD_TO_FIDX((float)i * (ml::tau / (float)sides))), pos.y, pos.z + r * nw4r::math::CosFIdx(NW4R_MATH_RAD_TO_FIDX((float)i * (ml::tau / (float)sides)))));
         }
 
         end();
@@ -442,7 +444,7 @@ void CDrawGX::renderCircle(const ml::CVec3& pos, int sides, float r){
         add(pos);
 
         for(int i = sides; i >= 0; i--){
-            add(ml::CVec3(pos.x + r * nw4r::math::SinFIdx((float)i * (ml::tau / (float)sides) * 40.743664f), pos.y + r * nw4r::math::CosFIdx((float)i * (ml::tau / (float)sides) * 40.743664f), 0.0f));
+            add(ml::CVec3(pos.x + r * nw4r::math::SinFIdx(NW4R_MATH_RAD_TO_FIDX((float)i * (ml::tau / (float)sides))), pos.y + r * nw4r::math::CosFIdx(NW4R_MATH_RAD_TO_FIDX((float)i * (ml::tau / (float)sides))), 0.0f));
         }
 
         end();

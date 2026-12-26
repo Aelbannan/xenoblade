@@ -36,8 +36,8 @@ class CMCEffStart;
 namespace cf { class IResInfo; }
 
 // One file of a character: its handle while it loads, then its data.
-struct CMCrySubBuf {
-    CMCrySubBuf();
+struct CMCMemberFile {
+    CMCMemberFile();
 
     CFileHandle* mHandle; // +0x00 pending readFile handle
     void* mData;          // +0x04 loaded file buffer
@@ -45,9 +45,9 @@ struct CMCrySubBuf {
 };
 
 // One of the two characters, with the files of its model and animation.
-struct CMCrystalDispSub {
-    CMCrystalDispSub();
-    ~CMCrystalDispSub();
+struct CMCMember {
+    CMCMember();
+    ~CMCMember();
 
     void playAnim(int anim) {
         if (mpModel) mAnim.startAnimSlot(anim, 0, -1, 0);
@@ -56,12 +56,12 @@ struct CMCrystalDispSub {
     CScnItemModel* mpModel;   // +0x00 built display model (CScn::loadModel)
     CScnItemAnim* mpAnimItem;    // +0x04 anim item (initMcaFile result)
     cf::CActParamAnimGame mAnim; // +0x08
-    u32 mCrystalVals[8];       // +0x544 resource ids of the equipment, from [1] on
-    CMCrySubBuf mSubBufs[6];   // +0x564 five equipment models; [5] is the animation file
-    s8 mPartyIndex;              // +0x5ac character index (-1: none)
+    u32 mResIds[8];            // +0x544 resource ids of the equipment, from [1] on
+    CMCMemberFile mFiles[6];   // +0x564 five equipment models; [5] is the animation file
+    s8 mPartyIndex;              // +0x5ac place in the party (-1: none)
     ml::CVec3 mPos;           // +0x5b0
     ml::CVec3 mRot;           // +0x5bc
-    u8 mReady;              // +0x5c8 built flag
+    u8 mReady;              // +0x5c8 the model is built
 };
 
 // Only IWorkEvent is in the base list of the class's type info, so the other bases are private.
@@ -75,15 +75,15 @@ public:
     bool isIdle();
     bool isEnded();
     bool isAgain();
-    void setEntries(CMCCrystalParamTable* table);
+    void setParamTable(CMCCrystalParamTable* table);
 
-    void InitFiles();
-    void TickAll();
-    void CleanupFiles();
-    void DrawAll(nw4r::lyt::DrawInfo* drawInfo);
+    void LoadFiles();
+    void Update();
+    void UnloadFiles();
+    void Draw(nw4r::lyt::DrawInfo* drawInfo);
     bool IsReady();
     void Start();
-    void TickFadeOut();
+    void TickFadeIn();
     void StepRun();
     void StepStart();
     void StepStartEffect();
@@ -105,7 +105,7 @@ public:
     void StepCylinderInput();
     void StepCylinderUse();
     void StepCylinderOut();
-    void StepFadeIn();
+    void StepFadeOut();
     void StepListOut();
     void StepCrystalBoxInput();
     void StepCrystalBoxAskIn();
@@ -120,21 +120,21 @@ public:
     void StepAgainIn();
     void StepAgainInput();
     void StepAgainOut();
-    void ReleaseAnimObj(CMCrystalDispSub* sub);
-    void ResetSlotList(u8 keepRows);
-    void RefreshSlotEntries();
-    void DispatchStep();
-    void PlaceCrystals();
+    void ReleaseMember(CMCMember* sub);
+    void RefreshSkillList(u8 keepHeat);
+    void InitRounds();
+    void RunStep();
+    void RaisePowers();
     void TeardownUI();
-    void SetupDispBuffers();
-    void BuildCrystalList(CMCrystalDispSub* sub);
-    void RebuildSubStruct(CMCrystalDispSub* sub);
+    void BuildModels();
+    void BuildFieldMember(CMCMember* sub);
+    void BuildReserveMember(CMCMember* sub);
     void SetMembers(int slotA, int slotB);
     int GetKeyHelpId();
     void StepSupport();
-    void AdvanceSlotEntries();
-    void AppendItemSteps();
-    void SpawnCrystalItem(int sel, u8 chIn);
+    void ShowGains();
+    void MakeGem();
+    void PlayVoice(int event, u8 speaker);
     void StepCrystalBoxOut();
     void StepGemBoxInput();
 
@@ -149,10 +149,10 @@ public:
     CLayoutRegion mMemRegion;    // 0x02C
     CFileHandle* mArcFile;        // 0x03C
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;// 0x040
-    CMCrystalDispSub mSlots[2];   // 0x044 (2 x 0x5CC crystal display slots)
+    CMCMember mMembers[2];        // 0x044 the two characters who craft
     u8 mState; // 0xBDC a State
     u8 mStep; // 0xBDD a Step
-    f32 mAlpha;                // 0xBE0
+    f32 mTransparency;         // 0xBE0 of the furnace and the characters
     f32 mFadeDelay;                // 0xBE4 (name-guess)
     bool mIdle;               // 0xBE8 (isIdle)
     u8 mModelReady;                 // 0xBE9
@@ -170,34 +170,46 @@ public:
     CMCEffUpRank mEffUpRank;      // 0xDCC
     CMCEffDivide mEffDivide;      // 0xDE4
     CMCEffCylinder mEffCylinder;  // 0xDFC
-    CMCCrystalParamTable* mEntries; // 0xE1C the crystals that were chosen in the crystal box
+    CMCCrystalParamTable* mParamTable; // 0xE1C the skills of the crystals that were placed
     CCur18 mListCursor;               // 0xE20
     CScrollBar mScrollBar;        // 0xE38
     CSysWin mSysWin;              // 0xE78
     CCur18 mWinCursor;               // 0xEB4
     CMCGetItemBox mItemBox;       // 0xECC (0x4EC bytes)
-    u8 mCrystalIds[7];            // 0x13B8
-    u8 mCrystalNum;               // 0x13BF
-    CItemData mStepTable[0x80];    // 0x13C0 (128 step item records)
-    u8 mStepCount;                // 0x2DC0
-    s8 mRow;                      // 0x2DC1 tune-list cursor row within the page (0..7)
-    s8 mPage;                     // 0x2DC2 tune-list first visible entry
+    u8 mHelpers[7];               // 0x13B8 the other characters of the party, 0 once one has helped
+    u8 mFeverCount;               // 0x13BF draws in this fever
+    CItemData mMadeItems[0x80];    // 0x13C0 the gems and cylinders that were made
+    u8 mMadeCount;                // 0x2DC0
+    s8 mRow;                      // 0x2DC1 cursor row in the skill list (0 to 7)
+    s8 mTop;                      // 0x2DC2 first skill shown
     bool mFinished;              // 0x2DC3
     s16 mPower; // 0x2DC4 100 and a part of the relation of the two characters; each round takes some (name-guess)
     u8 mMinRounds; // 0x2DC6 mPower / 30 (name-guess)
     u8 mMaxRounds; // 0x2DC7 mPower / 20 (name-guess)
     u8 mRound; // 0x2DC8 rounds played (name-guess)
     f32 mTimer;               // 0x2DCC
-    u8 mExtraTurnUsed; // 0x2DD0 character 6 plays a second turn once (name-guess)
+    u8 mExtraTurnUsed; // 0x2DD0 Riki plays a second turn once (name-guess)
     s8 mResultSel;                // 0x2DD1 result dialog cursor (0/1)
     bool mAgain;              // 0x2DD2 (name-guess)
     u8 mFeverBonus; // 0x2DD3 added to the chance of a fever: skill 0x90 of the two characters (name-guess)
     u8 mTornDown;                // 0x2DD4 (name-guess)
     u8 mSkipped; // 0x2DD5 a button press ended the wait early (name-guess)
+    // What the characters comment on. name-guess
+    enum VoiceEvent {
+        VOICE_CALL = 0, // the first call of each of the two
+        VOICE_TURN = 1,
+        VOICE_POWER_UP = 2,
+        VOICE_FEVER = 3,
+        VOICE_HELP = 4,
+        VOICE_SUCCESS = 5,
+        VOICE_GREAT_SUCCESS = 6, // 200 percent
+        VOICE_RANK_UP = 7
+    };
+
     // (name-guess)
     enum State {
         MC_STATE_IDLE = 0,
-        MC_STATE_FADE_OUT = 1, // the menu behind it fades
+        MC_STATE_FADE_IN = 1, // the models appear
         MC_STATE_RUN = 2, // goes through the steps
         MC_STATE_END = 3
     };
@@ -226,7 +238,7 @@ public:
         MC_STEP_CYLINDER_INPUT = 18, // which crystals the cylinders are used on
         MC_STEP_CYLINDER_USE = 19,
         MC_STEP_CYLINDER_OUT = 20,
-        MC_STEP_FADE_IN = 21,
+        MC_STEP_FADE_OUT = 21,
         MC_STEP_LIST_OUT = 22,
         MC_STEP_CRYSTAL_BOX_IN = 23, // the crystals that were made (kind 9)
         MC_STEP_CRYSTAL_BOX_INPUT = 24,
@@ -249,14 +261,13 @@ public:
     };
 };
 
-// Color table: rows of 3 bytes, indexed by character state - 1.
-struct CMCryColorRow { u8 c[3]; };
-extern CMCryColorRow sCrystalColorTable[];
+// Chance of each colour in percent, a row for each character. name-guess
+struct CMCColorRates { u8 c[3]; };
+extern CMCColorRates sColorRates[];
 
-// name-guess: result of the last charge draw. Start copies the character's
-// row of sCrystalColorTable into mRates; StepDrawColor draws mColor from them.
-struct CMCCrystalProb {
-    CMCCrystalProb() {
+// Draws the colour of the fire by the rates of the second character. name-guess
+struct CMCColorDraw {
+    CMCColorDraw() {
         mRates.c[0] = 0;
         mRates.c[1] = 0;
         mRates.c[2] = 0;
@@ -288,7 +299,7 @@ struct CMCCrystalProb {
         COLOR_GAUGE = 2
     };
 
-    CMCryColorRow mRates; // +0x0 chance of each colour, in percent
+    CMCColorRates mRates; // +0x0 chance of each colour, in percent
     u8 mColor;    // +0x3 a Color, drawn last
     u8 mStreak;   // +0x4 times in a row that colour was drawn
     u8 mActive;   // +0x5 set once the rates are loaded

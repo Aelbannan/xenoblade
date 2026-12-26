@@ -9,22 +9,22 @@ namespace cf {
 // Voice thread for the lines when the tension rises.
 class CVS_THREAD_TENSION_UP : public CVS_THREAD {
 public:
-    CVS_THREAD_TENSION_UP(cf::CfObjectActor* owner, int index)
-        : voiceHandle(owner), threadIndex(index), reversedFlag(0) {}
+    CVS_THREAD_TENSION_UP(cf::CfObjectActor* speaker, int tensionLevel)
+        : mSpeaker(speaker), mTensionLevel(tensionLevel), mIsHighLine(0) {}
 
-    static CVS_THREAD_TENSION_UP* create(cf::CfObjectActor* owner, int index);
+    static CVS_THREAD_TENSION_UP* create(cf::CfObjectActor* speaker, int tensionLevel);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
-    // Voice-event state handlers installed into the inherited state member.
-    void update();
-    void selectAndPlay();
-    void tryRunSlotAction();
+    // The steps, values of mState. name-guess
+    void speak();
+    void answer();
+    void waitEnd();
 
-    cf::CfObjectActor* voiceHandle;  // 0x20: owning voice handle
-    s32 threadIndex;                 // 0x24: thread index
-    u8 reversedFlag;                 // 0x28: flag (0 = normal, 1 = reversed)
+    cf::CfObjectActor* mSpeaker;  // 0x20
+    s32 mTensionLevel;  // 0x24 TENSION_HIGH or TENSION_HIGHEST
+    u8 mIsHighLine;  // 0x28 the speaker said the line for high tension
 };
 
 } // namespace cf

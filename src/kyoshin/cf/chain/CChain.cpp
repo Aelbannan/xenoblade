@@ -113,7 +113,7 @@ void cf::CChain::onArtsStart(cf::CfObjectActor* target) {
     if (mHead.mIsPcChain == 0) return;
     cf::CActorMove* holder = target->getSelectedMove();
     cf::CAttackParam* arts = holder->mArts;
-    mHead.mIsArtUnusable = isArtsUsable(arts->mStType, 1) ? 0 : 1;
+    mHead.mIsAttackArt = isHealingStatus(arts->mStType, 1) ? 0 : 1;
 }
 
 // Whether the current art has no hit left. name-guess
@@ -133,13 +133,13 @@ void cf::CChain::onHit(cf::CfObjectActor* target) {
 
     if (mHead.mIsPcChain != 0) {
         cf::CActorMove* damage = target->getMove();
-        if (mHead.mIsArtUnusable != 0) {
-            addDamageRate(damage, target, 0x4A);
+        if (mHead.mIsAttackArt != 0) {
+            addDamageRate(damage, target, cf::SKILL_CHAIN_DAMAGE_UP);
             if (mChainMember.hasChara(1)) {
-                addDamageRate(damage, target, 0x4B);
+                addDamageRate(damage, target, cf::SKILL_CHAIN_DAMAGE_UP_WITH_SHULK);
             }
         } else {
-            addDamageRate(damage, target, 0x40);
+            addDamageRate(damage, target, cf::SKILL_CHAIN_HEAL_UP);
         }
     }
 
@@ -213,7 +213,7 @@ void cf::CChain::tick() {
         mChainChance.reset();
         resetChainVoice();
         actor->speak(0, nullptr);
-        cf::CfSoundMan::playActorSound(0, 0x69, 0, 0, 0.6f);
+        cf::CfSoundMan::playSound(0, 0x69, 0, 0, 0.6f);
         mHead.mIsFirstRound = 1;
         mHead.mIsBackward = 0;
         mHead.mState++;

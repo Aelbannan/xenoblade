@@ -256,12 +256,12 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
 
     flags &= 0x3FFFFFFF;
     if (f > 0.0f) {
-        CMenuBattleDamage::setSelectAnim2Flag((flags & (cf::CActorMove::RESULT_SET |
+        CMenuBattleDamage::setCritical((flags & (cf::CActorMove::RESULT_SET |
             cf::CActorMove::RESULT_TENSION_BONUS)) != 0);
         CMenuBattleDamage::setShowEfctPic(0);
         CMenuBattleDamage::setAsteriskNum(0);
     } else {
-        CMenuBattleDamage::setSelectAnim2Flag((flags & (cf::CActorMove::RESULT_SET |
+        CMenuBattleDamage::setCritical((flags & (cf::CActorMove::RESULT_SET |
             cf::CActorMove::RESULT_CRITICAL)) != 0);
         CMenuBattleDamage::setShowEfctPic((flags & (cf::CActorMove::RESULT_SET |
             cf::CActorMove::RESULT_CONDITION_MET)) != 0);
@@ -285,7 +285,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             ep = this->findStatusEntry(cf::BATTLE_STATUS_BARRIER);
             if (ep != nullptr) {
                 if ((flags & (cf::CActorMove::RESULT_SET | cf::CActorMove::RESULT_BARRIER)) != 0) {
-                    CMenuBattleDamage::filterNotifyDamage(mObjectId, 3, 0x10);
+                    CMenuBattleDamage::showLabel(mObjectId, 3, CMenuBattleDamage::LABEL_MESSAGE);
                     if (f > 0.0f) {
                         ep->mValue2 = (s16)(s32)f;
                         updateVision(this, nullptr);
@@ -296,7 +296,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                 } else {
                     if (f <= 0.0f) {
                         ep->mValue2 -= -f;
-                        CMenuBattleDamage::filterNotifyDamage(mObjectId, 3, 0x10);
+                        CMenuBattleDamage::showLabel(mObjectId, 3, CMenuBattleDamage::LABEL_MESSAGE);
                         if (ep->mValue2 <= 0) {
                             f = (float)ep->mValue2;
                             removeStatusEntry(ep);
@@ -327,10 +327,10 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     CMenuBattleDamage::setDamageType(type);
     CMenuBattleDamage::setDamageDir(dir);
     if (f <= 0.0f) {
-        CMenuBattleDamage::notifyDamage(mObjectId, (u32)(s32)-f);
+        CMenuBattleDamage::showNumber(mObjectId, (u32)(s32)-f);
         (*(&cf::CBattleManager::getInstance()->mChain)).addDamage(this, -f);
     } else {
-        CMenuBattleDamage::notifyDamage(mObjectId, (u32)(s32)f);
+        CMenuBattleDamage::showNumber(mObjectId, (u32)(s32)f);
     }
     if (f <= 0.0f) {
         // Status 0xC3: the HP do not fall below a percentage of the maximum.

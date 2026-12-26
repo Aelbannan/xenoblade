@@ -148,7 +148,7 @@ u32 CScnItemModel::attachModel(nw4r::g3d::ResFileData* data) {
     attach(model);
     model->setDynamicsOff(1);
     model->mFlags.set(SCN_MODEL_NO_OCCLUSION, mFlags.mFlags & SCN_MODEL_NO_OCCLUSION);
-    model->setEyeState(4);
+    model->setEyeState(CMdlAnmEye::EYE_OFF);
     return 1;
 }
 
@@ -167,7 +167,7 @@ u32 CScnItemModel::coupleModel(nw4r::g3d::ResFileData* data) {
     model->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED, mFlags2.mFlags & SCN_MODEL2_PARTS_FULL_SPEED);
     model->setDynamicsOff(1);
     model->mFlags.set(SCN_MODEL_NO_OCCLUSION, mFlags.mFlags & SCN_MODEL_NO_OCCLUSION);
-    model->setEyeState(4);
+    model->setEyeState(CMdlAnmEye::EYE_OFF);
     return 1;
 }
 

@@ -61,7 +61,7 @@ enum GameFlag {
 };
 
 // State of a quest, the value of its flag FLAG_QUEST. A quest has two routes, A and B, with up to four conditions each;
-// the conditions that must be met in order count the state up. name-guess: the names follow CFlagBuffer, which also
+// the conditions that must be met in order count the state up. name-guess: the names follow CQuestData, which also
 // looks for a quest with the state 2, but nothing sets that.
 enum QuestState {
     QUEST_STATE_NONE = 0,

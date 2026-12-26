@@ -56,10 +56,10 @@ struct MpfCullNode {
 
 // Tables found through MpfFileHeader::ofsVtxTables. The offsets are relative to the descriptor.
 struct MpfsysVtxTables {
-    u32 ofsCorners;        // +0x00 billboard corner offsets
+    u32 ofsPositions;      // +0x00 positions of the elements
     u32 ofsRuns;           // +0x04 MpfLayerRun records of the leaves
     u32 ofsChildren;       // +0x08 child numbers of the inner nodes
-    u32 ofsColors;         // +0x0C RGB565 colours
+    u32 ofsColors;         // +0x0C RGB565 colours of the elements
     f32 mViewDistance;     // +0x10
     u8 pad_14[0xC];
     MpfCullNode nodes[1];  // +0x20 the first is the root
@@ -79,10 +79,8 @@ struct MpfsysLayerRec {
     ml::CMat34 mMtxB;          // 0x84  orientation from point 0 to point 1
 };
 
-// Billboard corner offsets for the current map
-// resource; drawMapLayer / pushLayerDraw repoint it, loadLayerMatrix and the
-// billboard drawers index it.
-extern ml::CVec3* sBillboardCornerTable;
+// Positions of the elements (billboards and small models) of the current map.
+extern ml::CVec3* sMpfElementPositions; // name-guess
 
 namespace mpfsys {
 
@@ -92,7 +90,7 @@ class MpfDrawState {
 public:
     bool tryAttach(MpfFileHeader* desc, nw4r::g3d::ResFile* resFile, CScn* scene, CView* view);
     void update();
-    void submitDraw(MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 paintMode);
+    void submitDraw(MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 place);
     void buildDisplayList(const MpfFileHeader* desc, MPFDrawCfg* cfg, u32 size);
     void setLayerScale(f32 scale);
     void clearFlag(int index);
@@ -104,7 +102,7 @@ public:
     void simulateLayer(MpfsysLayerRec* rec, f32 dt);
     void updateLayers();
     MpfsysLayerRec* getLayerRecord(u8 layerIndex);
-    static void setupLayerDraw(s32 index, f32 scale);
+    static void setupLayerDraw(s32 index, f32 lodBias);
     static void drawMapLayer(MpfFileHeader* desc, nw4r::g3d::ResFile* texBase, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, u32 swapMode, f32 fovScale);
     static void pushLayerDraw(MpfFileHeader* desc, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, f32 fovScale);
     static void setupGfxMode0();
@@ -120,12 +118,12 @@ public:
     static void applyMatColor(int index);
     static void applyTevColor(int index);
     static void setKeyAlpha(f32 value);
-    static void setFogIndex(u8 fogIdx);
+    static void setFogIndex(u8 fogIdx); // name-guess
     static void resetAmbient();
     static void applyAmbient();
     static void resetTevSwap();
-    static void disableZMode();
-    static void enableZMode();
+    static void enableZWrite(); // name-guess
+    static void disableZWrite(); // name-guess
 
     // Two sets of 32 animation records (64 x 0xB4 = 0x2D00).
     MpfsysLayerRec mLayers[2][32]; // +0x0000
@@ -150,19 +148,16 @@ public:
     // name-guess: colour-mode selector written by setColorMode (+0x2E04).
     s32 mLayerColorMode;
 
-    // name-guess: scene/camera pointer stored by tryAttach; callers use it
-    // as the CScn argument of getScnGroupChild/getScnRootPtr.
-    CScn* mCamera;            // +0x2E08
+    CScn* mScene;             // +0x2E08 (name-guess)
     CView* mView;             // +0x2E0C
 
     // markDirty sets this byte and submitDraw clears it.
     u8 mDirty;                // +0x2E10
-    // Round-robin display-list cell index advanced by MPFDrawDisplayList
-    // (paintDrawNode / trackGridStep / buildDrawItem).
-    s16 mCellIndex;           // +0x2E12
+    // Item that MPFDrawDisplayList places next; one a frame.
+    s16 mItemIndex;           // +0x2E12 (name-guess)
     // name-guess: retail numbers this read like a call result (writeDispList).
     f32 getLayerScale() const { return mLayerScale; }
-    static void bindTexture(int texIndex, f32 texScale);
+    static void bindTexture(int texIndex, f32 lodBias);
     static void setupMapTexture(int texIndex, int texMap, f32 lodBias);
 };
 } // namespace mpfsys
@@ -171,9 +166,9 @@ public:
 // (MpfStateFlags in mpfsys/MpfDrawStateGX.cpp).
 extern mpfsys::MpfDrawState* sMpfsysDrawState; // active layer state (set by tryAttach / MpfMapPart::drawCallback)
 extern MpfFileHeader* sMpfFile;            // map file being drawn
-extern u8* sDispListPtrTableBase;                  // display-list pointer table (GX_VA_TEX5 array)
+extern u8* sMpfTexCoordArray;                  // texture coordinates of the current map (name-guess)
 extern nw4r::g3d::ResFile* MpfMapResFile;          // active map ResFile
-extern u16* sBillboardTexCoordTable;               // billboard texcoord table
+extern u16* sMpfElementColors;               // RGB565 colours of the elements (name-guess)
 extern ml::CMat34 sMpfCameraRotMatrix;             // world matrix without the translation (MpfDrawStateGX)
 extern s32 MpfTevSetupState;
 extern s16 MpfBoundTextureIndex;

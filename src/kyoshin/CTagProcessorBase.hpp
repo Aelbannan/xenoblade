@@ -77,9 +77,9 @@ struct CTagProcessorBase
     // The message from the read position on.
     u16* GetText() { return &mBuf[mReadPos]; }
 
-    // Talk-open text setup: build the display string from the message buffer (or
-    // str when non-null) and lay out the pane.
-    void buildOpenText(nw4r::lyt::Pane* pane, const wchar_t* str);
+    // Puts the page at the read position (or str when non-null) into the pane and centres it at the lower edge of the
+    // screen.
+    void layoutEventPage(nw4r::lyt::Pane* pane, const wchar_t* str);
 
     u16 mBuf[0x400];    // +0x04 message buffer (0x800 bytes)
     u32 mSpeakerId; // +0x804 object id of the speaker. name-guess
@@ -100,12 +100,10 @@ struct CTagProcessor : public CTagProcessorBase {
     // Page layout for the talk window: lay out the message (or text) into the
     // three text boxes.
     void renderPage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* namePlate, const wchar_t* text);
-    // Window position clamp: measure the text box string, snap the height to the
-    // fixed step table and write the resulting VEC2 to out.
     // Max line width and font height of a string.
     nw4r::lyt::Size measureText(nw4r::lyt::TextBox* textBox, const wchar_t* str);
     void calcPageLayout(nw4r::lyt::TextBox* msg, nw4r::lyt::Pane* out);
-    void resetPage(nw4r::lyt::Pane* textBox, nw4r::lyt::Pane* window, nw4r::lyt::Pane* namePlate);
+    void nextPage(nw4r::lyt::Pane* textBox, nw4r::lyt::Pane* window, nw4r::lyt::Pane* namePlate);
     static u16* writeColorTag(u16* out, u8 r, u8 g, u8 b, u8 a); // name-guess: removed by the linker
 
     u16 mShownCount; // +0x820 position in the text box. name-guess
@@ -131,9 +129,9 @@ struct CTagProcessorSE : public CTagProcessorBase {
     virtual ~CTagProcessorSE();
 
     int stepMessage(nw4r::lyt::TextBox* textBox);
-    // Sound-effect variant (CSimpleEveTalkWin): pump / step / page start.
+    // Shows the message until a page is full or it ends (CSimpleEveTalkWin, the messages of an event).
     int pumpMessage(nw4r::lyt::TextBox* textBox);
-    int startMessage(nw4r::lyt::Pane* pane);
+    int nextPage(nw4r::lyt::Pane* pane);
 
     u16 mShownCount; // +0x820 position in the text box. name-guess
     u8  pad_822[2];      // +0x822

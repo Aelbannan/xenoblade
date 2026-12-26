@@ -2,7 +2,7 @@
 
 #include <types.h>
 
-#include "kyoshin/Award.hpp"  // tickAwardCounter2C
+#include "kyoshin/Award.hpp"  // countBigTensionChange
 
 // name-guess: the levels of the tension.
 enum TensionLevel {
@@ -34,7 +34,7 @@ struct CTensionGauge {
         mLevel = level;
         if (mLevel < 0) mLevel = 0;
         else if (mLevel > 4) mLevel = 4;
-        tickAwardCounter2C(1);
+        countBigTensionChange(1);
     }
 
     /* 0x00 */ s16 mValue;

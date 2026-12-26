@@ -25,10 +25,10 @@ CViewRootPool::CViewRootPool(u32 capacity) {
 
 CViewRoot::CViewRoot(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0x80),
-      mPool0(0x20), mPool1(0x20), mPool2(0x20) {
+      mDrawAreas(0x20), mScissorAreas(0x20), mViewAreas(0x20) {
     mCurrentView = nullptr;
-    mAttachedProc0 = nullptr;
-    mAttachedProc1 = nullptr;
+    mCurrentProc = nullptr;
+    mCurrentRootProc = nullptr;
 
     spInstance = this;
     mType = THREAD_CVIEWROOT;
@@ -37,9 +37,6 @@ CViewRoot::CViewRoot(const char* pName, CWorkThread* pParent)
     sRenderViewDisabled = 0;
 }
 
-// Members are torn down in reverse order after the body: the history
-// reslist, then the three render pools (pool2, pool1, pool0), then the
-// CWorkThread base.
 CViewRoot::~CViewRoot() {
     spInstance = nullptr;
 }
@@ -72,12 +69,12 @@ void CViewRoot::destroyProc(CProc* proc) {
         return;
     }
 
-    if(root->mAttachedProc1 != proc && root->mAttachedProc0 != proc){
+    if(root->mCurrentRootProc != proc && root->mCurrentProc != proc){
         return;
     }
 
-    root->mAttachedProc1 = nullptr;
-    getInstance()->mAttachedProc0 = nullptr;
+    root->mCurrentRootProc = nullptr;
+    getInstance()->mCurrentProc = nullptr;
 }
 
 void CViewRoot::setCurrent(CView* view) {
@@ -100,16 +97,16 @@ void CViewRoot::setCurrent(CView* view) {
         return;
     }
 
-    // Stay with the current view while its process is running and clean.
-    if (spInstance->mCurrentView != nullptr && spInstance->mAttachedProc0 != nullptr &&
-        spInstance->mAttachedProc1 == rootProc && spInstance->mAttachedProc0->mViewOrder == 0 &&
+    // Stay with the current view while its process comes first (mViewOrder 0) under the same root process.
+    if (spInstance->mCurrentView != nullptr && spInstance->mCurrentProc != nullptr &&
+        spInstance->mCurrentRootProc == rootProc && spInstance->mCurrentProc->mViewOrder == 0 &&
         proc->mViewOrder != 0) {
         return;
     }
 
     spInstance->mCurrentView = view;
-    spInstance->mAttachedProc1 = rootProc;
-    spInstance->mAttachedProc0 = proc;
+    spInstance->mCurrentRootProc = rootProc;
+    spInstance->mCurrentProc = proc;
 
     spInstance->addHistory(view->mWorkID);
 }
@@ -206,9 +203,9 @@ CView* CViewRoot::getFullScreenView() {
 // Queues the drawing area, the scissor area and the view area, and makes them current.
 void CViewRoot::pushScissorRects(const ml::CRect16& viewport, const ml::CRect16& scissor, const ml::CRect16& view) {
     if (spInstance != nullptr) {
-        spInstance->mPool0.push(viewport);
-        spInstance->mPool1.push(scissor);
-        spInstance->mPool2.push(view);
+        spInstance->mDrawAreas.push(viewport);
+        spInstance->mScissorAreas.push(scissor);
+        spInstance->mViewAreas.push(view);
         CDeviceGX::getCacheInstance()->cacheScissor(&viewport, &scissor, &view);
     }
 }
@@ -216,20 +213,20 @@ void CViewRoot::pushScissorRects(const ml::CRect16& viewport, const ml::CRect16&
 // Drops the current areas and goes back to the ones before.
 void CViewRoot::popScissorRects() {
     if (spInstance != nullptr) {
-        spInstance->mPool0.pop();
-        spInstance->mPool2.pop();
-        spInstance->mPool1.pop();
-        if (spInstance->mPool0.empty() || spInstance->mPool1.empty() || spInstance->mPool2.empty()) {
+        spInstance->mDrawAreas.pop();
+        spInstance->mViewAreas.pop();
+        spInstance->mScissorAreas.pop();
+        if (spInstance->mDrawAreas.empty() || spInstance->mScissorAreas.empty() || spInstance->mViewAreas.empty()) {
             return;
         }
-        CDeviceGX::getCacheInstance()->cacheScissor(&spInstance->mPool0.back(), &spInstance->mPool1.back(), &spInstance->mPool2.back());
+        CDeviceGX::getCacheInstance()->cacheScissor(&spInstance->mDrawAreas.back(), &spInstance->mScissorAreas.back(), &spInstance->mViewAreas.back());
     }
 }
 
 // Sends the current areas to GX again.
 void CViewRoot::updateViewRoot() {
-    if (spInstance != nullptr && !spInstance->mPool0.empty()) {
-        CDeviceGX::getCacheInstance()->cacheScissor(&spInstance->mPool0.back(), &spInstance->mPool1.back(), &spInstance->mPool2.back());
+    if (spInstance != nullptr && !spInstance->mDrawAreas.empty()) {
+        CDeviceGX::getCacheInstance()->cacheScissor(&spInstance->mDrawAreas.back(), &spInstance->mScissorAreas.back(), &spInstance->mViewAreas.back());
     }
 }
 

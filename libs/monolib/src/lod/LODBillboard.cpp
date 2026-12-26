@@ -9,35 +9,35 @@
 namespace LOD {
 
 
-void LODBillboard::drawLodRecord(LODBillboard* rec, LODElemDesc* obj) {
+void LODBillboard::drawUpright(LODBillboard* rec, LODElemDesc* obj) {
     setAmbientScale(obj->mAmbientScale);
 
-    if ((rec->mFlags & sLodMask) != 0) {
+    if ((rec->mFlags & sLodHideFlags) != 0) {
         if ((rec->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
             if (applyLodTimeFade(rec->mStartMinute * 60, rec->mEndMinute * 60,
-                                  rec->mFadeInMinutes * 60, rec->mFadeOutMinutes * 60) != 0) {
+                                  rec->mFadeInMinutes * 60, rec->mFadeOutMinutes * 60)) {
                 return;
             }
         } else {
-            resetLodFlags();
+            clearFade();
         }
 
-        if (updateLodFade(rec->mFlags) != 0) {
+        if (applyLodWeatherFade(rec->mFlags)) {
             return;
         }
 
         if ((rec->mFlags & LOD_COMMAND_GROUP) != 0) {
-            if (getLodFadeRatio(rec->mGroup, rec->mGroupFadeFrames) != 0) {
+            if (applyLodGroupFade(rec->mGroup, rec->mGroupFadeFrames)) {
                 return;
             }
         }
     } else {
-        resetLodFlags();
+        clearFade();
     }
 
-    selectLodTexCoord(rec->mTexCoordSel);
-    applyLodRecState(rec->mStateIndex);
-    refreshLodView();
+    selectLodVtxLayout(rec->mVtxLayout);
+    applyState(rec->mStateIndex);
+    bindArrays();
 
     ml::CVec3 v[5];
     nw4r::math::VEC3Scale(v[0], sLodCameraRight, obj->mScaleX * rec->mHalfWidth);
@@ -55,8 +55,8 @@ void LODBillboard::drawLodRecord(LODBillboard* rec, LODElemDesc* obj) {
         ml::CVec3 dir;
         ml::CVec3 drawPos;
         if ((obj->mFlags & LODElemDesc::FLAG_MOVING) != 0) {
-            const LODAnimElem* mat = LodMatrixDataTable;
-            mat += LodMatrixIndexTable[LodMatrixSlotBias];
+            const LODAnimElem* mat = LodAnimElems;
+            mat += LodAnimIndices[LodElemIndex];
             ml::CVec3 matPos = mat->mMtx.getTranslation();
             nw4r::math::VEC3Sub(dir, sLodCameraEyePos, matPos);
             dir.normalizeSub();
@@ -75,8 +75,8 @@ void LODBillboard::drawLodRecord(LODBillboard* rec, LODElemDesc* obj) {
             GXTexCoord1x8(rec->mTexCoords[i]);
         }
     } else if ((obj->mFlags & LODElemDesc::FLAG_MOVING) != 0) {
-        u16 idx = LodMatrixIndexTable[LodMatrixSlotBias];
-        const LODAnimElem* mat = &LodMatrixDataTable[idx];
+        u16 idx = LodAnimIndices[LodElemIndex];
+        const LODAnimElem* mat = &LodAnimElems[idx];
         for (int i = 0; i < 4; i++) {
             GXPosition3f32(mat->mMtx.m[0][3] + v[i].x, mat->mMtx.m[1][3] + v[i].y, mat->mMtx.m[2][3] + v[i].z);
             GXColor1x16(rec->mColorIndex);

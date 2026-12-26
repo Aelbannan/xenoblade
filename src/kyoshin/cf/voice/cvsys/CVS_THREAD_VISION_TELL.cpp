@@ -1,6 +1,4 @@
-// CVS_THREAD_VISION_TELL: Voice thread for "Vision Tell" audio events.
-// Five functions: completion callback, voice removal, constructor,
-// slot-1 advance/play, slot-2 advance/play.
+// Voice thread for the lines when the leader tells another member about a vision.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -13,39 +11,34 @@
 
 namespace cf {
 
-// Factory for CVS_THREAD_VISION_TELL. The priority slot is reserved first,
-// then the object is placement-constructed in the voice arena and the first
-// voice-event handler is installed.
 CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(cf::CfObjectActor* teller, cf::CfObjectActor* target) {
-    if (CCharVoiceMan::dispatchById(0x32, 1) == 0) return nullptr;
+    if (CCharVoiceMan::claimChannel(0x32, 1) == 0) return nullptr;
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_TELL));
     if (mem == nullptr) return nullptr;
 
     CVS_THREAD_VISION_TELL* thread = new (mem) CVS_THREAD_VISION_TELL(teller, target);
     thread->mState = static_cast<State>(
-        &CVS_THREAD_VISION_TELL::playSlot1);
+        &CVS_THREAD_VISION_TELL::speak);
     return thread;
 }
 
-// Advance/play function for voice slot 1 (slot1).
-void CVS_THREAD_VISION_TELL::playSlot1() {
+// The leader speaks.
+void CVS_THREAD_VISION_TELL::speak() {
     mState = static_cast<State>(
-        &CVS_THREAD_VISION_TELL::playSlot2);
-    cf::CfObjectActor* speaker = this->slot1;
+        &CVS_THREAD_VISION_TELL::answer);
+    cf::CfObjectActor* speaker = this->mSpeaker;
 
-    // Both slots must be populated
     if (speaker == nullptr) return;
-    if (this->slot2 == nullptr) return;
+    if (this->mAnswerer == nullptr) return;
 
     if (speaker->isDead()) return;
 
-    // Get iterator from slot 2 handle
-    if (!isVoiceMemberId(getVoiceMemberId(this->slot2))) return;
+    if (!isVoiceMemberId(getVoiceMemberId(this->mAnswerer))) return;
 
-    // Select voice ID based on iterator value
+    // Each member is called by name.
     int voiceId;
-    switch (getVoiceMemberId(this->slot2)) {
+    switch (getVoiceMemberId(this->mAnswerer)) {
     case cf::CHARA_REYN:
         voiceId = 0xC9;
         break;
@@ -56,7 +49,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         voiceId = 0xCB;
         break;
     case cf::CHARA_RIKI:
-        voiceId = (!isVoicePair26(this->slot1, this->slot2)) ? 0xCC : 0x76F;
+        voiceId = (!isEarlyReynAndRiki(this->mSpeaker, this->mAnswerer)) ? 0xCC : 0x76F;
         break;
     case cf::CHARA_MELIA:
         voiceId = 0xCD;
@@ -65,66 +58,61 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         voiceId = 0xCE;
         break;
     case cf::CHARA_SHULK:
-        voiceId = (checkVoicePairGate(this->slot1, this->slot2) == 0) ? 0xCF : 0x51A;
+        voiceId = (isEarlyMeliaAndShulk(this->mSpeaker, this->mAnswerer) == 0) ? 0xCF : 0x51A;
         break;
     default:
         this->EndThread();
         return;
     }
 
-    cf::CfObjectMove* voicePtr = this->slot1;
+    cf::CfObjectMove* voicePtr = this->mSpeaker;
 
-    // Try to play the selected voice
     if (tryRequestVoice(voicePtr, voiceId) == 0) {
         this->EndThread();
     }
 }
 
-// Plays the answer of the second speaker.
-void CVS_THREAD_VISION_TELL::playSlot2() {
+// The member who was told answers.
+void CVS_THREAD_VISION_TELL::answer() {
     if (isThreadVoiceActive()) {
         return;
     }
 
     mState = static_cast<State>(
-        &CVS_THREAD_VISION_TELL::notifyComplete);
-    cf::CfObjectActor* speaker = this->slot2;
+        &CVS_THREAD_VISION_TELL::waitEnd);
+    cf::CfObjectActor* speaker = this->mAnswerer;
 
-    // Initial active-state gate on the slot-2 handle (read once here).
     if (speaker == nullptr) return;
     if (speaker->isDead()) return;
 
-    // Iterator active?
-    if (isVoiceMemberId(getVoiceMemberId(this->slot2))) {
-        // Slot-1 voice is in an active state (1): play the scripted voice.
-        if (this->slot1 != nullptr && getVoiceMemberId(this->slot1) == 1) {
-            cf::CfObjectMove* voicePtr = this->slot2;
+    if (isVoiceMemberId(getVoiceMemberId(this->mAnswerer))) {
+        // An answer to Shulk.
+        if (this->mSpeaker != nullptr && getVoiceMemberId(this->mSpeaker) == cf::CHARA_SHULK) {
+            cf::CfObjectMove* voicePtr = this->mAnswerer;
             if (tryRequestVoice(voicePtr, 0x12D) == 0) {
                 this->EndThread();
             }
             return;
         }
 
-        // Random slot-2 voice from the first table.
-        cf::CfObjectMove* voicePtr = this->slot2;
-        if (tryRequestVoice(voicePtr, visionTellActiveVoiceIds[ml::math::mtRand(4)]) == 0) {
+        cf::CfObjectMove* voicePtr = this->mAnswerer;
+        if (tryRequestVoice(voicePtr, sVisionTellAnswerVoiceIds[ml::math::mtRand(4)]) == 0) {
             this->EndThread();
         }
         return;
     }
 
-    if (getVoiceMemberId(this->slot2) == 8 ||
-        getVoiceMemberId(this->slot2) == 10) {
-        // Random slot-2 voice from the second table.
-        cf::CfObjectMove* voicePtr = this->slot2;
-        if (tryRequestVoice(voicePtr, visionTellInactiveVoiceIds[ml::math::mtRand(3)]) == 0) {
+    if (getVoiceMemberId(this->mAnswerer) == 8 ||
+        getVoiceMemberId(this->mAnswerer) == 10) {
+        cf::CfObjectMove* voicePtr = this->mAnswerer;
+        if (tryRequestVoice(voicePtr, sVisionTellGuestAnswerVoiceIds[ml::math::mtRand(3)]) == 0) {
             this->EndThread();
         }
     }
 }
 
-// Completion callback: if no active voice, end the thread.
-void CVS_THREAD_VISION_TELL::notifyComplete() {
+// Ends the thread when the last line is over.
+void CVS_THREAD_VISION_TELL::waitEnd() {
     if (!isThreadVoiceActive()) {
         EndThread();
     }
@@ -133,12 +121,12 @@ void CVS_THREAD_VISION_TELL::notifyComplete() {
 void CVS_THREAD_VISION_TELL::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    if (slot1 == voicePtr) {
-        this->slot1 = nullptr;
+    if (mSpeaker == voicePtr) {
+        this->mSpeaker = nullptr;
     }
 
-    if (slot2 == voicePtr) {
-        this->slot2 = nullptr;
+    if (mAnswerer == voicePtr) {
+        this->mAnswerer = nullptr;
     }
 }
 
@@ -148,16 +136,16 @@ int CVS_THREAD_VISION_TELL::GetPriority() {
 
 } // namespace cf
 
-// name-guess: active-phase vision-tell voice IDs from usage in playSlot2.
-s16 visionTellActiveVoiceIds[4] = {
+// Answers of the seven party members. name-guess
+s16 sVisionTellAnswerVoiceIds[4] = {
     0x12E,
     0x131,
     0x132,
     0x133,
 };
 
-// name-guess: inactive-phase vision-tell voice IDs from usage in playSlot2.
-s16 visionTellInactiveVoiceIds[4] = {
+// Answers of the voice members 8 and 10; the last entry is not used. name-guess
+s16 sVisionTellGuestAnswerVoiceIds[4] = {
     0x131,
     0x132,
     0x133,

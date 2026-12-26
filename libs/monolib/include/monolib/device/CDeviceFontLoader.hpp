@@ -6,7 +6,7 @@
 class CFileHandle;
 class CEventFile;
 
-// Work thread that streams the system font file and hands it to CDeviceFont.
+// Work thread that reads a font file and hands it to CDeviceFont.
 // size: 0x210
 class CDeviceFontLoader : public CWorkThread {
 public:
@@ -21,9 +21,9 @@ public:
 
     //0x0: vtable
     //0x0-1c4: CWorkThread
-    u32 mFontArg;              // 0x1C4 setFontPath arg (callers pass 1); forwarded to createFontInfo
+    u32 mFontId;               // 0x1C4 id the font will have (name-guess)
     char mFileName[64];        // 0x1C8
     u32 mFileNameLen;          // 0x208
     CFileHandle* mFileHandle;  // 0x20C
-    void setFontPath(u32 fontArg, const char* pPath);
+    void setFontPath(u32 fontId, const char* pPath);
 };

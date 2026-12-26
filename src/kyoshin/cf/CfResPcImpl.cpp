@@ -88,7 +88,7 @@ void cf::CfResPcImpl::forceReload() {
             ResInfoTable* inst = CfRes::getTable();
             s16 state = mMotionEntryIndex;
             if (inst != nullptr && state > 0) {
-                CfRes::tryReregisterSlot(state, res);
+                CfRes::tryDropEneNpcFile(state, res);
                 release();
             }
         }
@@ -138,7 +138,7 @@ void cf::CfResPcImpl::playSound(int soundId, int relayId, int priority, f32 volu
     s16 state = mSharedSlot;
     if (state >= 0 && isParentLive()) {
         cf::CfSoundSlot* slot =
-            CfSoundMan::touchSlotById((u16)CfSoundMan::playActorParam(state + 2, soundId, mObject->mObjectId, volume, maxVolume));
+            CfSoundMan::getSlotById((u16)CfSoundMan::playSoundAtObject(state + 2, soundId, mObject->mObjectId, volume, maxVolume));
         if (slot != nullptr && priority != 0 && slot->mHandle.IsAttachedSound()) {
             slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(priority);
         }
@@ -148,14 +148,14 @@ void cf::CfResPcImpl::playSound(int soundId, int relayId, int priority, f32 volu
 void cf::CfResPcImpl::stopSound(int soundId, int fade) {
     s16 state = mSharedSlot;
     if (state >= 0 && isParentLive()) {
-        CfSoundMan::stopSlotByMode(state + 2, soundId, fade);
+        CfSoundMan::stopSound(state + 2, soundId, fade);
     }
 }
 
 void cf::CfResPcImpl::pauseSound(int soundId, bool pause, int fade) {
     s16 state = mSharedSlot;
     if (state >= 0 && isParentLive()) {
-        CfSoundMan::pauseSlotByMode(state + 2, soundId, pause, fade);
+        CfSoundMan::pauseSound(state + 2, soundId, pause, fade);
     }
 }
 
@@ -178,13 +178,13 @@ int cf::CfResPcImpl::requestBattleMotion() {
         if (state < 0) {
             return 0;
         }
-        u32 token = (cf::CfBdat::resolveWpnTok(CtrlObjectParamWork::getCharEntry(result)->mItemRows[5]) >> 20) & 0x7F;
+        u32 token = (cf::CfBdat::toWeaponRes(CtrlObjectParamWork::getCharEntry(result)->mItemRows[5]) >> 20) & 0x7F;
         if ((result == 4 || (u32)(result - 0xC) <= 1) && token == 0x2B) {
             result = (result << 20) | 0x3800AC0A;
         } else {
             result = (result << 20) | 0x3800000A;
         }
-        CfRes::tryResolveByBits(state, result, 3);
+        CfRes::tryLoadPcFile(state, result, 3);
     }
     return result;
 }
@@ -210,7 +210,7 @@ int cf::CfResPcImpl::requestResourceByBits(u32 token, u32 part) {
     if (mEntryIndex < 0) {
         return 0;
     }
-    int ret = CfRes::tryResolveByBits(mEntryIndex, token, 3);
+    int ret = CfRes::tryLoadPcFile(mEntryIndex, token, 3);
     bool ok = ret != 0;
     if (ok) {
         setResId(part, token);
@@ -242,9 +242,9 @@ int cf::CfResPcImpl::requestMotion(int id) {
     }
     int ret;
     if (mObject->mKindFlags & cf::CfObject::KIND_HUMAN_NPC) {
-        ret = CfRes::tryResolveType0(mMotionEntryIndex, id, 5);
+        ret = CfRes::tryLoadEneNpcFile(mMotionEntryIndex, id, 5);
     } else {
-        ret = CfRes::tryResolveByBits(mEntryIndex, id, 3);
+        ret = CfRes::tryLoadPcFile(mEntryIndex, id, 3);
     }
     bool ok = ret != 0;
     if (ok) {
@@ -262,9 +262,9 @@ int cf::CfResPcImpl::requestWeaponMotion(int id) {
     }
     int ret;
     if (mObject->mKindFlags & cf::CfObject::KIND_HUMAN_NPC) {
-        ret = CfRes::tryResolveType0(mWeaponMotionEntryIndex, id, 5);
+        ret = CfRes::tryLoadEneNpcFile(mWeaponMotionEntryIndex, id, 5);
     } else {
-        ret = CfRes::tryResolveByBits(mEntryIndex, id, 3);
+        ret = CfRes::tryLoadPcFile(mEntryIndex, id, 3);
     }
     bool ok = ret != 0;
     if (ok) {
@@ -286,7 +286,7 @@ int cf::CfResPcImpl::requestWeapon(u32 id, u32 hand) {
         return 0;
     }
     mObject->releaseWeapon(hand);
-    int ret = CfRes::tryResolveByBits(state, cf::CfBdat::resolveWpnTok(id), 3);
+    int ret = CfRes::tryLoadPcFile(state, cf::CfBdat::toWeaponRes(id), 3);
     bool ok = ret != 0;
     setResId(6, id);
     if (ok) {
@@ -309,7 +309,7 @@ void cf::CfResPcImpl::setResId(int idx, u32 value)
 {
     if (idx < 8) {
         if ((u32)(idx - 6) <= 1) {
-            value = cf::CfBdat::resolveWpnTok(value);
+            value = cf::CfBdat::toWeaponRes(value);
         }
         mResIds[idx] = value;
     }
@@ -365,13 +365,13 @@ void cf::CfResPcImpl::setSuspended(int suspended) {
         mState = STATE_REQUEST;
         mReloadDelay = 3;
         if (mSharedSlot >= 0) {
-            CfRes::decTblRefByIdx(mSharedSlot);
+            CfRes::releaseBattleMotion(mSharedSlot);
         }
     } else {
         s16 state = mSharedSlot;
         if (state >= 0) {
             int result = requestBattleMotion();
-            CfRes::setTblHandle(state, result);
+            CfRes::setBattleMotion(state, result);
         }
         mObject->mLoadFlags &= ~cf::CfObject::LOAD_RELEASED;
         mObject->mLoadFlags |= cf::CfObject::LOAD_REQUEST;
@@ -383,7 +383,7 @@ void cf::CfResPcImpl::setSuspended(int suspended) {
 // objects.
 inline void cf::CfResPcImpl::requestWeaponEffect(u32 token) {
     if (mEntryIndex >= 0 && !(mObject->mKindFlags & cf::CfObject::KIND_HUMAN_NPC)) {
-        if (CfRes::tryResolveByBits(mEntryIndex, token, 3) != 0) {
+        if (CfRes::tryLoadPcFile(mEntryIndex, token, 3) != 0) {
             mObject->mLoadFlags |= cf::CfObject::LOAD_EFFECT;
         }
     }
@@ -392,7 +392,7 @@ inline void cf::CfResPcImpl::requestWeaponEffect(u32 token) {
 // The weapon's sound archive (token type 20).
 inline void cf::CfResPcImpl::requestWeaponSound(u32 token) {
     if (token != 0 && mEntryIndex >= 0) {
-        if (CfRes::tryResolveByBits(mEntryIndex, token, 3) != 0) {
+        if (CfRes::tryLoadPcFile(mEntryIndex, token, 3) != 0) {
             mObject->mLoadFlags |= cf::CfObject::LOAD_SOUND;
             mState = STATE_LOAD_MODEL;
         }
@@ -458,9 +458,9 @@ void cf::CfResPcImpl::reload() {
         if (inst != nullptr) {
             int ret;
             if (cond != 0) {
-                ret = CfRes::tryDelegateLoad1(v034_0, 4);
+                ret = CfRes::tryPreload(v034_0, 4);
             } else {
-                ret = CfRes::tryDelegateLoad0(v034_0, 4);
+                ret = CfRes::tryLoad(v034_0, 4);
             }
             runSync = 0;
             if (ret != 0) {
@@ -550,7 +550,7 @@ void cf::CfResPcImpl::reload() {
             mWeaponMotionEntry = res;
             mWeaponMotionEntryIndex = -1;
             mObject->mLoadFlags |= cf::CfObject::LOAD_WEAPON_MOTION;
-        } else if (CfRes::tryDelegateLoad1(token, 4) != 0) {
+        } else if (CfRes::tryPreload(token, 4) != 0) {
             u32 foundSerial;
             u32 foundIndex;
             ResInfoEntry* found = inst->findResEntry((u32)token, &foundSerial, &foundIndex);
@@ -822,7 +822,7 @@ void cf::CfResPcImpl::open() {
     }
     if (ok != 0) {
         mState++;
-        mObject->clearStatusEffects();
+        mObject->clearWeaponEffects();
         mtl::MemManager::setMemInitFlag(false);
         CScnItemModelNw4r* model = mObject->mModel;
         if ((mObject->mLoadFlags & cf::CfObject::LOAD_WEAPON0) && mObject->mWeaponModels[0] == nullptr) {
@@ -838,12 +838,12 @@ void cf::CfResPcImpl::open() {
                         f32 rate = mObject->getTransparency();
                         mObject->mWeaponModels[0]->setTransparency(rate);
                     }
-                    if (model->linkToNamedNode(mObject->mWeaponModels[0], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), nullptr) == 0) {
+                    if (model->linkToNamedNode(mObject->mWeaponModels[0], cf::CfBdat::getExwpTag(mObject->mWeaponMounts[0]), nullptr) == 0) {
                         mObject->releaseWeapon(0);
                     } else {
-                        model->setSwingNode(cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 1);
+                        model->setSwingNode(cf::CfBdat::getExwpTag(mObject->mWeaponMounts[0]), 1);
                         if (slot <= 10) {
-                            model->setSwingRates(cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
+                            model->setSwingRates(cf::CfBdat::getExwpTag(mObject->mWeaponMounts[0]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
                         mObject->mWeaponModels[0]->setFixedLight(2, 0);
                     }
@@ -865,12 +865,12 @@ void cf::CfResPcImpl::open() {
                         f32 rate = mObject->getTransparency();
                         mObject->mWeaponModels[1]->setTransparency(rate);
                     }
-                    if (model->linkToNamedNode(mObject->mWeaponModels[1], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), nullptr) == 0) {
+                    if (model->linkToNamedNode(mObject->mWeaponModels[1], cf::CfBdat::getExwpTag(mObject->mWeaponMounts[1]), nullptr) == 0) {
                         mObject->releaseWeapon(1);
                     } else {
-                        model->setSwingNode(cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 1);
+                        model->setSwingNode(cf::CfBdat::getExwpTag(mObject->mWeaponMounts[1]), 1);
                         if (slot <= 10) {
-                            model->setSwingRates(cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
+                            model->setSwingRates(cf::CfBdat::getExwpTag(mObject->mWeaponMounts[1]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
                         mObject->mWeaponModels[1]->setFixedLight(2, 0);
                     }

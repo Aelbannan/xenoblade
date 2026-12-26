@@ -38,7 +38,7 @@ static inline cf::CtrlObjectParamSlots* partySlots() {
 }
 
 // Whether `value` is one of the battle or reserve members.
-static inline bool slotsContain(const cf::CtrlObjectParamSlots* slots, int value) {
+static inline bool partyHas(const cf::CtrlObjectParamSlots* slots, int value) {
     for (int i = 0; i < 3; ++i) {
         if (value == slots->ids.battle[i]) return true;
     }
@@ -50,7 +50,7 @@ static inline bool slotsContain(const cf::CtrlObjectParamSlots* slots, int value
 
 // Whether the character is one of the battle or reserve members.
 static inline bool isPartyMember(int type) {
-    return slotsContain(partySlots(), type);
+    return partyHas(partySlots(), type);
 }
 
 cf::CtrlObjectParamWork* spCtrlObjectParamWork;
@@ -82,7 +82,6 @@ void cf::CtrlObjectParamEquipStats::init() {
     memset(stats, 0, sizeof(stats));
 }
 
-// Armour slots 0-4 hold the item kinds 4-8, the weapon slot 5 holds kind 2.
 CItemData* cf::CtrlObjectParamEquipStats::getItem(int idx) {
     CItemData* result = nullptr;
     if (hasItem(idx)) {
@@ -91,45 +90,45 @@ CItemData* cf::CtrlObjectParamEquipStats::getItem(int idx) {
     return result;
 }
 
-cf::CtrlObjectParamArtsBlock* cf::CtrlObjectParamEquipStats::getStats(u32 index) {
+cf::CtrlObjectParamItemStats* cf::CtrlObjectParamEquipStats::getStats(u32 index) {
     return &stats[index];
 }
 
 // Reads the stats of a slot from its item, or from the row of the character's own part.
 void cf::CtrlObjectParamEquipStats::refresh(int index, cf::CtrlObjectParamEntry* entry) {
-    cf::CtrlObjectParamArtsBlock* blk = &stats[index];
+    cf::CtrlObjectParamItemStats* blk = &stats[index];
     CItemData* item = getItem(index);
-    u32 artsId = 0;
+    u32 row = 0;
     if (item != nullptr) {
-        artsId = item->mWord.mRow;
+        row = item->mWord.mRow;
     } else if (entry->mCharaId >= 9 && item == nullptr) {
-        if (index == 5) {
-            artsId = entry->mItemIds[(u16)index];
+        if (index == cf::CtrlObjectParamEquipStats::SLOT_WEAPON) {
+            row = entry->mItemIds[(u16)index];
         } else {
-            artsId = getItemNameIdFromFamily(entry->mItemIds[(u16)index]);
+            row = getItemRow(entry->mItemIds[(u16)index]);
         }
     }
-    if (artsId != 0) {
-        if (index == 5) {
+    if (row != 0) {
+        if (index == cf::CtrlObjectParamEquipStats::SLOT_WEAPON) {
             BdatHeader* bdat = ::cf::CfBdat::spItmWpnListFileData;
-            blk->flag = getBdatStringColumnValue(bdat, "flag", artsId).b;
-            blk->hitRangeNear = 0.01f * getBdatStringColumnValue(bdat, "hit_range_near", artsId).h;
-            blk->hitRangeFar = 0.01f * getBdatStringColumnValue(bdat, "hit_range_far", artsId).h;
-            blk->dmgLow = getBdatStringColumnValue(bdat, "dmg_low", artsId).s;
-            blk->dmgHi = getBdatStringColumnValue(bdat, "dmg_hi", artsId).s;
-            blk->attLev = getBdatStringColumnValue(bdat, "att_lev", artsId).b;
-            blk->speed = 0.1f * getBdatStringColumnValue(bdat, "speed", artsId).b;
-            blk->grdRate = getBdatStringColumnValue(bdat, "grd_rate", artsId).b;
-            blk->armPhy = getBdatStringColumnValue(bdat, "arm_phy", artsId).b;
-            blk->armEth = getBdatStringColumnValue(bdat, "arm_eth", artsId).b;
-            blk->wpnType = getBdatStringColumnValue(bdat, "wpn_type", artsId).b;
-            blk->elem = getBdatStringColumnValue(bdat, "elem", artsId).b;
+            blk->flag = getBdatStringColumnValue(bdat, "flag", row).b;
+            blk->hitRangeNear = 0.01f * getBdatStringColumnValue(bdat, "hit_range_near", row).h;
+            blk->hitRangeFar = 0.01f * getBdatStringColumnValue(bdat, "hit_range_far", row).h;
+            blk->dmgLow = getBdatStringColumnValue(bdat, "dmg_low", row).s;
+            blk->dmgHi = getBdatStringColumnValue(bdat, "dmg_hi", row).s;
+            blk->attLev = getBdatStringColumnValue(bdat, "att_lev", row).b;
+            blk->speed = 0.1f * getBdatStringColumnValue(bdat, "speed", row).b;
+            blk->grdRate = getBdatStringColumnValue(bdat, "grd_rate", row).b;
+            blk->armPhy = getBdatStringColumnValue(bdat, "arm_phy", row).b;
+            blk->armEth = getBdatStringColumnValue(bdat, "arm_eth", row).b;
+            blk->wpnType = getBdatStringColumnValue(bdat, "wpn_type", row).b;
+            blk->elem = getBdatStringColumnValue(bdat, "elem", row).b;
         } else {
             BdatHeader* bdat = ::cf::CfBdat::spItmEquipListFileData;
-            blk->armPhy = getBdatStringColumnValue(bdat, "arm_phy", artsId).b;
-            blk->armEth = getBdatStringColumnValue(bdat, "arm_eth", artsId).b;
-            blk->armType = getBdatStringColumnValue(bdat, "arm_type", artsId).b;
-            blk->evaRate = getBdatStringColumnValue(bdat, "eva_rate", artsId).b;
+            blk->armPhy = getBdatStringColumnValue(bdat, "arm_phy", row).b;
+            blk->armEth = getBdatStringColumnValue(bdat, "arm_eth", row).b;
+            blk->armType = getBdatStringColumnValue(bdat, "arm_type", row).b;
+            blk->evaRate = getBdatStringColumnValue(bdat, "eva_rate", row).b;
         }
     } else {
         memset(blk, 0, 0x20);
@@ -139,8 +138,6 @@ void cf::CtrlObjectParamEquipStats::refresh(int index, cf::CtrlObjectParamEntry*
 cf::CActorStats* cf::CActorParam::getTableStats() {
     return &this->mTableStats;
 }
-
-// Item BDAT column lookup for the record's family row (kyoshin/cf/CItem.cpp).
 
 u32 cf::ItemImpl::getBdatValue(CItemData* item, const char* col) {
     return item->lookupBdatCol(col);
@@ -155,7 +152,7 @@ void cf::CtrlObjectParamEntry::removeEquipSlot(int index) {
     this->equip.items[index] = -1;
     mItemRows[index] = 0;
     this->equip.refresh(index, this);
-    recollectArtsRows();
+    collectGems();
 }
 
 // One halfword column of an item's list row.
@@ -165,16 +162,16 @@ static inline u16 getItemColumnU16(CItemData* item, const char* col) { // name-g
     return v.h;
 }
 
-// Rescale the weapon's power pair by the arts level (flag 4 weapons).
+// Works out the damage of a weapon that grows with the level of the character.
 static void updateWeaponPower(cf::CtrlObjectParamEntry* entry) {
-    CItemData* item = entry->equip.getItem(5);
+    CItemData* item = entry->equip.getItem(cf::CtrlObjectParamEquipStats::SLOT_WEAPON);
     if (item != nullptr) {
         u16 level = entry->mParam.getTableStats()->level;
-        if ((entry->equip.stats[5].flag & 4) != 0) {
-            entry->equip.stats[5].dmgLow = 1.4f * (level * getItemColumnU16(item, "dmg_low"));
-            entry->equip.stats[5].dmgHi = 1.5f * (level * getItemColumnU16(item, "dmg_hi"));
-            if (entry->equip.stats[5].dmgLow > 999) entry->equip.stats[5].dmgLow = 999;
-            if (entry->equip.stats[5].dmgHi > 999) entry->equip.stats[5].dmgHi = 999;
+        if ((entry->equip.stats[cf::CtrlObjectParamEquipStats::SLOT_WEAPON].flag & cf::CtrlObjectParamItemStats::WEAPON_GROWS) != 0) {
+            entry->equip.stats[cf::CtrlObjectParamEquipStats::SLOT_WEAPON].dmgLow = 1.4f * (level * getItemColumnU16(item, "dmg_low"));
+            entry->equip.stats[cf::CtrlObjectParamEquipStats::SLOT_WEAPON].dmgHi = 1.5f * (level * getItemColumnU16(item, "dmg_hi"));
+            if (entry->equip.stats[cf::CtrlObjectParamEquipStats::SLOT_WEAPON].dmgLow > 999) entry->equip.stats[cf::CtrlObjectParamEquipStats::SLOT_WEAPON].dmgLow = 999;
+            if (entry->equip.stats[cf::CtrlObjectParamEquipStats::SLOT_WEAPON].dmgHi > 999) entry->equip.stats[cf::CtrlObjectParamEquipStats::SLOT_WEAPON].dmgHi = 999;
         }
     }
 }
@@ -202,7 +199,7 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(int index, int value) {
             mItemRows[index] = item->mWord.mRow;
             mItemIds[index] = item->mWord.mId;
         }
-        if (index == 5 && mCharaId == cf::CHARA_SHULK) {
+        if (index == cf::CtrlObjectParamEquipStats::SLOT_WEAPON && mCharaId == cf::CHARA_SHULK) {
             u16 newSlot = item->getId();
             BdatHeader* bdat = ::cf::CfBdat::getItmWpnList();
             carryArtsOver(getBdatStringColumnValue(bdat, "wpn_type", newSlot).b,
@@ -210,10 +207,10 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(int index, int value) {
         }
     }
     equip.refresh(index, this);
-    if (index == 5 && value != -1) {
+    if (index == cf::CtrlObjectParamEquipStats::SLOT_WEAPON && value != -1) {
         updateWeaponPower(this);
     }
-    recollectArtsRows();
+    collectGems();
     mParam.updateStats(
         this);
     if (gmGameFlags & GAME_FLAG_RESTORE_SAVE) {
@@ -232,8 +229,8 @@ void cf::CActorParam::setHp(float val) {
     mCurrentStats.hp = val;
 }
 
-void cf::CtrlObjectParamEntry::refreshArtsStatus() {
-    recollectArtsRows();
+void cf::CtrlObjectParamEntry::refreshGemsAndHeal() {
+    collectGems();
     mParam.updateStats(this);
     mParam.fillHpAndValue08(1);
 }
@@ -255,18 +252,17 @@ void cf::CtrlObjectParamEntry::setEquipSlot3(s32 item) {
 }
 
 void cf::CtrlObjectParamEntry::setEquipSlot4(s32 item) {
-    // Set the item of slot 4, then run the type-8 init path when the
-    // object's type tag is 8 and no actor exists for it.
+    // The talent art of Fiora goes by the type of her armour.
     writeEquipSlot(4, item);
     if (mCharaId == cf::CHARA_FIORA_MECHON) {
         if (findPcByDataId(mCharaId) == nullptr) {
-            learnArtsSlots();
+            learnLevelArts();
         }
     }
 }
 
 void cf::CtrlObjectParamEntry::setEquipSlot5(s32 item) {
-    writeEquipSlot(5, item);
+    writeEquipSlot(cf::CtrlObjectParamEquipStats::SLOT_WEAPON, item);
 }
 
 s16 cf::CtrlObjectParamEntry::getEquipSlot(unsigned long index) {
@@ -274,27 +270,24 @@ s16 cf::CtrlObjectParamEntry::getEquipSlot(unsigned long index) {
 }
 
 void cf::CtrlObjectParamEntry::setSlotRowId(u16 index, u16 value) {
-    // Resolve the item family (outputs discarded), then store value into the
-    // u16 row this at +2.
-    u16 a;
-    u16 b;
-    getItemFamilyBdat(value, &a, &b);
+    // The kind and the row are not used.
+    u16 kind;
+    u16 row;
+    getItemKindBdat(value, &kind, &row);
     mItemIds[index] = value;
 }
 
-u32 cf::CtrlObjectParamEntry::getSlotRes(u16 value) {
-    // 0xFFFF is an empty slot.
-    u16 entry = mItemIds[value];
-    u32 itemId = entry;
-    if (entry == 0xFFFF) itemId = 0;
+u32 cf::CtrlObjectParamEntry::getSlotRes(u16 slot) {
+    u16 id = mItemIds[slot];
+    u32 itemId = id;
+    if (id == 0xFFFF) itemId = 0;
     if (itemId != 0)
-        return CfBdat::resolveItem(mCharaId, itemId, 0);
-    return CfBdat::getPcPartsRes(mCharaId, (s16)itemId, (u16)(value + 1), 0);
+        return CfBdat::getItemRes(mCharaId, itemId, 0);
+    return CfBdat::getPcPartsRes(mCharaId, (s16)itemId, (u16)(slot + 1), 0);
 }
 
-// Locate the (type, index) pair for value a and for value b; when both are
-// present, swap them.
-int cf::CtrlObjectParamSlots::swapValues(u8 a, u8 b) {
+// Lets two members change places. Returns 0 when one of them is not in the party.
+int cf::CtrlObjectParamSlots::swapMembers(u8 a, u8 b) {
     int typeA = 0;
     int indexA = 0;
     int typeB = 0;
@@ -310,13 +303,13 @@ int cf::CtrlObjectParamSlots::swapValues(u8 a, u8 b) {
 int cf::CtrlObjectParamSlots::swapEntries(int firstType, int firstIndex, int secondType, int secondIndex) {
     int* first = nullptr;
     int* second = nullptr;
-    if (firstType == 1)
+    if (firstType == cf::CtrlObjectParamPartyIds::PARTY_BATTLE)
         first = &ids.battle[firstIndex];
-    else if (firstType == 2)
+    else if (firstType == cf::CtrlObjectParamPartyIds::PARTY_RESERVE)
         first = &ids.reserve[firstIndex];
-    if (secondType == 1)
+    if (secondType == cf::CtrlObjectParamPartyIds::PARTY_BATTLE)
         second = &ids.battle[secondIndex];
-    else if (secondType == 2)
+    else if (secondType == cf::CtrlObjectParamPartyIds::PARTY_RESERVE)
         second = &ids.reserve[secondIndex];
     int value = *first;
     *first = *second;
@@ -324,22 +317,22 @@ int cf::CtrlObjectParamSlots::swapEntries(int firstType, int firstIndex, int sec
     return 1;
 }
 
-// Whether value is in the party, in battle or in reserve.
-bool cf::CtrlObjectParamSlots::hasValue(int value) {
-    return slotsContain(this, value);
+// Whether the character is one of the battle or reserve members.
+bool cf::CtrlObjectParamSlots::hasMember(int value) {
+    return partyHas(this, value);
 }
 
 bool cf::CtrlObjectParamSlots::findTypeIndex(int value, int* type, int* index) {
     for (int i = 0; i < 3; ++i) {
         if (ids.battle[i] == value) {
-            *type = 1;
+            *type = cf::CtrlObjectParamPartyIds::PARTY_BATTLE;
             *index = i;
             return 1;
         }
     }
     for (int i = 0; i < 6; ++i) {
         if (ids.reserve[i] == value) {
-            *type = 2;
+            *type = cf::CtrlObjectParamPartyIds::PARTY_RESERVE;
             *index = i;
             return 1;
         }
@@ -391,12 +384,12 @@ int cf::CtrlObjectParamSlots::moveToHead(unsigned int value) {
     return 1;
 }
 
-int cf::CtrlObjectParamSlots::insertValue(int value, int type) { return insertEntry(value, type, -1); }
+int cf::CtrlObjectParamSlots::addMember(int value, int type) { return insertMember(value, type, -1); }
 
-int cf::CtrlObjectParamSlots::insertEntry(int value, int type, int index) {
+int cf::CtrlObjectParamSlots::insertMember(int value, int type, int index) {
     // Index -1 takes the first free slot.
-    if (slotsContain(this, value)) return 0;
-    if (type == 1) {
+    if (partyHas(this, value)) return 0;
+    if (type == cf::CtrlObjectParamPartyIds::PARTY_BATTLE) {
         if (index != -1) {
             if (ids.battle[index] != 0) return 0;
             ids.battle[index] = value;
@@ -409,7 +402,7 @@ int cf::CtrlObjectParamSlots::insertEntry(int value, int type, int index) {
             }
         }
         return 0;
-    } else if (type == 2) {
+    } else if (type == cf::CtrlObjectParamPartyIds::PARTY_RESERVE) {
         if (index != -1) {
             if (ids.reserve[index] != 0) return 0;
             ids.reserve[index] = value;
@@ -426,7 +419,7 @@ int cf::CtrlObjectParamSlots::insertEntry(int value, int type, int index) {
     return 0;
 }
 
-int cf::CtrlObjectParamSlots::clearValue(int value) {
+int cf::CtrlObjectParamSlots::removeMember(int value) {
     for (int i = 0; i < 3; ++i) {
         if (ids.battle[i] == value) {
             ids.battle[i] = 0;
@@ -525,8 +518,6 @@ void cf::CtrlObjectParamWork::clearItemBits() {
 }
 
 char* cf::CtrlObjectParamWork::setMap(u16 mapId, u16 areaId, const char* srcStr) {
-    // Save the current block to mPrevMap, then write the two ids and the
-    // caller's name.
     cf::CtrlObjectParamWork* work =
         spCtrlObjectParamWork;
     work->mPrevMap = work->mMap;
@@ -634,8 +625,8 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
             *mParam.getElemTolDir() |= cf::CActorParam::TOL_DIR_FRONT | cf::CActorParam::TOL_DIR_BACK |
                 cf::CActorParam::TOL_DIR_SIDE;
             int rowType = mCharaId;
-            if (rowType == 4) {
-                if (readWeaponType() == 1) rowType = 12;
+            if (rowType == cf::CHARA_DUNBAN) {
+                if (readWeaponType() == 1) rowType = 12; // the row of Dunban with a weapon of type 1
             }
             cf::CActorParam* param = &mParam;
             param->mTpAtk = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
@@ -677,8 +668,8 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
             *mParam.getElemTolDir() |= cf::CActorParam::TOL_DIR_FRONT | cf::CActorParam::TOL_DIR_BACK |
                 cf::CActorParam::TOL_DIR_SIDE;
             int rowType = mCharaId;
-            if (rowType == 4) {
-                if (readWeaponType() == 1) rowType = 12;
+            if (rowType == cf::CHARA_DUNBAN) {
+                if (readWeaponType() == 1) rowType = 12; // the row of Dunban with a weapon of type 1
             }
             cf::CActorParam* param = &mParam;
             param->mTpAtk = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
@@ -691,12 +682,11 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
             if (getBdatStringColumnValue(bdat, "guest", mCharaId).b != 0) param->mNamed = 1;
             setTableLevel(record->level);
         }
-        // Re-arm the arts list and refresh the actor param.
         rebuildArtsSet();
         initArtsSlotSet();
-        reapplyArtsSet();
+        learnSkills();
         if (actor != nullptr) {
-            syncParamFromActor();
+            copyParamToActor();
         }
     }
 }
@@ -749,13 +739,13 @@ void cf::CtrlObjectParamEntry::activateCharRow() {
         this->mParam.clearRecasts();
         this->mParam.clearTimedStatuses();
     }
-    syncParamFromActorEx(1);
+    updateParam(1);
     this->mParam.setTensionLevel(TENSION_NORMAL);
     CTensionGauge* gauge = this->mParam.getTensionGauge();
     s32 x = (s32)(gauge->mScale * (f32)(u32)gauge->mThresholds[gauge->mLevel]);
     this->mParam.setTensionValue(x / 2);
     if (actor != nullptr) {
-        syncParamFromActor();
+        copyParamToActor();
     }
 }
 
@@ -763,16 +753,15 @@ CTensionGauge* cf::CActorParam::getTensionGauge() {
     return &this->mTension;
 }
 
-// Rebuild the arts set from the weapon: slot the learned arts of the weapon
-// type's row, fill every slotted record from its pc_arts row, keep the running
-// values of arts that stay slotted, and refresh the live actor.
+// Sets the arts up for the weapon: takes the palettes of its type, reads the values of each art from its row and keeps
+// the recast times that run.
 void cf::CtrlObjectParamEntry::rebuildArtsSet() {
-    u16 weaponRow = mItemIds[5];
+    u16 weaponRow = mItemIds[cf::CtrlObjectParamEquipStats::SLOT_WEAPON];
     if (weaponRow == 0) {
         return;
     }
     cf::CfObjectActor* actor = findPcByDataId(mCharaId);
-    // The live arts, kept for the cooldowns restored at the end.
+    // Kept for the recast times.
     cf::CArtsSet old;
     if (actor != nullptr) {
         old = *actor->getArtsSet();
@@ -780,7 +769,6 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
     mParam.getArtsSet()->reset();
     mParam.getArtsSet()->mWeaponRow = weaponRow;
 
-    // Slot the learned arts of the weapon type's row.
     BdatHeader* artsList = CBdat::getInstance()->getFP("pc_arts");
     cf::CtrlObjectParamArtsTable* table = getArtsTable();
     BdatValue type = getBdatStringColumnValue(cf::CfBdat::spItmWpnListFileData, "wpn_type", weaponRow);
@@ -816,10 +804,9 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
             }
         }
     } else {
-        learnArtsSlots();
+        learnLevelArts();
     }
 
-    // Fill each slotted art's record from its pc_arts row.
     for (int r = 0; r < 3; r++) {
         for (int c = 0; c < 8; c++) {
             int id = mParam.getArtsSet()->getArtsSlotRC(r, c);
@@ -877,7 +864,6 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
         }
     }
 
-    // Carry the running values over to the arts that stay slotted.
     if (actor != nullptr) {
         for (int i = 0; i < 8; i++) {
             for (int j = 0; j < 8; j++) {
@@ -888,56 +874,55 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
                 }
             }
         }
-        syncParamFromActor();
+        copyParamToActor();
     }
 }
 
-// Fills the action ids of the arts set and the auto attacks from the bdat columns of the
-// character.
+// Sets up the auto attacks from the columns of the weapon, or without one from those of the character.
 void cf::CtrlObjectParamEntry::initArtsSlotSet() {
-    u16 artsKey = mItemIds[5];
+    u16 weaponRow = mItemIds[cf::CtrlObjectParamEquipStats::SLOT_WEAPON];
     mParam.getAttackSet()->resetAttackSetArts();
-    if (artsKey == 0) {
+    if (weaponRow == 0) {
         BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
         BdatValue attack1 = getBdatStringColumnValue(bdat, "atk1", mCharaId);
-        cf::CAttackSet* data = mParam.getAttackSet();
-        data->setArtsId(0, attack1.b);
+        cf::CAttackSet* attacks = mParam.getAttackSet();
+        attacks->setArtsId(0, attack1.b);
         BdatValue attack2 = getBdatStringColumnValue(bdat, "atk2", mCharaId);
-        data = mParam.getAttackSet();
-        data->setArtsId(1, attack2.b);
+        attacks = mParam.getAttackSet();
+        attacks->setArtsId(1, attack2.b);
         BdatValue attack3 = getBdatStringColumnValue(bdat, "atk3", mCharaId);
-        data = mParam.getAttackSet();
-        data->setArtsId(2, attack3.b);
-        data = mParam.getAttackSet();
-        data->setArtsId(3, 0);
-        data = mParam.getAttackSet();
-        data->setArtsId(4, 0);
-        data = mParam.getAttackSet();
-        data->setArtsId(5, 0);
+        attacks = mParam.getAttackSet();
+        attacks->setArtsId(2, attack3.b);
+        attacks = mParam.getAttackSet();
+        attacks->setArtsId(3, 0);
+        attacks = mParam.getAttackSet();
+        attacks->setArtsId(4, 0);
+        attacks = mParam.getAttackSet();
+        attacks->setArtsId(5, 0);
     } else {
         BdatHeader* bdat = ::cf::CfBdat::spItmWpnListFileData;
-        for (int loop = 0; loop < 6; loop++) {
-            if (loop >= 3) {
-                mParam.getAttackSet()->setArtsId(loop, 0);
+        for (int i = 0; i < 6; i++) {
+            if (i >= 3) {
+                mParam.getAttackSet()->setArtsId(i, 0);
             } else {
                 char col[8] = "atk?";
-                col[3] = (loop + 1) % 10 + '0';
-                mParam.getAttackSet()->setArtsId(loop, getBdatStringColumnValue(bdat, col, artsKey).b);
+                col[3] = (i + 1) % 10 + '0';
+                mParam.getAttackSet()->setArtsId(i, getBdatStringColumnValue(bdat, col, weaponRow).b);
             }
         }
         BdatHeader* fp = CBdat::getInstance()->getFP("pc_atk");
         for (int i = 0; i < 6; i++) {
-            int slot = mParam.getAttackSet()->getArtsId(i);
+            int id = mParam.getAttackSet()->getArtsId(i);
             cf::CAttackParam* atk = mParam.getAttackSet()->getAtkParam(i);
-            if (slot == 0) {
+            if (id == 0) {
                 atk->clearArtsRecord();
             } else {
-                atk->mName = getBdatStringColumnValue(fp, "name", slot).asStr();
-                atk->mFlags = getBdatStringColumnValue(fp, "flag", slot).h;
+                atk->mName = getBdatStringColumnValue(fp, "name", id).asStr();
+                atk->mFlags = getBdatStringColumnValue(fp, "flag", id).h;
                 atk->mCast = 0.0f;
                 atk->mRecast = 0.0f;
-                atk->mDex = (s16)(s8)getBdatStringColumnValue(fp, "dex", slot).b;
-                atk->mRate[0] = getBdatStringColumnValue(fp, "rate", slot).b;
+                atk->mDex = (s16)(s8)getBdatStringColumnValue(fp, "dex", id).b;
+                atk->mRate[0] = getBdatStringColumnValue(fp, "rate", id).b;
                 atk->mRate[1] = 0;
                 atk->mElem = 0;
                 atk->mArtsType = 0;
@@ -951,15 +936,15 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
                 atk->mRangeType = 0;
                 f32 v = *mParam.getAttackAngle();
                 atk->mRangeVal = (s16)(v * ml::rad2deg);
-                u8 action = getBdatStringColumnValue(fp, "act_idx", slot).b;
+                u8 action = getBdatStringColumnValue(fp, "act_idx", id).b;
                 atk->mActIdx = action;
                 atk->mIdx = action;
-                if (equip.stats[5].flag & 8) atk->mFlags |= 0x2000000;
-                if (equip.stats[5].flag & 7) atk->mFlags |= 0x1000000;
+                if (equip.stats[cf::CtrlObjectParamEquipStats::SLOT_WEAPON].flag & 8) atk->mFlags |= cf::CAttackParam::ARTS_FLAG_HIT_SOUND_B;
+                if (equip.stats[cf::CtrlObjectParamEquipStats::SLOT_WEAPON].flag & 7) atk->mFlags |= cf::CAttackParam::ARTS_FLAG_HIT_SOUND_A;
             }
         }
         if (findPcByDataId(mCharaId) != nullptr) {
-            syncParamFromActor();
+            copyParamToActor();
         }
     }
 }
@@ -995,17 +980,17 @@ void cf::CtrlObjectParamEntry::setTableLevel(u16 val) {
     stats->eth = rawC.s;
     cf::CfObjectActor* actor = findPcByDataId(mCharaId);
     if (actor != nullptr) {
-        syncParamFromActorEx(0);
+        updateParam(0);
     }
     u16 count = stats->level;
     if (count < val) {
         while (count < val) {
             raiseLevelBy(1);
             if (actor != nullptr) {
-                syncParamFromActor();
+                copyParamToActor();
             }
             count++;
-            learnArtsSlots();
+            learnLevelArts();
         }
     }
     stats->hp = stats->maxHp;
@@ -1037,13 +1022,13 @@ void cf::CtrlObjectParamEntry::growStatsTo(u16 valueArg) {
     int i = 0;
     do {
         BdatValue colRaw = getBdatStringColumnValue(statBdat, pCol[i], mCharaId);
-        u32 colByte = colRaw.h;
+        u32 highest = colRaw.h;
         u32 current = 0;
         if (i == 0) current = (u32)tableStats->maxHp;
         else if (i == 1) current = tableStats->str;
         else if (i == 2) current = tableStats->agi;
         else if (i == 3) current = tableStats->eth;
-        u32 diff = colByte - current;
+        u32 diff = highest - current;
         u32 newVal = (u32)((f32)current +
                            ((25.0f + 120.0f * (f32)diff / (120.0f - (f32)valueArg)) / 50.0f));
         u32 delta = newVal - current;
@@ -1061,14 +1046,13 @@ void cf::CtrlObjectParamEntry::growStatsTo(u16 valueArg) {
 void cf::CtrlObjectParamEntry::raiseLevelBy(int amount) {
     cf::CActorStats* stats = mParam.getTableStats();
     u16 target = (u16)(stats->level + amount);
-    while (amount != 0 && stats->level < target && stats->level < 0x63) {
-        // one level per iteration; growStatsTo updates stats->mCharaId
+    while (amount != 0 && stats->level < target && stats->level < 99) {
         growStatsTo((u16)(stats->level + 1));
     }
     updateWeaponPower(this);
 }
 
-void cf::CtrlObjectParamEntry::syncParamFromActor() {
+void cf::CtrlObjectParamEntry::copyParamToActor() {
     cf::CActorParam* obj = findPcByDataId(mCharaId);
     if (obj != nullptr) {
         cf::CActorParam* value = obj->getActorParam();
@@ -1078,9 +1062,8 @@ void cf::CtrlObjectParamEntry::syncParamFromActor() {
 
 cf::CActorParam* cf::CActorParam::getActorParam() { return this; }
 
-// Takes the parameters over from the live actor, or sets the stored ones up when there is
-// none.
-void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 saveState) {
+// Takes the parameters over from the live actor, or works out the stats of the stored ones when there is none.
+void cf::CtrlObjectParamEntry::updateParam(u32 saveState) {
     cf::CActorParam* actor = findPcByDataId(mCharaId);
     if (actor != nullptr) {
         actor->updateTick(saveState, 0.0f);
@@ -1093,7 +1076,7 @@ void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 saveState) {
 
 // Learns every art whose level is reached and puts it into the first free palette slot.
 // Returns nonzero when one was learned.
-int cf::CtrlObjectParamEntry::learnArtsSlots() {
+int cf::CtrlObjectParamEntry::learnLevelArts() {
     cf::CtrlObjectParamArtsRow* row;
     bool learnFlag = false;
     if (mCharaId == cf::CHARA_FIORA) {
@@ -1102,10 +1085,10 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
         }
     }
     cf::CfObjectActor* actor1 = findPcByDataId(mCharaId);
-    syncParamFromActorEx(0);
+    updateParam(0);
     BdatHeader* fp = CBdat::getInstance()->getFP("pc_arts");
     BdatHeader* itemBdat = ::cf::CfBdat::spItmWpnListFileData;
-    u16 rowKey = mItemIds[5];
+    u16 rowKey = mItemIds[cf::CtrlObjectParamEquipStats::SLOT_WEAPON];
     u8 rowIdx = getBdatStringColumnValue(itemBdat, "wpn_type", rowKey).b;
     row = &artsTable.rows[rowIdx];
     for (int gridRow = 0; gridRow < 3; gridRow++) {
@@ -1118,7 +1101,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             u8 col2 = getBdatStringColumnValue(fp, "idx", artsId).b;
             cf::CtrlObjectParamArtsState* slotRow = row->getArts(col2);
             if (mCharaId == cf::CHARA_FIORA_MECHON && gridRow == 2) {
-                u16 level = getItemNameIdFromFamily(mItemIds[4]);
+                u16 level = getItemRow(mItemIds[4]);
                 BdatHeader* armorBdat = ::cf::CfBdat::spItmEquipListFileData;
                 if (level != 0) {
                     artsId = artsId + getBdatStringColumnValue(armorBdat, "arm_type", level).b - 4;
@@ -1169,13 +1152,13 @@ u32 cf::CActorParam::getBaseLevel() {
 
 void cf::CActorParam::loadArtsSet() {}
 
-// Learns one art and puts it into the first free palette slot.
-void cf::CtrlObjectParamEntry::claimArtsSlotRow(int artsId) {
+// Learns one art and puts it into the first free palette slot. Art 0x76 takes the last slot when none is free.
+void cf::CtrlObjectParamEntry::learnArts(int artsId) {
     cf::CtrlObjectParamArtsRow* rows;
     if (artsId == 0) return;
     cf::CActorParam* actor = findPcByDataId(mCharaId);
-    syncParamFromActorEx(0);
-    u16 rowKey = mItemIds[5];
+    updateParam(0);
+    u16 rowKey = mItemIds[cf::CtrlObjectParamEquipStats::SLOT_WEAPON];
     rows = artsTable.rows;
     BdatHeader* fp = CBdat::getInstance()->getFP("pc_arts");
     BdatValue v = getBdatStringColumnValue(
@@ -1186,7 +1169,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int artsId) {
     int col = artsIndex.b;
     if (rows[rowIdx].arts[col].mLevel != 0) return;
 
-    // Character 1 has a second palette for its arts from number 8 on.
+    // Shulk has a second palette for his arts from number 8 on.
     int found = 0;
     int i = 0;
     rows[rowIdx].arts[col].mLevel = 1;
@@ -1208,51 +1191,49 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int artsId) {
     }
     rebuildArtsSet();
     if (actor != nullptr) {
-        syncParamFromActor();
+        copyParamToActor();
         actor->loadArtsSet();
     }
     cf::CHelpManager::sInstance->mLearnedArts = 1;
 }
 
 
-// Percentages for the experience (`outA`) and AP (`outB`) a character gets: 100, 25 more with
-// `flag`, plus skills (0x86 and 0x8D always, 0x87 by day, 0x88 at night) and status 0xB7/0xB8.
-void cf::CtrlObjectParamWork::getExpApRates(u32 rowIndex, int* outA, int* outB,
-                              int level, int enemyLevel, int flag) {
-    cf::CActorParamStatusTable* lookup = &spCtrlObjectParamWork->entries[(u16)rowIndex].mStatusTable;
-    *outB = 100;
-    *outA = 100;
-    if (flag != 0) {
-        *outA = 125;
-        *outB += 25;
+// Percentages for the experience and AP a character gets: 100, 25 more with
+// `bonus`, plus those of the skills and of the two statuses.
+void cf::CtrlObjectParamWork::getExpApRates(u32 charaId, int* expRate, int* apRate,
+                              int level, int enemyLevel, int bonus) {
+    cf::CActorParamStatusTable* skills = &spCtrlObjectParamWork->entries[(u16)charaId].mStatusTable;
+    *apRate = 100;
+    *expRate = 100;
+    if (bonus != 0) {
+        *expRate = 125;
+        *apRate += 25;
     }
-    if (lookup->TestBit(0x86)) {
-        *outA += lookup->SumValues(0x86);
+    if (skills->TestBit(cf::SKILL_EXP_UP)) {
+        *expRate += skills->SumValues(cf::SKILL_EXP_UP);
     }
-    if (lookup->TestBit(0x8D)) {
-        *outB += lookup->SumValues(0x8D);
+    if (skills->TestBit(cf::SKILL_AP_UP)) {
+        *apRate += skills->SumValues(cf::SKILL_AP_UP);
     }
-    u32 gameState = cf::CfGameManager::getTimeOfDay();
-    if (lookup->TestBit(0x87) && gameState != 4) {
-        *outA += lookup->SumValues(0x87);
+    u32 time = cf::CfGameManager::getTimeOfDay();
+    if (skills->TestBit(cf::SKILL_EXP_UP_BY_DAY) && time != 4) {
+        *expRate += skills->SumValues(cf::SKILL_EXP_UP_BY_DAY);
     }
-    if (lookup->TestBit(0x88) && gameState == 4) {
-        *outA += lookup->SumValues(0x88);
+    if (skills->TestBit(cf::SKILL_EXP_UP_AT_NIGHT) && time == 4) {
+        *expRate += skills->SumValues(cf::SKILL_EXP_UP_AT_NIGHT);
     }
-    // Battle-state status table of the row's CActorParam (its CBattleState
-    // base at mParam+8).
-    cf::CtrlObjectParamEntry* entry = &spCtrlObjectParamWork->entries[(u16)rowIndex];
-    if (entry->mParam.isStatusActive(0xB7)) {
-        cf::CBattleStateEntry* status = entry->mParam.findStatusEntry(0xB7);
-        *outA += status->mValue;
+    cf::CtrlObjectParamEntry* entry = &spCtrlObjectParamWork->entries[(u16)charaId];
+    if (entry->mParam.isStatusActive(cf::BATTLE_STATUS_EXP_UP)) {
+        cf::CBattleStateEntry* status = entry->mParam.findStatusEntry(cf::BATTLE_STATUS_EXP_UP);
+        *expRate += status->mValue;
     }
-    if (entry->mParam.isStatusActive(0xB8)) {
-        cf::CBattleStateEntry* status = entry->mParam.findStatusEntry(0xB8);
-        *outB += status->mValue;
+    if (entry->mParam.isStatusActive(cf::BATTLE_STATUS_AP_UP)) {
+        cf::CBattleStateEntry* status = entry->mParam.findStatusEntry(cf::BATTLE_STATUS_AP_UP);
+        *apRate += status->mValue;
     }
 }
 
-// Average arts level of the battle members.
+// Average level of the battle members.
 static inline int averagePartyLevel() { // name-guess
     cf::CtrlObjectParamSlots* party = partySlots();
     int sum = 0;
@@ -1271,17 +1252,17 @@ static inline int averagePartyLevel() { // name-guess
 // less for one below, and the percentage of it (90 for the reserve). Nothing while skills are
 // locked.
 void cf::CtrlObjectParamWork::getSpRates(int charId, int* outShare, int* outSp,
-                              int targetLevel, int flag) {
-    int tmpIndex;
-    int tmpType;
+                              int targetLevel, int bonus) {
+    int index;
+    int group;
     if (isSkillLocked()) {
         *outShare = 0;
         *outSp = 0;
         return;
     }
     *outShare = 0;
-    int found = partySlots()->findTypeIndex(charId, &tmpType, &tmpIndex);
-    if (tmpType == 1) {
+    int found = partySlots()->findTypeIndex(charId, &group, &index);
+    if (group == cf::CtrlObjectParamPartyIds::PARTY_BATTLE) {
         *outShare = 100;
     } else {
         *outShare = 90;
@@ -1299,7 +1280,7 @@ void cf::CtrlObjectParamWork::getSpRates(int charId, int* outShare, int* outSp,
             *outSp = 1;
         }
     }
-    if (flag != 0) {
+    if (bonus != 0) {
         *outShare *= 2;
     }
 }
@@ -1315,8 +1296,8 @@ void cf::CtrlObjectParamEntry::scaleRewards(int* exp, int* ap, int* sp,
     int spShare;
     BdatValue enemyExp;
     BdatValue enemyAp;
-    int tmpIndex;
-    int tmpType;
+    int index;
+    int group;
     cf::CActorParamStatusTable* skills;
     u32 level = mParam.getLevel();
     cf::CfObjectActor* actor = findPcByDataId(mCharaId);
@@ -1353,12 +1334,12 @@ void cf::CtrlObjectParamEntry::scaleRewards(int* exp, int* ap, int* sp,
     }
     *exp = *exp * expRate / 100;
     *ap = *ap * apRate / 100;
-    partySlots()->findTypeIndex(mCharaId, &tmpType, &tmpIndex);
-    int expShare = (tmpType == 1) ? 100 : 90;
+    partySlots()->findTypeIndex(mCharaId, &group, &index);
+    int expShare = (group == cf::CtrlObjectParamPartyIds::PARTY_BATTLE) ? 100 : 90;
     int apShare = expShare;
     skills = &spCtrlObjectParamWork->entries[mCharaId].mStatusTable;
-    if (skills->TestBit(0x8B)) expShare = 100;
-    if (skills->TestBit(0x8E)) apShare = 100;
+    if (skills->TestBit(cf::SKILL_FULL_EXP_IN_RESERVE)) expShare = 100;
+    if (skills->TestBit(cf::SKILL_FULL_AP_IN_RESERVE)) apShare = 100;
     *exp = *exp * expShare / 100;
     *ap = *ap * apShare / 100;
     spBase = 10;
@@ -1413,10 +1394,10 @@ void cf::CtrlObjectParamEntry::gainExpApSp(u32 exp, u32 ap, u32 sp) {
         levelled = true;
     }
     if (levelled) {
-        learnArtsSlots();
+        learnLevelArts();
     }
     if (sp != 0) {
-        reapplyArtsSet();
+        learnSkills();
     }
 }
 
@@ -1463,7 +1444,6 @@ void cf::CtrlObjectParamEntry::giveRewards(int exp, int ap, int enemyLevel, int 
 }
 
 void cf::CtrlObjectParamEntry::addLinkPoints(int points) {
-    // Party members only; character 3 until story progress 0x1D.
     u16 type = mCharaId;
     if (type >= 9 || points == 0) return;
     if (!isPartyMember(type)) {
@@ -1504,17 +1484,16 @@ void cf::CActorParam::setExp(u32 val) {
     mExp = val;
 }
 
-// Copy the skill chart into character `type`'s entry and restamp that copy's
-// character row key.
+// Copies the skills to another character.
 inline void cf::CtrlObjectParamEntry::mirrorChart(int type) {
     cf::CtrlObjectParamEntry* other = &spCtrlObjectParamWork->entries[type];
     other->mStatusTable.DeepCopy(&mStatusTable);
     other->mStatusTable.mCharaId = type;
 }
 
-// Spends the SP of the selected skill tree: learns each skill of the tree whose cost
-// ("point_PP" x 100) is reached, and starts over. Then sets the arts up again when anything changed.
-int cf::CtrlObjectParamEntry::reapplyArtsSet() {
+// Spends the SP of the selected skill tree: learns the next skill of the tree when its cost
+// ("point_PP" x 100) is reached, and starts over. Returns nonzero when one was learned.
+int cf::CtrlObjectParamEntry::learnSkills() {
     int learned = 0;
     if (mCharaId >= 9) return 0;
     if (mCharaId == cf::CHARA_FIORA && cf::CfGameManager::getStoryProgress() >= 0x1D) return 0;
@@ -1531,7 +1510,7 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
                 if (cost <= points) {
                     mStatusTable.AddRowSp(mStatusTable.mActiveSlot, -cost);
                     mStatusTable.KizunagramStoreTotalEntry(row, s + 1, idx);
-                    reapplyArtsSet();
+                    learnSkills();
                     points = mStatusTable.mRowSp[mStatusTable.mActiveSlot];
                     learned = 1;
                 }
@@ -1544,38 +1523,37 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
     if (mStatusTable.slots[mStatusTable.mActiveSlot].entries[0].mSkill == 0 || learned != 0) {
         mStatusTable.KizunagramRebuildSlotList();
     }
-    // Characters 3 and 8 share one chart.
+    // Fiora keeps her skills in both of her bodies.
     if (mCharaId == cf::CHARA_FIORA) {
-        mirrorChart(8);
+        mirrorChart(cf::CHARA_FIORA_MECHON);
     }
     if (mCharaId == cf::CHARA_FIORA_MECHON) {
-        mirrorChart(3);
+        mirrorChart(cf::CHARA_FIORA);
     }
-    sweepAwardSlotPressure();
+    awardFullSkillTrees();
     return learned;
 }
 
-// Puts the skill of a gem or an armour into the table: next to the same one when they add up,
-// else into a free place.
-
-void writeArtsSlotIn(cf::CBattleStateGemTable* table,
-                              CItemRec* srcRow, int value) {
-    u32 type = srcRow->mSlot.mId;
-    if (type == 0) return;
+// Puts the status of a gem into the table: on top of the same one when they add up, else into a free place. `isAttack`
+// tells a gem in the weapon.
+void addGemStatus(cf::CBattleStateGemTable* table,
+                              CItemRec* gem, int isAttack) {
+    u32 skill = gem->mSlot.mId;
+    if (skill == 0) return;
     const BdatHeader* bdat = ::cf::CfBdat::spBtlSkillListFileData;
-    u16 id = getBdatStringColumnValue(bdat, "rvs_status", type).h;
-    int element = getBdatStringColumnValue(bdat, "atr_type", type).b;
-    u16 cap = getBdatStringColumnValue(bdat, "max", type).h;
-    int valueType = getBdatStringColumnValue(bdat, "val_type", type).b;
-    u8 accumulates = getBdatStringColumnValue(bdat, "accum", type).b;
-    u8 attaches = getBdatStringColumnValue(bdat, "attach", type).b;
-    getBdatStringColumnValue(bdat, "name", type);
+    u16 id = getBdatStringColumnValue(bdat, "rvs_status", skill).h;
+    int element = getBdatStringColumnValue(bdat, "atr_type", skill).b;
+    u16 cap = getBdatStringColumnValue(bdat, "max", skill).h;
+    int valueType = getBdatStringColumnValue(bdat, "val_type", skill).b;
+    u8 accumulates = getBdatStringColumnValue(bdat, "accum", skill).b;
+    u8 attaches = getBdatStringColumnValue(bdat, "attach", skill).b;
+    getBdatStringColumnValue(bdat, "name", skill);
     if (element == 0) return;
 
     int i;
     for (i = 0; i < 8; i++) {
         cf::CBattleStateGem* s = &table->entries[i];
-        if (id == s->mStatusId && (attaches == SKILL_FITS_ALL || (value == s->flag && accumulates != 0))) {
+        if (id == s->mStatusId && (attaches == SKILL_FITS_ALL || (isAttack == s->flag && accumulates != 0))) {
             break;
         }
     }
@@ -1586,32 +1564,32 @@ void writeArtsSlotIn(cf::CBattleStateGemTable* table,
     }
 
     cf::CBattleStateGem* slot = &table->entries[i];
-    slot->mSkill = (u16)type;
+    slot->mSkill = (u16)skill;
     slot->mAttrType = element;
     slot->mStatusId = id;
-    slot->flag = value;
-    slot->srcFlag = srcRow->mSlot.mEnabled != 0;
+    slot->flag = isAttack;
+    slot->srcFlag = gem->mSlot.mEnabled != 0;
     slot->mMax = cap;
-    slot->mRate = (u16)(slot->mRate + srcRow->mWord.mRate);
+    slot->mRate = (u16)(slot->mRate + gem->mWord.mRate);
     if (valueType == 0) {
-        s32 sum = slot->mValue + (s16)srcRow->mWord.mValue;
+        s32 sum = slot->mValue + (s16)gem->mWord.mValue;
         slot->mValue = (sum > cap) ? cap : sum;
     } else {
-        s32 sum = slot->mValue2 + (s16)srcRow->mWord.mValue;
+        s32 sum = slot->mValue2 + (s16)gem->mWord.mValue;
         slot->mValue2 = (sum > cap) ? cap : sum;
     }
 }
 
-void cf::CtrlObjectParamEntry::recollectArtsRows() {
+void cf::CtrlObjectParamEntry::collectGems() {
     cf::CBattleStateGemTable table;
     memset(&table, 0, sizeof(table));
-    CItemData* item = equip.getItem(5);
+    CItemData* item = equip.getItem(cf::CtrlObjectParamEquipStats::SLOT_WEAPON);
     if (item != nullptr) {
         int i = 0;
         while (i < item->getImpl()->getSlotNum(item)) {
-            CItemRec* srcRow = item->getImpl()->getSlotGem(item, i);
-            if (srcRow != nullptr) {
-                writeArtsSlotIn(&table, srcRow, 1);
+            CItemRec* gem = item->getImpl()->getSlotGem(item, i);
+            if (gem != nullptr) {
+                addGemStatus(&table, gem, 1);
             }
             ++i;
         }
@@ -1619,9 +1597,9 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
     for (int i = 0; i < 5; ++i) {
         CItemData* item2 = equip.getItem(i);
         if (item2 != nullptr) {
-            CItemRec* srcRow = item2->getImpl()->getSlotGem(item2, 0);
-            if (srcRow != nullptr) {
-                writeArtsSlotIn(&table, srcRow, 0);
+            CItemRec* gem = item2->getImpl()->getSlotGem(item2, 0);
+            if (gem != nullptr) {
+                addGemStatus(&table, gem, 0);
             }
         }
     }
@@ -1633,15 +1611,15 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
 }
 
 u32 cf::CtrlObjectParamEntry::getWeaponType() {
-    return equip.stats[5].wpnType;
+    return equip.stats[cf::CtrlObjectParamEquipStats::SLOT_WEAPON].wpnType;
 }
 
 int cf::CtrlObjectParamEntry::readWeaponType() {
     // wpn_type column of the equipped weapon's row.
-    return getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", mItemIds[5]).b;
+    return getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", mItemIds[cf::CtrlObjectParamEquipStats::SLOT_WEAPON]).b;
 }
 
-// Clears the gems in the slots of all six equipped items of one row.
+// Takes the gems out of all six equipped items of a character.
 static inline void clearEquipGems(cf::CtrlObjectParamEntry* entry) {
     for (int j = 0; j <= 5; ++j) {
         CItemData* inst = entry->getEquipItem(j);
@@ -1651,7 +1629,7 @@ static inline void clearEquipGems(cf::CtrlObjectParamEntry* entry) {
     }
 }
 
-void cf::CtrlObjectParamWork::refreshAllEquipImpls() {
+void cf::CtrlObjectParamWork::clearAllEquipGems() {
     for (u32 row = 1; row <= 13; ++row) {
         clearEquipGems(&spCtrlObjectParamWork->entries[(u16)row]);
     }

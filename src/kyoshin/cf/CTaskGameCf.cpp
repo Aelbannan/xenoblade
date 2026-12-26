@@ -21,7 +21,7 @@
 
 // local const form conflicts (10563)
 
-cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL setFlag8)
+cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL pauseMode)
     : mFlags(0),
       pTaskGame(static_cast<CTaskGame*>(taskGame)),
       mMapId(1),
@@ -30,7 +30,7 @@ cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL setFlag8)
       mClockMinute(0) {
     mScriptName.mString[0] = 0;
     mScriptName.mLength = 0;
-    if (setFlag8 != 0) {
+    if (pauseMode != 0) {
         mFlags |= FLAG_PAUSE_MODE;
     } else {
         mFlags = 0;
@@ -54,11 +54,11 @@ CTaskGameCf* CTaskGameCf::getInstance() {
         }
     }
 
-void CTaskGameCf::startMode1New() {
+void CTaskGameCf::beginNewGame() {
     mMoveFunc = &CTaskGameCf::startNewGame;
 }
 
-void CTaskGameCf::startMode2Con() {
+void CTaskGameCf::beginContinue() {
     mMoveFunc = &CTaskGameCf::startContinue;
 }
 
@@ -69,7 +69,7 @@ void CTaskGameCf::startMode2Con() {
         mClockMinute = 0;
         mScriptName = scriptName;
         mScriptNameIndex = scriptNameIndex;
-        mMoveFunc = &CTaskGameCf::chainNextMove;
+        mMoveFunc = &CTaskGameCf::beginMission;
     }
 
 void CTaskGameCf::Init() {
@@ -109,17 +109,17 @@ void CTaskGameCf::Draw() {}
         mMoveFunc = &CTaskGameCf::bootGameWorld;
     }
 
-void cf::CTaskGameCf::chainNextMove(){
-    mMoveFunc = &CTaskGameCf::setPooledMove;
+void cf::CTaskGameCf::beginMission(){
+    mMoveFunc = &CTaskGameCf::initMission;
 }
 
-void CTaskGameCf::setPooledMove(){
+void CTaskGameCf::initMission(){
     mMoveFunc = &CTaskGameCf::bootGameWorld;
 }
 
     void CTaskGameCf::bootGameWorld(){
-        // New-game/continue boot path: build the battle scene, managers and UI
-        // tasks. FLAG_PAUSE_MODE skips the reset of the scene color.
+        // Creates the managers and the tasks of the field, and enters the map. In the pause mode the scene is not made
+        // black.
         if(!(mFlags & FLAG_PAUSE_MODE)){
             (pTaskGame->getScene())->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
         }
@@ -127,10 +127,10 @@ void CTaskGameCf::setPooledMove(){
         initMenuState();
         cf::CfObjectSelectorObj::create();
 
-        // No mission ids queued: fresh campaign (extra controller setup path).
-        bool newCampaign = mMapId == 0 && mMapSub == 0;
+        // Without a map there is no party yet.
+        bool noMap = mMapId == 0 && mMapSub == 0;
         bool hasLeader = (mFlags & FLAG_PAUSE_MODE) == 0;
-        if(newCampaign){
+        if(noMap){
             hasLeader = false;
         }
 
@@ -138,7 +138,6 @@ void CTaskGameCf::setPooledMove(){
         cf::CfGameManager::setPauseMode((mFlags >> 3) & 1);
 
         if((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0){
-            // Scene argument is evaluated before the MEM2 handle query.
             CScnNw4r* wmScene = pTaskGame->getScene();
             u32 memHandle = mtl::MemManager::getHandleMEM2();
             CUIWindowManager::create(this, wmScene, memHandle);
@@ -155,21 +154,21 @@ void CTaskGameCf::setPooledMove(){
         CUICfManager::create(CTaskManager::GetRootProcGame(), pTaskGame->getScene(), -1);
         cf::CTaskREvent::create(CTaskManager::GetRootProcRealTime(), pTaskGame->getScene(), pTaskGame->mView);
 
-        if(newCampaign){
+        if(noMap){
             CtrlObjectParamWork::getSlots();
             CtrlObjectParamWork::getSlots();
-            resetEventClock();
+            resetClocks();
         } else {
             cf::CtrlObjectParamSlots* party = CtrlObjectParamWork::getSlots();
             CtrlObjectParamWork::getSlots();
 
             if((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0){
-                party->insertEntry(2, 1, 1);
-                party->insertEntry(4, 1, 2);
-                party->insertEntry(3, 2, 0);
-                party->insertEntry(5, 2, 1);
-                party->insertEntry(6, 2, 2);
-                party->insertEntry(7, 2, 3);
+                party->insertMember(cf::CHARA_REYN, cf::CtrlObjectParamPartyIds::PARTY_BATTLE, 1);
+                party->insertMember(cf::CHARA_DUNBAN, cf::CtrlObjectParamPartyIds::PARTY_BATTLE, 2);
+                party->insertMember(cf::CHARA_FIORA, cf::CtrlObjectParamPartyIds::PARTY_RESERVE, 0);
+                party->insertMember(cf::CHARA_SHARLA, cf::CtrlObjectParamPartyIds::PARTY_RESERVE, 1);
+                party->insertMember(cf::CHARA_RIKI, cf::CtrlObjectParamPartyIds::PARTY_RESERVE, 2);
+                party->insertMember(cf::CHARA_MELIA, cf::CtrlObjectParamPartyIds::PARTY_RESERVE, 3);
             }
         }
 
@@ -182,10 +181,11 @@ void CTaskGameCf::setPooledMove(){
             setGameFlag(FLAG_SCENARIO, 1);
         }
         CTaskGame::setLoadScreen(1, 0);
-        mMoveFunc = &CTaskGameCf::tickExitCheck;
+        mMoveFunc = &CTaskGameCf::runMission;
     }
 
-    void CTaskGameCf::tickExitCheck(){
+    // Every frame of the mission: sets the brightness, and after reqExit removes the tasks.
+    void CTaskGameCf::runMission(){
         if(CGameOption::getInstance()->mBrightness == 0){
             u8 frame = 10;
             CGameOption::getInstance()->mBrightness = frame;
@@ -196,7 +196,6 @@ void CTaskGameCf::setPooledMove(){
         if(chkFlagBit(0)){
             setFlagBit(0, false);
 
-            // Tear down the environment/culling/UI tasks (SetRemove = flag byte 0x39).
             if(CTaskEnvironment::getInstance()){
                 CTaskEnvironment::getInstance()->SetRemove();
             }
@@ -205,7 +204,6 @@ void CTaskGameCf::setPooledMove(){
                 CTaskCulling::getInstance()->SetRemove();
             }
 
-            // Reset scene color while the message system is unloaded (PAUSE_FLAG_PAUSE_MODE).
             if(!(gmPauseFlags & PAUSE_FLAG_PAUSE_MODE)){
                 (pTaskGame->getScene())->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             }
@@ -252,9 +250,9 @@ void CTaskGameCf::finishExit() {
 
 } //namespace cf
 
-cf::CTaskGameCf* cf::CTaskGameCf::create(CProcess* pParent, int setFlag8) {
+cf::CTaskGameCf* cf::CTaskGameCf::create(CProcess* pParent, int pauseMode) {
     u32 handle = CWorkThreadSystem::getWorkMem();
-    cf::CTaskGameCf* task = new (handle) cf::CTaskGameCf(pParent, setFlag8);
+    cf::CTaskGameCf* task = new (handle) cf::CTaskGameCf(pParent, pauseMode);
 
     task->Regist(pParent, false);
     return task;

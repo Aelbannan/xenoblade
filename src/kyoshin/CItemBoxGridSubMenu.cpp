@@ -14,20 +14,19 @@ CItemBoxGridSubMenu::CItemBoxGridSubMenu() {
     mLayout = nullptr;
     mAnimIn = nullptr;
     mRootPane = nullptr;
-    mTxtBoxA = nullptr;
-    mTxtBoxB = nullptr;
-    mTxtBoxC = nullptr;
+    mOptionText1 = nullptr;
+    mOptionText2 = nullptr;
+    mOptionText3 = nullptr;
     mIsVisible = false;
-    mIsOpened = true;
+    mIsIdle = true;
     mAnimState = ANIM_STATE_CLOSED;
-    mSubState = 0;
+    mOptionCount = 0;
     mSelectedIdx = 0;
 }
 
 CItemBoxGridSubMenu::~CItemBoxGridSubMenu() {
 }
 
-// Initialization function: loads layout, resources, finds panes
 void CItemBoxGridSubMenu::initLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
     mAccessor = accessor;
 
@@ -44,9 +43,9 @@ void CItemBoxGridSubMenu::initLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
     mLayout->Animate(0);
 
     mRootPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    mTxtBoxA = (nw4r::lyt::TextBox*)mLayout->GetRootPane()->FindPaneByName("txt_slct01", true);
-    mTxtBoxB = (nw4r::lyt::TextBox*)mLayout->GetRootPane()->FindPaneByName("txt_slct02", true);
-    mTxtBoxC = (nw4r::lyt::TextBox*)mLayout->GetRootPane()->FindPaneByName("txt_slct03", true);
+    mOptionText1 = (nw4r::lyt::TextBox*)mLayout->GetRootPane()->FindPaneByName("txt_slct01", true);
+    mOptionText2 = (nw4r::lyt::TextBox*)mLayout->GetRootPane()->FindPaneByName("txt_slct02", true);
+    mOptionText3 = (nw4r::lyt::TextBox*)mLayout->GetRootPane()->FindPaneByName("txt_slct03", true);
 
     nw4r::lyt::Pane* collPane = mLayout->GetRootPane()->FindPaneByName("nul_coll", true);
     collPane->SetVisible(false);
@@ -105,18 +104,18 @@ bool CItemBoxGridSubMenu::isVisible() {
     return mIsVisible;
 }
 
-bool CItemBoxGridSubMenu::isOpened() {
-    return mIsOpened;
+bool CItemBoxGridSubMenu::isIdle() {
+    return mIsIdle;
 }
 
 void CItemBoxGridSubMenu::beginOpen() {
     if (mAnimState != ANIM_STATE_CLOSED)
         return;
-    if (mSubState == 0)
+    if (mOptionCount == 0)
         return;
 
     mAnimState = ANIM_STATE_OPENING;
-    mIsOpened = false;
+    mIsIdle = false;
     mSelectedIdx = 0;
     mIsVisible = true;
     playUISound(13);
@@ -125,7 +124,7 @@ void CItemBoxGridSubMenu::beginOpen() {
 void CItemBoxGridSubMenu::beginClose() {
     if (mAnimState == ANIM_STATE_OPEN) {
         mAnimState = ANIM_STATE_CLOSING;
-        mIsOpened = false;
+        mIsIdle = false;
         playUISound(0xE);
     }
 }
@@ -134,7 +133,7 @@ void CItemBoxGridSubMenu::selectPrev() {
     if (mAnimState != ANIM_STATE_OPEN)
         return;
 
-    switch (mSubState) {
+    switch (mOptionCount) {
     case 1:
         mSelectedIdx = 0;
         break;
@@ -155,7 +154,7 @@ void CItemBoxGridSubMenu::selectNext() {
     if (mAnimState != ANIM_STATE_OPEN)
         return;
 
-    switch (mSubState) {
+    switch (mOptionCount) {
     case 1:
         mSelectedIdx = 0;
         break;
@@ -173,37 +172,37 @@ void CItemBoxGridSubMenu::selectNext() {
 }
 
 void CItemBoxGridSubMenu::setupOptions(int itemKind) {
-    mSubState = 0;
+    mOptionCount = 0;
     if (mAnimState != ANIM_STATE_CLOSED) {
         return;
     }
 
-    mSubState = 1;
+    mOptionCount = 1;
 
-    SetLayoutSelfText(mTxtBoxA, "", nullptr);
-    SetLayoutSelfText(mTxtBoxB, "", nullptr);
-    SetLayoutSelfText(mTxtBoxC, "", nullptr);
+    SetLayoutSelfText(mOptionText1, "", nullptr);
+    SetLayoutSelfText(mOptionText2, "", nullptr);
+    SetLayoutSelfText(mOptionText3, "", nullptr);
 
     switch (itemKind) {
     case ITEM_KIND_COLLECT:
-        SetLayoutSelfText(mTxtBoxA, BdatGetStrByTableKey("MNU_item", "name", 'A'), nullptr);
-        SetLayoutSelfText(mTxtBoxB, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
-        mSubState = 2;
+        SetLayoutSelfText(mOptionText1, BdatGetStrByTableKey("MNU_item", "name", 'A'), nullptr);
+        SetLayoutSelfText(mOptionText2, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
+        mOptionCount = 2;
         break;
     case ITEM_KIND_ARTS:
-        SetLayoutSelfText(mTxtBoxA, BdatGetStrByTableKey("MNU_item", "name", '@'), nullptr);
-        SetLayoutSelfText(mTxtBoxB, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
-        mSubState = 2;
+        SetLayoutSelfText(mOptionText1, BdatGetStrByTableKey("MNU_item", "name", '@'), nullptr);
+        SetLayoutSelfText(mOptionText2, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
+        mOptionCount = 2;
         break;
     default:
-        SetLayoutSelfText(mTxtBoxA, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
+        SetLayoutSelfText(mOptionText1, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
         break;
     }
 
     nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName("win_slct", true);
     nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_close01", true);
 
-    switch (mSubState) {
+    switch (mOptionCount) {
     case 1: {
         nw4r::lyt::Size sz = pane1->GetSize();
         sz.height = 80.0f;
@@ -231,43 +230,43 @@ void CItemBoxGridSubMenu::setupOptions(int itemKind) {
     }
 }
 
-// Position of the selected answer on the screen.
+// Position of the selected option on the screen.
 nw4r::math::VEC3 CItemBoxGridSubMenu::getCursorPos() {
-    nw4r::lyt::Pane* options[3] = { mTxtBoxA, mTxtBoxB, mTxtBoxC };
+    nw4r::lyt::Pane* options[3] = { mOptionText1, mOptionText2, mOptionText3 };
     nw4r::lyt::Pane* sel = options[(s8)mSelectedIdx];
     return ScalePaneWorldPos(sel, mRootPane,
                       mLayout->GetRootPane());
 }
 
-// Number of answers for the current question.
-u8 CItemBoxGridSubMenu::getOptionCount() {
-    u8 count = 0;
-    switch (mSubState) {
+// What the selected option does; the last option always throws the item away.
+u8 CItemBoxGridSubMenu::getChosenAction() {
+    u8 action = ACTION_NONE;
+    switch (mOptionCount) {
     case 1:
-        count = 1;
+        action = ACTION_THROW_AWAY;
         break;
     case 2:
         switch (mSelectedIdx) {
         case 0:
-            count = 2;
+            action = ACTION_USE;
             break;
         case 1:
-            count = 1;
+            action = ACTION_THROW_AWAY;
             break;
         }
         break;
     case 3:
         switch (mSelectedIdx) {
         case 0:
-            count = 2;
+            action = ACTION_USE;
             break;
         case 2:
-            count = 1;
+            action = ACTION_THROW_AWAY;
             break;
         }
         break;
     }
-    return count;
+    return action;
 }
 
 void CItemBoxGridSubMenu::clearSelection() {
@@ -277,15 +276,14 @@ void CItemBoxGridSubMenu::clearSelection() {
 void CItemBoxGridSubMenu::advanceOpen() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mAnimState = ANIM_STATE_OPEN;
-        mIsOpened = true;
+        mIsIdle = true;
     }
 }
 
-// When the closing animation has ended, the window is closed.
 void CItemBoxGridSubMenu::advanceClose() {
     if (AnimRewindFrame(mAnimIn, 1.0f)) {
         mAnimState = ANIM_STATE_CLOSED;
-        mIsOpened = true;
+        mIsIdle = true;
         mIsVisible = false;
     }
 }

@@ -39,14 +39,14 @@ public:
     }
 
     bool isFadedIn();
-    static CException* createException(CWorkThread* pThread, const char* message, s32 value);
+    static CException* createException(CWorkThread* pThread, const char* message, s32 priority);
     virtual void wkRender();
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
     static void AddToGlobalArray(IException* pException);
     static void RemoveFromGlobalArray(IException* pException);
     static void setGlobalMessage(const char* message);
-    // Renders every registered exception, then shows `message` forever
+    // Tells every registered IException, then shows `message` forever
     // (halts outright when there is no message or no display).
     static void logExceptionMessage(const char* message);
 
@@ -67,7 +67,7 @@ public:
     }
 
     //0x0-0x1EC: CProc
-    s32 mExceptionCode;          //0x1EC
+    s32 mRaisedByID;             //0x1EC mWorkID of the thread that reported it (name-guess)
     const char* mMessage;        //0x1F0
     float mAlphaStep;            //0x1F4
     float mAlpha;                //0x1F8
@@ -78,7 +78,7 @@ public:
     u32 mFrameCounter;           //0x20C
     u8 mIsReplaced;              //0x210 a newer exception takes its place
     u8 pad211[3];                //0x211
-    s32 mMaxExceptions;          //0x214
+    s32 mPriority;               //0x214 low ones are more important (name-guess)
     static void drawExceptionText(const char* message);
 };
 

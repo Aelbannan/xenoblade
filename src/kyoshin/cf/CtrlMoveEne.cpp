@@ -220,7 +220,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
         if (obj->isDead() && obj->getHp() <= 0.0f) {
             if (anim != nullptr && (mMoveFlags & MOVE_FLIES) != 0) {
                 mStateFlags &= ~STATE_ON_PART;
-                anim->setSnapFlags(0, 1, 0.0f);
+                anim->setHover(0, 1, 0.0f);
                 obj->setGravityOff(0);
             }
             return;
@@ -235,10 +235,10 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 if ((mMoveFlags & MOVE_FLIES) != 0) {
                     mStateFlags &= ~STATE_ON_PART;
                     if (obj->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
-                        anim->setSnapFlags(0, 1, 0.0f);
+                        anim->setHover(0, 1, 0.0f);
                         obj->setGravityOff(0);
                     } else if ((mStateFlags & STATE_FLYER_GROUNDED) != 0) {
-                        anim->setSnapFlags(0, 1, 0.0f);
+                        anim->setHover(0, 1, 0.0f);
                         obj->setGravityOff(0);
                     } else {
                         // Pick the height to fly at from the target and the ground below.
@@ -303,7 +303,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                             if (keepHeight != 0) {
                                 height = obj->getPosVector()->y;
                             }
-                            anim->setSnapFlags(1, 0, height);
+                            anim->setHover(1, 0, height);
                         }
                         setNodeSpeed(20.0f);
                     }
@@ -606,7 +606,7 @@ void cf::CtrlMoveEne::updateBattleMove() {
         if (target == nullptr) return;
         if ((mMoveFlags & MOVE_FLIES) == 0) return;
         mStateFlags &= ~STATE_ON_PART;
-        target->setSnapFlags(0, 1, 0.0f);
+        target->setHover(0, 1, 0.0f);
         obj->setGravityOff(0);
         return;
     }
@@ -617,12 +617,12 @@ void cf::CtrlMoveEne::updateBattleMove() {
             // Defeated, down or getting up brings a flyer to the ground.
             mStateFlags &= ~STATE_ON_PART;
             if (obj->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
-                target->setSnapFlags(0, 1, 0.0f);
+                target->setHover(0, 1, 0.0f);
                 obj->setGravityOff(0);
             } else {
                 if (obj->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) ||
                     obj->hasActorStatus(cf::ACTOR_STATE_GET_UP)) {
-                    target->setSnapFlags(0, 1, 0.0f);
+                    target->setHover(0, 1, 0.0f);
                     obj->setGravityOff(0);
                 }
             }
@@ -955,10 +955,10 @@ void cf::CtrlMoveEne::TickMoveControl() {
         if ((mMoveFlags & (MOVE_FLIES | MOVE_LEANS | MOVE_LEANS_ALONG_HEADING)) != 0) {
             if ((mMoveFlags & MOVE_FLIES) != 0) {
                 if ((mStateFlags & STATE_ON_PART) == 0) {
-                    target->setSnapFlags(1, 1, mTargetHeight);
+                    target->setHover(1, 1, mTargetHeight);
                     this->setNodeSpeed(20.0f);
                 } else {
-                    target->setSnapFlags(0, 1, 0.0f);
+                    target->setHover(0, 1, 0.0f);
                 }
             }
             if ((mMoveFlags & MOVE_LEANS) != 0) {
@@ -1171,7 +1171,7 @@ inline void cf::CtrlMoveEne::finishReturn(cf::CfObjectEne* obj) {
     if ((mMoveFlags & MOVE_FLIES) != 0 && mPartsMode != 0) {
         cf::CActParamAnimGame* anim = obj->mTarget[0];
         if (anim != nullptr) {
-            anim->setSnapFlags(0, 1, 0.0f);
+            anim->setHover(0, 1, 0.0f);
             anim->setAnimVelocity(&ml::CVec3::zero);
         }
         obj->setGravityOff(1);
@@ -1197,12 +1197,12 @@ int cf::CtrlMoveEne::updateReturn() {
             mCtrl->setMoveRate(0.0f);
             if (anim != nullptr && (mMoveFlags & MOVE_FLIES) != 0) {
                 if (mPartsMode != 0) {
-                    anim->setSnapFlags(0, 1, 0.0f);
+                    anim->setHover(0, 1, 0.0f);
                     anim->setAnimVelocity(&ml::CVec3::zero);
                     obj->setGravityOff(1);
                     obj->setPos(&mReturnPos);
                 } else {
-                    anim->setSnapFlags(1, 0, mReturnPos.y);
+                    anim->setHover(1, 0, mReturnPos.y);
                 }
             }
             CScn* scene = gmScene;
@@ -1249,7 +1249,7 @@ int cf::CtrlMoveEne::updateReturn() {
                         if (dir.x || dir.y || dir.z) {
                             dir.normalizeSub();
                         }
-                        anim->setSnapFlags(1, 1, mReturnPos.y);
+                        anim->setHover(1, 1, mReturnPos.y);
                         if (diff.x * diff.x + diff.z * diff.z > 0.25f) {
                             setFacing(&dir, 40.0f / *obj->getRunSpeed());
                         } else {
@@ -1354,7 +1354,7 @@ void cf::CtrlMoveEne::InitMoveList() {
     mListTimer = 0;
     f32 rate = this->getMoveRate();
     mStepTimer = (s32)rate;
-    int count = cf::CfGameManager::getCurRouteCount();
+    int count = cf::CfGameManager::getCurRouteEndRow();
     int idx = 0;
     cf::CfMoveSubEntry* entry = mMoveEntries;
     for (int i = 0; i < count; i++) {
@@ -1587,7 +1587,7 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
         cf::CActParamAnimGame* anim =
             this->mCtrl->mMoveObj->mTarget[0];
         if (anim != nullptr) {
-            anim->setSnapFlags(0, 1, 0.0f);
+            anim->setHover(0, 1, 0.0f);
             this->mCtrl->mMoveObj->setGravityOff(1);
         }
     }
@@ -1609,14 +1609,14 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
                 if (mode == 2) {
                     this->mCtrl->mMoveObj->startAct(cf::ACTION_IDLE, 0, 0, 1);
                     (this->mCtrl->mMoveObj)
-                        ->mTarget[0]->setSnapFlags(0, 1, 0.0f);
+                        ->mTarget[0]->setHover(0, 1, 0.0f);
                     if ((this->mMoveFlags & MOVE_FLIES) != 0) {
                         this->mCtrl->mMoveObj->setGravityOff(1);
                     }
                 } else if (mode == 3) {
                     this->mCtrl->mMoveObj->startAct(cf::ACTION_IDLE, 0, 1, 1);
                     (this->mCtrl->mMoveObj)
-                        ->mTarget[0]->setSnapFlags(0, 1, 0.0f);
+                        ->mTarget[0]->setHover(0, 1, 0.0f);
                     if ((this->mMoveFlags & MOVE_FLIES) != 0) {
                         this->mCtrl->mMoveObj->setGravityOff(1);
                     }

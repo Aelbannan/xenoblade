@@ -299,7 +299,7 @@ void cf::CHelpManager::update() {
 void cf::CHelpManager::fireArtsLearnedHint() {
     // One-time "arts learned" hint: fire the popup and mark it seen.
     if (getGameFlag(FLAG_TUTORIAL + 0x56) == 0) {
-        CUICfManager::queueTutorialMenu(0x56, nullptr, 0);
+        CUICfManager::createTutorialMenu(0x56, nullptr, 0);
         setGameFlag(FLAG_TUTORIAL + 0x56, 1);
     }
 }

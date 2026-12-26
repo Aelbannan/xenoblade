@@ -17,5 +17,5 @@ public:
 
     // +0x00: vtable pointer (IScnRender)
     CScn* mScn;             // +0x04
-    u8 mFlag;               // +0x08
+    u8 mDrawColi;           // +0x08 name-guess: never set
 };

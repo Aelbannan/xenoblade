@@ -10,15 +10,9 @@ namespace cf {
 class CArtsParam;
 class CfObjectEne;
 
-// Enemy-driven scene change (size 0xC0).  Once the bound enemy uses the arts
-// named by artID (or, with state bit 4, falls to artID percent of its HP),
-// the gimmick runs three timed phases (startF / watiF / endF) over two LOD
-// groups, a and b: each group's aCL column picks the phases it fades in,
-// aType the LOD-object ops it applies once, aSpd the move-rate scale it
-// blends to.  State bit 1 also draws a full-screen colour veil (cl1..cl3)
-// whose alpha follows the first and last phases.  Base fields used:
-// mPos (area position), mRowId (bdat row), mStateFlags (state flags),
-// mEffectObj (effect work object), mGimmickType (type id 7).
+// Scene change set off by an enemy (size 0xC0): when enemy eneID uses the arts artID, or its HP fall to artID percent
+// (ATTR_HP), three phases of startF, watiF and endF frames run. In them two groups of LOD models, a and b, come or go
+// and change the move rate; with ATTR_VEIL a colour covers the screen meanwhile.
 class CfGimmickEne : public CfGimmick {
 public:
     CfGimmickEne(int row);
@@ -82,7 +76,7 @@ public:
     void trigger() {
         if (mDelay != 0) {
             mPhase = 0;
-            mMode = 2;
+            mMode = MODE_WAIT_DELAY;
             mTimer = 0.0f;
         } else {
             start();
@@ -106,7 +100,7 @@ public:
     /* 0x9C */ u8 mHour;              // hour
     /* 0x9E */ u16 mPhaseFrames[3];   // startF / watiF / endF
     /* 0xA4 */ u16 mDelay;            // spWF: frames waited before starting
-    /* 0xA6 */ u16 mGimId;            // gimID: gimmick notified when done
+    /* 0xA6 */ u16 mGimId;            // gimID: gimmick stopped when the last phase ends
     /* 0xA8 */ u8 mPhase;
     /* 0xA9 */ u8 mAlpha;             // veil alpha
     /* 0xAA */ u16 mMode;

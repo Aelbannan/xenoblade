@@ -43,8 +43,6 @@ void CERotEulerOrder(ml::CMat34* mtx, Vec* ang, int order) {
             return;
         }
         CERotTrig(mtx->mtx, ang->x, 'x');
-        // Slot order (first-declared = highest): rotZ 0x458, work2 0x428,
-        // rotY 0x3f8, work 0x3c8.
         ml::CMat34 rotZ;
         ml::CMat34 work2;
         ml::CMat34 rotY;
@@ -153,8 +151,6 @@ void CERotEulerOrder(ml::CMat34* mtx, Vec* ang, int order) {
 
 // Order X, Y, Z.
 void CERotEulerXYZ(ml::CMat34* mtx, Vec* ang) {
-    // Retail frame slots run work(0x98) > rotY(0x68) > work2(0x38) > rotZ(0x8):
-    // first-declared local takes the highest slot.
     ml::CMat34 work;
     ml::CMat34 rotY;
     ml::CMat34 work2;
@@ -174,9 +170,6 @@ void CERotEulerXYZ(ml::CMat34* mtx, Vec* ang) {
 
 // Order Z, X, Y.
 void CERotEulerZXY(ml::CMat34* mtx, Vec* ang) {
-    // Retail frame slots run work(0x98) > rotX(0x68) > work2(0x38) > rotY(0x8):
-    // first-declared local takes the highest slot. Plain Mtx locals: copying
-    // the raw array pairs load/store words in retail's order.
     ml::CMat34 work;
     ml::CMat34 rotX;
     ml::CMat34 work2;

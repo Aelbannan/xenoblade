@@ -79,10 +79,10 @@ struct MPFDrawItem {
     u8 density;        // 0x16
     u8 scatter;        // 0x17
     u8 colorJitter;    // 0x18
-    u8 texMap;         // 0x19
+    u8 fogIndex;       // 0x19 see MpfDrawState::setFogIndex
     u8 pad_1A;         // 0x1A
     u8 layerIndex;     // 0x1B
-    f32 texScale;      // 0x1C
+    f32 lodBias;       // 0x1C
     f32 heightSpread;  // 0x20
     u8 pad_24[4];      // 0x24
     f32 range;         // 0x28
@@ -123,7 +123,7 @@ struct MPFDrawProbe {
 // Block of the slot buffer: the billboards placed on one grid square.
 struct MPFDrawSlot {
     enum Flags {
-        FLAG_1 = 1 << 0,
+        FLAG_STALE = 1 << 0, // set by every update, cleared while the square is in range (name-guess)
         FLAG_USED = 1 << 1,
         FLAG_FADE_OUT = 1 << 2,
         FLAG_FADING = 1 << 3,

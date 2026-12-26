@@ -55,14 +55,14 @@ void CMenuKizunagram::Init() {
     mLoad.load();
 
     mKizunagram = CKizunagram(mShowAll);
-    mKizunagram.loadKizBindFiles();
+    mKizunagram.load();
 
     char* name = BdatGetStrByTableKey("MNU_relate", "name", 1);
     mTitleAHelp = CTitleAHelp(name, 0);
     mTitleAHelp.load();
 
     mPcKizunagram = CPcKizunagram();
-    mPcKizunagram.beginFileRead();
+    mPcKizunagram.load();
 
     mScene->addRenderCB(this, 0xd, 1);
     mScene->setDrawEnabled(0);
@@ -75,7 +75,7 @@ void CMenuKizunagram::Term() {
     mScene->removeRenderCB(this);
 
     mTitleAHelp.teardown();
-    mKizunagram.teardownKizuna();
+    mKizunagram.unload();
     mPcKizunagram.term();
     mLoad.term();
     mFade.Unload();
@@ -85,7 +85,7 @@ void CMenuKizunagram::Term() {
     if (getMenuDepth() == 0) {
         cf::CfGameManager::setTimeStop(0);
     }
-    CUICfManager::queueMiniMap();
+    CUICfManager::createMiniMap();
 }
 
 void CMenuKizunagram::Move() {
@@ -126,8 +126,8 @@ void CMenuKizunagram::Move() {
     case STATE_REOPENING_CHART: KizunagramReopenCharWindow(); break;
     }
     mTitleAHelp.updateHelp();
-    mKizunagram.tickKizMain();
-    mPcKizunagram.updateMainState();
+    mKizunagram.update();
+    mPcKizunagram.update();
     mLoad.update();
     mFade.Update();
 }
@@ -141,7 +141,7 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mKizunagram.drawKizLayouts(&drawInfo);
+    mKizunagram.draw(&drawInfo);
     mPcKizunagram.draw(&drawInfo);
     if (mHelpVisible != 0 || mState >= STATE_OPENING_PAGE) {
         mTitleAHelp.drawHelp(&drawInfo);
@@ -181,10 +181,10 @@ void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
 
 // The chart is there: open it.
 void CMenuKizunagram::KizunagramConfirmChartAdvance() {
-    if (mTitleAHelp.isInitialized() && mKizunagram.kizChartReady() != 0) {
-        mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
+    if (mTitleAHelp.isInitialized() && mKizunagram.isReady()) {
+        mTitleAHelp.layoutHelpRow(mKizunagram.getHelpRow());
         mTitleAHelp.beginOpen();
-        mKizunagram.kizStartChart();
+        mKizunagram.open();
         mLoad.fadeOut();
         mFade.FadeOut();
         mState = STATE_OPENING_CHART;
@@ -195,14 +195,14 @@ void CMenuKizunagram::KizunagramConfirmChartAdvance() {
 // The chart is open.
 void CMenuKizunagram::KizunagramOpenCharWindow() {
     if (mTitleAHelp.isIdle() &&
-        mKizunagram.kizChartOpen() != 0) {
+        mKizunagram.isIdle()) {
         mState = STATE_CHART;
     }
 }
 
-// Input in the chart: to the page of a character, or away.
+// Input in the chart: to the page of the party, or away.
 void CMenuKizunagram::KizunagramDriveChart() {
-    if (mKizunagram.kizChartOpen() == 0) {
+    if (!mKizunagram.isIdle()) {
         return;
     }
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -231,54 +231,53 @@ void CMenuKizunagram::KizunagramDriveChart() {
         scaleBack = (pad->mPad.mHeldButtonFlags >> 7) & 1;
     }
     if (confirm != 0) {
-        // Open the per-character window: only when the chart is idle and the
-        // follow-up check passes, close the chart and advance to the page.
-        mKizunagram.kizOpenWinNop();
-        if (mKizunagram.kizChartBusy() == 0 && mKizunagram.kizHasSelFlag() != 0) {
+        // On the party: close the chart and go to the page of the party.
+        mKizunagram.onConfirm();
+        if (!mKizunagram.isBusy() && mKizunagram.isOnParty()) {
             mTitleAHelp.markReplayClose();
-            mKizunagram.kizCloseChart(0);
+            mKizunagram.close(0);
             mState = STATE_CLOSING_CHART;
         }
     } else if (cancel != 0) {
         // Closes the chart and the help bar.
         mTitleAHelp.beginClose();
-        mKizunagram.kizCloseChart(1);
+        mKizunagram.close(1);
         mState = STATE_CLOSING;
     } else if (toggle != 0) {
         mHelpVisible = (mHelpVisible ^ 1) != 0;
-        mKizunagram.kizToggleHelp();
+        mKizunagram.toggleInfo();
         if (mHelpVisible != 0) {
             playUISound(0xd);
         } else {
             playUISound(0xe);
         }
     } else if (scaleOn != 0) {
-        mKizunagram.kizScaleOn();
+        mKizunagram.scaleOn();
     } else if (scaleBack != 0) {
-        mKizunagram.kizScaleBack();
+        mKizunagram.scaleBack();
     }
     // The chart moves only while no other input moves its cursor.
-    mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
-    if (mKizunagram.kizChartBusy() == 0) {
+    mTitleAHelp.layoutHelpRow(mKizunagram.getHelpRow());
+    if (!mKizunagram.isBusy()) {
         int idle = 1;
         if (up) {
-            mKizunagram.kizMoveUp();
+            mKizunagram.moveUp();
             idle = 0;
         }
         if (down) {
-            mKizunagram.kizMoveDown();
+            mKizunagram.moveDown();
             idle = 0;
         }
         if (left) {
-            mKizunagram.kizMoveLeft();
+            mKizunagram.moveLeft();
             idle = 0;
         }
         if (right) {
-            mKizunagram.kizMoveRight();
+            mKizunagram.moveRight();
             idle = 0;
         }
         if (idle) {
-            mKizunagram.tickKizMove();
+            mKizunagram.updateSnap();
         }
     }
 }
@@ -286,16 +285,16 @@ void CMenuKizunagram::KizunagramDriveChart() {
 // The chart has closed.
 void CMenuKizunagram::requestRemove() {
     if (mTitleAHelp.isIdle() &&
-        mKizunagram.kizChartOpen() != 0) {
+        mKizunagram.isIdle()) {
         mRemoveRequest = true;
     }
 }
 
 void CMenuKizunagram::KizunagramAdvanceToPcWin() {
-    // The page of the character is there: open it in place of the chart.
+    // The page of the party is there: open it in place of the chart.
     if (mTitleAHelp.isIdle() &&
-        mKizunagram.kizChartOpen() != 0 &&
-        mPcKizunagram.isHidden()) {
+        mKizunagram.isIdle() &&
+        mPcKizunagram.isReady()) {
         char* name = BdatGetStrByTableKey("MNU_relate", "name", 2);
         mTitleAHelp.setNameText(name);
         mTitleAHelp.layoutHelpRow(0x59);
@@ -308,14 +307,14 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
 // The page is open.
 void CMenuKizunagram::KizunagramAdvanceToState9() {
     if (mTitleAHelp.isIdle() &&
-        mPcKizunagram.isOpen()) {
+        mPcKizunagram.isIdle()) {
         mState = STATE_PAGE;
     }
 }
 
-// Input on the page of a character.
+// Input on the page of the party.
 void CMenuKizunagram::KizunagramHandleCharInput() {
-    if (!mPcKizunagram.isOpen()) {
+    if (!mPcKizunagram.isIdle()) {
         return;
     }
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -360,12 +359,12 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
 // The page has closed: open the chart again.
 void CMenuKizunagram::KizunagramAdvanceToState7() {
     if (mTitleAHelp.isIdle() &&
-        mPcKizunagram.isOpen()) {
+        mPcKizunagram.isIdle()) {
         char* name = BdatGetStrByTableKey("MNU_relate", "name", 1);
         mTitleAHelp.setNameText(name);
-        mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
+        mTitleAHelp.layoutHelpRow(mKizunagram.getHelpRow());
         mTitleAHelp.reopenFromClose();
-        mKizunagram.kizStartChart();
+        mKizunagram.open();
         mState = STATE_REOPENING_CHART;
     }
 }
@@ -373,7 +372,7 @@ void CMenuKizunagram::KizunagramAdvanceToState7() {
 // The chart is open again.
 void CMenuKizunagram::KizunagramReopenCharWindow() {
     if (mTitleAHelp.isIdle() &&
-        mKizunagram.kizChartOpen() != 0) {
+        mKizunagram.isIdle()) {
         mState = STATE_CHART;
     }
 }

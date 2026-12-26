@@ -19,8 +19,8 @@
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// name-guess: the row of each category.
-static const u16 sClpPageCategoryTable[30] = {
+// The first row of each map in MNU_col: the reward of its page, then those of its rows. name-guess
+static const u16 sClpMapRewardRows[30] = {
     0x0000, 0x0000, 0x0001, 0x0008, 0x000F, 0x0016, 0x001A, 0x0020, 0x0027, 0x002E, 0x0000, 0x0032, 0x0036, 0x003C, 0x0000, 0x0040, 0x0047, 0x004E, 0x0054, 0x0058, 0x0000, 0x005F, 0x0000, 0x0066, 0x006D, 0x0074, 0x0078, 0x0000, 0x0000, 0x0000
 };
 
@@ -59,7 +59,7 @@ void CCLPCur::initLayout() {
     // Call UnbindAllAnimation, then bind specific ones
     mpLayout->UnbindAllAnimation();
 
-    rebindAnim();
+    startLoop();
 }
 
 void CCLPCur::animate() {
@@ -70,7 +70,7 @@ void CCLPCur::animate() {
     mpLayout->Animate(0);
 }
 
-void CCLPCur::drawLyt(nw4r::lyt::DrawInfo* drawInfo) {
+void CCLPCur::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mpLayout == nullptr) return;
     if (mActive == 0) return;
     drawLayout(mpLayout, drawInfo, 0, 1);
@@ -86,7 +86,7 @@ void CCLPCur::cleanup() {
     }
 }
 
-void CCLPCur::rebindAnim() {
+void CCLPCur::startLoop() {
     mpLayout->UnbindAnimation(mpAnimOn);
     mpLayout->BindAnimation(mpAnimLoop);
     mpLayout->SetAnimationEnable(mpAnimLoop, true);
@@ -94,18 +94,18 @@ void CCLPCur::rebindAnim() {
     mpLayout->Animate(0);
 }
 
-void CLPPageInfo::initPgInfo(nw4r::lyt::ArcResourceAccessor* pAccessor) {
+void CLPPageInfo::init(nw4r::lyt::ArcResourceAccessor* pAccessor) {
     mpAccessor = pAccessor;
     mpLayout = nullptr;
     mpAnimIn = nullptr;
     mState = CLP_PAGE_STATE_CLOSED;
     mAnimDone = 1;
-    mDetailShown = false;
+    mShown = false;
 }
 
 CLPPageInfo::~CLPPageInfo() {}
 
-void CLPPageInfo::setupDetPg() {
+void CLPPageInfo::initLayout() {
     buildLayout(&mpLayout, mpAccessor, "mf70_cf60_syswin12.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimIn, mpAccessor, "mf70_cf60_syswin12_in.brlan");
 
@@ -121,25 +121,25 @@ void CLPPageInfo::setupDetPg() {
     mpLayout->SetAnimationEnable(mpAnimIn, true);
     mpLayout->Animate(0);
 
-    // Fixed description/label panes: five category labels plus the header.
-    const char* cat12 = BdatGetStrByTableKey("MNU_collect", "name", 12);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes02", cat12, nullptr);
-    const char* cat15 = BdatGetStrByTableKey("MNU_collect", "name", 15);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes03", cat15, nullptr);
-    const char* cat16 = BdatGetStrByTableKey("MNU_collect", "name", 16);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes04", cat16, nullptr);
-    const char* cat13 = BdatGetStrByTableKey("MNU_collect", "name", 13);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_slct01", cat13, nullptr);
-    const char* cat14 = BdatGetStrByTableKey("MNU_collect", "name", 14);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_slct02", cat14, nullptr);
+    // The question, the names of the two counts, the two answers and the help for the button.
+    const char* question = BdatGetStrByTableKey("MNU_collect", "name", 12);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes02", question, nullptr);
+    const char* putInText = BdatGetStrByTableKey("MNU_collect", "name", 15);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes03", putInText, nullptr);
+    const char* heldText = BdatGetStrByTableKey("MNU_collect", "name", 16);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes04", heldText, nullptr);
+    const char* yesText = BdatGetStrByTableKey("MNU_collect", "name", 13);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_slct01", yesText, nullptr);
+    const char* noText = BdatGetStrByTableKey("MNU_collect", "name", 14);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_slct02", noText, nullptr);
     const char* keyHelp = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", keyHelp, nullptr);
 
     // The picture of the button for the current controller.
-    const char* texTable = cf::CfGameManager::isClassicController(-1)
+    const char* iconColumn = cf::CfGameManager::isClassicController(-1)
         ? "fileID_2" : "fileID_1";
 
-    u16 id = BdatGetU16ByTableKey("MNU_kyeassign", texTable, 0x2b);
+    u16 id = BdatGetU16ByTableKey("MNU_kyeassign", iconColumn, 0x2b);
     char* texName = MakeTplNameSysFile(id);
 
     nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager::getArcResourceAccessor();
@@ -159,37 +159,37 @@ void CLPPageInfo::setupDetPg() {
     }
 }
 
-void CLPPageInfo::delPageLyt() {
+void CLPPageInfo::cleanup() {
     if (mpLayout != nullptr) {
         delete mpLayout;
         mpLayout = nullptr;
     }
 }
 
-void CLPPageInfo::updPgState() {
+void CLPPageInfo::update() {
     if (mpLayout == nullptr) {
         return;
     }
     switch (mState) {
     case CLP_PAGE_STATE_OPENING:
-        pgOpenDone();
+        stepOpening();
         break;
     case CLP_PAGE_STATE_CLOSING:
-        pgCloseEnd();
+        stepClosing();
         break;
     }
     mpLayout->Animate(0);
 }
 
-void CLPPageInfo::openDetail() {
+void CLPPageInfo::open() {
     if (mState != CLP_PAGE_STATE_CLOSED) return;
     mState = CLP_PAGE_STATE_OPENING;
     mAnimDone = 0;
-    mDetailShown = true;
+    mShown = true;
     playUISound(0xD);
 }
 
-void CLPPageInfo::closeDetPg() {
+void CLPPageInfo::close() {
     if (mState != CLP_PAGE_STATE_OPEN) return;
     mState = CLP_PAGE_STATE_CLOSING;
     mAnimDone = 0;
@@ -197,7 +197,7 @@ void CLPPageInfo::closeDetPg() {
 }
 
 // One of `count` held items is put in.
-void CLPPageInfo::setPageNum(unsigned char count) {
+void CLPPageInfo::setItemCount(unsigned char count) {
     setLayoutTextBoxNumber(mpLayout, "txt_sysmes03_00", (unsigned char)1);
     setLayoutTextBoxNumber(mpLayout, "txt_sysmes04_00", count);
 }
@@ -207,17 +207,17 @@ void CLPPageInfo::setSysMessage01Pane() {
     setLayoutTextBoxNumber(mpLayout, "txt_sysmes01", 0);
 }
 
-void CLPPageInfo::setPageTex(TPLPalette* buttonTex, TPLPalette* iconTex) {
-    if (buttonTex != nullptr) {
-        PaneSetTexPaletteByName(mpLayout, "pic_btnbs01", buttonTex);
+void CLPPageInfo::setItemPicture(TPLPalette* plate, TPLPalette* icon) {
+    if (plate != nullptr) {
+        PaneSetTexPaletteByName(mpLayout, "pic_btnbs01", plate);
     }
-    if (iconTex != nullptr) {
-        PaneSetTexPaletteByName(mpLayout, "pic_icon01", iconTex);
+    if (icon != nullptr) {
+        PaneSetTexPaletteByName(mpLayout, "pic_icon01", icon);
     }
 }
 
 // Position of an answer.
-nw4r::math::VEC3 CLPPageInfo::calcCurPos(u8 index) {
+nw4r::math::VEC3 CLPPageInfo::getAnswerPos(u8 index) {
     char buf[0x28];
     sprintf(buf, "txt_slct%02d", index + 1);
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -225,22 +225,22 @@ nw4r::math::VEC3 CLPPageInfo::calcCurPos(u8 index) {
     return ScalePaneWorldPos(pane1, pane2, mpLayout->GetRootPane());
 }
 
-void CLPPageInfo::pgOpenDone() {
+void CLPPageInfo::stepOpening() {
     if (advanceAnimTransform(mpAnimIn, 1.0f) != 0) {
         mState = CLP_PAGE_STATE_OPEN;
         mAnimDone = 1;
     }
 }
 
-void CLPPageInfo::pgCloseEnd() {
+void CLPPageInfo::stepClosing() {
     if (AnimRewindFrame(mpAnimIn, 1.0f) != 0) {
         mState = CLP_PAGE_STATE_CLOSED;
         mAnimDone = 1;
-        mDetailShown = false;
+        mShown = false;
     }
 }
 
-CLPCatalog* CLPCatalog::initEStore() {
+CLPCatalog* CLPCatalog::init() {
     mCount = 0;
     mCurrentPage = -1;
     memset(&mPageTable, 0, sizeof(mPageTable));
@@ -250,16 +250,16 @@ CLPCatalog* CLPCatalog::initEStore() {
 CLPCatalog::~CLPCatalog() {}
 
 // One page per visited map, sorted by the map list, with the items of the collection in rows of one
-// sub-category each.
+// type each.
 void CLPCatalog::buildPages() {
     // Every collectable item of the item table.
-    u16 n = 0;
+    u16 numItems = 0;
     u16 numIds = CBdat::getMaxRow(::cf::CfBdat::spItmItemListFileData);
     u16 ids[300];
     for (u16 id = 1; id <= numIds; id++) {
         if ((u8)BdatGetItemType(id) == ITEM_KIND_COLLECT) {
-            ids[n++] = id;
-            if (n >= 300) break;
+            ids[numItems++] = id;
+            if (numItems >= 300) break;
         }
     }
 
@@ -267,14 +267,14 @@ void CLPCatalog::buildPages() {
     BdatHeader* maps = ::cf::CfBdat::spFldMapListFileData;
     BdatHeader* landmarks = ::cf::CfBdat::spLandmarkListFileData;
     int numLandmarks = CBdat::getMaxRow(landmarks);
-    for (u8 cat = 2; cat <= 0x19; cat++) {
-        if (cat == 10 || cat == 14 || cat == 20 || cat == 22) continue;
+    for (u8 mapId = 2; mapId <= 0x19; mapId++) {
+        if (mapId == 10 || mapId == 14 || mapId == 20 || mapId == 22) continue;
         for (int i = 1; i <= numLandmarks; i++) {
             u8 map = BdatGetU8Direct(landmarks, "mapID", i);
-            if (map == cat &&
+            if (map == mapId &&
                 BdatGetU8Direct(landmarks, "category", i) == 0 &&
                 getGameFlag(i + FLAG_LANDMARK) != 0) {
-                mPageTable.mPages[mCount++].mCategory = cat;
+                mPageTable.mPages[mCount++].mMapId = mapId;
                 break;
             }
         }
@@ -284,14 +284,14 @@ void CLPCatalog::buildPages() {
     for (u8 i = 0; i < mCount; i++) {
         BOOL swapped = FALSE;
         for (u8 j = 0; j < mCount - 1 - i; j++) {
-            u8 map = mPageTable.mPages[j].mCategory;
-            u8 nextMap = mPageTable.mPages[j + 1].mCategory;
+            u8 map = mPageTable.mPages[j].mMapId;
+            u8 nextMap = mPageTable.mPages[j + 1].mMapId;
             u8 order = BdatGetU8Direct(maps, "index", map);
             u8 nextOrder = BdatGetU8Direct(maps, "index", nextMap);
             if (order > nextOrder) {
-                mPageTable.mPages[j].mCategory ^= mPageTable.mPages[j + 1].mCategory;
-                mPageTable.mPages[j + 1].mCategory ^= mPageTable.mPages[j].mCategory;
-                mPageTable.mPages[j].mCategory ^= mPageTable.mPages[j + 1].mCategory;
+                mPageTable.mPages[j].mMapId ^= mPageTable.mPages[j + 1].mMapId;
+                mPageTable.mPages[j + 1].mMapId ^= mPageTable.mPages[j].mMapId;
+                mPageTable.mPages[j].mMapId ^= mPageTable.mPages[j + 1].mMapId;
                 swapped = TRUE;
             }
         }
@@ -300,7 +300,7 @@ void CLPCatalog::buildPages() {
 
     // Select the page of the current map.
     for (u8 i = 0; i < mCount; i++) {
-        u8 map = mPageTable.mPages[i].mCategory;
+        u8 map = mPageTable.mPages[i].mMapId;
         if (map == gCurFldMapRow) {
             mCurrentPage = i;
             break;
@@ -308,116 +308,115 @@ void CLPCatalog::buildPages() {
     }
 
     // The last page, category 0x1A; it is the selected one when the current map has no page.
-    mPageTable.mPages[mCount++].mCategory = 0x1a;
+    mPageTable.mPages[mCount++].mMapId = 0x1a;
     if (mCurrentPage == -1) {
         mCurrentPage = mCount - 1;
     }
 
-    // Distribute the items across the pages' grids. An item whose sub-category
+    // Distribute the items across the pages' grids. An item whose type
     // differs from the previous row's starts a new row.
     u8 row;
     u8 col = 0;
     for (u8 page = 0; page < mCount; page++) {
-        u8 cat = mPageTable.mPages[page].mCategory;
+        u8 mapId = mPageTable.mPages[page].mMapId;
         row = 0;
-        for (u16 i = 0; i < n; i++) {
+        for (u16 i = 0; i < numItems; i++) {
             u16 itemId = ids[i];
-            u16 kind = BdatGetItemId(itemId);
-            u8 map = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "mapID", kind);
-            if (map == cat) {
-                u8 sub = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "type", kind);
+            u16 collectId = BdatGetItemId(itemId);
+            u8 map = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "mapID", collectId);
+            if (map == mapId) {
+                u8 type = BdatGetU8Direct(::cf::CfBdat::spItmCollectListFileData, "type", collectId);
                 if (row == 0) {
-                    mPageTable.mPages[page].mRows[row].mSubCategory = sub;
+                    mPageTable.mPages[page].mRows[row].mType = type;
                     col = 0;
-                    fillEntry(page, row, col++, itemId);
+                    setCell(page, row, col++, itemId);
                     row++;
-                } else if (sub != mPageTable.mPages[page].mRows[row - 1].mSubCategory) {
-                    mPageTable.mPages[page].mRows[row].mSubCategory = sub;
+                } else if (type != mPageTable.mPages[page].mRows[row - 1].mType) {
+                    mPageTable.mPages[page].mRows[row].mType = type;
                     col = 0;
-                    fillEntry(page, row, col++, itemId);
+                    setCell(page, row, col++, itemId);
                     row++;
                 } else {
-                    fillEntry(page, row - 1, col++, itemId);
+                    setCell(page, row - 1, col++, itemId);
                 }
             }
         }
         mPageTable.mPages[page].mRowCount = row;
     }
 
-    updateProg();
+    updateProgress();
 }
 
-bool CLPCatalog::isClaimable(u8 row, u8 col) {
+bool CLPCatalog::isHeld(u8 row, u8 col) {
     if (row >= 6) return false;
     if (col >= 5) return false;
     return mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mState == CLPCell::CLP_CELL_STATE_HELD;
 }
 
 // Puts an item into the collection and takes one of it away.
-void CLPCatalog::selectItem(u8 row, u8 col) {
+void CLPCatalog::collectItem(u8 row, u8 col) {
     if (row >= 6) return;
     if (col >= 5) return;
 
     cf::CtrlObjectParamWork::setCollepediaFlag(
-        mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mKind, 1);
+        mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mCollectId, 1);
 
     mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_COLLECTED;
 
-    u8 count = getCellCnt(row, col);
+    u8 count = getItemCount(row, col);
     s32 remaining = count - 1;
 
     u16 itemId =
         mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mItemId;
-    CItemData* res = CItemBlock::findItemByFamily(itemId);
+    CItemData* res = CItemBlock::findItem(itemId);
 
     if (remaining <= 0) {
         CItemImpl* itemInst = res->getImpl();
         itemInst->clear(res);
     } else {
-        (res)->initFromFamily(itemId, remaining);
+        (res)->initItem(itemId, remaining);
     }
 
-    updateProg();
+    updateProgress();
 }
 
-void CLPCatalog::nextPageIx() {
+void CLPCatalog::nextPage() {
     mCurrentPage++;
     if (mCurrentPage >= mCount) {
         mCurrentPage = 0;
     }
 }
 
-void CLPCatalog::prevPageIx() {
+void CLPCatalog::prevPage() {
     mCurrentPage = mCurrentPage - 1;
     if ((signed char)mCurrentPage < 0) {
         mCurrentPage = mCount - 1;
     }
 }
 
-char* CLPCatalog::getPageNam() {
-    u8 val = mPageTable.mPages[mCurrentPage].mCategory;
-    if (val == 0x1a) {
+char* CLPCatalog::getPageName() {
+    u8 mapId = mPageTable.mPages[mCurrentPage].mMapId;
+    if (mapId == 0x1a) {
         return BdatGetStrByTableKey("MNU_collect", "name", 0x14);
     } else {
-        return BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", val);
+        return BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", mapId);
     }
 }
 
-u8 CLPCatalog::getPageCat() {
-    return mPageTable.mPages[mCurrentPage].mCategory;
+u8 CLPCatalog::getPageMap() {
+    return mPageTable.mPages[mCurrentPage].mMapId;
 }
 
 char* CLPCatalog::getRowName(u8 index) {
     if (index >= 6) return nullptr;
-    u8 val = mPageTable.mPages[mCurrentPage].mRows[index].mSubCategory;
-    if (val != 0) {
-        return BdatGetStrByTableKey("MNU_collect", "name", val);
+    u8 type = mPageTable.mPages[mCurrentPage].mRows[index].mType;
+    if (type != 0) {
+        return BdatGetStrByTableKey("MNU_collect", "name", type);
     }
     return nullptr;
 }
 
-// name-guess: current page's row count (callers wrap/clamp the row cursor by it)
-u8 CLPCatalog::getPageRowCnt() {
+u8 CLPCatalog::getRowCount() {
     return mPageTable.mPages[mCurrentPage].mRowCount;
 }
 
@@ -426,70 +425,70 @@ bool CLPCatalog::getRowDone(u8 index) {
     return mPageTable.mPages[mCurrentPage].mRows[index].mDone;
 }
 
-u8 CLPCatalog::getRowSubc(u8 index) {
+u8 CLPCatalog::getRowType(u8 index) {
     if (index >= 6) return 0;
-    return mPageTable.mPages[mCurrentPage].mRows[index].mSubCategory;
+    return mPageTable.mPages[mCurrentPage].mRows[index].mType;
 }
 
-u8 CLPCatalog::getCelStat(u8 row, u8 col) {
+u8 CLPCatalog::getCellState(u8 row, u8 col) {
     if (row >= 6) return 0;
     if (col >= 5) return 0;
     return mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mState;
 }
 
-// name-guess: cell sort key at (row, col) on the current page
-u16 CLPCatalog::getCelSortKey(u8 row, u8 col) {
+u16 CLPCatalog::getCellIcon(u8 row, u8 col) {
     if (row >= 6) return 0;
     if (col >= 5) return 0;
-    return mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mSortKey;
+    return mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mIcon;
 }
 
-u16 CLPCatalog::getCelIcon(u8 row, u8 col) {
+// Icon of the plate behind the item.
+u16 CLPCatalog::getCellBaseIcon(u8 row, u8 col) {
     if (row >= 6) return 0;
     if (col >= 5) return 0;
-    u16 val = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mItemId;
-    if (val == 0) return 0;
-    return BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", val);
+    u16 itemId = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mItemId;
+    if (itemId == 0) return 0;
+    return BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", itemId);
 }
 
-float CLPCatalog::getPagePrg() {
+float CLPCatalog::getPageProgress() {
     return mPageTable.mPages[mCurrentPage].mProgress;
 }
 
-// Name of the item, unless it is missing.
-char* CLPCatalog::getEntryStr(u8 row, u8 col) {
+// Name of the item, unless it is still missing.
+char* CLPCatalog::getItemName(u8 row, u8 col) {
     if (row >= 6) return nullptr;
     if (col >= 5) return nullptr;
-    u16 val = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mKind;
-    if (val == 0) return nullptr;
-    u8 b = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mState;
-    if (b == CLPCell::CLP_CELL_STATE_MISSING) return nullptr;
-    return BdatGetStrDirect(::cf::CfBdat::spItmCollectListFileData, "name", val);
+    u16 collectId = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mCollectId;
+    if (collectId == 0) return nullptr;
+    u8 state = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mState;
+    if (state == CLPCell::CLP_CELL_STATE_MISSING) return nullptr;
+    return BdatGetStrDirect(::cf::CfBdat::spItmCollectListFileData, "name", collectId);
 }
 
 // Description of the item once it is collected.
-char* CLPCatalog::getItemName(u8 row, u8 col) {
-    if (gpClpItemMsgTable == nullptr) return nullptr;
+char* CLPCatalog::getItemComment(u8 row, u8 col) {
+    if (gpClpItemMesTable == nullptr) return nullptr;
     if (row >= 6) return nullptr;
     if (col >= 5) return nullptr;
 
-    u16 val = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mNameId;
-    if (val == 0) return nullptr;
+    u16 commentId = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mCommentId;
+    if (commentId == 0) return nullptr;
 
-    u16 check = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mKind;
-    if (cf::CtrlObjectParamWork::getCollepediaFlag(check) != 0) {
-        return BdatGetStrDirect(gpClpItemMsgTable, "comment", val);
+    u16 collectId = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mCollectId;
+    if (cf::CtrlObjectParamWork::getCollepediaFlag(collectId) != 0) {
+        return BdatGetStrDirect(gpClpItemMesTable, "comment", commentId);
     }
     return nullptr;
 }
 
 // How many of the item are held.
-u8 CLPCatalog::getCellCnt(u8 row, u8 col) {
+u8 CLPCatalog::getItemCount(u8 row, u8 col) {
     if (row >= 6) return 0;
     if (col >= 5) return 0;
-    u16 val = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mItemId;
-    if (val != 0) {
-        return CItemBlock::getFamilyCount(val);
+    u16 itemId = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mItemId;
+    if (itemId != 0) {
+        return CItemBlock::countItem(itemId);
     }
     return 0;
 }
@@ -499,20 +498,20 @@ bool CLPCatalog::isPageDone() {
     return page->mDone;
 }
 
-void CLPCatalog::fillEntry(u8 page, u8 row, u8 col, u16 itemId) {
+void CLPCatalog::setCell(u8 page, u8 row, u8 col, u16 itemId) {
     mPageTable.mPages[page].mRows[row].mCells[col].mItemId = itemId;
-    u16 kind = BdatGetItemId(itemId);
-    mPageTable.mPages[page].mRows[row].mCells[col].mKind = kind;
-    mPageTable.mPages[page].mRows[row].mCells[col].mSortKey =
+    u16 collectId = BdatGetItemId(itemId);
+    mPageTable.mPages[page].mRows[row].mCells[col].mCollectId = collectId;
+    mPageTable.mPages[page].mRows[row].mCells[col].mIcon =
         BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", itemId);
-    mPageTable.mPages[page].mRows[row].mCells[col].mNameId =
+    mPageTable.mPages[page].mRows[row].mCells[col].mCommentId =
         BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
 
-    if (kind == 0) {
+    if (collectId == 0) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_NONE;
-    } else if (cf::CtrlObjectParamWork::getCollepediaFlag(kind) != 0) {
+    } else if (cf::CtrlObjectParamWork::getCollepediaFlag(collectId) != 0) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_COLLECTED;
-    } else if (CItemBlock::findItemByFamily(itemId) != nullptr) {
+    } else if (CItemBlock::findItem(itemId) != nullptr) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_HELD;
     } else {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_MISSING;
@@ -520,7 +519,7 @@ void CLPCatalog::fillEntry(u8 page, u8 row, u8 col, u16 itemId) {
 }
 
 // Works out which rows and pages are done and the share of each page that is collected.
-void CLPCatalog::updateProg() {
+void CLPCatalog::updateProgress() {
     for (u8 i = 0; i < mCount; i++) {
         bool pageDone = true;
         u8 rowCount = mPageTable.mPages[i].mRowCount;
@@ -565,19 +564,19 @@ CCollepedia::CCollepedia()
       mIconArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr),
       mAnimCompAll(nullptr), mLoaded(0), mState(COLLEPEDIA_STATE_CLOSED), mTagProcessor(nullptr), mReady(0),
       mIdle(1), mCur07(nullptr), mClpCur(nullptr), mCur18(nullptr), mSysWin(0),
-      mCursorCol(0), mCursorRow(0), mAskCursor(0) {
-    mCatalog.initEStore();
-    mPageInfo.initPgInfo(nullptr);
+      mCursorCol(0), mCursorRow(0), mAnswer(0) {
+    mCatalog.init();
+    mPageInfo.init(nullptr);
 
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
 
-    gpClpItemMsgTable = nullptr;
-    gpClpCollectMsgTable = nullptr;
+    gpClpItemMesTable = nullptr;
+    gpClpRewardTable = nullptr;
 }
 
 CCollepedia::~CCollepedia() {}
 
-void CCollepedia::startLoads() {
+void CCollepedia::load() {
     mArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/Collepedia.arc", this, 0, 0);
 
@@ -600,33 +599,33 @@ void CCollepedia::startLoads() {
     mCatalog.buildPages();
 }
 
-void CCollepedia::doFrameUpd() {
+void CCollepedia::update() {
     if (mLoaded == 0) return;
     if (mState == COLLEPEDIA_STATE_CLOSED) return;
 
     switch (mState) {
     case COLLEPEDIA_STATE_IN:
-        waitIntro();
+        waitIn();
         break;
     case COLLEPEDIA_STATE_INFO_IN:
-        enterBrows();
+        waitInfoIn();
         break;
     case COLLEPEDIA_STATE_BROWSE:
         advanceAnimTransform(mAnimCompAll, 1.0f);
         break;
     case COLLEPEDIA_STATE_INFO_OUT:
-        waitOutro();
+        waitInfoOut();
         break;
     case COLLEPEDIA_STATE_OUT:
-        enterIdle();
+        waitOut();
         break;
     case COLLEPEDIA_STATE_DETAIL_OPENING:
-        enabDetCur();
+        waitDetailOpen();
         break;
     case COLLEPEDIA_STATE_DETAIL:
         break;
     case COLLEPEDIA_STATE_DETAIL_CLOSING:
-        enterDetail();
+        waitDetailClosed();
         break;
     case COLLEPEDIA_STATE_ROW_DONE_OPENING:
         if (mSysWin.isIdle()) {
@@ -636,10 +635,10 @@ void CCollepedia::doFrameUpd() {
     case COLLEPEDIA_STATE_ROW_DONE:
         break;
     case COLLEPEDIA_STATE_ROW_DONE_CLOSING:
-        createItemMulti();
+        giveRowReward();
         break;
     case COLLEPEDIA_STATE_WAIT_ROW_REWARD:
-        openComplete();
+        waitRowReward();
         break;
     case COLLEPEDIA_STATE_PAGE_DONE_OPENING:
         if (mSysWin.isIdle()) {
@@ -649,7 +648,7 @@ void CCollepedia::doFrameUpd() {
     case COLLEPEDIA_STATE_PAGE_DONE:
         break;
     case COLLEPEDIA_STATE_PAGE_DONE_CLOSING:
-        playTblSe();
+        givePageReward();
         break;
     case COLLEPEDIA_STATE_WAIT_PAGE_REWARD:
         if (!CMenuGetItemMulti::isActive()) {
@@ -662,16 +661,16 @@ void CCollepedia::doFrameUpd() {
     mCur07.Update();
     mClpCur.animate(); // +0x6c
     mSysWin.dispatchPhase();
-    mPageInfo.updPgState();
+    mPageInfo.update();
     mCur18.Update(); // +0x84
 }
 
-void CCollepedia::drawWindow(nw4r::lyt::DrawInfo* drawInfo) {
+void CCollepedia::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mLoaded == 0) return;
     if (mState == COLLEPEDIA_STATE_CLOSED) return;
     
     drawLayout(mpLayout, drawInfo, 0, 1);
-    mClpCur.drawLyt(drawInfo);
+    mClpCur.draw(drawInfo);
     
     if (mPageInfo.mpLayout != nullptr) {
         drawLayout(mPageInfo.mpLayout, drawInfo, 0, 1);
@@ -682,14 +681,14 @@ void CCollepedia::drawWindow(nw4r::lyt::DrawInfo* drawInfo) {
     mCur18.DrawLayout(drawInfo);
 }
 
-void CCollepedia::freeAllRes() {
+void CCollepedia::cleanup() {
     CBdat::clearEntry(2);
     closeFileHandle(&mArcFile);
     closeFileHandle(&mIconArcFile);
     closeFileHandle(&mBdatFile);
 
     mLoaded = 0;
-    mPageInfo.delPageLyt();
+    mPageInfo.cleanup();
 
     if (mpLayout != nullptr) {
         delete mpLayout;
@@ -717,24 +716,24 @@ void CCollepedia::freeAllRes() {
     mCur18.cleanup();
 }
 
-int CCollepedia::winIsReady() {
+int CCollepedia::isReady() {
     if (mSysWin.isReady()) {
         return mReady;
     }
     return 0;
 }
 
-int CCollepedia::getInputOk() {
+int CCollepedia::isIdle() {
     return mPageInfo.mAnimDone ? mIdle : 0;
 }
 
-void CCollepedia::beginOpenS() {
+void CCollepedia::open() {
     if (mState != COLLEPEDIA_STATE_CLOSED) return;
     mState = COLLEPEDIA_STATE_IN;
     mIdle = 0;
 }
 
-void CCollepedia::reqCloseVw() {
+void CCollepedia::close() {
     if (mPageInfo.mAnimDone == 0) return;
     if (!mSysWin.isIdle()) return;
     if (mSysWin.isOpened()) return;
@@ -754,12 +753,12 @@ void CCollepedia::reqCloseVw() {
 void CCollepedia::cursorUp() {
     if (mSysWin.isOpened()) return;
 
-    if (mPageInfo.mDetailShown) {
+    if (mPageInfo.mShown) {
         if (mPageInfo.mAnimDone == 0) return;
 
-        mAskCursor--;
-        if (mAskCursor < 0) {
-            mAskCursor = 1;
+        mAnswer--;
+        if (mAnswer < 0) {
+            mAnswer = 1;
         }
         refreshCur();
     } else {
@@ -767,10 +766,10 @@ void CCollepedia::cursorUp() {
 
         mCursorRow--;
         if (mCursorRow < 0) {
-            mCursorRow = mCatalog.getPageRowCnt() - 1;
+            mCursorRow = mCatalog.getRowCount() - 1;
         }
         refreshCur();
-        setSelTxt();
+        refreshItemText();
     }
 
     playUISound(1);
@@ -779,23 +778,23 @@ void CCollepedia::cursorUp() {
 void CCollepedia::cursorDown() {
     if (mSysWin.isOpened()) return;
 
-    if (mPageInfo.mDetailShown) {
+    if (mPageInfo.mShown) {
         if (mPageInfo.mAnimDone == 0) return;
 
-        mAskCursor++;
-        if (mAskCursor >= 2) {
-            mAskCursor = 0;
+        mAnswer++;
+        if (mAnswer >= 2) {
+            mAnswer = 0;
         }
         refreshCur();
     } else {
         if (mState != COLLEPEDIA_STATE_BROWSE) return;
 
         mCursorRow++;
-        if (mCursorRow >= mCatalog.getPageRowCnt()) {
+        if (mCursorRow >= mCatalog.getRowCount()) {
             mCursorRow = 0;
         }
         refreshCur();
-        setSelTxt();
+        refreshItemText();
     }
 
     playUISound(1);
@@ -804,21 +803,21 @@ void CCollepedia::cursorDown() {
 // Past the first cell comes the last cell of the page before.
 void CCollepedia::cursorLeft() {
     if (mState != COLLEPEDIA_STATE_BROWSE) return;
-    if (mPageInfo.mDetailShown) return;
+    if (mPageInfo.mShown) return;
     if (mSysWin.isOpened()) return;
 
     if (mCursorCol == 0) {
-        prevCatPg();
+        prevPage();
         mCursorCol = 4;
         refreshCur();
-        setSelTxt();
+        refreshItemText();
     } else {
         mCursorCol--;
         if (mCursorCol < 0) {
             mCursorCol = 4;
         }
         refreshCur();
-        setSelTxt();
+        refreshItemText();
     }
 
     playUISound(1);
@@ -827,55 +826,55 @@ void CCollepedia::cursorLeft() {
 // Past the last cell comes the first cell of the next page.
 void CCollepedia::cursorRight() {
     if (mState != COLLEPEDIA_STATE_BROWSE) return;
-    if (mPageInfo.mDetailShown) return;
+    if (mPageInfo.mShown) return;
     if (mSysWin.isOpened()) return;
 
     if (mCursorCol == 4) {
-        nextCatPg();
+        nextPage();
         mCursorCol = 0;
         refreshCur();
-        setSelTxt();
+        refreshItemText();
     } else {
         mCursorCol++;
         if (mCursorCol >= 5) {
             mCursorCol = 0;
         }
         refreshCur();
-        setSelTxt();
+        refreshItemText();
     }
 
     playUISound(1);
 }
 
-void CCollepedia::nextCatPg() {
+void CCollepedia::nextPage() {
     if (mState != COLLEPEDIA_STATE_BROWSE) return;
-    if (mPageInfo.mDetailShown) return;
+    if (mPageInfo.mShown) return;
     if (mSysWin.isOpened()) return;
 
-    mCatalog.nextPageIx();
-    if (mCursorRow >= mCatalog.getPageRowCnt()) {
-        mCursorRow = mCatalog.getPageRowCnt() - 1;
+    mCatalog.nextPage();
+    if (mCursorRow >= mCatalog.getRowCount()) {
+        mCursorRow = mCatalog.getRowCount() - 1;
         refreshCur();
     }
 
     refreshPage();
-    setSelTxt();
+    refreshItemText();
     playUISound(10);
 }
 
-void CCollepedia::prevCatPg() {
+void CCollepedia::prevPage() {
     if (mState != COLLEPEDIA_STATE_BROWSE) return;
-    if (mPageInfo.mDetailShown) return;
+    if (mPageInfo.mShown) return;
     if (mSysWin.isOpened()) return;
 
-    mCatalog.prevPageIx();
-    if (mCursorRow >= mCatalog.getPageRowCnt()) {
-        mCursorRow = mCatalog.getPageRowCnt() - 1;
+    mCatalog.prevPage();
+    if (mCursorRow >= mCatalog.getRowCount()) {
+        mCursorRow = mCatalog.getRowCount() - 1;
         refreshCur();
     }
 
     refreshPage();
-    setSelTxt();
+    refreshItemText();
     playUISound(10);
 }
 
@@ -901,10 +900,10 @@ void CCollepedia::onCancel() {
         return;
     }
 
-    if (!mPageInfo.mDetailShown) return;
+    if (!mPageInfo.mShown) return;
     if (mPageInfo.mAnimDone == 0) return;
 
-    mPageInfo.closeDetPg();
+    mPageInfo.close();
     mCur18.SetVisible(0);
     mState = COLLEPEDIA_STATE_DETAIL_CLOSING;
     mIdle = 0;
@@ -933,18 +932,18 @@ void CCollepedia::onConfirm() {
         return;
     }
 
-    if (mPageInfo.mDetailShown) {
+    if (mPageInfo.mShown) {
         if (mPageInfo.mAnimDone == 0) return;
 
-        if (mAskCursor == 0) {
+        if (mAnswer == 0) {
             // Yes: puts the item in.
-            mCatalog.selectItem(mCursorRow, mCursorCol);
+            mCatalog.collectItem(mCursorRow, mCursorCol);
             refreshPage();
-            setSelTxt();
+            refreshItemText();
 
-            u32 cat = mCatalog.getRowSubc(mCursorRow);
-            // Categories 1-8 each have their own fanfare; 0 has none.
-            switch (cat) {
+            u32 type = mCatalog.getRowType(mCursorRow);
+            // Each of the eight types has a sound of its own.
+            switch (type) {
             case 1: playUISound(0x4B); break;
             case 2: playUISound(0x4C); break;
             case 3: playUISound(0x4D); break;
@@ -959,45 +958,45 @@ void CCollepedia::onConfirm() {
             playUISound(6);
         }
 
-        mPageInfo.closeDetPg();
+        mPageInfo.close();
         mCur18.SetVisible(0);
         mState = COLLEPEDIA_STATE_DETAIL_CLOSING;
         mIdle = 0;
         return;
     }
 
-    if (!mCatalog.isClaimable(mCursorRow, mCursorCol)) return;
+    if (!mCatalog.isHeld(mCursorRow, mCursorCol)) return;
 
-    char* desc = mCatalog.getEntryStr(mCursorRow, mCursorCol);
-    LayoutSetTextBoxFmtValue(mPageInfo.mpLayout, "txt_sysmes01", desc, nullptr);
+    char* itemName = mCatalog.getItemName(mCursorRow, mCursorCol);
+    LayoutSetTextBoxFmtValue(mPageInfo.mpLayout, "txt_sysmes01", itemName, nullptr);
 
-    mPageInfo.setPageNum(mCatalog.getCellCnt(mCursorRow, mCursorCol));
+    mPageInfo.setItemCount(mCatalog.getItemCount(mCursorRow, mCursorCol));
 
-    char* name1 = MakeTplNameSysFile(mCatalog.getCelIcon(mCursorRow, mCursorCol));
-    TPLPalette* tex1 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name1, nullptr));
+    char* plateName = MakeTplNameSysFile(mCatalog.getCellBaseIcon(mCursorRow, mCursorCol));
+    TPLPalette* plate = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, plateName, nullptr));
 
-    char* name2 = MakeTplNameSysFile(mCatalog.getCelSortKey(mCursorRow, mCursorCol));
-    TPLPalette* tex2 = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name2, nullptr));
+    char* iconName = MakeTplNameSysFile(mCatalog.getCellIcon(mCursorRow, mCursorCol));
+    TPLPalette* icon = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, iconName, nullptr));
 
-    mPageInfo.setPageTex(tex1, tex2);
-    mPageInfo.openDetail();
+    mPageInfo.setItemPicture(plate, icon);
+    mPageInfo.open();
 
-    mAskCursor = 0;
+    mAnswer = 0;
     mCur07.SetVisible(0);
     mState = COLLEPEDIA_STATE_DETAIL_OPENING;
     mIdle = 0;
     playUISound(3);
 }
 
-bool CCollepedia::canClaim() {
-    return mCatalog.isClaimable(mCursorRow, mCursorCol);
+bool CCollepedia::canCollect() {
+    return mCatalog.isHeld(mCursorRow, mCursorCol);
 }
 
-bool CCollepedia::isOverlay() {
+bool CCollepedia::isWindowOpen() {
     if (mSysWin.isOpened()) {
         return true;
     }
-    return mPageInfo.mDetailShown;
+    return mPageInfo.mShown;
 }
 
 bool CCollepedia::isBusy() {
@@ -1007,13 +1006,13 @@ bool CCollepedia::isBusy() {
     if (mSysWin.isOpened()) {
         return true;
     }
-    if (mPageInfo.mDetailShown) {
+    if (mPageInfo.mShown) {
         return true;
     }
     return CMenuGetItemMulti::isActive();
 }
 
-void CCollepedia::waitIntro() {
+void CCollepedia::waitIn() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mpLayout->SetAnimationEnable(mAnimCompAll, false);
         mpLayout->SetAnimationEnable(mAnimIn, false);
@@ -1022,7 +1021,7 @@ void CCollepedia::waitIntro() {
     }
 }
 
-void CCollepedia::enterBrows() {
+void CCollepedia::waitInfoIn() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = COLLEPEDIA_STATE_BROWSE;
         mIdle = 1;
@@ -1036,7 +1035,7 @@ void CCollepedia::enterBrows() {
     }
 }
 
-void CCollepedia::waitOutro() {
+void CCollepedia::waitInfoOut() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimCompAll, false);
@@ -1045,7 +1044,7 @@ void CCollepedia::waitOutro() {
     }
 }
 
-void CCollepedia::enterIdle() {
+void CCollepedia::waitOut() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mIdle = 1;
         mState = COLLEPEDIA_STATE_CLOSED;
@@ -1053,7 +1052,7 @@ void CCollepedia::enterIdle() {
     }
 }
 
-void CCollepedia::enabDetCur() {
+void CCollepedia::waitDetailOpen() {
     if (mPageInfo.mAnimDone == 0) return;
     mState = COLLEPEDIA_STATE_DETAIL;
     mIdle = 1;
@@ -1062,7 +1061,7 @@ void CCollepedia::enabDetCur() {
 }
 
 // The detail page has closed: tells when the row is done.
-void CCollepedia::enterDetail() {
+void CCollepedia::waitDetailClosed() {
     if (mPageInfo.mAnimDone == 0) return;
 
     mState = COLLEPEDIA_STATE_BROWSE;
@@ -1085,19 +1084,19 @@ void CCollepedia::enterDetail() {
 }
 
 // Gives the reward of the row.
-void CCollepedia::createItemMulti() {
+void CCollepedia::giveRowReward() {
     if (!mSysWin.isIdle()) return;
 
     mState = COLLEPEDIA_STATE_WAIT_ROW_REWARD;
-    // A page's entry (see playTblSe) is followed by one entry per row.
-    u16 pageEntry = sClpPageCategoryTable[mCatalog.getPageCat()];
-    u16 firstRow = pageEntry + 1;
-    u16 itemId = BdatGetU16Direct(gpClpCollectMsgTable, "itemID", firstRow + mCursorRow);
+    // The reward of the page (see givePageReward) is followed by one reward per row.
+    u16 pageReward = sClpMapRewardRows[mCatalog.getPageMap()];
+    u16 firstRow = pageReward + 1;
+    u16 itemId = BdatGetU16Direct(gpClpRewardTable, "itemID", firstRow + mCursorRow);
     CUIWindowManager::createGetItemMulti(itemId, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 // The reward of the row is taken: tells when the page is done too.
-void CCollepedia::openComplete() {
+void CCollepedia::waitRowReward() {
     if (CMenuGetItemMulti::isActive()) return;
 
     mState = COLLEPEDIA_STATE_BROWSE;
@@ -1119,31 +1118,31 @@ void CCollepedia::openComplete() {
 }
 
 // Gives the reward of the page.
-void CCollepedia::playTblSe() {
+void CCollepedia::givePageReward() {
     if (!mSysWin.isIdle()) return;
 
     mState = COLLEPEDIA_STATE_WAIT_PAGE_REWARD;
 
-    u32 result = BdatGetU16Direct(gpClpCollectMsgTable, "itemID",
-        sClpPageCategoryTable[mCatalog.getPageCat() & 0xFF]);
-    CUIWindowManager::createGetItemMulti(result, 0, 0, 0, 0, 0, 0, 0, 0);
+    u32 itemId = BdatGetU16Direct(gpClpRewardTable, "itemID",
+        sClpMapRewardRows[mCatalog.getPageMap() & 0xFF]);
+    CUIWindowManager::createGetItemMulti(itemId, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 // Fills the page once every file has arrived.
-void CCollepedia::tryShow() {
+void CCollepedia::onFileLoaded() {
     if (mpLayout == nullptr || mIconArcResAcc == nullptr ||
-        gpClpItemMsgTable == nullptr || gpClpCollectMsgTable == nullptr) {
+        gpClpItemMesTable == nullptr || gpClpRewardTable == nullptr) {
         return;
     }
-    setPageVis();
+    initPageMarks();
     refreshPage();
-    setSelTxt();
+    refreshItemText();
     mReady = 1;
     mLoaded = 1;
 }
 
-// The frame of a cell.
-void CCollepedia::setSlotTex(u8 slot, u8 state) {
+// The plate of a cell.
+void CCollepedia::setCellFrame(u8 slot, u8 state) {
     TPLPalette* res = nullptr;
     switch (state) {
     case CLPCell::CLP_CELL_STATE_NONE:
@@ -1167,7 +1166,7 @@ void CCollepedia::setSlotTex(u8 slot, u8 state) {
 }
 
 // The icon of a cell.
-void CCollepedia::setSlotIcn(u8 slot, u8 state, u16 icon) {
+void CCollepedia::setCellIcon(u8 slot, u8 state, u16 icon) {
     TPLPalette* tex;
     if (state == CLPCell::CLP_CELL_STATE_COLLECTED) {
         if (icon != 0)
@@ -1194,16 +1193,16 @@ void CCollepedia::refreshPage() {
     pos.x += 16.0f * (page - 1);
     marker->SetTranslate(pos);
 
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_map", mCatalog.getPageNam(), nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_map", mCatalog.getPageName(), nullptr);
 
     // Completion of the page in percent.
-    u8 percent = 100.0f * mCatalog.getPagePrg();
+    u8 percent = 100.0f * mCatalog.getPageProgress();
     char buf[0x20];
     sprintf(buf, "%d%s", percent, BdatGetStrByTableKey("MNU_collect", "name", 0xB));
     LayoutSetTextBoxText(mpLayout, "txt_cmp", buf, nullptr);
 
     // Six row headers exist; only the page's own rows are shown.
-    u8 count = mCatalog.getPageRowCnt();
+    u8 count = mCatalog.getRowCount();
     for (u8 i = 0; i < 6; i++) {
         sprintf(buf, "txt_ct%02d", i + 1);
         LayoutSetTextBoxFmtValue(mpLayout, buf, mCatalog.getRowName(i), nullptr);
@@ -1216,24 +1215,24 @@ void CCollepedia::refreshPage() {
 
     for (u8 row = 0; row < count; row++) {
         for (u8 col = 0; col < 5; col++) {
-            setSlotTex(col + row * 5, mCatalog.getCelStat(row, col));
-            setSlotIcn(col + row * 5, mCatalog.getCelStat(row, col), mCatalog.getCelSortKey(row, col));
+            setCellFrame(col + row * 5, mCatalog.getCellState(row, col));
+            setCellIcon(col + row * 5, mCatalog.getCellState(row, col), mCatalog.getCellIcon(row, col));
         }
     }
 
     mpLayout->GetRootPane()->FindPaneByName("nul_compall", true)->SetVisible(mCatalog.isPageDone());
 }
 
-void CCollepedia::setSelTxt() {
-    char* str1 = mCatalog.getEntryStr(mCursorRow, mCursorCol);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_name", str1, nullptr);
-    char* str2 = mCatalog.getItemName(mCursorRow, mCursorCol);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_comment", str2, mTagProcessor);
+void CCollepedia::refreshItemText() {
+    char* name = mCatalog.getItemName(mCursorRow, mCursorCol);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_name", name, nullptr);
+    char* comment = mCatalog.getItemComment(mCursorRow, mCursorCol);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_comment", comment, mTagProcessor);
 }
 
 void CCollepedia::refreshCur() {
-    if (mPageInfo.mDetailShown) {
-        mCur18.setRootPaneTranslate(&mPageInfo.calcCurPos(mAskCursor));
+    if (mPageInfo.mShown) {
+        mCur18.setRootPaneTranslate(&mPageInfo.getAnswerPos(mAnswer));
     } else {
         char name[0x20];
         sprintf(name, "pic_btnbs%02d", mCursorRow * 5 + mCursorCol + 1);
@@ -1247,7 +1246,7 @@ void CCollepedia::refreshCur() {
 }
 
 // One mark per page.
-void CCollepedia::setPageVis() {
+void CCollepedia::initPageMarks() {
     u8 count = mCatalog.mCount;
     for (u8 i = 1; i <= 0x16; i++) {
         char buf[0x20];
@@ -1307,10 +1306,10 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         mClpCur.mActive = 1;
 
         CLPPageInfo pageInfo;
-        pageInfo.initPgInfo(mArcResAcc);
+        pageInfo.init(mArcResAcc);
         mPageInfo = pageInfo;
 
-        mPageInfo.setupDetPg();
+        mPageInfo.initLayout();
 
         mCur18 = CCur18(CUICfManager::getArcResourceAccessor());
         mCur18.initLayout();
@@ -1318,7 +1317,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         mCur07 = CCur07(mArcResAcc);
         mCur07.initLayout();
 
-        tryShow();
+        onFileLoaded();
         mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
@@ -1334,7 +1333,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         mIconArcResAcc = CLibLayout::createArcResourceAccessor();
         mIconArcResAcc->Attach(fileData, "arc");
 
-        tryShow();
+        onFileLoaded();
         mIconArcFile = nullptr;
         mIconMemRegion.validateHeap();
         return true;
@@ -1343,10 +1342,10 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
     if (mBdatFile == pEventFile->mFileHandle) {
         CBdat::setBdatEntry(2, mBdatFile->getData());
 
-        gpClpItemMsgTable = CBdat::getInstance()->getFP("MNU_item_mes_b");
-        gpClpCollectMsgTable = CBdat::getInstance()->getFP("MNU_col");
+        gpClpItemMesTable = CBdat::getInstance()->getFP("MNU_item_mes_b");
+        gpClpRewardTable = CBdat::getInstance()->getFP("MNU_col");
 
-        tryShow();
+        onFileLoaded();
         mBdatFile = nullptr;
         return true;
     }
@@ -1354,5 +1353,5 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-BdatHeader* gpClpItemMsgTable;
-BdatHeader* gpClpCollectMsgTable;
+BdatHeader* gpClpItemMesTable;
+BdatHeader* gpClpRewardTable;

@@ -50,9 +50,9 @@ struct CScheduleItem {
     // True when a live slot object has the given handle as its parent.
     inline bool IsReferenced(const s16& handle) const;
     int TickLifetime(f32 time, f32 delta, ScheduleEntry* entries, CSchedule* sched);
-    void FeedDistance(f32 delta, CSchedule* sched);
+    void AddToDrawList(f32 delta, CSchedule* sched); // name-guess
     void clear();
     void release();
     int InitFromData(ScheduleEntry* entries, const ScheduleEntry* data, CSchedule* owner);
-    void ReleaseObjects();
+    void UpdateNodes(); // name-guess
 };                  // size 0x58

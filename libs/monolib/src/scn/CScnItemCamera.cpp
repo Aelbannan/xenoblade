@@ -216,11 +216,11 @@ CScnItemCamera* ScnCamFactory(CScn* scene, int index) {
     ml::FixStr<32> name(true);
     name.format("Camera%d", index);
 
-    CScnItemCamera* camera = new (scene->mItemPool->allocBigSlot()) CScnItemCameraNw4r(scene, name.c_str());
+    CScnItemCamera* camera = new (scene->mItemPool->allocCameraSlot()) CScnItemCameraNw4r(scene, name.c_str());
     camera->mIndex = index;
     camera->pointAt(sCamDefaultPos, sCamDefaultTarget, 0.0f);
     camera->setFovY(30.0f);
 
-    scene->mItemPool->registerOtherList(camera, nullptr);
+    scene->mItemPool->registerItem(camera, nullptr);
     return camera;
 }

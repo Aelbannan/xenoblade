@@ -8,7 +8,7 @@
 
 CScnIdMan::CScnIdMan(CScn* pScn) {
     mScn = pScn;
-    mFlag = 0;
+    mDrawColi = 0;
     pScn->addRenderCB(this, 6, 0);
 }
 
@@ -22,7 +22,7 @@ bool CScnIdMan::isEmpty() const {
 }
 
 void CScnIdMan::cbRenderBefore(CScn*) {
-    if (mFlag) {
+    if (mDrawColi) {
         CScnItemCamera* camItem = mScn->findCamera(-1);
         ml::CMat44 proj;
         CamMan_BuildPerspective(proj.mtx, camItem);

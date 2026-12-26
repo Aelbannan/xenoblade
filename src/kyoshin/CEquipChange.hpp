@@ -27,18 +27,18 @@ public:
     virtual bool OnFileEvent(CEventFile*);
 
     void LoadFiles();
-    void AdvanceScreen();
-    void DrawLayouts(nw4r::lyt::DrawInfo* drawInfo);
-    void CleanupFiles();
+    void Update();
+    void Draw(nw4r::lyt::DrawInfo* drawInfo);
+    void UnloadFiles();
     bool IsReady();
     bool IsIdle();
-    bool CheckBoxOpen();
-    bool IsSortOrSubPage();
-    bool IsWeaponRow();
+    bool IsItemBoxOpen();
+    bool IsMenuOrSlotSelectOpen();
+    bool IsGemBoxOpen();
     bool IsMenuBusy();
-    bool IsSubcurBusy();
-    void InitScreen();
-    void CloseScreen();
+    bool IsBusy();
+    void Open();
+    void Close();
     void CursorUp();
     void CursorDown();
     void CursorLeft();
@@ -46,30 +46,30 @@ public:
     void ToggleSortMenu();
     void Cancel();
     void ConfirmSelect();
-    void RefreshCategory(u8 cat);
-    int MapCursorToCat();
-    int MapCursorToSlot();
-    int RunMainFlow();
-    int GetBoxCount();
-    void ShowSubPanes(bool visible);
-    void HandleEIBName();
-    void TryCloseEIBRow();
-    int GetLockedState();
-    int GetMenuId();
-    int GetEquippedResId(u32 ignoreCategory);
+    void ShowMember(u8 member);
+    int GetCursorKind();
+    int GetCursorGemSlot();
+    int TakeOff();
+    int TakeEquipChanged();
+    void ShowMemberCursor(bool visible);
+    void ShowDescription();
+    void CursorToTabs();
+    int GetCursorGemMark();
+    int GetHelpRow();
+    int GetEquippedItemNo(u32 ignoreCategory);
     bool IsEquipKept();
-    void TickOpenAnim();
-    void TickInfoOpenAnim();
-    void TickInfoCloseAnim();
-    void TickCloseAnim();
-    void TickBoxOpenAnim();
-    void OnItemBoxOpened();
-    void OnItemBoxClosed();
-    void TickBoxCloseAnim();
-    void MaybeRebuild();
+    void StepIn();
+    void StepInfoIn();
+    void StepInfoOut();
+    void StepOut();
+    void StepBoxIn();
+    void StepBoxOpening();
+    void StepBoxClosing();
+    void StepBoxOut();
+    void OnFileLoaded();
     void RefreshCursorPos();
-    void RebuildCursorList();
-    CItemData* ResolveEquipItem();
+    void RefreshEquipment();
+    CItemData* GetCursorItem();
 
     CLayoutRegion mMemRegion;                           // 0x04 layout objects
     CLayoutRegion mIconMemRegion;                       // 0x14 objects of the icon archive
@@ -108,22 +108,38 @@ public:
 
     s8 mCursor;                                         // 0x98 a CursorPlace
     u8 mPartyIndex;                                     // 0x99
-    u8 mSlotMarks[8];                         // 0x9A
+    u8 mSlotMarks[8];                         // 0x9A a GemMark for each GemSlot from 1 on
     CItemBoxInfo mItemBoxInfo;                // 0xA4
     CEquipItemBox mEquipItemBox;              // 0x2B0
 
+    // What is in a crystal slot. name-guess
+    enum GemMark {
+        GEM_MARK_NONE = 0, // the equipment does not have the slot
+        GEM_MARK_EMPTY = 1,
+        GEM_MARK_FIXED = 2, // the crystal belongs to the equipment
+        GEM_MARK_SET = 3
+    };
+
+    // Result of TakeOff. name-guess
+    enum TakeOffResult {
+        TAKE_OFF_NONE = 0,
+        TAKE_OFF_EQUIPMENT = 1,
+        TAKE_OFF_FIXED_GEM = 2, // not possible
+        TAKE_OFF_GEM = 3
+    };
+
     enum State {
-        EQUIP_CHANGE_STATE_IDLE = 0,
-        EQUIP_CHANGE_STATE_INIT = 1,
-        EQUIP_CHANGE_STATE_OPEN_ANIM = 2,
-        EQUIP_CHANGE_STATE_ACTIVE = 3,
-        EQUIP_CHANGE_STATE_CLOSE_ANIM_A = 4,
-        EQUIP_CHANGE_STATE_CLOSE_ANIM_B = 5,
-        EQUIP_CHANGE_STATE_CONFIRM_ANIM = 6,
-        EQUIP_CHANGE_STATE_ITEM_BOX = 7,
-        EQUIP_CHANGE_STATE_ITEM_BOX_ACTIVE = 8,
-        EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING = 9,
-        EQUIP_CHANGE_STATE_APPLY_ANIM = 10
+        EQUIP_CHANGE_STATE_CLOSED = 0,
+        EQUIP_CHANGE_STATE_IN = 1,
+        EQUIP_CHANGE_STATE_INFO_IN = 2,
+        EQUIP_CHANGE_STATE_OPEN = 3,
+        EQUIP_CHANGE_STATE_INFO_OUT = 4,
+        EQUIP_CHANGE_STATE_OUT = 5,
+        EQUIP_CHANGE_STATE_BOX_IN = 6,
+        EQUIP_CHANGE_STATE_BOX_OPENING = 7,
+        EQUIP_CHANGE_STATE_BOX_OPEN = 8,
+        EQUIP_CHANGE_STATE_BOX_CLOSING = 9,
+        EQUIP_CHANGE_STATE_BOX_OUT = 10
     };
 };
 

@@ -20,7 +20,7 @@
 
 // Motion-state handlers, indexed by mState.
 static void (cf::CfGimmickWarp::*sStateFuncs[])() = {
-    &cf::CfGimmickWarp::tryFire,
+    &cf::CfGimmickWarp::waitArmed,
     &cf::CfGimmickWarp::checkTrigger,
     &cf::CfGimmickWarp::armWarp,
     &cf::CfGimmickWarp::checkLaunch,
@@ -70,14 +70,14 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     mRotYA = rotYA.s;
     BdatValue rotYB = getBdatStringColumnValue(holder, "B_roty", row);
     mRotYB = rotYB.s;
-    BdatValue itemId = getBdatStringColumnValue(holder, columns[15], row);
-    mItemId = itemId.h;
-    BdatValue itemCount = getBdatStringColumnValue(holder, columns[16], row);
-    mItemCount = itemCount.h;
-    BdatValue countMin = getBdatStringColumnValue(holder, columns[13], row);
-    mStoryMin = countMin.h;
-    BdatValue countMax = getBdatStringColumnValue(holder, columns[14], row);
-    mStoryMax = countMax.h;
+    BdatValue questId = getBdatStringColumnValue(holder, columns[15], row);
+    mQuestId = questId.h;
+    BdatValue questMin = getBdatStringColumnValue(holder, columns[16], row);
+    mQuestMin = questMin.h;
+    BdatValue storyMin = getBdatStringColumnValue(holder, columns[13], row);
+    mStoryMin = storyMin.h;
+    BdatValue storyMax = getBdatStringColumnValue(holder, columns[14], row);
+    mStoryMax = storyMax.h;
 
     if ((mRectype & RECT_NO_ENTRY) == 0) {
         mStateFlags |= FLAG_FROM_A;
@@ -88,7 +88,7 @@ CfGimmickWarp::CfGimmickWarp(int row) {
 
     updateColliderMatrix();
 
-    mState = STATE_TRY_FIRE;
+    mState = STATE_WAIT_ARMED;
     mSide = 0;
     mTimer = 0.0f;
     mMarkerB.mObject = nullptr;
@@ -99,27 +99,27 @@ CfGimmickWarp::CfGimmickWarp(int row) {
 
 CfGimmickWarp::~CfGimmickWarp() {
     releaseEffectObj();
-    mMarker.UnregisterSpawnedObject();
-    mMarkerB.UnregisterSpawnedObject();
+    mMarker.remove();
+    mMarkerB.remove();
 }
 
 void CfGimmickWarp::update() {
     (this->*sStateFuncs[mState])();
     if ((mStateFlags & FLAG_SHOW_MARKERS) != 0) {
         if ((mRectype & RECT_TOUCH) != 0) {
-            mMarker.UpdateProximity(&mPos, mMsgId, 5.0f, 0, 0);
+            mMarker.updateNearPlayer(&mPos, mMsgId, 5.0f, 0, 0);
         }
         if ((mRectypeB & RECT_TOUCH) != 0) {
-            mMarkerB.UpdateProximity(&mPosB, mMsgId, 5.0f, 0, 0);
+            mMarkerB.updateNearPlayer(&mPosB, mMsgId, 5.0f, 0, 0);
         }
         mStateFlags &= ~FLAG_SHOW_MARKERS;
     } else {
-        mMarker.UnregisterSpawnedObject();
-        mMarkerB.UnregisterSpawnedObject();
+        mMarker.remove();
+        mMarkerB.remove();
     }
 }
 
-// An effect is being torn down: drop every effect binding.
+// One of the effects goes: forget all three.
 void CfGimmickWarp::releaseEffect(CfObjectEff* eff) {
     mEffect2 = nullptr;
     mEffect1 = nullptr;
@@ -155,7 +155,7 @@ inline void CfGimmickWarp::spawnEffects() {
     if (mWarpEffect != 0) {
         releaseEffects();
         if (mSoundHandle != 0) {
-            CfSoundMan::applySlotStop(1, mSoundHandle, 0xa);
+            CfSoundMan::stopSlot(1, mSoundHandle, 0xa);
             mSoundHandle = 0;
         }
         mStateFlags &= ~FLAG_EFFECTS;
@@ -210,8 +210,8 @@ inline void CfGimmickWarp::startWarp() {
     CfGimmick::fadeOutParty(10.0f);
 }
 
-// State 0: wait for the warp to be armed (party flag, message, event counts).
-void CfGimmickWarp::tryFire() {
+// State 0: wait until the story, the quest and the gimmick of gimID allow the warp; a touch shows the message.
+void CfGimmickWarp::waitArmed() {
     if ((gGimmickPartyFlags & GIMMICK_PARTY_PLAYER_READY) == 0) {
         return;
     }
@@ -224,14 +224,14 @@ void CfGimmickWarp::tryFire() {
         }
         mStateFlags &= ~FLAG_MESSAGE;
     } else {
-        int busy = 0;
+        bool touched = false;
         if ((mRectype & RECT_TOUCH) != 0) {
-            busy = (busy | isTouched(mMarker.mObject)) != 0;
+            touched |= isTouched(mMarker.mObject);
         }
         if ((mRectypeB & RECT_TOUCH) != 0) {
-            busy = (busy | isTouched(mMarkerB.mObject)) != 0;
+            touched |= isTouched(mMarkerB.mObject);
         }
-        if (busy != 0) {
+        if (touched) {
             CfGimmick::postName(mMsgId);
             mStateFlags |= FLAG_MESSAGE;
             return;
@@ -240,12 +240,12 @@ void CfGimmickWarp::tryFire() {
 
     mStateFlags |= FLAG_SHOW_MARKERS;
     if (mStoryMax != 0) {
-        u32 count = CfGameManager::getStoryProgress();
-        if (mStoryMin > count || count > mStoryMax) {
+        u32 progress = CfGameManager::getStoryProgress();
+        if (mStoryMin > progress || progress > mStoryMax) {
             return;
         }
     }
-    if (mItemId != 0 && cf::CfGameManager::getQuestProgress(mItemId) < mItemCount) {
+    if (mQuestId != 0 && cf::CfGameManager::getQuestProgress(mQuestId) < mQuestMin) {
         return;
     }
     if (mEventFlag != 0 && !CfGimmick::isFlagSet(mEventFlag)) {
@@ -282,7 +282,7 @@ void CfGimmickWarp::checkTrigger() {
     }
 }
 
-// State 2: the leader stands on the warp; count down unless a battle runs.
+// State 2: the leader stands on the warp; progress down unless a battle runs.
 void CfGimmickWarp::armWarp() {
     if (CBattleManager::getInstance()->isChainActive() || CBattleManager::getInstance()->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) {
         mTimer = 30.0f;
@@ -327,7 +327,7 @@ void CfGimmickWarp::checkLaunch() {
 
     releaseEffects();
     if (mSoundHandle != 0) {
-        CfSoundMan::applySlotStop(1, mSoundHandle, 0xa);
+        CfSoundMan::stopSlot(1, mSoundHandle, 0xa);
         mSoundHandle = 0;
     }
     u32 flags = mStateFlags;

@@ -33,8 +33,8 @@ struct CMenuVisionEntry {
         mAnimBreak = nullptr;
         mAnimTimeStop = nullptr;
         mState = STATE_IDLE;
-        mExpired = 0;
-        mTimer = 0.0f;
+        mEffectDone = 0;
+        mDelay = 0.0f;
     }
     void begin();
     void beginSilent();
@@ -51,8 +51,8 @@ struct CMenuVisionEntry {
     nw4r::lyt::AnimTransform* mAnimBreak;
     nw4r::lyt::AnimTransform* mAnimTimeStop;
     int mState;
-    u8 mExpired; // name-guess
-    f32 mTimer;
+    u8 mEffectDone; // the effect of the break was made
+    f32 mDelay; // frames until the break starts
 };
 
 class CMenuVision : public IUIBattle,
@@ -77,13 +77,13 @@ public:
         PICTURE_DAMAGE = 0x8,
         PICTURE_TIME = 0x10 // mEntries[5]
     };
-    static bool isSlotAnimating(u32 flags);
-    static bool isAnimating();
+    static bool isPictureShown(u32 flags);
+    static bool isAnyShown();
     static void requestClose();
-    static void restartSlots(int flags);
-    static void driveUpdate(int flags);
-    static void resetSlots(int sel);
-    void tickExpiry(CMenuVisionEntry* entry);
+    static void breakPictures(int flags);
+    static void showPictures(int flags);
+    static void brightOut(int index);
+    void stepBreak(CMenuVisionEntry* entry);
     static CMenuVision* sInstance;
 
     CScn* mScn;                                   // 0x60

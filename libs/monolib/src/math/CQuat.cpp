@@ -10,25 +10,22 @@ namespace ml{
     }
 
     // Builds R = Ry * Rx * Rz from the euler angles (radians) and converts to
-    // a quaternion. Each axis rotation is built with the nw4r sin/cos LUT and
-    // concatenated in-place.
+    // a quaternion.
     void CQuat::setRotZXY(const CVec3* vec) {
         Mtx rotZ, rotY, rotX;
         CQuat quat;
 
-        // Keep each raw angle in a callee-saved FPR; the rad->fidx scale
-        // multiply is emitted separately for the sin and cos lookups.
         f32 zAng = vec->z;
-        f32 sinZ = nw4r::math::SinFIdx(40.743664f * zAng);
-        f32 cosZ = nw4r::math::CosFIdx(40.743664f * zAng);
+        f32 sinZ = nw4r::math::SinRad(zAng);
+        f32 cosZ = nw4r::math::CosRad(zAng);
 
         rotZ[0][0] = cosZ;  rotZ[0][1] = -sinZ; rotZ[0][2] = 0.0f;   rotZ[0][3] = 0.0f;
         rotZ[1][0] = sinZ;  rotZ[1][1] = cosZ;  rotZ[1][2] = 0.0f;   rotZ[1][3] = 0.0f;
         rotZ[2][0] = 0.0f;   rotZ[2][1] = 0.0f;   rotZ[2][2] = 1.0f; rotZ[2][3] = 0.0f;
 
         f32 xAng = vec->x;
-        f32 sinX = nw4r::math::SinFIdx(40.743664f * xAng);
-        f32 cosX = nw4r::math::CosFIdx(40.743664f * xAng);
+        f32 sinX = nw4r::math::SinRad(xAng);
+        f32 cosX = nw4r::math::CosRad(xAng);
 
         rotX[0][0] = 1.0f;    rotX[0][1] = 0.0f;   rotX[0][2] = 0.0f;   rotX[0][3] = 0.0f;
         rotX[1][0] = 0.0f;   rotX[1][1] = cosX;  rotX[1][2] = -sinX; rotX[1][3] = 0.0f;
@@ -37,8 +34,8 @@ namespace ml{
         PSMTXConcat(rotX, rotZ, rotZ);
 
         f32 yAng = vec->y;
-        f32 sinY = nw4r::math::SinFIdx(40.743664f * yAng);
-        f32 cosY = nw4r::math::CosFIdx(40.743664f * yAng);
+        f32 sinY = nw4r::math::SinRad(yAng);
+        f32 cosY = nw4r::math::CosRad(yAng);
 
         rotY[0][0] = cosY;  rotY[0][1] = 0.0f;   rotY[0][2] = sinY;  rotY[0][3] = 0.0f;
         rotY[1][0] = 0.0f;   rotY[1][1] = 1.0f;    rotY[1][2] = 0.0f;   rotY[1][3] = 0.0f;

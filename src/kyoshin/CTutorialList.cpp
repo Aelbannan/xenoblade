@@ -25,8 +25,8 @@ BdatHeader* sTutorialListBdatData;
 
 CTutorialIdTable::CTutorialIdTable() {
     mCount = 0;
-    mSelRow = 0;
-    mScrollBase = 0;
+    mCursorRow = 0;
+    mTopRow = 0;
 }
 
 CTutorialIdTable::~CTutorialIdTable() {}
@@ -72,10 +72,10 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
                 break;
             }
         }
-        mSelRow = pos >= 10 ? 9 : pos;
-        mScrollBase = pos - 9;
+        mCursorRow = pos >= 10 ? 9 : pos;
+        mTopRow = pos - 9;
         if ((s16)(pos - 9) < 0) {
-            mScrollBase = 0;
+            mTopRow = 0;
         }
     }
 }
@@ -203,14 +203,14 @@ void CTutorialList::cursorUp() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCursor.setRootPaneTranslate(&pos);
     } else {
-        u8 page = mCursorRow;
+        u8 row = mCursorRow;
         u8 cnt8 = mIdTable.mCount;
-        mCursorRow = page - 1;
-        if ((s8)(u8)(page - 1) < 0) {
+        mCursorRow = row - 1;
+        if ((s8)(u8)(row - 1) < 0) {
             mCursorRow = 0;
-            s16 sel = mTopRow;
-            mTopRow = sel - 1;
-            if ((s16)(sel - 1) < 0) {
+            s16 top = mTopRow;
+            mTopRow = top - 1;
+            if ((s16)(top - 1) < 0) {
                 if (cnt8 >= 10) {
                     mCursorRow = 9;
                     mTopRow = cnt8 - 10;
@@ -376,9 +376,9 @@ void CTutorialList::closeSortMenu(int isSilent) {
 void CTutorialList::applySort() {
     if (!mSortMenu.IsOpen()) return;
     if (!mSortMenu.IsIdle()) return;
-    u8 page = mSortMenu.GetCursor();
-    mSortCategory = page;
-    mIdTable.Rebuild(0, page);
+    u8 category = mSortMenu.GetCursor();
+    mSortCategory = category;
+    mIdTable.Rebuild(0, category);
     mCursorRow = 0;
     mTopRow = 0;
     mScrollBar.UpdateThumb(0xa, mIdTable.mCount);
@@ -441,14 +441,14 @@ void CTutorialList::updateRowTexts() {
         nw4r::lyt::Pane* text = pane->FindPaneByName(buf, true);
         text->SetVisible(false);
         sprintf(buf, "txt_tit%02d", (u8)i + 1);
-        u16 sel = mIdTable.GetEntryIdAt(idx);
-        if (sel == 0) {
+        u16 tutorialId = mIdTable.GetEntryIdAt(idx);
+        if (tutorialId == 0) {
             LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
         } else {
-            char* txt = BdatGetStrDirect(sTutorialListBdatData, "title", sel);
+            char* txt = BdatGetStrDirect(sTutorialListBdatData, "title", tutorialId);
             LayoutSetTextBoxFmtValue(mpLayout, buf, txt, nullptr);
-            if (BdatGetU8Direct(sTutorialListBdatData, "type", sel) == 0) {
-                if (getGameFlag(sel + FLAG_TUTORIAL_READ) == 0) {
+            if (BdatGetU8Direct(sTutorialListBdatData, "type", tutorialId) == 0) {
+                if (getGameFlag(tutorialId + FLAG_TUTORIAL_READ) == 0) {
                     text->SetVisible(true);
                 }
             }
@@ -489,8 +489,8 @@ void CTutorialList::setReady() {
     mReady = true;
     mLoaded = 1;
     mIdTable.Rebuild(mTargetId, 0);
-    mCursorRow = mIdTable.mSelRow;
-    mTopRow = mIdTable.mScrollBase;
+    mCursorRow = mIdTable.mCursorRow;
+    mTopRow = mIdTable.mTopRow;
     updateRowTexts();
 }
 
@@ -522,10 +522,10 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_btntit", title, nullptr);
 
         // Icon of the button for the controller in use.
-        const char* sel = cf::CfGameManager::isClassicController(-1)
+        const char* column = cf::CfGameManager::isClassicController(-1)
                               ? "fileID_2"
                               : "fileID_1";
-        u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x61);
+        u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", column, 0x61);
         char* texName = MakeTplNameSysFile((u32)msgId);
         TPLPalette* tex =
             static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
@@ -562,12 +562,12 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
     return false;
 }
 
-// A voice for a tutorial, when the character is free to speak. The original always returns 0.
-cf::CVS_THREAD* playTutorialVoice(cf::CfObjectActor* handle) {
+// Sharla's line when her status 0xf0 is over. That she has cooled off is a name-guess. Always returns nullptr.
+cf::CVS_THREAD* playCoolOffVoice(cf::CfObjectActor* handle) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return nullptr;
     if (handle->isDead()) return nullptr;
     if (getVoiceMemberId(handle) != 5) return nullptr;
-    if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return nullptr;
+    if (cf::CCharVoiceMan::claimChannel(0xa0, 1) == 0) return nullptr;
     RequestVoicePlayback(handle, 0xdd2, 0xa0);
     return nullptr;
 }

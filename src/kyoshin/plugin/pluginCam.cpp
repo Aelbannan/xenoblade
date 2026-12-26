@@ -30,29 +30,31 @@ int select(VMThread* pThread) {
     return 0;
 }
 
+// Back to the camera of the player. Both arguments are yes or no, no is the default: 1 go over to it slowly, 2 keep
+// the offset it had.
 int restore(VMThread* pThread) {
-    s32 cameraId;
-    s32 transitionTime;
+    s32 blend;
+    s32 keepOffset;
     s32 nextArg = 1;
 
     if (vmArgOmitChk(pThread, 1)) {
-        cameraId = 0;
+        blend = 0;
         nextArg++;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, nextArg++);
-        cameraId = vmArgIntGet(nextArg, arg);
+        blend = vmArgIntGet(nextArg, arg);
     }
 
     if (vmArgOmitChk(pThread, nextArg)) {
-        transitionTime = 0;
+        keepOffset = 0;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, nextArg++);
-        transitionTime = vmArgIntGet(nextArg, arg);
+        keepOffset = vmArgIntGet(nextArg, arg);
     }
 
     cf::CfGameManager::createFollowCamera(
-        cameraId != 0,
-        transitionTime != 0,
+        blend != 0,
+        keepOffset != 0,
         0);
     return 0;
 }
@@ -142,17 +144,18 @@ int setTarget(VMThread* pThread) {
     return 0;
 }
 
+// Places the camera relative to an object: argument 5 is a joint of it (cfCamJointNames), 0 the object itself.
 int setPosOfs(VMThread* pThread) {
     VMArg* oc = vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     s32 fixedX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixedY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     s32 fixedZ = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
 
-    s32 flags;
+    s32 joint;
     if (vmArgOmitChk(pThread, 5)) {
-        flags = 0;
+        joint = 0;
     } else {
-        flags = vmArgIntGet(6, vmArgPtrGet(pThread, 5));
+        joint = vmArgIntGet(6, vmArgPtrGet(pThread, 5));
     }
 
     ml::CVec3 pos;
@@ -161,23 +164,24 @@ int setPosOfs(VMThread* pThread) {
     pos.z = (f32)fixedZ / 4096.0f;
 
     cf::CfCam* cam = cf::CfGameManager::getCamera();
-    CArtsSelectContainer* container = CArtsSelectContainer::getInstance();
-    cf::CfObject* obj = container->lookup(oc->value.uintVal);
-    cam->setPosOfs(obj, &pos, -flags);
+    CScriptObjectTable* objects = CScriptObjectTable::getInstance();
+    cf::CfObject* obj = objects->lookup(oc->value.uintVal);
+    cam->setPosOfs(obj, &pos, -joint);
     return 0;
 }
 
+// The same for the point it looks at.
 int setLookatOfs(VMThread* pThread) {
     VMArg* oc = vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     s32 fixedX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixedY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     s32 fixedZ = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
 
-    s32 flags;
+    s32 joint;
     if (vmArgOmitChk(pThread, 5)) {
-        flags = 0;
+        joint = 0;
     } else {
-        flags = vmArgIntGet(6, vmArgPtrGet(pThread, 5));
+        joint = vmArgIntGet(6, vmArgPtrGet(pThread, 5));
     }
 
     ml::CVec3 lookat;
@@ -186,9 +190,9 @@ int setLookatOfs(VMThread* pThread) {
     lookat.z = (f32)fixedZ / 4096.0f;
 
     cf::CfCam* cam = cf::CfGameManager::getCamera();
-    CArtsSelectContainer* container = CArtsSelectContainer::getInstance();
-    cf::CfObject* obj = container->lookup(oc->value.uintVal);
-    cam->setLookatOfs(obj, &lookat, -flags);
+    CScriptObjectTable* objects = CScriptObjectTable::getInstance();
+    cf::CfObject* obj = objects->lookup(oc->value.uintVal);
+    cam->setLookatOfs(obj, &lookat, -joint);
     cf::CfMapEffectManager::setStepIntervals(0.0f, 1.0f);
     return 0;
 }
@@ -274,7 +278,7 @@ int keyBegin(VMThread* pThread) {
     // Resolve the OC instance to its field object (null when omitted/invalid).
     cf::CfObject* target = nullptr;
     if (oc != nullptr) {
-        target = CArtsSelectContainer::getInstance()->lookup(oc->value.uintVal);
+        target = CScriptObjectTable::getInstance()->lookup(oc->value.uintVal);
     }
 
     cf::CfGameManager::beginCameraKeys(

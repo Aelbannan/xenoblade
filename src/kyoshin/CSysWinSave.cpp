@@ -87,7 +87,7 @@ void CSysWinSave::Move() {
         // Closing transition finished - hand control back to the UI.
         if (mSysWin.isIdle()) {
             if (mCursor == 0)
-                CUICfManager::queueSaveMenu(1, 1);
+                CUICfManager::createSaveMenu(1, 1);
             mIsBlocking = false;
             mRemoveRequest = true;
         }

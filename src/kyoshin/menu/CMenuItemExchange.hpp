@@ -42,7 +42,7 @@ public:
     void reopenList();
     void waitListReopen();
 
-    static int getTabMode();
+    static int gotPresent();
 
     CScn* mScene;                    // 0x70 owning scene
     u32 mPageId;                   // 0x74 (name-guess)

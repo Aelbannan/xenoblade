@@ -20,26 +20,25 @@
 
 CMenuTutorial* CMenuTutorial::sInstance;
 
-CMenuTutorial::CMenuTutorial(CScn* scene, u32 type)
+CMenuTutorial::CMenuTutorial(CScn* scene, u32 tutorialId)
     : mScene(scene), mTutorial(0, 0), mTitleAHelp(nullptr, 0) {
-    mIsInitialised = MENU_TUTORIAL_STATE_PHASE0;
-    mType = type;
-    mSomething = 0;
+    mState = MENU_TUTORIAL_STATE_LOADING;
+    mTutorialId = tutorialId;
+    mTimeWasStopped = 0;
     mSavedInputFlags = 0;
-    // Bit 1 of the Init flag word decides whether the open event is fired;
-    // extracted once and stored, then tested.
-    u32 openBit = (gmGameFlags >> 30) & 1;
-    mSomething = openBit;
-    if (openBit == 0) {
+    u32 timeStopped = (gmGameFlags & GAME_FLAG_TIME_STOP) != 0;
+    mTimeWasStopped = timeStopped;
+    if (timeStopped == 0) {
         cf::CfGameManager::setTimeStop(1);
     }
 
     pushMenuDepth();
     mSavedInputFlags = cf::CfGameManager::getEnabledInputFlags();
 
-    // The buttons that worked before the tutorial work again.
-    u32 padFlags =
-        cf::CfGameManager::isClassicController(-1) ? 0x00600000 : 0x30;
+    // Only the A and B buttons work.
+    u32 padFlags = cf::CfGameManager::isClassicController(-1)
+                       ? PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B
+                       : PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B;
     cf::CfGameManager::enablePadFlags((u32)-1, false);
     cf::CfGameManager::enablePadFlags(padFlags, true);
 }
@@ -53,7 +52,7 @@ void CMenuTutorial::Init() {
 
     mTitleAHelp.load();
 
-    mTutorial = CTutorial(mType, 1);
+    mTutorial = CTutorial(mTutorialId, 1);
 
     mTutorial.load();
 
@@ -69,11 +68,12 @@ void CMenuTutorial::Term() {
     mTutorial.teardown();
 
     sInstance = nullptr;
+    // The buttons that worked before the tutorial work again.
     cf::CfGameManager::enablePadFlags((u32)-1, false);
     cf::CfGameManager::enablePadFlags(mSavedInputFlags, true);
 
     popMenuDepth();
-    if (mSomething == 0) {
+    if (mTimeWasStopped == 0) {
         if (getMenuDepth() == 0) {
             cf::CfGameManager::setTimeStop(0);
         }
@@ -85,23 +85,22 @@ void CMenuTutorial::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    switch (mIsInitialised) {
-    case MENU_TUTORIAL_STATE_PHASE0:
-        handlePhase0();
+    switch (mState) {
+    case MENU_TUTORIAL_STATE_LOADING:
+        beginOpen();
         break;
-    case MENU_TUTORIAL_STATE_PHASE1:
-        handlePhase1();
+    case MENU_TUTORIAL_STATE_OPENING:
+        waitOpen();
         break;
-    case MENU_TUTORIAL_STATE_PHASE2:
-        handlePhase2();
+    case MENU_TUTORIAL_STATE_INPUT:
+        handleInput();
         break;
-    case MENU_TUTORIAL_STATE_PHASE3:
-        markClosing();
+    case MENU_TUTORIAL_STATE_CLOSING:
+        waitClose();
         break;
     }
     mTitleAHelp.updateHelp();
     mTutorial.update();
-    return;
 }
 
 void CMenuTutorial::cbRenderBefore(CScn*) {
@@ -116,14 +115,13 @@ void CMenuTutorial::cbRenderBefore(CScn*) {
     SetWideLocAdjust(&drawInfo);
     mTutorial.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
-    return;
 }
 
-CMenuTutorial* CMenuTutorial::create(CProcess* owner, CScn* scene, u32 type) {
+CMenuTutorial* CMenuTutorial::create(CProcess* owner, CScn* scene, u32 tutorialId) {
     if (sInstance != nullptr) {
         return nullptr;
     }
-    CMenuTutorial* menu = new (CWorkThreadSystem::getWorkMem()) CMenuTutorial(scene, type);
+    CMenuTutorial* menu = new (CWorkThreadSystem::getWorkMem()) CMenuTutorial(scene, tutorialId);
     sInstance = menu;
     menu->Regist(owner, false);
     return sInstance;
@@ -132,14 +130,14 @@ CMenuTutorial* CMenuTutorial::create(CProcess* owner, CScn* scene, u32 type) {
 bool CMenuTutorial::isCreated() { return sInstance != nullptr; }
 
 // Everything has loaded: open.
-void CMenuTutorial::handlePhase0() {
+void CMenuTutorial::beginOpen() {
     if (mTitleAHelp.isInitialized() &&
         mTutorial.isReady()) {
         mTitleAHelp.applyPaneTevColorsAlt();
-        mTitleAHelp.setNameText(BdatGetStrByTableKey("MNU_ttrl", "title", mType));
+        mTitleAHelp.setNameText(BdatGetStrByTableKey("MNU_ttrl", "title", mTutorialId));
 
-        u8 phase = mTutorial.getPageKind();
-        switch (phase) {
+        u8 pageKind = mTutorial.getPageKind();
+        switch (pageKind) {
         case CTutorial::PAGE_FIRST:
             mTitleAHelp.layoutHelpRow(0x6f);
             break;
@@ -155,21 +153,21 @@ void CMenuTutorial::handlePhase0() {
         }
         mTitleAHelp.beginOpen();
         mTutorial.beginOpen();
-        mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE1;
+        mState = MENU_TUTORIAL_STATE_OPENING;
         playUISound(0x6d);
     }
 }
 
 // The page is open.
-void CMenuTutorial::handlePhase1() {
+void CMenuTutorial::waitOpen() {
     if (mTitleAHelp.isIdle() &&
         mTutorial.isIdle()) {
-        mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE2;
+        mState = MENU_TUTORIAL_STATE_INPUT;
     }
 }
 
 // Input while the page is open.
-void CMenuTutorial::handlePhase2() {
+void CMenuTutorial::handleInput() {
     if (mTutorial.isReady()) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 confirm;
@@ -186,14 +184,14 @@ void CMenuTutorial::handlePhase2() {
             if (mTutorial.isFinished()) {
                 mTitleAHelp.beginClose();
                 mTutorial.beginClose();
-                mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE3;
+                mState = MENU_TUTORIAL_STATE_CLOSING;
             }
         } else if (cancel) {
             mTutorial.prevPage();
         }
 
-        u8 phase = mTutorial.getPageKind();
-        switch (phase) {
+        u8 pageKind = mTutorial.getPageKind();
+        switch (pageKind) {
         default:
             break;
         case CTutorial::PAGE_FIRST:
@@ -212,8 +210,8 @@ void CMenuTutorial::handlePhase2() {
     }
 }
 
-// The page has closed.
-void CMenuTutorial::markClosing() {
+// Closed: the screen goes away.
+void CMenuTutorial::waitClose() {
     if (mTitleAHelp.isIdle() &&
         mTutorial.isIdle()) {
         mRemoveRequest = true;

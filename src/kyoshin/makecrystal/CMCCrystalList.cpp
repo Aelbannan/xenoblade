@@ -18,10 +18,10 @@
 
 CMCCrystalList::CMCCrystalList()
 {
-    mFileHandle1 = nullptr;
-    mFileHandle2 = nullptr;
+    mArcFile = nullptr;
+    mIconFile = nullptr;
     mArcResAccessor = nullptr;
-    mArcResAccessor2 = nullptr;
+    mIconArcResAccessor = nullptr;
     mLayout = nullptr;
     mAnimIn = nullptr;
     mAnimInfoIn = nullptr;
@@ -33,34 +33,34 @@ CMCCrystalList::CMCCrystalList()
     mReady = false;
     mIdle = 1;
     for (u8 i = 0; i < 8; i++) {
-        mSlotStates[i] = 0;
+        mHeatPlaying[i] = 0;
     }
 }
 
 CMCCrystalList::~CMCCrystalList() {}
 
-void CMCCrystalList::crystalListLoadFiles()
+void CMCCrystalList::loadFiles()
 {
-    mFileHandle1 = CDeviceFile::readFile(
+    mArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/MCCrystalList.arc", this, 0, 0);
-    mFileHandle2 = CDeviceFile::readFile(
+    mIconFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/CrystalIcon.arc", this, 0, 0);
     mReady = false;
 }
 
-void CMCCrystalList::crystalListDispatch()
+void CMCCrystalList::update()
 {
     if (mLoaded != 0) {
         switch (mState) {
         case CMCCrystalList::CRYSTAL_LIST_STATE_CLOSED: break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_IN: crystalListStepIn(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_INFO_IN: crystalListStepInfoIn(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_OPEN: crystalListPollSlots(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_INFO_OUT: crystalListStepInfoOut(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_OUT: crystalListStepOut(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_BL_IN: crystalListStepBlIn(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_BL_OUT: crystalListStepBlOut(); break;
-        case CMCCrystalList::CRYSTAL_LIST_STATE_DROP: crystalListStepDrop(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_IN: stepIn(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_INFO_IN: stepInfoIn(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_OPEN: stepSlots(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_INFO_OUT: stepInfoOut(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_OUT: stepOut(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_BL_IN: stepBlIn(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_BL_OUT: stepBlOut(); break;
+        case CMCCrystalList::CRYSTAL_LIST_STATE_DROP: stepDrop(); break;
         }
         mLayout->Animate(0);
     }
@@ -68,16 +68,16 @@ void CMCCrystalList::crystalListDispatch()
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
-void CMCCrystalList::crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo)
+void CMCCrystalList::draw(nw4r::lyt::DrawInfo* drawInfo)
 {
     if (mLoaded != 0) {
         drawLayout(mLayout, drawInfo, 0, 1);
     }
 }
 
-void CMCCrystalList::crystalListTerm() {
-    closeFileHandle(&mFileHandle1);
-    closeFileHandle(&mFileHandle2);
+void CMCCrystalList::term() {
+    closeFileHandle(&mArcFile);
+    closeFileHandle(&mIconFile);
     mLoaded = 0;
     if (mLayout != nullptr) {
         mLayout->UnbindAllAnimation();
@@ -91,125 +91,125 @@ void CMCCrystalList::crystalListTerm() {
         mLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAccessor);
-    releaseArcResourceAccessor(mArcResAccessor2);
+    releaseArcResourceAccessor(mIconArcResAccessor);
     mArcResAccessor = nullptr;
-    mArcResAccessor2 = nullptr;
-    mMemRegion1.deleteRegion();
-    mMemRegion2.deleteRegion();
+    mIconArcResAccessor = nullptr;
+    mMemRegion.deleteRegion();
+    mIconMemRegion.deleteRegion();
 }
 
-bool CMCCrystalList::crystalListIsReady() { return mReady; }
+bool CMCCrystalList::isReady() { return mReady; }
 
-u32 CMCCrystalList::crystalListIsIdle() { return mIdle; }
+u32 CMCCrystalList::isIdle() { return mIdle; }
 
-void CMCCrystalList::crystalListOpen()
+void CMCCrystalList::open()
 {
     if (mState == CMCCrystalList::CRYSTAL_LIST_STATE_CLOSED) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_IN;
         mIdle = 0;
-        crystalListEnableInAnim();
+        enableInAnim();
     }
 }
 
-void CMCCrystalList::crystalListPlayBlIn()
+void CMCCrystalList::playBlIn()
 {
     if (mState == CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_BL_IN;
         mIdle = 0;
-        crystalListEnableBlAnim();
+        enableBlAnim();
     }
 }
 
-void CMCCrystalList::crystalListPlayBlOut()
+void CMCCrystalList::playBlOut()
 {
     if (mState == CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_BL_OUT;
         mIdle = 0;
-        crystalListEnableBlAnim();
+        enableBlAnim();
     }
 }
 
-void CMCCrystalList::crystalListPlayDrop()
+void CMCCrystalList::playDrop()
 {
     if (mState == CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_DROP;
         mIdle = 0;
-        crystalListEnableDropAnim();
+        enableDropAnim();
     }
 }
 
-void CMCCrystalList::crystalListClose()
+void CMCCrystalList::close()
 {
     if (mState == CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_INFO_OUT;
         mIdle = 0;
-        crystalListEnableInfoAnim();
+        enableInfoAnim();
     }
 }
 
 // Shows skill id with its value and the picture of its element in row idx.
-void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
-    u32 slot;
-    char* name = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", id);
-    slot = idx + 1;
+void CMCCrystalList::setSlot(u32 idx, u32 skillId, u16 value) {
+    u32 number;
+    char* name = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
+    number = idx + 1;
     char buf[0x20];
-    sprintf(buf, "txt_listname%02d", slot);
+    sprintf(buf, "txt_listname%02d", number);
     LayoutSetTextBoxFmtValue(mLayout, buf, name, nullptr);
-    sprintf(buf, "txt_listvalue%02d", slot);
-    setLayoutTextBoxNumber(mLayout, buf, countArg);
-    sprintf(buf, "txt_listpara%02d", slot);
-    char* desc = BdatGetStrByTableKey("MNU_item", "name", 0x21);
-    LayoutSetTextBoxFmtValue(mLayout, buf, desc, nullptr);
+    sprintf(buf, "txt_listvalue%02d", number);
+    setLayoutTextBoxNumber(mLayout, buf, value);
+    sprintf(buf, "txt_listpara%02d", number);
+    char* percent = BdatGetStrByTableKey("MNU_item", "name", 0x21);
+    LayoutSetTextBoxFmtValue(mLayout, buf, percent, nullptr);
 
     TPLPalette* tex = nullptr;
-    switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", id)) {
+    switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId)) {
     case cf::ELEMENT_NONE:
-        tex = (TPLPalette*)mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)mIconArcResAccessor->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys00.tpl", nullptr);
         break;
     case cf::ELEMENT_FIRE:
-        tex = (TPLPalette*)mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)mIconArcResAccessor->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys01.tpl", nullptr);
         break;
     case cf::ELEMENT_WATER:
-        tex = (TPLPalette*)mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)mIconArcResAccessor->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys02.tpl", nullptr);
         break;
     case cf::ELEMENT_ELECTRIC:
-        tex = (TPLPalette*)mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)mIconArcResAccessor->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys03.tpl", nullptr);
         break;
     case cf::ELEMENT_ICE:
-        tex = (TPLPalette*)mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)mIconArcResAccessor->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys04.tpl", nullptr);
         break;
     case cf::ELEMENT_WIND:
-        tex = (TPLPalette*)mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)mIconArcResAccessor->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys05.tpl", nullptr);
         break;
     case cf::ELEMENT_EARTH:
-        tex = (TPLPalette*)mArcResAccessor2->GetResource(
+        tex = (TPLPalette*)mIconArcResAccessor->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys06.tpl", nullptr);
         break;
     }
     if (tex != nullptr) {
-        sprintf(buf, "pic_ethcol%02d", slot);
+        sprintf(buf, "pic_ethcol%02d", number);
         PaneSetTexPaletteByName(mLayout, buf, tex);
     }
 }
 
-// Empties all rows. In the original the loop clears mSlotStates[1] to [8]: the first state stays
-// and the byte behind the array is written.
-void CMCCrystalList::crystalListClearSlots(u32 keepRows) {
-    if (keepRows == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
-        crystalListDisableAnims();
+// Empties all rows, and their heat marks too unless they are kept. In the original the loop clears
+// mHeatPlaying[1] to [8]: the first state stays and the byte behind the array is written.
+void CMCCrystalList::clearSlots(u32 keepHeat) {
+    if (keepHeat == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
+        enableHeatAnim();
     }
     for (u8 i = 1; i <= 8; i++) {
         char buf[0x28];
@@ -228,132 +228,131 @@ void CMCCrystalList::crystalListClearSlots(u32 keepRows) {
             PaneSetTexPaletteByName(mLayout, buf, tex);
         }
 
-        if (keepRows == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
+        if (keepHeat == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
             sprintf(buf, "pic_heat%02d", i);
             mLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(false);
             AnimJumpToLast(
                 mLayout->GetRootPane()->FindPaneByName(buf, true),
                 mAnimHeat);
-            mSlotStates[i] = 0;
+            mHeatPlaying[i] = 0;
         }
     }
     mLayout->Animate(0);
 }
 
 // Place of a list row on the screen.
-nw4r::math::VEC3 CMCCrystalList::crystalListAlignSlot(u8 idx)
+nw4r::math::VEC3 CMCCrystalList::getSlotPos(u8 idx)
 {
     char buf[0x28];
     sprintf(buf, "nul_list%02d", idx + 1);
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     nw4r::math::VEC3 pos = ScalePaneWorldPos(
-        
         rootPane->FindPaneByName(buf, true),
         rootPane->FindPaneByName("nul_proportion", true),
         rootPane);
     return pos;
 }
 
-// A row shows its value below 200, the heat mark from 200 on and the mega mark from 300 on. kind is the
+// A row shows its value below 200, the heat mark from 200 on and the mega mark from 300 on. heat is the
 // mark it had before (0 none, 1 heat, 2 mega); a new mark plays its animation, an old one stands.
-void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
-    u32 slot = idx + 1;
+void CMCCrystalList::showHeat(u32 idx, u32 value, u8 heat) {
+    u32 number = idx + 1;
     char buf[0x20];
 
-    sprintf(buf, "txt_listpara%02d", slot);
-    nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf, true);
-    sprintf(buf, "txt_listvalue%02d", slot);
-    nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(buf, true);
-    sprintf(buf, "pic_heat%02d", slot);
-    nw4r::lyt::Pane* paneC = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    sprintf(buf, "txt_listpara%02d", number);
+    nw4r::lyt::Pane* percentPane = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    sprintf(buf, "txt_listvalue%02d", number);
+    nw4r::lyt::Pane* valuePane = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    sprintf(buf, "pic_heat%02d", number);
+    nw4r::lyt::Pane* heatPane = mLayout->GetRootPane()->FindPaneByName(buf, true);
 
-    bool result = true;
-    switch (kind) {
+    bool showValue = true;
+    switch (heat) {
     case 0:
-        if (val >= 200) {
-            mSlotStates[idx] = 1;
-            crystalListDisableAnims();
-            AnimResetToFirst(paneC, mAnimHeat);
+        if (value >= 200) {
+            mHeatPlaying[idx] = 1;
+            enableHeatAnim();
+            AnimResetToFirst(heatPane, mAnimHeat);
             TPLPalette* tex = (TPLPalette*)mArcResAccessor->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf10_cry00_heat.tpl", nullptr);
             if (tex != nullptr) {
-                PaneSetTexPalette(paneC, tex);
+                PaneSetTexPalette(heatPane, tex);
             }
-            result = false;
+            showValue = false;
         } else {
-            mSlotStates[idx] = 0;
-            crystalListDisableAnims();
-            AnimResetToFirst(paneC, mAnimHeat);
+            mHeatPlaying[idx] = 0;
+            enableHeatAnim();
+            AnimResetToFirst(heatPane, mAnimHeat);
         }
         break;
     case 1:
-        if (val >= 300) {
-            mSlotStates[idx] = 1;
-            crystalListDisableAnims();
-            AnimResetToFirst(paneC, mAnimHeat);
+        if (value >= 300) {
+            mHeatPlaying[idx] = 1;
+            enableHeatAnim();
+            AnimResetToFirst(heatPane, mAnimHeat);
             TPLPalette* tex = (TPLPalette*)mArcResAccessor->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf10_cry00_mega.tpl", nullptr);
             if (tex != nullptr) {
-                PaneSetTexPalette(paneC, tex);
+                PaneSetTexPalette(heatPane, tex);
             }
-            result = false;
+            showValue = false;
         } else {
-            mSlotStates[idx] = 0;
+            mHeatPlaying[idx] = 0;
             TPLPalette* tex = (TPLPalette*)mArcResAccessor->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf10_cry00_heat.tpl", nullptr);
             if (tex != nullptr) {
-                PaneSetTexPalette(paneC, tex);
-                crystalListDisableAnims();
-                AnimJumpToLast(paneC, mAnimHeat);
+                PaneSetTexPalette(heatPane, tex);
+                enableHeatAnim();
+                AnimJumpToLast(heatPane, mAnimHeat);
             }
-            result = false;
+            showValue = false;
         }
         break;
     case 2:
-        mSlotStates[idx] = 0;
+        mHeatPlaying[idx] = 0;
         {
             TPLPalette* tex = (TPLPalette*)mArcResAccessor->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf10_cry00_mega.tpl", nullptr);
             if (tex != nullptr) {
-                PaneSetTexPalette(paneC, tex);
-                crystalListDisableAnims();
-                AnimJumpToLast(paneC, mAnimHeat);
+                PaneSetTexPalette(heatPane, tex);
+                enableHeatAnim();
+                AnimJumpToLast(heatPane, mAnimHeat);
             }
         }
-        result = false;
+        showValue = false;
         break;
     }
 
-    paneA->SetVisible(result);
-    paneB->SetVisible(result);
-    paneC->SetVisible(!result);
+    percentPane->SetVisible(showValue);
+    valuePane->SetVisible(showValue);
+    heatPane->SetVisible(!showValue);
 }
 
-void CMCCrystalList::crystalListRewindDrop()
+void CMCCrystalList::resetDrop()
 {
-    crystalListEnableDropAnim();
+    enableDropAnim();
     mAnimDrop->SetFrame(0.0f);
     mLayout->Animate(0);
 }
 
-void CMCCrystalList::crystalListEndBlIn()
+void CMCCrystalList::finishBlIn()
 {
-    crystalListEnableBlAnim();
+    enableBlAnim();
     float f = mAnimBlIn->GetFrameSize();
     f = f - 1.0f;
     mAnimBlIn->SetFrame(f);
     mLayout->Animate(0);
 }
 
-void CMCCrystalList::crystalListStepIn()
+void CMCCrystalList::stepIn()
 {
     if (advanceAnimTransform(mAnimIn, 1.0f)) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_INFO_IN;
-        crystalListEnableInfoAnim();
+        enableInfoAnim();
     }
 }
 
-void CMCCrystalList::crystalListStepInfoIn()
+void CMCCrystalList::stepInfoIn()
 {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_OPEN;
@@ -361,24 +360,24 @@ void CMCCrystalList::crystalListStepInfoIn()
     }
 }
 
-void CMCCrystalList::crystalListPollSlots()
+void CMCCrystalList::stepSlots()
 {
     for (u8 i = 0; i < 8; i++) {
-        if ((s8)mSlotStates[i] == 1) {
-            crystalListStepSlot(i);
+        if ((s8)mHeatPlaying[i] == 1) {
+            stepSlot(i);
         }
     }
 }
 
-void CMCCrystalList::crystalListStepInfoOut()
+void CMCCrystalList::stepInfoOut()
 {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_OUT;
-        crystalListEnableInAnim();
+        enableInAnim();
     }
 }
 
-void CMCCrystalList::crystalListStepOut()
+void CMCCrystalList::stepOut()
 {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_CLOSED;
@@ -386,7 +385,7 @@ void CMCCrystalList::crystalListStepOut()
     }
 }
 
-void CMCCrystalList::crystalListStepBlIn()
+void CMCCrystalList::stepBlIn()
 {
     if (advanceAnimTransform(mAnimBlIn, 1.0f) != 0) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_OPEN;
@@ -394,7 +393,7 @@ void CMCCrystalList::crystalListStepBlIn()
     }
 }
 
-void CMCCrystalList::crystalListStepBlOut()
+void CMCCrystalList::stepBlOut()
 {
     if (AnimRewindFrame(mAnimBlIn, 1.0f) != 0) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_OPEN;
@@ -402,7 +401,7 @@ void CMCCrystalList::crystalListStepBlOut()
     }
 }
 
-void CMCCrystalList::crystalListStepDrop()
+void CMCCrystalList::stepDrop()
 {
     if (advanceAnimTransform(mAnimDrop, 1.0f) != 0) {
         mState = CMCCrystalList::CRYSTAL_LIST_STATE_OPEN;
@@ -410,17 +409,17 @@ void CMCCrystalList::crystalListStepDrop()
     }
 }
 
-void CMCCrystalList::crystalListStepSlot(u32 idx) {
+void CMCCrystalList::stepSlot(u32 idx) {
     char buf[0x20];
     sprintf(buf, "pic_heat%02d", idx + 1);
     nw4r::lyt::Pane* pane =
         mLayout->GetRootPane()->FindPaneByName(buf, true);
     if (StepAnimLinkFrame(pane, mAnimHeat) != 0) {
-        mSlotStates[idx] = 0;
+        mHeatPlaying[idx] = 0;
     }
 }
 
-void CMCCrystalList::crystalListEnableInAnim()
+void CMCCrystalList::enableInAnim()
 {
     mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
     mLayout->SetAnimationEnable(mAnimDrop, false);
@@ -429,7 +428,7 @@ void CMCCrystalList::crystalListEnableInAnim()
     mLayout->SetAnimationEnable(mAnimIn, true);
 }
 
-void CMCCrystalList::crystalListEnableInfoAnim()
+void CMCCrystalList::enableInfoAnim()
 {
     mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
     mLayout->SetAnimationEnable(mAnimDrop, false);
@@ -438,7 +437,7 @@ void CMCCrystalList::crystalListEnableInfoAnim()
     mLayout->SetAnimationEnable(mAnimInfoIn, true);
 }
 
-void CMCCrystalList::crystalListEnableBlAnim()
+void CMCCrystalList::enableBlAnim()
 {
     mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
     mLayout->SetAnimationEnable(mAnimDrop, false);
@@ -447,7 +446,7 @@ void CMCCrystalList::crystalListEnableBlAnim()
     mLayout->SetAnimationEnable(mAnimBlIn, true);
 }
 
-void CMCCrystalList::crystalListEnableDropAnim()
+void CMCCrystalList::enableDropAnim()
 {
     mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
     mLayout->SetAnimationEnable(mAnimIn, false);
@@ -456,7 +455,8 @@ void CMCCrystalList::crystalListEnableDropAnim()
     mLayout->SetAnimationEnable(mAnimDrop, true);
 }
 
-void CMCCrystalList::crystalListDisableAnims() {
+// Hands the panes over to the heat animation: the animations of the layout go off.
+void CMCCrystalList::enableHeatAnim() {
     if (mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
         mLayout->SetAnimationEnable(mAnimIn, false);
         mLayout->SetAnimationEnable(mAnimInfoIn, false);
@@ -469,14 +469,14 @@ void CMCCrystalList::crystalListDisableAnims() {
 bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
 {
     u8* fileData;
-    if (mFileHandle1 == pEventFile->mFileHandle) {
-        mMemRegion1.createRegion(
+    if (mArcFile == pEventFile->mFileHandle) {
+        mMemRegion.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x10000,
             "CMCCrystalList", 0);
-        CLayoutRegionScope regionGuard1(&mMemRegion1);
+        CLayoutRegionScope regionGuard1(&mMemRegion);
 
-        fileData = mFileHandle1->mData;
-        mFileHandle1->mData = nullptr;
+        fileData = mArcFile->mData;
+        mArcFile->mData = nullptr;
         mtl::MemManager::setMemInitFlag(false);
 
         mArcResAccessor = CLibLayout::createArcResourceAccessor();
@@ -511,35 +511,35 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
         char* crystalValue = BdatGetStrByTableKey("MNU_crystal", "info", 0x2d);
         LayoutSetTextBoxFmtValue(mLayout, "txt_listvalue00", crystalValue, nullptr);
 
-        crystalListEnableInAnim();
+        enableInAnim();
         mLayout->Animate(0);
 
-        if (mArcResAccessor2 != nullptr) {
+        if (mIconArcResAccessor != nullptr) {
             mReady = true;
             mLoaded = 1;
         }
-        mFileHandle1 = nullptr;
-        mMemRegion1.validateHeap();
+        mArcFile = nullptr;
+        mMemRegion.validateHeap();
         return true;
-    } else if (mFileHandle2 == pEventFile->mFileHandle) {
-        mMemRegion2.createRegion(
+    } else if (mIconFile == pEventFile->mFileHandle) {
+        mIconMemRegion.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100,
             "CItemBoxInfoTex", 0);
-        CLayoutRegionScope regionGuard2(&mMemRegion2);
+        CLayoutRegionScope regionGuard2(&mIconMemRegion);
 
-        fileData = mFileHandle2->mData;
-        mFileHandle2->mData = nullptr;
+        fileData = mIconFile->mData;
+        mIconFile->mData = nullptr;
         mtl::MemManager::setMemInitFlag(false);
 
-        mArcResAccessor2 = CLibLayout::createArcResourceAccessor();
-        mArcResAccessor2->Attach(fileData, "arc");
+        mIconArcResAccessor = CLibLayout::createArcResourceAccessor();
+        mIconArcResAccessor->Attach(fileData, "arc");
 
         if (mArcResAccessor != nullptr) {
             mReady = true;
             mLoaded = 1;
         }
-        mFileHandle2 = nullptr;
-        mMemRegion2.validateHeap();
+        mIconFile = nullptr;
+        mIconMemRegion.validateHeap();
         return true;
     }
 

@@ -1,7 +1,7 @@
 #include "nw4r_g3d.mch"
 
 // CMenuSymbolMark: the quest / landmark marks drawn over the field, and CArrow3D, the arrow model that
-// points at the current touch-mark target.
+// points at the place the story leads to.
 
 #include "kyoshin/menu/CMenuSymbolMark.hpp"
 
@@ -41,9 +41,7 @@
 #include <string.h>
 #include "kyoshin/CUICfManager.hpp"
 
-// Per-map marker BDAT table names, indexed by map id - 1; maps without a
-// marker table are NULL.
-
+// The marker table of each map, by map - 1; maps without one are NULL.
 const char* sSymbolMarkMarkerNames[36] = {
     "markerlist0000", "markerlist0101", "markerlist0201", "markerlist0301",
     "markerlist0401", "markerlist0402", "markerlist0501", "markerlist0601",
@@ -89,7 +87,7 @@ public:
     void term();
     void setDistance(int distance);
     void showDistance(bool visible);
-    bool isNew();
+    bool hasStoryQuest();
     void updateQuestIcon();
     void draw();
 
@@ -175,7 +173,7 @@ public:
             ml::CVec3 dir = *player->getPosVector() - mPos;
             float pitch = ml::math::atan2Rad(dir.y, ml::math::sqrt(dir.x * dir.x + dir.z * dir.z));
             float yaw = -ml::math::atan2Rad(dir.x, -dir.z);
- yaw -= ml::pi + camera->mTransform.mPrevRot.y;
+            yaw -= ml::pi + camera->mTransform.mPrevRot.y;
             if (yaw >= ml::pi) {
                 yaw -= ml::tau;
             }
@@ -301,7 +299,7 @@ public:
         if (pos != nullptr) {
             mPos = *pos;
         }
-        mHasTarget = !mMarkLayout.isNew();
+        mHasTarget = !mMarkLayout.hasStoryQuest();
         mMarkLayout.showDistance(mHasTarget);
     }
 
@@ -392,7 +390,7 @@ void CSymbolMarkLayout::showDistance(bool visible) {
 
 void CSymbolMarkLayout::updateQuestIcon() {
     setVisible("pic_qest", false);
-    if (!mLayout->GetRootPane()->FindPaneByName("txt_km", true)->IsVisible() && isNew()) {
+    if (!mLayout->GetRootPane()->FindPaneByName("txt_km", true)->IsVisible() && hasStoryQuest()) {
         setVisible("pic_qest", true);
         setVisible("pic_other", false);
     }
@@ -406,8 +404,8 @@ void CSymbolMarkLayout::draw() {
     }
 }
 
-// Is one of this game's quests open in genre 1?
-bool CSymbolMarkLayout::isNew() {
+// Is a quest of the story open (genre 1)?
+bool CSymbolMarkLayout::hasStoryQuest() {
     for (u32 rank = 1; rank < 27; rank++) {
         u16 start = getFirstQuestId((u16)rank);
         if (start == 0) {
@@ -427,11 +425,11 @@ bool CSymbolMarkLayout::isNew() {
 }
 
 void SymbolMarkEntry::clear() {
-    nameId = 0;
+    targetId = 0;
     visible = false;
     trackObject = false;
     pos = ml::CVec3();
-    posSample = nullptr;
+    anchorMtx = nullptr;
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName("txt_km", true);
     if (pane != nullptr) {
         pane->SetVisible(false);
@@ -453,11 +451,11 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
     mQuestEndRow = 0;
     mMarkerRowCount = 0;
     mMarkerTimer = 0.0f;
-    mIdsACount = 0;
-    mIdsATimer = 10.0f;
-    mIdsBCount = 0;
-    mIdsBTimer = 20.0f;
-    mRenderItem = nullptr;
+    mNpcCount = 0;
+    mNpcTimer = 10.0f;
+    mPointCount = 0;
+    mPointTimer = 20.0f;
+    mArrow = nullptr;
     for (u8 i = 0; i < 16; i++) {
         mEntries[i] = SymbolMarkEntry();
     }
@@ -475,8 +473,8 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
     }
     memset(mMarkerRows, 0, sizeof(mMarkerRows));
     for (u32 i = 0; i < 0x80; i++) {
-        mArray4A0[i] = 0;
-        mArray6A8[i] = 0;
+        mNpcIds[i] = 0;
+        mPointIds[i] = 0;
     }
 }
 
@@ -498,15 +496,15 @@ void CMenuSymbolMark::Init() {
     mInitialized = true;
     mScn->addRenderCB(this, 7, 0);
     mMemRegion.validateHeap();
-    mRenderItem = new (CWorkThreadSystem::getWorkMem()) CArrow3D;
-    mRenderItem->Regist(static_cast<CProcess*>(GetParent()), false);
+    mArrow = new (CWorkThreadSystem::getWorkMem()) CArrow3D;
+    mArrow->Regist(static_cast<CProcess*>(GetParent()), false);
 }
 
 void CMenuSymbolMark::Term() {
     CDeviceVI::waitForDrawDone();
-    if (mRenderItem != nullptr) {
-        mRenderItem->SetRemove();
-        mRenderItem = nullptr;
+    if (mArrow != nullptr) {
+        mArrow->SetRemove();
+        mArrow = nullptr;
     }
     mScn->removeRenderCB(this);
     for (u8 i = 0; i < 16; i++) {
@@ -528,21 +526,21 @@ inline bool CMenuSymbolMark::isInView(const ml::CVec3& pos) const {
     return CheckViewAngle60(eye, target, pos);
 }
 
-inline cf::CfObject* CMenuSymbolMark::getCharacter(u32 i) const {
-    return findObjectById(mArray4A0[i]);
+inline cf::CfObject* CMenuSymbolMark::getNpc(u32 i) const {
+    return findObjectById(mNpcIds[i]);
 }
 
 inline cf::CfObject* CMenuSymbolMark::getPoint(u32 i) const {
-    return findObjectById(mArray6A8[i]);
+    return findObjectById(mPointIds[i]);
 }
 
-inline void CMenuSymbolMark::storeNear(u32 id, const ml::CVec3& pos, ml::CMat34* posSample, bool trackObject) {
+inline void CMenuSymbolMark::storeNear(u32 icon, const ml::CVec3& pos, ml::CMat34* anchorMtx, bool trackObject) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == nullptr) {
         return;
     }
     if ((*player->getPosVector() - pos).lenSq() < 900.0f) {
-        store(id, pos, posSample, trackObject, false);
+        store(icon, pos, anchorMtx, trackObject, false);
     }
 }
 
@@ -562,41 +560,41 @@ inline void CMenuSymbolMark::addMapIconMark(cf::CfObjectPoint* object) {
     }
     u32 id = object->mObjectId;
     if (object->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON && isNewMark(id)) {
-        mEntries[mEntryCount].nameId = id;
-        storeNear(0xF, *object->getPosVector(), object->getEffectPointMatrix(100), false);
+        mEntries[mEntryCount].targetId = id;
+        storeNear(ICON_MAP, *object->getPosVector(), object->getEffectPointMatrix(100), false);
     }
 }
 
 // Characters whose mark mode is 3.
 inline void CMenuSymbolMark::addShopMarks() {
-    for (u32 i = 0; i < mIdsACount; i++) {
-        cf::CfObject* object = getCharacter(i);
+    for (u32 i = 0; i < mNpcCount; i++) {
+        cf::CfObject* object = getNpc(i);
         if (object == nullptr || !object->isVisible()) {
             continue;
         }
         if (static_cast<CMenuMarkModeProbe*>(object)->getMarkMode() == 3 && isNewMark(object->mObjectId)) {
-            mEntries[mEntryCount].nameId = object->mObjectId;
-            storeNear(0xC, *object->getPosVector(), object->getEffectPointMatrix(100), true);
+            mEntries[mEntryCount].targetId = object->mObjectId;
+            storeNear(ICON_SHOP, *object->getPosVector(), object->getEffectPointMatrix(100), true);
         }
     }
 }
 
 // Points of the target kind.
 inline void CMenuSymbolMark::addTargetMarks() {
-    for (u32 i = 0; i < mIdsBCount; i++) {
+    for (u32 i = 0; i < mPointCount; i++) {
         cf::CfObjectPoint* object = static_cast<cf::CfObjectPoint*>(getPoint(i));
         if (object == nullptr || !object->isVisible()) {
             continue;
         }
         if (static_cast<int>(object->mKind) == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET && isNewMark(object->mObjectId)) {
-            mEntries[mEntryCount].nameId = object->mObjectId;
-            storeNear(0x10, *object->getPosVector(), object->getEffectPointMatrix(100), false);
+            mEntries[mEntryCount].targetId = object->mObjectId;
+            storeNear(ICON_TARGET, *object->getPosVector(), object->getEffectPointMatrix(100), false);
         }
     }
 }
 
-// While an event or menu hides the marks they are only cleared once; otherwise the three id lists are
-// refreshed and the marks are collected again every 30 frames.
+// While an event or menu hides the marks they are only cleared once; otherwise the three lists and the marks are
+// collected again every 30 frames.
 void CMenuSymbolMark::Move() {
     if ((gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
@@ -612,24 +610,24 @@ void CMenuSymbolMark::Move() {
             mTimer = 60.0f;
             clearEntries();
             mMarkerTimer = 0.0f;
-            mIdsACount = 0;
-            mIdsATimer = 10.0f;
-            mIdsBCount = 0;
-            mIdsBTimer = 20.0f;
+            mNpcCount = 0;
+            mNpcTimer = 10.0f;
+            mPointCount = 0;
+            mPointTimer = 20.0f;
         }
         return;
     }
-    rebuildMarkerRows();
-    rebuildIdsA();
-    rebuildIdsB();
+    collectMarkerRows();
+    collectNpcs();
+    collectPoints();
     mTimer += 1.0f;
     if (mTimer >= 30.0f) {
         mTimer = 0.0f;
         clearEntries();
-        addTouchMark();
+        addStoryTargetMark();
         bool mapIconsOff = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
         if (!mapIconsOff) {
-            for (u32 i = 0; i < mIdsBCount; i++) {
+            for (u32 i = 0; i < mPointCount; i++) {
                 addMapIconMark(static_cast<cf::CfObjectPoint*>(getPoint(i)));
             }
         }
@@ -673,28 +671,29 @@ CMenuSymbolMark* CMenuSymbolMark::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-// Adds a mark. Kind 7 is the touch-mark target: with a player it only updates the distance texts of the
-// next entry and of the arrow.
-void CMenuSymbolMark::store(u32 id, const ml::CVec3& pos, ml::CMat34* posSample, bool trackObject, bool raised) {
+// Adds a mark. For the target of the story it only updates the distance texts of the next entry and of the
+// arrow, as long as there is a player.
+void CMenuSymbolMark::store(u32 icon, const ml::CVec3& pos, ml::CMat34* anchorMtx, bool trackObject, bool raised) {
     if (mEntryCount >= 16) {
         return;
     }
     SymbolMarkEntry* entry = &mEntries[mEntryCount];
-    if (id == 7) {
+    if (icon == ICON_STORY_TARGET) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player != nullptr) {
             ml::CVec3 diff = pos - *player->getPosVector();
             int distance = PSVECMag(diff);
             setLayoutTextBoxNumber(entry->layout, "txt_km", distance);
-            mRenderItem->setDistance(distance);
+            mArrow->setDistance(distance);
             return;
         }
     }
-    if (id == 5 || id == 9 || id == 0xA || id == 0xC || id == 0xF || id == 0x10 || (id >= 0x15 && id <= 0x18)) {
+    if (icon == ICON_STORY_QUEST || icon == ICON_QUEST || icon == ICON_NEW_QUEST || icon == ICON_SHOP ||
+        icon == ICON_MAP || icon == ICON_TARGET || (icon >= ICON_POINT_10 && icon <= ICON_POINT_15)) {
         entry->scaleByDistance = true;
     }
-    place(entry, pos, posSample, raised);
-    const char* fileName = BdatGetStrDirect(mIconFP, "filename_1", id);
+    place(entry, pos, anchorMtx, raised);
+    const char* fileName = BdatGetStrDirect(mIconFP, "filename_1", icon);
     ml::FixStr<32> name;
     name.format("%s.tpl", fileName);
     TPLPalette* palette = static_cast<TPLPalette*>(
@@ -702,20 +701,20 @@ void CMenuSymbolMark::store(u32 id, const ml::CVec3& pos, ml::CMat34* posSample,
     if (palette != nullptr) {
         PaneSetTexPaletteByName(entry->layout, "pic_icon", palette);
     }
-    entry->kindId = id;
+    entry->icon = icon;
     entry->visible = true;
     entry->trackObject = trackObject;
     entry->pos = pos;
-    entry->posSample = posSample;
+    entry->anchorMtx = anchorMtx;
     mEntryCount++;
 }
 
 // Projects the mark's anchor and either places the layout in the world, scaled by its distance, or slides it
-// along the screen. Without a pose sample the anchor is lifted above worldIn.
-void CMenuSymbolMark::place(SymbolMarkEntry* entry, const ml::CVec3& worldIn, ml::CMat34* posSrc, bool raised) {
-    ml::CVec3 world = posSrc != nullptr ? posSrc->getTranslation() : worldIn;
+// along the screen. Without a matrix the anchor is lifted above worldIn.
+void CMenuSymbolMark::place(SymbolMarkEntry* entry, const ml::CVec3& worldIn, ml::CMat34* anchorMtx, bool raised) {
+    ml::CVec3 world = anchorMtx != nullptr ? anchorMtx->getTranslation() : worldIn;
     CScnItemCamera* camera = mScn->findCamera(-1);
-    if (posSrc == nullptr) {
+    if (anchorMtx == nullptr) {
         world.y += raised ? 1.3f : 1.0f;
     }
     ml::CVec3 screen;
@@ -757,24 +756,24 @@ void CMenuSymbolMark::refresh() {
     for (u8 i = 0; i < mEntryCount; i++) {
         entry = &mEntries[i];
         if (entry->trackObject) {
-            cf::CfObject* object = findObjectById(entry->nameId);
+            cf::CfObject* object = findObjectById(entry->targetId);
             if (object == nullptr) {
                 entry->visible = false;
                 continue;
             }
-            if ((entry->kindId - 9) <= 1 && !object->isVisible()) {
+            if ((entry->icon - ICON_QUEST) <= ICON_NEW_QUEST - ICON_QUEST && !object->isVisible()) {
                 entry->visible = false;
                 continue;
             }
             place(entry, *object->getPosVector(), object->getEffectPointMatrix(100), false);
         } else {
-            place(entry, entry->pos, entry->posSample, false);
+            place(entry, entry->pos, entry->anchorMtx, false);
         }
     }
 }
 
 // Rows of the map's marker table whose conditions hold, every 30 frames.
-void CMenuSymbolMark::rebuildMarkerRows() {
+void CMenuSymbolMark::collectMarkerRows() {
     mMarkerTimer += 1.0f;
     if (mMarkerTimer < 30.0f) {
         return;
@@ -797,15 +796,16 @@ void CMenuSymbolMark::rebuildMarkerRows() {
     }
 }
 
-void CMenuSymbolMark::rebuildIdsA() {
-    mIdsATimer += 1.0f;
-    if (mIdsATimer < 30.0f) {
+// The people of the map, every 30 frames.
+void CMenuSymbolMark::collectNpcs() {
+    mNpcTimer += 1.0f;
+    if (mNpcTimer < 30.0f) {
         return;
     }
-    mIdsATimer = 0.0f;
-    mIdsACount = 0;
+    mNpcTimer = 0.0f;
+    mNpcCount = 0;
     for (u32 i = 0; i < 0x80; i++) {
-        mArray4A0[i] = 0;
+        mNpcIds[i] = 0;
     }
     if (cf::CfGameManager::getPlayer(0) == nullptr) {
         return;
@@ -816,23 +816,23 @@ void CMenuSymbolMark::rebuildIdsA() {
         if (object == nullptr) {
             continue;
         }
-        mArray4A0[mIdsACount++] = object->mObjectId;
-        if (mIdsACount >= 0x80) {
+        mNpcIds[mNpcCount++] = object->mObjectId;
+        if (mNpcCount >= 0x80) {
             return;
         }
     }
 }
 
-// Handles of the points that are flagged 0x4000 or 0x8000 and in view.
-void CMenuSymbolMark::rebuildIdsB() {
-    mIdsBTimer += 1.0f;
-    if (mIdsBTimer < 30.0f) {
+// The points and areas in view, every 30 frames.
+void CMenuSymbolMark::collectPoints() {
+    mPointTimer += 1.0f;
+    if (mPointTimer < 30.0f) {
         return;
     }
-    mIdsBTimer = 0.0f;
-    mIdsBCount = 0;
+    mPointTimer = 0.0f;
+    mPointCount = 0;
     for (u32 i = 0; i < 0x80; i++) {
-        mArray6A8[i] = 0;
+        mPointIds[i] = 0;
     }
     if (cf::CfGameManager::getPlayer(0) == nullptr) {
         return;
@@ -849,21 +849,21 @@ void CMenuSymbolMark::rebuildIdsB() {
         if (!isInView(*object->getPosVector())) {
             continue;
         }
-        mArray6A8[mIdsBCount++] = object->mObjectId;
-        if (mIdsBCount >= 0x80) {
+        mPointIds[mPointCount++] = object->mObjectId;
+        if (mPointCount >= 0x80) {
             return;
         }
     }
 }
 
 // name-guess: marks the object the story leads to.
-inline void CMenuSymbolMark::addStoryMark(cf::CfObject* object, bool raised) {
+inline void CMenuSymbolMark::addStoryMark(cf::CfObject* object, bool trackObject) {
     if (!isNewMark(object->mObjectId)) {
         return;
     }
-    mEntries[mEntryCount].nameId = object->mObjectId;
-    store(7, *object->getPosVector(), object->getEffectPointMatrix(100), raised, false);
-    mRenderItem->setTarget(object->getPosVector());
+    mEntries[mEntryCount].targetId = object->mObjectId;
+    store(ICON_STORY_TARGET, *object->getPosVector(), object->getEffectPointMatrix(100), trackObject, false);
+    mArrow->setTarget(object->getPosVector());
 }
 
 // name-guess: marks the first character with this number.
@@ -882,9 +882,9 @@ inline void CMenuSymbolMark::addStoryNpcMark(u16 marker) {
     }
 }
 
-// The current touch-mark target of this map (scmarkerlist row = FLAG_SCENARIO).
-void CMenuSymbolMark::addTouchMark() {
-    mRenderItem->clearTarget();
+// The place on this map the story leads to (scmarkerlist row = FLAG_SCENARIO).
+void CMenuSymbolMark::addStoryTargetMark() {
+    mArrow->clearTarget();
 
     int row = getGameFlag(FLAG_SCENARIO);
     if (row <= 0) {
@@ -911,17 +911,17 @@ void CMenuSymbolMark::addTouchMark() {
         if (marker == 0) {
             return;
         }
-        cf::CfPopManager* table = cf::CfPopManager::getInstanceForMap();
-        for (CfPopPoint* elem = table->mPoints.begin(); elem != table->mPoints.end(); elem++) {
+        cf::CfPopManager* popManager = cf::CfPopManager::getInstanceForMap();
+        for (CfPopPoint* elem = popManager->mPoints.begin(); elem != popManager->mPoints.end(); elem++) {
             if (elem->mRow != marker) {
                 continue;
             }
             if (!isNewMark(elem->mRow)) {
                 return;
             }
-            mEntries[mEntryCount].nameId = elem->mRow;
-            store(7, elem->mPos, nullptr, false, false);
-            mRenderItem->setTarget(&elem->mPos);
+            mEntries[mEntryCount].targetId = elem->mRow;
+            store(ICON_STORY_TARGET, elem->mPos, nullptr, false, false);
+            mArrow->setTarget(&elem->mPos);
             return;
         }
         return;
@@ -954,8 +954,8 @@ void CMenuSymbolMark::addTouchMark() {
 
 // Quest givers of this map that have an open quest and stand near the player.
 void CMenuSymbolMark::addQuestGiverMarks() {
-    for (u32 i = 0; i < mIdsACount; i++) {
-        cf::CfObject* object = getCharacter(i);
+    for (u32 i = 0; i < mNpcCount; i++) {
+        cf::CfObject* object = getNpc(i);
         if (object == nullptr || !object->isVisible()) {
             continue;
         }
@@ -968,16 +968,16 @@ void CMenuSymbolMark::addQuestGiverMarks() {
                 continue;
             }
             if (isInView(*object->getPosVector()) && isNewMark(object->mObjectId)) {
-                mEntries[mEntryCount].nameId = object->mObjectId;
-                storeNear(0xA, *object->getPosVector(), object->getEffectPointMatrix(100), true);
+                mEntries[mEntryCount].targetId = object->mObjectId;
+                storeNear(ICON_NEW_QUEST, *object->getPosVector(), object->getEffectPointMatrix(100), true);
             }
         }
     }
 }
 
-// The markers of the map's marker table (rows collected by rebuildMarkerRows).
+// The markers of the map's marker table (rows collected by collectMarkerRows).
 void CMenuSymbolMark::addMarkerRowMarks() {
-    mRenderItem->updateQuestIcon();
+    mArrow->updateQuestIcon();
 
     BdatHeader* fp = mMarkerFP;
     for (u32 i = 0; i < mMarkerRowCount; i++) {
@@ -1000,8 +1000,8 @@ void CMenuSymbolMark::addMarkerRowMarks() {
         }
         switch (type) {
         case QUEST_MARK_NPC:
-            for (u32 j = 0; j < mIdsACount; j++) {
-                cf::CfObject* object = getCharacter(j);
+            for (u32 j = 0; j < mNpcCount; j++) {
+                cf::CfObject* object = getNpc(j);
                 if (object == nullptr || (!isStory && !object->isVisible())) {
                     continue;
                 }
@@ -1011,15 +1011,15 @@ void CMenuSymbolMark::addMarkerRowMarks() {
                 if (!isInView(*object->getPosVector())) { continue; }
                 u32 id = object->mObjectId;
                 if (isNewMark(id)) {
-                    mEntries[mEntryCount].nameId = id;
+                    mEntries[mEntryCount].targetId = id;
                     if (isStory) {
-                        store(5, *object->getPosVector(), object->getEffectPointMatrix(100), true, false);
+                        store(ICON_STORY_QUEST, *object->getPosVector(), object->getEffectPointMatrix(100), true, false);
                     } else {
-                        u32 kind = 9;
+                        u32 icon = ICON_QUEST;
                         if (isRelateNew) {
-                            kind = 10;
+                            icon = ICON_NEW_QUEST;
                         }
-                        storeNear(kind, *object->getPosVector(),
+                        storeNear(icon, *object->getPosVector(),
                                   object->getEffectPointMatrix(100), true);
                     }
                     break;
@@ -1027,7 +1027,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
             }
             break;
         case QUEST_MARK_POINT:
-            for (u32 j = 0; j < mIdsBCount; j++) {
+            for (u32 j = 0; j < mPointCount; j++) {
                 cf::CfObject* object = getPoint(j);
                 if (object == nullptr || (!isStory && !object->isVisible())) {
                     continue;
@@ -1038,15 +1038,15 @@ void CMenuSymbolMark::addMarkerRowMarks() {
                 if (!isInView(*object->getPosVector())) { continue; }
                 u32 id = object->mObjectId;
                 if (isNewMark(id)) {
-                    mEntries[mEntryCount].nameId = id;
+                    mEntries[mEntryCount].targetId = id;
                     if (isStory) {
-                        store(5, *object->getPosVector(), object->getEffectPointMatrix(100), false, false);
+                        store(ICON_STORY_QUEST, *object->getPosVector(), object->getEffectPointMatrix(100), false, false);
                     } else {
-                        u32 kind = 9;
+                        u32 icon = ICON_QUEST;
                         if (isRelateNew) {
-                            kind = 10;
+                            icon = ICON_NEW_QUEST;
                         }
-                        store(kind, *object->getPosVector(),
+                        store(icon, *object->getPosVector(),
                                       object->getEffectPointMatrix(100), false, false);
                     }
                     break;
@@ -1054,21 +1054,21 @@ void CMenuSymbolMark::addMarkerRowMarks() {
             }
             break;
         case QUEST_MARK_ENEMY: {
-            cf::CfPopManager* table = cf::CfPopManager::getInstanceForMap();
-            for (CfPopPoint* elem = table->mPoints.begin(); elem != table->mPoints.end(); elem++) {
+            cf::CfPopManager* popManager = cf::CfPopManager::getInstanceForMap();
+            for (CfPopPoint* elem = popManager->mPoints.begin(); elem != popManager->mPoints.end(); elem++) {
                 if (elem->mRow != marker) {
                     continue;
                 }
                 if (isInView(elem->mPos) && isNewMark(elem->mRow)) {
-                    mEntries[mEntryCount].nameId = elem->mRow;
+                    mEntries[mEntryCount].targetId = elem->mRow;
                     if (isStory) {
-                        store(5, elem->mPos, nullptr, false, false);
+                        store(ICON_STORY_QUEST, elem->mPos, nullptr, false, false);
                     } else {
-                        u32 kind = 9;
+                        u32 icon = ICON_QUEST;
                         if (isRelateNew) {
-                            kind = 10;
+                            icon = ICON_NEW_QUEST;
                         }
-                        storeNear(kind, elem->mPos);
+                        storeNear(icon, elem->mPos);
                     }
                     break;
                 }
@@ -1077,17 +1077,17 @@ void CMenuSymbolMark::addMarkerRowMarks() {
         }
         case QUEST_MARK_LANDMARK: {
             ml::CVec3 pos;
-            cf::CfBdat::getPosXYZ(pos, marker);
+            cf::CfBdat::readLandmarkPos(pos, marker);
             if (isNewMark(row) && isInView(pos)) {
-                mEntries[mEntryCount].nameId = row;
+                mEntries[mEntryCount].targetId = row;
                 if (isStory) {
-                    store(5, pos, nullptr, false, false);
+                    store(ICON_STORY_QUEST, pos, nullptr, false, false);
                 } else {
-                    u32 kind = 9;
+                    u32 icon = ICON_QUEST;
                     if (isRelateNew) {
-                        kind = 10;
+                        icon = ICON_NEW_QUEST;
                     }
-                    storeNear(kind, pos);
+                    storeNear(icon, pos);
                 }
             }
             break;
@@ -1097,20 +1097,20 @@ void CMenuSymbolMark::addMarkerRowMarks() {
                 BdatHeader* popFP = CBdat::getFP("FLD_valpoplist");
                 BdatGetU16Direct(popFP, "itm1ID", marker);
                 if (getGameFlag(marker + FLAG_VAL_POP) == 0) {
-                    nw4r::math::VEC3 rec;
-                    rec.x = BdatGetS16Direct(popFP, "posX", marker);
-                    rec.y = BdatGetS16Direct(popFP, "posY", marker);
-                    rec.z = BdatGetS16Direct(popFP, "posZ", marker);
-                    if (isInView(rec)) {
-                        mEntries[mEntryCount].nameId = row;
+                    nw4r::math::VEC3 pos;
+                    pos.x = BdatGetS16Direct(popFP, "posX", marker);
+                    pos.y = BdatGetS16Direct(popFP, "posY", marker);
+                    pos.z = BdatGetS16Direct(popFP, "posZ", marker);
+                    if (isInView(pos)) {
+                        mEntries[mEntryCount].targetId = row;
                         if (isStory) {
-                            store(5, rec, nullptr, false, false);
+                            store(ICON_STORY_QUEST, pos, nullptr, false, false);
                         } else {
-                            u32 kind = 9;
+                            u32 icon = ICON_QUEST;
                             if (isRelateNew) {
-                                kind = 10;
+                                icon = ICON_NEW_QUEST;
                             }
-                            storeNear(kind, rec);
+                            storeNear(icon, pos);
                         }
                     }
                 }
@@ -1118,17 +1118,17 @@ void CMenuSymbolMark::addMarkerRowMarks() {
             break;
         case QUEST_MARK_GIMMICK:
             if (isNewMark(row) && !isGimmickMarkDone(marker)) {
-                nw4r::math::VEC3 rec = *static_cast<const nw4r::math::VEC3*>(getGimmickGlobal()->findPosByRow(marker));
-                if (isInView(rec)) {
-                    mEntries[mEntryCount].nameId = row;
+                nw4r::math::VEC3 pos = *static_cast<const nw4r::math::VEC3*>(getGimmickGlobal()->findPosByRow(marker));
+                if (isInView(pos)) {
+                    mEntries[mEntryCount].targetId = row;
                     if (isStory) {
-                        store(5, rec, nullptr, false, false);
+                        store(ICON_STORY_QUEST, pos, nullptr, false, false);
                     } else {
-                        u32 kind = 9;
+                        u32 icon = ICON_QUEST;
                         if (isRelateNew) {
-                            kind = 10;
+                            icon = ICON_NEW_QUEST;
                         }
-                        storeNear(kind, rec);
+                        storeNear(icon, pos);
                     }
                 }
             }
@@ -1139,7 +1139,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
 
 // Marks of the visible points, by point kind.
 void CMenuSymbolMark::addPointMarks() {
-    for (u32 i = 0; i < mIdsBCount; i++) {
+    for (u32 i = 0; i < mPointCount; i++) {
         cf::CfObjectPoint* object = static_cast<cf::CfObjectPoint*>(getPoint(i));
         if (object == nullptr || !object->isVisible()) {
             continue;
@@ -1147,29 +1147,29 @@ void CMenuSymbolMark::addPointMarks() {
         switch (object->mKind) {
         case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_SYMBOL_MARK:
             if (isNewMark(object->mObjectId)) {
-                mEntries[mEntryCount].nameId = object->mObjectId;
-                storeNear(0x17, *object->getPosVector(), object->getEffectPointMatrix(100), false);
+                mEntries[mEntryCount].targetId = object->mObjectId;
+                storeNear(ICON_POINT_SYMBOL_MARK, *object->getPosVector(), object->getEffectPointMatrix(100), false);
             }
             break;
 
         case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_10:
             if (isNewMark(object->mObjectId)) {
-                mEntries[mEntryCount].nameId = object->mObjectId;
-                storeNear(0x15, *object->getPosVector(), object->getEffectPointMatrix(100), false);
+                mEntries[mEntryCount].targetId = object->mObjectId;
+                storeNear(ICON_POINT_10, *object->getPosVector(), object->getEffectPointMatrix(100), false);
             }
             break;
 
         case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_11:
             if (isNewMark(object->mObjectId)) {
-                mEntries[mEntryCount].nameId = object->mObjectId;
-                storeNear(0x16, *object->getPosVector(), object->getEffectPointMatrix(100), false);
+                mEntries[mEntryCount].targetId = object->mObjectId;
+                storeNear(ICON_POINT_11, *object->getPosVector(), object->getEffectPointMatrix(100), false);
             }
             break;
 
         case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_15:
             if (isNewMark(object->mObjectId)) {
-                mEntries[mEntryCount].nameId = object->mObjectId;
-                storeNear(0x18, *object->getPosVector(), object->getEffectPointMatrix(100), false);
+                mEntries[mEntryCount].targetId = object->mObjectId;
+                storeNear(ICON_POINT_15, *object->getPosVector(), object->getEffectPointMatrix(100), false);
             }
             break;
 

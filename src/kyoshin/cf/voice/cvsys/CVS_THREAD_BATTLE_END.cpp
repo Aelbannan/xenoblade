@@ -9,13 +9,14 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 namespace cf {
 
 // Creates the thread unless a voice with a higher priority is playing.
-CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int forced) {
-    if (CCharVoiceMan::dispatchById(0x46, 1) == 0) {
+CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int wasLong) {
+    if (CCharVoiceMan::claimChannel(0x46, 1) == 0) {
         return nullptr;
     }
 
@@ -24,14 +25,14 @@ CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int forced) {
         return nullptr;
     }
 
-    CVS_THREAD_BATTLE_END* thread = new (mem) CVS_THREAD_BATTLE_END(forced);
+    CVS_THREAD_BATTLE_END* thread = new (mem) CVS_THREAD_BATTLE_END(wasLong);
     thread->mState = static_cast<State>(
-        &CVS_THREAD_BATTLE_END::initSlots);
+        &CVS_THREAD_BATTLE_END::begin);
     return thread;
 }
 
 // name-guess
-static inline bool isAnyActorLocked() {
+static inline bool isAnyMemberDead() {
     reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         if (static_cast<cf::CfObjectActor*>(*it)->isDead()) {
@@ -41,114 +42,103 @@ static inline bool isAnyActorLocked() {
     return false;
 }
 
-// (Re)initialise the thread: seed the slot array, pick a random starting
-// slot, and set the active flag based on whether any listed voice is live.
-void CVS_THREAD_BATTLE_END::initSlots() {
-    mState = static_cast<State>(&CVS_THREAD_BATTLE_END::playVoice);
+// All living members speak, starting with a random one. The battle was hard when it was long or somebody fell.
+void CVS_THREAD_BATTLE_END::begin() {
+    mState = static_cast<State>(&CVS_THREAD_BATTLE_END::speak);
 
-    int cnt = collectLivingMembers(this->slots, 3, nullptr);
-    this->slotCount = cnt;
+    int cnt = collectLivingMembers(this->mSpeakers, 3, nullptr);
+    this->mSpeakerCount = cnt;
     if (cnt <= 0) {
         this->EndThread();
         return;
     }
 
     int rnd = ml::math::mtRand(cnt);
-    this->activeIndex = rnd;
-    this->startIndex = rnd;
+    this->mCurrent = rnd;
+    this->mFirst = rnd;
 
-    u8 live = this->forced;
-    if (live == 0) {
-        live = isAnyActorLocked();
+    u8 wasHard = this->mWasLong;
+    if (wasHard == 0) {
+        wasHard = isAnyMemberDead();
     }
-    this->activeVoice = live;
+    this->mWasHard = wasHard;
 }
 
-// Play/advance the battle-end voice.  When the counter is not at the limit,
-// pick a random ending line; otherwise gate on the thread sub-state (via
-// getVoiceMemberId mode) and play the appropriate variant ID.
-void CVS_THREAD_BATTLE_END::playVoice() {
-    mState = static_cast<State>(&CVS_THREAD_BATTLE_END::advanceSlot);
+// The first speaker begins; a member who fought alone speaks only sometimes. The others answer.
+void CVS_THREAD_BATTLE_END::speak() {
+    mState = static_cast<State>(&CVS_THREAD_BATTLE_END::next);
 
-    int idx = this->activeIndex;
-    cf::CfObjectActor* handle = this->slots[idx];
+    int idx = this->mCurrent;
+    cf::CfObjectActor* handle = this->mSpeakers[idx];
     if (handle == nullptr) return;
     if (handle->isDead()) return;
 
     int voiceId;
-    if (this->activeIndex == this->startIndex) {
-        // After the last member: a closing line that depends on the speaker.
-        cf::CfObjectActor* h = this->slots[this->activeIndex];
-        if (this->slotCount == 1 && getVoiceMemberId(h) == 1) {
-            if (ml::math::mtRand(100) < 0x1e) {
-                voiceId = (ml::math::mtRand(100) < 0x32) ? 0xb55 : 0xb63;
+    if (this->mCurrent == this->mFirst) {
+        cf::CfObjectActor* speaker = this->mSpeakers[this->mCurrent];
+        if (this->mSpeakerCount == 1 && getVoiceMemberId(speaker) == cf::CHARA_SHULK) {
+            if (ml::math::mtRand(100) < 30) {
+                voiceId = (ml::math::mtRand(100) < 50) ? 0xb55 : 0xb63;
             } else {
                 voiceId = -1;
             }
-        } else if (this->slotCount == 1 && getVoiceMemberId(h) == 3) {
-            if (ml::math::mtRand(100) < 0x1e) {
-                voiceId = (ml::math::mtRand(100) < 0x32) ? 0xb57 : 0xb61;
+        } else if (this->mSpeakerCount == 1 && getVoiceMemberId(speaker) == cf::CHARA_FIORA) {
+            if (ml::math::mtRand(100) < 30) {
+                voiceId = (ml::math::mtRand(100) < 50) ? 0xb57 : 0xb61;
             } else {
                 voiceId = -1;
             }
-        } else if (this->slotCount == 1 && getVoiceMemberId(h) == 7) {
-            if (ml::math::mtRand(100) < 0x1e) {
-                voiceId = (ml::math::mtRand(100) < 0x32) ? 0x5dd : 0x5de;
+        } else if (this->mSpeakerCount == 1 && getVoiceMemberId(speaker) == cf::CHARA_MELIA) {
+            if (ml::math::mtRand(100) < 30) {
+                voiceId = (ml::math::mtRand(100) < 50) ? 0x5dd : 0x5de;
             } else {
                 voiceId = -1;
             }
         } else {
-            if (this->activeVoice != 0) voiceId = BattleEndForcedVoiceIdsA[ml::math::mtRand(2)];
-            else voiceId = BattleEndVoiceIds[ml::math::mtRand(7)];
+            if (this->mWasHard != 0) voiceId = sHardBattleEndVoiceIds[ml::math::mtRand(2)];
+            else voiceId = sBattleEndVoiceIds[ml::math::mtRand(7)];
         }
-        cf::CfObjectActor* sl = this->slots[this->activeIndex];
-        if (tryRequestVoice(sl, voiceId) == 0) {
+        cf::CfObjectActor* actor = this->mSpeakers[this->mCurrent];
+        if (tryRequestVoice(actor, voiceId) == 0) {
             this->EndThread();
         }
     } else {
-        // Counter not at limit: simpler random pick.
-        if (this->activeVoice != 0) voiceId = BattleEndForcedVoiceIdsB[ml::math::mtRand(2)];
-        else voiceId = BattleEndAltVoiceIds[ml::math::mtRand(4)];
-        cf::CfObjectActor* sl = this->slots[this->activeIndex];
-        if (tryRequestVoice(sl, voiceId) == 0) {
+        if (this->mWasHard != 0) voiceId = sHardBattleEndAnswerVoiceIds[ml::math::mtRand(2)];
+        else voiceId = sBattleEndAnswerVoiceIds[ml::math::mtRand(4)];
+        cf::CfObjectActor* actor = this->mSpeakers[this->mCurrent];
+        if (tryRequestVoice(actor, voiceId) == 0) {
             this->EndThread();
         }
     }
 }
 
-// Advance the active-slot counter (up or down depending on reverseDirection).
-// When the counter reaches startIndex, fire the end virtual; otherwise the
-// init triple is re-copied into the base fields.
-void CVS_THREAD_BATTLE_END::advanceSlot() {
+// The next member, until the first one is reached again.
+void CVS_THREAD_BATTLE_END::next() {
     if (isThreadVoiceActive()) return;
 
-    if (this->reverseDirection == 0) {
-        // forward direction: bump the counter, wrap to 0 at the limit
-        int old = this->activeIndex;
-        int cnt = this->slotCount;
-        int newv = old + 1;
-        this->activeIndex = newv;
-        if (cnt <= newv) this->activeIndex = 0;
+    if (this->mReverseDirection == 0) {
+        int old = this->mCurrent;
+        int count = this->mSpeakerCount;
+        int next = old + 1;
+        this->mCurrent = next;
+        if (count <= next) this->mCurrent = 0;
     } else {
-        // reverse direction: decrement, wrap to limit-1 on underflow
-        if (--this->activeIndex < 0) this->activeIndex = this->slotCount - 1;
+        if (--this->mCurrent < 0) this->mCurrent = this->mSpeakerCount - 1;
     }
 
-    if (this->activeIndex != this->startIndex) {
-        mState = static_cast<State>(&CVS_THREAD_BATTLE_END::playVoice);
+    if (this->mCurrent != this->mFirst) {
+        mState = static_cast<State>(&CVS_THREAD_BATTLE_END::speak);
     } else {
         this->EndThread();
     }
 }
 
-// Detach a voice: run the base detach, then clear every slot whose owner's
-// embedded CCharVoice matches the one being freed.
 void CVS_THREAD_BATTLE_END::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
-    for (int i = 0; i < slotCount; i++) {
-        cf::CfObjectMove* actor = slots[i];
+    for (int i = 0; i < mSpeakerCount; i++) {
+        cf::CfObjectMove* actor = mSpeakers[i];
         if (actor == voice) {
-            slots[i] = nullptr;
+            mSpeakers[i] = nullptr;
         }
     }
 }
@@ -159,8 +149,8 @@ int CVS_THREAD_BATTLE_END::GetPriority() {
 
 } // namespace cf
 
-// name-guess: battle-end voice ID table used by playVoice()
-u32 BattleEndVoiceIds[8] = {
+// The first line after a battle; the last entry is not used. name-guess
+u32 sBattleEndVoiceIds[8] = {
     0xB55,
     0xB56,
     0xB61,
@@ -171,22 +161,22 @@ u32 BattleEndVoiceIds[8] = {
     0,
 };
 
-// name-guess: alternate battle-end voice ID table used by playVoice()
-u32 BattleEndAltVoiceIds[4] = {
+// The answers. name-guess
+u32 sBattleEndAnswerVoiceIds[4] = {
     0xB5B,
     0xB5C,
     0xB5F,
     0xB60,
 };
 
-// name-guess: forced-direction battle-end voice ID pair
-u32 BattleEndForcedVoiceIdsA[2] = {
+// The first line after a hard battle. name-guess
+u32 sHardBattleEndVoiceIds[2] = {
     0xB57,
     0xB58,
 };
 
-// name-guess: forced-direction battle-end voice ID pair
-u32 BattleEndForcedVoiceIdsB[2] = {
+// The answers after a hard battle. name-guess
+u32 sHardBattleEndAnswerVoiceIds[2] = {
     0xB5D,
     0xB5E,
 };

@@ -27,9 +27,9 @@ public:
 
     static bool isCreated();
 
-    // Cursor input handlers for the two confirm windows (states 3 and 7).
-    void confirmInput();
-    void cancelInput();
+    // Input of GAME_CLEAR_START_ASK and GAME_CLEAR_END_ASK.
+    void handleStartAsk();
+    void handleEndAsk();
     void placeCursor();
     void closeQuestion();
     void openMessage(int row);
@@ -46,8 +46,8 @@ public:
     /* 0x121E8 */ u8 mCharHeads[14][0x18];    // per-character entry header (+0x02)
     /* 0x12338 */ cf::CtrlObjectParamEquipStats mParams[14];
 
-    // Two questions, seven item menus and the save menu, one after the other (name-guess). ITEM<n> is
-    // the item kind the menu is opened for.
+    // Two questions, seven item menus and the save menu, one after the other (name-guess). The item
+    // menus are named after their ItemKind.
     enum State {
         GAME_CLEAR_START = 0, // waits for the message window
         GAME_CLEAR_END = 1,
@@ -58,34 +58,34 @@ public:
         GAME_CLEAR_END_ASK_OPENING = 6, // "MNU_sysmes" row 104
         GAME_CLEAR_END_ASK = 7,
         GAME_CLEAR_END_ASK_CLOSING = 8, // no: back to the first question, with the items of before
-        GAME_CLEAR_ITEM2_MESSAGE_OPENING = 9, // "MNU_sysmes" row 107
-        GAME_CLEAR_ITEM2_MESSAGE = 10,
-        GAME_CLEAR_ITEM2_MESSAGE_CLOSING = 11,
-        GAME_CLEAR_ITEM2_MENU = 12, // CUICfManager::queueGCItemMenu(2)
-        GAME_CLEAR_ITEM4_MESSAGE_OPENING = 13, // "MNU_sysmes" row 108
-        GAME_CLEAR_ITEM4_MESSAGE = 14,
-        GAME_CLEAR_ITEM4_MESSAGE_CLOSING = 15,
-        GAME_CLEAR_ITEM4_MENU = 16, // CUICfManager::queueGCItemMenu(4)
-        GAME_CLEAR_ITEM5_MESSAGE_OPENING = 17, // "MNU_sysmes" row 109
-        GAME_CLEAR_ITEM5_MESSAGE = 18,
-        GAME_CLEAR_ITEM5_MESSAGE_CLOSING = 19,
-        GAME_CLEAR_ITEM5_MENU = 20, // CUICfManager::queueGCItemMenu(5)
-        GAME_CLEAR_ITEM6_MESSAGE_OPENING = 21, // "MNU_sysmes" row 110
-        GAME_CLEAR_ITEM6_MESSAGE = 22,
-        GAME_CLEAR_ITEM6_MESSAGE_CLOSING = 23,
-        GAME_CLEAR_ITEM6_MENU = 24, // CUICfManager::queueGCItemMenu(6)
-        GAME_CLEAR_ITEM7_MESSAGE_OPENING = 25, // "MNU_sysmes" row 111
-        GAME_CLEAR_ITEM7_MESSAGE = 26,
-        GAME_CLEAR_ITEM7_MESSAGE_CLOSING = 27,
-        GAME_CLEAR_ITEM7_MENU = 28, // CUICfManager::queueGCItemMenu(7)
-        GAME_CLEAR_ITEM8_MESSAGE_OPENING = 29, // "MNU_sysmes" row 112
-        GAME_CLEAR_ITEM8_MESSAGE = 30,
-        GAME_CLEAR_ITEM8_MESSAGE_CLOSING = 31,
-        GAME_CLEAR_ITEM8_MENU = 32, // CUICfManager::queueGCItemMenu(8)
-        GAME_CLEAR_ITEM11_MESSAGE_OPENING = 33, // "MNU_sysmes" row 113
-        GAME_CLEAR_ITEM11_MESSAGE = 34,
-        GAME_CLEAR_ITEM11_MESSAGE_CLOSING = 35,
-        GAME_CLEAR_ITEM11_MENU = 36, // CUICfManager::queueGCItemMenu(11)
+        GAME_CLEAR_WEAPON_MESSAGE_OPENING = 9, // "MNU_sysmes" row 107
+        GAME_CLEAR_WEAPON_MESSAGE = 10,
+        GAME_CLEAR_WEAPON_MESSAGE_CLOSING = 11,
+        GAME_CLEAR_WEAPON_MENU = 12,
+        GAME_CLEAR_HEAD_MESSAGE_OPENING = 13, // "MNU_sysmes" row 108
+        GAME_CLEAR_HEAD_MESSAGE = 14,
+        GAME_CLEAR_HEAD_MESSAGE_CLOSING = 15,
+        GAME_CLEAR_HEAD_MENU = 16,
+        GAME_CLEAR_BODY_MESSAGE_OPENING = 17, // "MNU_sysmes" row 109
+        GAME_CLEAR_BODY_MESSAGE = 18,
+        GAME_CLEAR_BODY_MESSAGE_CLOSING = 19,
+        GAME_CLEAR_BODY_MENU = 20,
+        GAME_CLEAR_ARM_MESSAGE_OPENING = 21, // "MNU_sysmes" row 110
+        GAME_CLEAR_ARM_MESSAGE = 22,
+        GAME_CLEAR_ARM_MESSAGE_CLOSING = 23,
+        GAME_CLEAR_ARM_MENU = 24,
+        GAME_CLEAR_WAIST_MESSAGE_OPENING = 25, // "MNU_sysmes" row 111
+        GAME_CLEAR_WAIST_MESSAGE = 26,
+        GAME_CLEAR_WAIST_MESSAGE_CLOSING = 27,
+        GAME_CLEAR_WAIST_MENU = 28,
+        GAME_CLEAR_LEGG_MESSAGE_OPENING = 29, // "MNU_sysmes" row 112
+        GAME_CLEAR_LEGG_MESSAGE = 30,
+        GAME_CLEAR_LEGG_MESSAGE_CLOSING = 31,
+        GAME_CLEAR_LEGG_MENU = 32,
+        GAME_CLEAR_MATERIAL_MESSAGE_OPENING = 33, // "MNU_sysmes" row 113
+        GAME_CLEAR_MATERIAL_MESSAGE = 34,
+        GAME_CLEAR_MATERIAL_MESSAGE_CLOSING = 35,
+        GAME_CLEAR_MATERIAL_MENU = 36,
         GAME_CLEAR_SAVE_MESSAGE_OPENING = 37, // "MNU_sysmes" row 114
         GAME_CLEAR_SAVE_MESSAGE = 38,
         GAME_CLEAR_SAVE_MESSAGE_CLOSING = 39,

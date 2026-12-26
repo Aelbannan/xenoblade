@@ -18,10 +18,10 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
-    void updateLoading();
-    void updateOpening();
-    void updateSelect();
-    void updateClosing();
+    void beginOpen();
+    void waitOpen();
+    void handleInput();
+    void waitClose();
 
     static bool isCreated();
 
@@ -31,7 +31,7 @@ public:
     enum State {
         STATE_LOADING = 0,
         STATE_OPENING = 1,
-        STATE_SELECT = 2,
+        STATE_INPUT = 2,
         STATE_CLOSING = 3,
         STATE_CLOSED = 4
     };

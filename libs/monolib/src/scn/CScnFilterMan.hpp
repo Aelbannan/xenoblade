@@ -14,6 +14,8 @@ class CScn;
 // list, as for CScnFadeMan.
 class CScnFilterMan : private IScnRender {
 public:
+    enum Flag { FLAG_WALKING = 0x1 };  // update walks the list
+
     CScnFilterMan(CScn* scene);
     virtual ~CScnFilterMan();
     virtual void cbRenderBefore(CScn* scene);
@@ -21,11 +23,11 @@ public:
     void appendFilter(CScnFilter* filter);
     void removeFilter(CScnFilter* filter);
     void update();
-    void sortByState();
+    void sortByPriority();
     void preRender();
 
     CScn* mScene;                                       // 0x04
     reslist<CScnFilter*> mFilterList;                   // 0x08
     reslist<reslist<CScnFilter*>::iterator> mRemoveList; // 0x28
-    CFlag32 mFlags;                                     // 0x48 bit 0: update running
+    CFlag32 mFlags;                                     // 0x48
 };

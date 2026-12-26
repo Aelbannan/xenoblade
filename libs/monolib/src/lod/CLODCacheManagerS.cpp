@@ -17,7 +17,7 @@ u16 sLodFrameInt;  // its integer part
 
 using namespace LOD;
 
-void LODCurve::initLodTables(LODCacheHeader* data)
+void LODCurve::setTables(LODCacheHeader* data)
 {
     sLodCurves = data->getData<LODCurve>(data->curves);
     sLodLinearKeys = data->getData<LODLinearKey>(data->linearKeys);
@@ -86,17 +86,17 @@ f32 LODCurve::evalHermite(const LODCurve* rec)
 
 // The texture of the nearer key. Before the first and after the last key the search
 // still runs, and sets both to 0.
-void LODCurve::getTexKey(int* outA, int* outB, u32 index)
+void LODCurve::getTexKey(int* outTex, int* outPltt, u32 list)
 {
-    u16 kind = sLodCurveLists[sLodCurveListOffsets[index] + 1];
-    const LODCurve* rec = &sLodCurves[kind];
+    u16 curve = sLodCurveLists[sLodCurveListOffsets[list] + 1];
+    const LODCurve* rec = &sLodCurves[curve];
 
     if (sLodFrame <= (f32)rec->mFirstFrame) {
-        *outA = sLodTexKeys[rec->mFirstKey].mTexIndex;
-        *outB = sLodTexKeys[rec->mFirstKey].mPlttIndex;
+        *outTex = sLodTexKeys[rec->mFirstKey].mTexIndex;
+        *outPltt = sLodTexKeys[rec->mFirstKey].mPlttIndex;
     } else if (sLodFrame >= (f32)rec->mLastFrame) {
-        *outA = sLodTexKeys[rec->mFirstKey + rec->mKeyCount - 1].mTexIndex;
-        *outB = sLodTexKeys[rec->mFirstKey + rec->mKeyCount - 1].mPlttIndex;
+        *outTex = sLodTexKeys[rec->mFirstKey + rec->mKeyCount - 1].mTexIndex;
+        *outPltt = sLodTexKeys[rec->mFirstKey + rec->mKeyCount - 1].mPlttIndex;
     }
 
     u16 key = sLodFrameInt;
@@ -110,18 +110,18 @@ void LODCurve::getTexKey(int* outA, int* outB, u32 index)
             f32 t = offset / range;
             f32 value = next->mValue * t + prev->mValue * (1.0f - t);
             if ((s32)(value + 0.5f) == next->mValue) {
-                *outA = next->mTexIndex;
-                *outB = next->mPlttIndex;
+                *outTex = next->mTexIndex;
+                *outPltt = next->mPlttIndex;
             } else {
-                *outA = prev->mTexIndex;
-                *outB = prev->mPlttIndex;
+                *outTex = prev->mTexIndex;
+                *outPltt = prev->mPlttIndex;
             }
             return;
         }
         next++;
     }
-    *outA = 0;
-    *outB = 0;
+    *outTex = 0;
+    *outPltt = 0;
 }
 
 bool LODCurve::isVisible() const

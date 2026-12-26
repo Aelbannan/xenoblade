@@ -20,40 +20,41 @@ public:
     CPartyState();
     virtual ~CPartyState();
     virtual bool OnFileEvent(CEventFile* pEventFile);
-    bool isPartySettled();
+    bool isLoaded();
     bool isPartyIdle();
-    bool isPartyReady();
-    bool isPartyHighlightSet();
-    bool isPartyCloseRequested();
+    bool isPartyChanged();
+    bool isMemberPicked();
+    bool isEquipRequested();
     int getPartySelectIndex();
 
     void loadLayoutArc();
     void advancePanel();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void term();
-    void setupSelect();
+    void open();
     void startClose();
-    void stepSelectBack();
-    void stepSelectForward();
-    void pageDown();
-    void pageUp();
-    void cancelSelect();
-    // The highlighted member is let go. name-guess
-    void clearHighlight();
-    // 0 no member is highlighted, 1 another one than the selected one, 2 the selected one. name-guess
-    u8 getHighlightState();
-    void confirmSelect();
+    void moveUp();
+    void moveDown();
+    void moveLeft();
+    void moveRight();
+    // name-guess, the next four: A opens the equipment of the selected member (isEquipRequested), or makes it change
+    // places with the member that Y has picked up. B lets go of that one.
+    void decideMember();
+    void dropMember();
+    // 0 no member is picked up, 1 another one than the selected one, 2 the selected one. name-guess
+    u8 getPickState();
+    void pickMember();
     void stepOpenAnim();
     void finishIntroAnim();
     void stepCloseAnim();
     void finishClose();
     void refreshPanel();
     void refreshCursor();
-    void rebuildSelect();
+    void refreshMembers();
     void swapMembers();
-    void refreshHeader();
-    void scaleSlotPane(u16 memberIdx, const char* paneName);
-    void positionPane(float value, float max, u32 member, const char* name);
+    void refreshPlayTime();
+    void setSkillGauge(u16 memberIdx, const char* paneName);
+    void setExpGauge(float value, float max, u32 member, const char* name);
 
     CLayoutRegion mMemRegion;               // 0x04 (0x10 bytes)
     CFileHandle* mFileHandle;                   // 0x14
@@ -74,15 +75,15 @@ public:
     };
 
     s32 mPanelState;                            // 0x2C - a PanelState // name-guess
-    bool mIsPartySettled;                       // 0x30 - isPartySettled() flag // name-guess
+    bool mIsLoaded;                             // 0x30 - the layout is there
     bool mIsPartyIdle;                          // 0x31 - isPartyIdle() flag // name-guess
     CCur22 mCur22;                              // 0x34 (0x18 bytes)
     u8 mPartySelectIndex;                       // 0x4C - current selected party member index (getPartySelectIndex) // name-guess
-    s8 mHighlightIndex;                         // 0x4D - highlighted slot, -1 = none (isPartyHighlightSet) // name-guess
-    bool mCloseRequested;                       // 0x4E - isPartyCloseRequested() flag // name-guess
+    s8 mPickedIndex;                            // 0x4D - the member picked up, -1 = none // name-guess
+    bool mEquipRequested;                       // 0x4E - the page closes for the equipment screen // name-guess
     u8 mSlotPanes[0x56 - 0x4F];                 // 0x4F - 7 per-member slot bytes (pane-name index)
-    u8 mSlotWriteCount;                         // 0x56 - slot-write counter (CPartyState::rebuildSelect) // name-guess
-    bool mIsPartyReady;                         // 0x57 - isPartyReady() flag // name-guess
+    u8 mSlotWriteCount;                         // 0x56 - slot-write counter (CPartyState::refreshMembers) // name-guess
+    bool mIsPartyChanged;                       // 0x57 - members have changed places // name-guess
 };
 
 // Five places, copied as a whole.

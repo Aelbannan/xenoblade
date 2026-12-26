@@ -13,37 +13,37 @@ namespace cf {
 // starting with a random one, in a random direction.
 class CVS_THREAD_BATTLE_END : public CVS_THREAD {
 public:
-    CVS_THREAD_BATTLE_END(int forced) : forced(forced) {
-        memset(slots, 0, sizeof(slots));
-        startIndex = 0;
-        activeIndex = 0;
-        slotCount = 0;
-        activeVoice = 0;
-        reverseDirection = (ml::math::mtRand(2) != 0);
+    CVS_THREAD_BATTLE_END(int wasLong) : mWasLong(wasLong) {
+        memset(mSpeakers, 0, sizeof(mSpeakers));
+        mFirst = 0;
+        mCurrent = 0;
+        mSpeakerCount = 0;
+        mWasHard = 0;
+        mReverseDirection = (ml::math::mtRand(2) != 0);
     }
 
-    static CVS_THREAD_BATTLE_END* create(int forced);
+    static CVS_THREAD_BATTLE_END* create(int wasLong);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
-    // Voice-event state handlers installed into the inherited state member.
-    void initSlots();
-    void playVoice();
-    void advanceSlot();
+    // The steps, values of mState. name-guess
+    void begin();
+    void speak();
+    void next();
 
-    cf::CfObjectActor* slots[3];  // 0x20: voice-handle slots
-    s32 startIndex;               // 0x2c: starting slot index
-    s32 activeIndex;              // 0x30: active-slot index
-    s32 slotCount;                // 0x34: slot count
-    u8  reverseDirection;         // 0x38: counter direction flag
-    u8  activeVoice;              // 0x39: active-voice flag
-    u8  forced;                   // 0x3a: forced flag (create argument)
+    cf::CfObjectActor* mSpeakers[3];  // 0x20
+    s32 mFirst;  // 0x2c index of the one who began
+    s32 mCurrent;  // 0x30 index of the one who speaks
+    s32 mSpeakerCount;  // 0x34
+    u8  mReverseDirection;  // 0x38 they speak in reverse order
+    u8  mWasHard;  // 0x39 the battle was long, or a member has fallen
+    u8  mWasLong;  // 0x3a the battle lasted three minutes or more
 };
 
 } // namespace cf
 
-extern u32 BattleEndVoiceIds[8];
-extern u32 BattleEndAltVoiceIds[4];
-extern u32 BattleEndForcedVoiceIdsA[2];
-extern u32 BattleEndForcedVoiceIdsB[2];
+extern u32 sBattleEndVoiceIds[8];
+extern u32 sBattleEndAnswerVoiceIds[4];
+extern u32 sHardBattleEndVoiceIds[2];
+extern u32 sHardBattleEndAnswerVoiceIds[2];

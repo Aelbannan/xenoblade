@@ -15,7 +15,7 @@ extern int gCurFldMapRow;        // current fld-map BDAT row index (CfBdat.cpp)
 extern int gCachedFldMapRow;     // row of the map that was current before a pause
 extern BdatHeader* gQuestBdatTables[0x1C];  // per-table quest BDAT pointers (CfBdat.cpp)
 extern float gFldMapRowTimer;   // fld-map cache float
-extern BdatHeader* gpBdatFetchCache;  // fetched bdat buffer (CfBdat.cpp)
+extern BdatHeader* gpCurPopList;  // the pop list of the map, see CfBdat::setPopList (CfBdat.cpp)
 extern void* gEveBdatData;      // event BDAT image (CfBdat.cpp), registered as entry 3
 
 namespace cf{
@@ -30,8 +30,8 @@ namespace cf{
         static void requestEventBdat();
         static void resetMapBdatFileDataPointers();
         static void loadMapBdatFileDataPointers(int mapId, int areaId);
-        static u32 resolveWpnTok(u32 token);
-        static const char* getBdatStringEntry(u16 index);
+        static u32 toWeaponRes(u32 token);
+        static const char* getExwpTag(u16 index);
 
         //Pointers to file data for bdat files
         static BdatHeader* spBtlPcListFileData;
@@ -87,18 +87,18 @@ namespace cf{
         static BdatHeader* getItmCollectList() { return spItmCollectListFileData; }
         static BdatHeader* getItmArtsList() { return spItmArtsListFileData; }
         static BdatHeader* getBtlEneList() { return spBtlEneListFileData; }
-        static BdatHeader* getFetchCache() { return gpBdatFetchCache; } // name-guess
+        static BdatHeader* getCurPopList() { return gpCurPopList; } // name-guess
 
-        static void fetchCache(const char* name);
-        static u32 getTotalRows();
-        static int lookupRes(u32 mapId, u32 areaId);
-        static void setResRow(u32 mapId, u32 areaId);
-        static bool unpackRes(u16* mapId, u16* areaId, int row);
-        static void getPosXYZ(Vec* out, int row);
+        static void setPopList(const char* name);
+        static u32 getCurRouteEndRow();
+        static int findMapRow(u32 mapId, u32 areaId);
+        static void setCurMapRow(u32 mapId, u32 areaId);
+        static bool getMapAndAreaOfRow(u16* mapId, u16* areaId, int row);
+        static void readLandmarkPos(Vec* out, int row);
         static u32 getPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags);
-        static u32 getResByIndex(int row);
-        static u32 resolveItem(u32 owner, u16 itemId, u32 flags);
-        static u16 getMountValue(int row, int which);
+        static u32 getWeaponRes(int row);
+        static u32 getItemRes(u32 owner, u16 itemId, u32 flags);
+        static u16 getWeaponMountColumn(int row, int which);
         static const char* getItemName(u16 index);
 
         static BdatHeader* spCurGimListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
@@ -132,5 +132,5 @@ namespace cf{
 
 } //namespace cf
 
-// name-guess: where a weapon hangs, from its column def_mount or bat_mount. `hand` is 0 for the first weapon, 1 for the second.
+// name-guess: where a weapon hangs (see lookupExwpTag), from its column def_mount or bat_mount. `hand` is 0 for the first weapon, 1 for the second.
 u32 getWeaponMount(u32 row, const char* column, u32 hand);

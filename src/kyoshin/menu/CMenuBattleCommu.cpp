@@ -155,27 +155,27 @@ void CMenuBattleCommu::Move() {
     if (actor != nullptr) {
         if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
             cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mImpl);
-            s32 count = battle->mPartyCommand.mVisionPick;
-            s32 state = battle->mPartyCommand.mCommand;
-            if (count > 1) {
-                count = 1;
+            s32 pick = battle->mPartyCommand.mVisionPick;
+            s32 command = battle->mPartyCommand.mCommand;
+            if (pick > 1) {
+                pick = 1;
             }
-            switch (state) {
+            switch (command) {
             case cf::PARTY_COMMAND_REVIVE: {
-                showHelp(count + 0x1b);
+                showHelp(pick + 0x1b);
                 break;
             }
             case cf::PARTY_COMMAND_WAKE: {
-                showHelp(count + 0x1c);
+                showHelp(pick + 0x1c);
                 break;
             }
             case cf::PARTY_COMMAND_HELP_UP: {
-                showHelp(count + 0x1d);
+                showHelp(pick + 0x1d);
                 break;
             }
             case cf::PARTY_COMMAND_VISION_TELL: {
                 cf::CfObjectActor* target = battle->mPartyCommand.mTarget;
-                if (count == 1) {
+                if (pick == 1) {
                     showHelpWithName(0x1f, (u8)target->mDataIndex);
                 } else {
                     showHelpWithName(0x20, (u8)target->mDataIndex);
@@ -183,11 +183,11 @@ void CMenuBattleCommu::Move() {
                 break;
             }
             case cf::PARTY_COMMAND_ENCOURAGE: {
-                showHelp(count + 0x25);
+                showHelp(pick + 0x25);
                 break;
             }
             case cf::PARTY_COMMAND_8: {
-                showHelp(count + 0x26);
+                showHelp(pick + 0x26);
                 break;
             }
             default:
@@ -331,7 +331,7 @@ bool CMenuBattleCommu::isActive() {
     return ret;
 }
 
-// Shows the prompt for the battle state of the player's character.
+// Shows the prompt for the party command that the player's character can answer.
 void CMenuBattleCommu::show() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = getObjectActor(player);
@@ -343,52 +343,52 @@ void CMenuBattleCommu::show() {
     }
 
     cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mImpl);
-    int handled = 0;
-    s32 state = battle->mPartyCommand.mCommand;
-    s32 count = battle->mPartyCommand.mVisionPick;
-    if (count > 1) {
-        count = 1;
+    int hasPrompt = 0;
+    s32 command = battle->mPartyCommand.mCommand;
+    s32 pick = battle->mPartyCommand.mVisionPick;
+    if (pick > 1) {
+        pick = 1;
     }
-    switch (state) {
+    switch (command) {
     case cf::PARTY_COMMAND_REVIVE: {
-        showHelp(count + 0x1b);
-        handled = 1;
+        showHelp(pick + 0x1b);
+        hasPrompt = 1;
         break;
     }
     case cf::PARTY_COMMAND_WAKE: {
-        showHelp(count + 0x1c);
-        handled = 1;
+        showHelp(pick + 0x1c);
+        hasPrompt = 1;
         break;
     }
     case cf::PARTY_COMMAND_HELP_UP: {
-        showHelp(count + 0x1d);
-        handled = 1;
+        showHelp(pick + 0x1d);
+        hasPrompt = 1;
         break;
     }
     case cf::PARTY_COMMAND_VISION_TELL: {
         cf::CfObjectActor* target = battle->mPartyCommand.mTarget;
-        if (count == 1) {
+        if (pick == 1) {
             showHelpWithName(0x1f, (u8)target->mDataIndex);
         } else {
             showHelpWithName(0x20, (u8)target->mDataIndex);
         }
-        handled = 1;
+        hasPrompt = 1;
         break;
     }
     case cf::PARTY_COMMAND_ENCOURAGE: {
-        showHelp(count + 0x25);
-        handled = 1;
+        showHelp(pick + 0x25);
+        hasPrompt = 1;
         break;
     }
     case cf::PARTY_COMMAND_8: {
-        showHelp(count + 0x26);
-        handled = 1;
+        showHelp(pick + 0x26);
+        hasPrompt = 1;
         break;
     }
     default:
         break;
     }
-    if (handled == 0) {
+    if (hasPrompt == 0) {
         return;
     }
 
@@ -429,7 +429,7 @@ void CMenuBattleCommu::showHelpWithName(int row, u8 pc) {
     if (pc != 0) {
         u8 lang = CDeviceSC::getLanguage();
         int nameFirst = 0;
-        if (lang == 2 || lang == 0) {
+        if (lang == SC_LANG_DE || lang == SC_LANG_JP) {
             nameFirst = 1;
         }
         if (nameFirst != 0) {
@@ -443,7 +443,7 @@ void CMenuBattleCommu::showHelpWithName(int row, u8 pc) {
     setMessage(buf);
 }
 
-// The prompt stays while that battle state is 1 to 4, 7 or 8.
+// The prompt stays while there is a party command to answer.
 void CMenuBattleCommu::stepRippleLoop() {
     if (advanceAnimTransform(mAnimRippleLoop, 1.0f) == 0) {
         return;
@@ -453,26 +453,24 @@ void CMenuBattleCommu::stepRippleLoop() {
     cf::CfObjectActor* actor = getObjectActor(player);
     if (actor != nullptr) {
         if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
-            int isSpecial = 0;
+            int hasPrompt = 0;
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mImpl);
             switch (battle->mPartyCommand.mCommand) {
-            case cf::PARTY_COMMAND_REVIVE: isSpecial = 1; break;
-            case cf::PARTY_COMMAND_WAKE: isSpecial = 1; break;
-            case cf::PARTY_COMMAND_HELP_UP: isSpecial = 1; break;
-            case cf::PARTY_COMMAND_VISION_TELL: isSpecial = 1; break;
-            case cf::PARTY_COMMAND_ENCOURAGE: isSpecial = 1; break;
-            case cf::PARTY_COMMAND_8: isSpecial = 1; break;
+            case cf::PARTY_COMMAND_REVIVE: hasPrompt = 1; break;
+            case cf::PARTY_COMMAND_WAKE: hasPrompt = 1; break;
+            case cf::PARTY_COMMAND_HELP_UP: hasPrompt = 1; break;
+            case cf::PARTY_COMMAND_VISION_TELL: hasPrompt = 1; break;
+            case cf::PARTY_COMMAND_ENCOURAGE: hasPrompt = 1; break;
+            case cf::PARTY_COMMAND_8: hasPrompt = 1; break;
             default: break;
             }
-            if (isSpecial != 0) {
+            if (hasPrompt != 0) {
                 return;
             }
-            // Normal path: switch to the state-4 animation set.
             startRippleOut();
             return;
         }
     }
-    // No valid actor (or not in battle): same transition.
     startRippleOut();
 }
 

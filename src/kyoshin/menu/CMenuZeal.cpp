@@ -314,9 +314,9 @@ void CMenuZeal::cbRenderBefore(CScn*) {
     }
 }
 
-// Opens the prompt. An open one is replaced only while it is closing, its button was pressed or its effect still runs.
 CMenuZeal* CMenuZeal::sInstance;
 
+// Opens the prompt. An open one is replaced only while it is closing, its button was pressed or its effect still runs.
 CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int kind, float speed) {
     if (sInstance != nullptr) {
         u8 flags = sInstance->mWaitEffect | sInstance->mRemoveRequest | sInstance->mPressed;
@@ -341,21 +341,20 @@ int CMenuZeal::getZealResult() {
     }
     mDrawHit = 1;
 
-    // White.
-    GXColorS10 color1;  // {ff,ff,ff,0}  (src1, passed third)
-    GXColorS10 color2;  // {ff,ff,ff,ff} (src2, passed fourth)
-    color2.a = 0xff;
-    color2.b = 0xff;
-    color2.g = 0xff;
-    color2.r = 0xff;
-    color1.a = 0;
-    color1.b = 0xff;
-    color1.g = 0xff;
-    color1.r = 0xff;
-    PaneSetTevColorsByName(mPointerLayout, "pic_pointer_def", &color1, &color2);
+    // The pointer turns white.
+    GXColorS10 black;
+    GXColorS10 white;
+    white.a = 0xff;
+    white.b = 0xff;
+    white.g = 0xff;
+    white.r = 0xff;
+    black.a = 0;
+    black.b = 0xff;
+    black.g = 0xff;
+    black.r = 0xff;
+    PaneSetTevColorsByName(mPointerLayout, "pic_pointer_def", &black, &white);
 
     if (mButtonTimer >= 100.0f) {
-        // Texture name depends on the detected pad type.
         const char* texName = cf::CfGameManager::isClassicController(-1)
                                   ? "mf71_btl90_chn_btn_c01.tpl"
                                   : "mf71_btl90_chn_btn_r01.tpl";
@@ -367,8 +366,6 @@ int CMenuZeal::getZealResult() {
 
         mButtonTimer = 0.0f;
         if (mState == ZEAL_VERY_GOOD) {
-            // Stage-3 timing: result 2 while the gauge sits in
-            // [100, 100 + 1.5 * speed], else 1.
             int result;
             u32 sound;
             if (100.0f <= mFrame && mFrame <= 100.0f + 1.5f * getAnimSpeed()) {
@@ -399,9 +396,9 @@ void CMenuZeal::addEffect(int isHit) {
     if (player != nullptr) {
         mEffectTimer = 34.0f;
         if (isHit != 0) {
-            CTaskGameEff::bindIndexedEffect(0xc1, player);
+            CTaskGameEff::createCasterEffect(0xc1, player);
         } else {
-            CTaskGameEff::bindIndexedEffect(0xc2, player);
+            CTaskGameEff::createCasterEffect(0xc2, player);
         }
     }
 }

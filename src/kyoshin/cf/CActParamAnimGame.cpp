@@ -19,10 +19,10 @@
 #include "monolib/scn/CScnColiHandle.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-// Radii of the ground probes. They are writable data.
-static f32 sStepContactRadius = 1.08f;  // name-guess: step-contact radius (probeClimbOnBelow)
-static f32 sRefineHitNormScale = 0.92f; // name-guess: normal-refine scale (probeClimbOnAbove)
-static f32 sWallPairRadius = 1.08f;     // name-guess: wall-pair landing radius (probeClimbWall)
+// Largest distances from the walls to climb. They are writable data.
+static f32 sClimbOnBelowRadius = 1.08f;  // name-guess: distance to a wall climbed from below
+static f32 sClimbOnAboveRadius = 0.92f; // name-guess: distance to a wall climbed from above
+static f32 sWallGrabRadius = 1.08f;     // name-guess: distance to a wall grabbed in the air
 
 cf::CActParamAnimGame::CActParamAnimGame(CfObjectMove* link) {
     initAnimState();
@@ -43,7 +43,7 @@ void cf::CActParamAnimGame::initAnimState() {
     this->mSwimHeight = 1.0f;
     this->mSwimDepth = 1.0f;
     this->mSwimDepthOverride = -1.0f;
-    this->mClimbDir = 0;
+    this->mClimbDir = CLIMB_DIR_NONE;
     this->mSwimHeightOverride = -1.0f;
     this->mFallDamage = 0;
     this->mOffGroundFrames = 0;
@@ -57,10 +57,9 @@ void cf::CActParamAnimGame::setStateFlags() {
     mMoveFlags.set(MOVE_NO_TRI_TREE);
 }
 
-// Per-frame ground update: probes straight down to follow the ground, scans the
-// hits of a downward ray for the floor (lowerIdx) and for a step or wall top
-// (upperIdx), then applies the surface attributes of the chosen hit (slide,
-// death, water, push) to the actor.
+// Looks at the ground for this frame: the actor is carried along by ground that moves; then a ray straight down finds
+// the floor and the surface of the water above it, and the actor takes what that ground does (depth of the water,
+// drift, death, damage, slipping).
 void cf::CActParamAnimGame::trackGroundAt() {
     this->mFloorY = -10000.0f;
     this->mFlags.reset(ANIM_SLIPPERY);
@@ -70,7 +69,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
     if (this->mMoveFlags.test(MOVE_SKIP_GROUND_PROBE)) {
         this->mMoveFlags.clear(MOVE_SKIP_GROUND_PROBE);
     } else if (this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
-        // Ground contact already tracked: probe straight down, then commit.
+        // In the air only the movement of the ground below counts.
         ml::CVec3 start = this->mPos + ml::CVec3(0.0f, 2.0f, 0.0f);
         if (ScnColi_GetGroundMotion(&start, &this->mFloorMove, nullptr, 0, 0, -8.0f, 0.0f)) {
             if (ScnColi_GetHitNormal(0)->y < 0.0f) {
@@ -116,66 +115,66 @@ void cf::CActParamAnimGame::trackGroundAt() {
     }
 
     f32 damping = 0.8f;
-    int needDefault = 1;
+    int fadesDrift = 1;
     this->mFloorPos = this->mPos + ml::CVec3(0.0f, -30.0f, 0.0f);
     if (probeVertical(this->mPos + ml::CVec3(0.0f, 13.0f, 0.0f), 0xa04, 0, 1, -30.0f, 0.0f)) {
         int count = ScnColi_GetHitCount();
-        int lowerIdx = -1;
-        int upperIdx = -1;
+        int floorIdx = -1;
+        int surfaceIdx = -1;
         int selIdx = -1;
-        int refIdx = -1;
-        int secIdx = -1;
-        f32 footY = 0.3f + this->mPos.y;
-        f32 stepTopY = 0.01f + this->mPos.y;
-        f32 floorY = footY - 1000.0f;
-        f32 ceilY = 10000.0f + footY;
-        f32 stepFloorY = footY - 2.0f;
-        f32 anyFloorY = floorY;
+        int damageIdx = -1;   // water just below the feet, or else the chosen hit
+        int topWaterIdx = -1; // water with no floor above it
+        f32 stepY = 0.3f + this->mPos.y;
+        f32 feetY = 0.01f + this->mPos.y;
+        f32 floorY = stepY - 1000.0f;
+        f32 surfaceY = 10000.0f + stepY;
+        f32 waterBelowY = stepY - 2.0f;
+        f32 topY = floorY;
         for (int i = 0; i < count; i++) {
             ml::CVec3 hit;
             ScnColi_CopyHitPos(&hit, i);
-            if (ScnColi_HitHasFlag(0x40000, i)) {
-                if (hit.y >= stepTopY) {
-                    if (ceilY > hit.y) {
-                        ceilY = hit.y;
-                        upperIdx = i;
+            if (ScnColi_HitHasFlag(SCN_COLI_WATER, i)) {
+                if (hit.y >= feetY) {
+                    if (surfaceY > hit.y) {
+                        surfaceY = hit.y;
+                        surfaceIdx = i;
                     }
                 } else if (2.0f + this->mPos.y > hit.y) {
-                    if (stepFloorY < hit.y) {
-                        stepFloorY = hit.y;
-                        refIdx = i;
+                    if (waterBelowY < hit.y) {
+                        waterBelowY = hit.y;
+                        damageIdx = i;
                     }
-                    if (anyFloorY < hit.y) {
-                        anyFloorY = hit.y;
-                        secIdx = i;
+                    if (topY < hit.y) {
+                        topY = hit.y;
+                        topWaterIdx = i;
                     }
                 }
             } else {
                 if (ScnColi_GetHitNormal(i)->y > 0.0f) {
-                    if (footY <= hit.y) continue;
+                    if (stepY <= hit.y) continue;
                 } else {
-                    if (stepTopY <= hit.y) continue;
+                    if (feetY <= hit.y) continue;
                 }
                 if (floorY < hit.y) {
                     floorY = hit.y;
-                    lowerIdx = i;
+                    floorIdx = i;
                 }
-                if (anyFloorY < hit.y) {
-                    anyFloorY = hit.y;
-                    secIdx = -1;
+                if (topY < hit.y) {
+                    topY = hit.y;
+                    topWaterIdx = -1;
                 }
             }
         }
-        if (lowerIdx != -1) {
-            selIdx = lowerIdx;
+        if (floorIdx != -1) {
+            selIdx = floorIdx;
             if (this->mVelocity.y <= 0.0f) {
                 if (ml::math::abs(this->mPos.y - floorY) <= 0.01f) {
                     if (!this->mMoveFlags.test(MOVE_NO_DRIFT)) {
                         ml::CVec3 scroll;
-                        if (ScnColi_GetHitScroll(&scroll.x, lowerIdx)) {
+                        if (ScnColi_GetHitScroll(&scroll.x, floorIdx)) {
                             scroll *= CDeviceVI::getTargetFramerate();
                             this->mDrift = scroll;
-                            needDefault = 0;
+                            fadesDrift = 0;
                         }
                     }
                 }
@@ -183,20 +182,20 @@ void cf::CActParamAnimGame::trackGroundAt() {
             this->mFloorY = floorY;
         }
         int pushed = 0;
-        if (upperIdx != -1) {
-            this->mWaterY = ceilY;
-            if (lowerIdx != -1) this->mWaterDepth = ceilY - floorY;
-            selIdx = upperIdx;
+        if (surfaceIdx != -1) {
+            this->mWaterY = surfaceY;
+            if (floorIdx != -1) this->mWaterDepth = surfaceY - floorY;
+            selIdx = surfaceIdx;
             if (!this->mMoveFlags.test(MOVE_NO_DRIFT)) {
                 ml::CVec3 scroll;
-                if (ScnColi_GetHitScroll(&scroll.x, upperIdx)) {
+                if (ScnColi_GetHitScroll(&scroll.x, surfaceIdx)) {
                     scroll *= CDeviceVI::getTargetFramerate();
                     this->mDrift = scroll;
-                    needDefault = 0;
+                    fadesDrift = 0;
                 }
             }
             if (isInDeepWater()) {
-                // Too high to step on: slide along the lowest wall-like hit at chest height.
+                // Swims: slides along the lowest slope that hangs over the water at chest height.
                 int wallIdx = -1;
                 f32 bandLow = 1.0f + this->mPos.y;
                 f32 bandHigh = 1.3f + bandLow;
@@ -222,7 +221,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                         this->mInputMove = ml::CVec3(along.x * dot, 0.0f, along.z * dot);
                         this->mDrift = push;
                         pushed = 1;
-                        needDefault = 0;
+                        fadesDrift = 0;
                     }
                 }
             }
@@ -244,38 +243,38 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 }
             }
             u32 value = 0;
-            if (lowerIdx != -1 && ScnColi_HitHasFlag(0x10000, lowerIdx)) {
-                ScnColi_GetHitAttribute(&value, 0x10000, lowerIdx, 0);
-            } else if (upperIdx != -1 && ScnColi_HitHasFlag(0x10000, upperIdx)) {
-                ScnColi_GetHitAttribute(&value, 0x10000, upperIdx, 0);
+            if (floorIdx != -1 && ScnColi_HitHasFlag(0x10000, floorIdx)) {
+                ScnColi_GetHitAttribute(&value, 0x10000, floorIdx, 0);
+            } else if (surfaceIdx != -1 && ScnColi_HitHasFlag(0x10000, surfaceIdx)) {
+                ScnColi_GetHitAttribute(&value, 0x10000, surfaceIdx, 0);
             }
             this->mFloorAttr = value;
             if (ScnColi_IsHitOnVolume(selIdx)) {
                 this->mMoveFlags.set(MOVE_ON_VOLUME);
             }
-            if (ScnColi_HitHasFlag(0x4000, selIdx)) {
+            if (ScnColi_HitHasFlag(SCN_COLI_DEADLY, selIdx)) {
                 if (ml::math::abs(this->mPos.y - floorY) <= 2.0f) {
                     this->mMoveFlags.set(MOVE_FATAL);
                 }
             }
-            if (refIdx != -1 && upperIdx == -1) {
-                if (stepFloorY < floorY) refIdx = selIdx;
+            if (damageIdx != -1 && surfaceIdx == -1) {
+                if (waterBelowY < floorY) damageIdx = selIdx;
             } else {
-                refIdx = selIdx;
+                damageIdx = selIdx;
             }
-            if (ScnColi_HitHasFlag(0x20000, refIdx)) {
-                if (this->mPos.y - ScnColi_GetHitPos(refIdx)->y <= 1.0f) {
+            if (ScnColi_HitHasFlag(SCN_COLI_DAMAGE, damageIdx)) {
+                if (this->mPos.y - ScnColi_GetHitPos(damageIdx)->y <= 1.0f) {
                     this->mMoveFlags.set(MOVE_DAMAGE_FLOOR);
-                    ScnColi_GetHitAttribute(&value, 0x20000, refIdx, 1);
+                    ScnColi_GetHitAttribute(&value, SCN_COLI_DAMAGE, damageIdx, 1);
                     this->mDamageFloorAttr = value;
                 }
             }
-            if (ScnColi_HitHasFlag(0x8000, selIdx)) {
-                this->mMoveFlags.set(MOVE_FLAGGED_FLOOR);
+            if (ScnColi_HitHasFlag(SCN_COLI_OUTDOORS, selIdx)) {
+                this->mMoveFlags.set(MOVE_OUTDOORS);
             } else {
-                this->mMoveFlags.clear(MOVE_FLAGGED_FLOOR);
+                this->mMoveFlags.clear(MOVE_OUTDOORS);
             }
-            if (ScnColi_HitHasFlag(0x400, selIdx) && this->mFlags.test(ANIM_ON_GROUND) &&
+            if (ScnColi_HitHasFlag(SCN_COLI_SLIPPERY, selIdx) && this->mFlags.test(ANIM_ON_GROUND) &&
                 !this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
                 // Slippery ground: carry the speed over and drift down the slope.
                 ml::CVec3 normal;
@@ -318,8 +317,8 @@ void cf::CActParamAnimGame::trackGroundAt() {
             } else {
                 this->mFlags.reset(ANIM_WAS_SLIPPERY);
             }
-            if (secIdx != -1) {
-                this->mMoveFlags.set(0x8000000);
+            if (topWaterIdx != -1) {
+                this->mMoveFlags.set(MOVE_OVER_WATER);
             }
         }
     } else {
@@ -328,12 +327,12 @@ void cf::CActParamAnimGame::trackGroundAt() {
     if (this->mClimbFlags.test(CLIMB_PLAYER) && this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
         ml::CVec3 diff = this->mPos - this->mPrevPos;
         if (diff.lenSq() <= 64.0f) {
-            if (probeSegment(this->mPos, this->mPrevPos, 0, 0x4000)) {
+            if (probeSegment(this->mPos, this->mPrevPos, 0, SCN_COLI_DEADLY)) {
                 this->mMoveFlags.set(MOVE_FATAL);
             }
         }
     }
-    if (needDefault != 0) {
+    if (fadesDrift != 0) {
         this->mDrift = this->mDrift * damping;
     }
 }
@@ -350,31 +349,29 @@ void cf::CActParamAnimGame::updateSwim() {
         pos.z = this->mPos.z;
         // First frame in the water.
         this->mMoveFlags.set(MOVE_ENTERED_WATER, !this->mPrevMoveFlags.test(MOVE_IN_WATER));
-        // Fall-timer overshoot penalty: past the cap the penalty saturates.
+        // Lift towards the swimming height, less when close to it.
         f32 drop = this->mWaterY - (this->mSwimHeight + this->mPos.y);
         if (drop > 0.0f) {
-            f32 scale = 15.0f;
+            f32 lift = 15.0f;
             if (drop < 0.4f) {
-                scale = 2.5f * drop * scale;
+                lift = 2.5f * drop * lift;
             }
-            this->addVelocityY(scale);
+            this->addVelocityY(lift);
         }
         this->addVelocityY(-this->mGravity);
         this->scaleVelocityY(0.9f);
         this->applyFriction();
-        // Advance velocity and move vec over the frame time; the accumulated
-        // drift is (vel*dt + face dir) + move*dt.
         f32 speed = this->mFrameStep;
         f32 dt = speed * CDeviceVI::getSecPerFrame();
         ml::CVec3 delta = this->mVelocity * dt + this->mInputMove + this->mDrift * dt;
         if (this->mModel != nullptr) {
             nw4r::math::VEC3Add(delta, delta, this->mModel->mDeltaTrans);
         }
-        // Ground clamp: pull y toward the ground height once past the bound.
+        // Never more than 5 below the surface, and no swimming more than 2 below it.
         {
-            f32 t = this->mWaterY - (delta.y + pos.y) - 5.0f;
-            if (t > 0.0f) {
-                pos.y += t;
+            f32 below = this->mWaterY - (delta.y + pos.y) - 5.0f;
+            if (below > 0.0f) {
+                pos.y += below;
             }
         }
         {
@@ -388,9 +385,8 @@ void cf::CActParamAnimGame::updateSwim() {
         len = nw4r::math::FSqrt(distSq);
         this->mMoveLength = len;
         if (getScnHandle()->hasTriTree()) {
-            // Paused: only the landing is looked after.
-            int ret = this->moveOnGround(&pos, &delta);
-            if (!(this->mVelocity.y <= 0.0f) || ret == 0) {
+            int landed = this->moveOnGround(&pos, &delta);
+            if (!(this->mVelocity.y <= 0.0f) || landed == 0) {
                 this->setOnGround(0);
             }
         } else {
@@ -399,10 +395,10 @@ void cf::CActParamAnimGame::updateSwim() {
             pos.x += delta.x;
             pos.z += delta.z;
         }
-        setAnimSubPos(pos);
+        setModelPos(pos);
     }
     if (!this->mFlags.test(ANIM_NO_TURN)) {
-        this->steerAnimHead();
+        this->updateRotation();
     }
     this->endMove();
     this->mFlags.reset(ANIM_NO_FALL_DAMAGE);
@@ -411,7 +407,7 @@ void cf::CActParamAnimGame::updateSwim() {
 void cf::CActParamAnimGame::updateClimb() {
     this->mMoveFlags.clear(MOVE_FALLING | MOVE_LANDED);
     this->mClimbFlags.clear(CLIMB_MOVING | CLIMB_ENTERING);
-    this->mClimbDir = 0;
+    this->mClimbDir = CLIMB_DIR_NONE;
     this->mMoveScale = 1.0f;
     this->mAirMoveScale = 1.0f;
     this->mDrift = ml::CVec3::zero;
@@ -456,7 +452,7 @@ void cf::CActParamAnimGame::updateClimb() {
                     start = this->mPos + ml::CVec3(0.0f, -1.5f, 0.0f);
                 }
                 if (probeSegment(start, start + facing * 3.0f, this->mCollisionMask) != 0 &&
-                    ScnColi_HitHasFlag(0x2000, 0)) {
+                    ScnColi_HitHasFlag(SCN_COLI_CLIMB, 0)) {
                     ml::CVec3 normal;
                     ScnColi_CopyHitNormal(&normal, 0);
                     if (normal.y <= ScnColi_slopeCos45) {
@@ -465,7 +461,7 @@ void cf::CActParamAnimGame::updateClimb() {
                 }
                 if (this->mObj != nullptr) this->mObj->mColi.setPos(&pos);
             }
-            setAnimSubPos(pos);
+            setModelPos(pos);
         } else if (this->mClimbFlags.test(CLIMB_OFF)) {
             ml::CVec3 start = this->mPos + ml::CVec3(0.0f, 1.0f, 0.0f);
             ml::CVec3 facing;
@@ -473,7 +469,7 @@ void cf::CActParamAnimGame::updateClimb() {
             facing.z = nw4r::math::CosRad(this->mRotY);
             facing.y = 0.0f;
             if (probeSegment(start, start + facing * 2.0f, this->mCollisionMask) != 0 &&
-                ScnColi_HitHasFlag(0x2000, 0)) {
+                ScnColi_HitHasFlag(SCN_COLI_CLIMB, 0)) {
                 ml::CVec3 normal;
                 ScnColi_CopyHitNormal(&normal, 0);
                 if (normal.y <= ScnColi_slopeCos45) {
@@ -482,7 +478,7 @@ void cf::CActParamAnimGame::updateClimb() {
             }
             if (this->mClimbFlags.test(CLIMB_OFF_BOTTOM)) {
                 pos.y += 0.1f * (this->mClimbPos.y - pos.y);
-                setAnimSubPos(pos);
+                setModelPos(pos);
             }
             moved = false;
         } else if (this->mClimbFlags.test(CLIMB_APPROACHING)) {
@@ -493,12 +489,12 @@ void cf::CActParamAnimGame::updateClimb() {
             } else {
                 pos.x += 0.3f * dx;
                 pos.z += 0.3f * dz;
-                setAnimSubPos(pos);
+                setModelPos(pos);
                 moved = false;
             }
         }
         if (this->mClimbFlags.test(CLIMB_WAIT_RELEASE)) {
-            if (!this->mInput->isMoveAngleAbsolute() && !this->isSpeedBelow()) {
+            if (!this->mInput->isMoveAngleAbsolute() && !this->isStandingStill()) {
                 static f32 yawUpper = 60.0f * ml::deg2rad;
                 static f32 yawLower = -60.0f * ml::deg2rad;
                 f32 yaw = this->mInput->getMoveAngle();
@@ -517,7 +513,7 @@ void cf::CActParamAnimGame::updateClimb() {
                 if (tilt * this->mMaxSpeed >= getAnimMinSpeed()) {
                     speed = this->mInput->mMoveRate * getMoveSpeedScale();
                 }
-                f32 dist = speed * (1000.0f * this->getAnimWalkKmh() / 3600.0f) * framesToSeconds(this->mFrameStep);
+                f32 dist = speed * (1000.0f * this->getFullSpeedKmh() / 3600.0f) * framesToSeconds(this->mFrameStep);
                 if (this->mClimbFlags.test(CLIMB_PLAYER)) {
                     // Camera-relative: up and down with the stick, sideways along the wall.
                     f32 angle = this->mInput->getMoveAngle();
@@ -555,16 +551,16 @@ void cf::CActParamAnimGame::updateClimb() {
             bool hit;
             if (move.x || move.y || move.z) {
                 ml::CVec3 from = target + move - ahead;
-                hit = probeSegment(from, from + ahead * 3.0f, 0, 0x2000) != 0;
+                hit = probeSegment(from, from + ahead * 3.0f, 0, SCN_COLI_CLIMB) != 0;
                 if (!hit) {
-                    hit = probeSegment(target, target + ahead * 2.0f, 0, 0x2000) != 0;
+                    hit = probeSegment(target, target + ahead * 2.0f, 0, SCN_COLI_CLIMB) != 0;
                 }
             } else {
-                hit = probeSegment(target, target + ahead * 2.0f, 0, 0x2000) != 0;
+                hit = probeSegment(target, target + ahead * 2.0f, 0, SCN_COLI_CLIMB) != 0;
             }
             if (!hit) {
                 nw4r::math::VEC3Add(target, target, ml::CVec3(0.01f, 0.01f, 0.01f));
-                hit = probeSegment(target, target + ahead * 2.0f, 0, 0x2000) != 0;
+                hit = probeSegment(target, target + ahead * 2.0f, 0, SCN_COLI_CLIMB) != 0;
             }
             if (hit) {
                 ml::CVec3 normal;
@@ -597,13 +593,13 @@ void cf::CActParamAnimGame::updateClimb() {
                         f32 moveYaw = nw4r::math::Atan2Rad(side, move.y);
                         static f32 quarterPi = ml::pi / 4.0f;
                         if (quarterPi >= moveYaw && moveYaw >= -quarterPi) {
-                            this->mClimbDir = 1;
+                            this->mClimbDir = CLIMB_DIR_UP;
                         } else if (ml::pi - quarterPi <= moveYaw || moveYaw <= -(ml::pi - quarterPi)) {
-                            this->mClimbDir = 2;
+                            this->mClimbDir = CLIMB_DIR_DOWN;
                         } else if (quarterPi < moveYaw && moveYaw < 3.0f * quarterPi) {
-                            this->mClimbDir = 4;
+                            this->mClimbDir = CLIMB_DIR_RIGHT;
                         } else if (-quarterPi > moveYaw && moveYaw > 3.0f * -quarterPi) {
-                            this->mClimbDir = 3;
+                            this->mClimbDir = CLIMB_DIR_LEFT;
                         }
                     }
                     ml::CVec3 contact;
@@ -643,10 +639,10 @@ void cf::CActParamAnimGame::updateClimb() {
                             target.y -= 1.4f - (ScnColi_GetHitPos(0)->y - target.y);
                         }
                         // Still a wall ahead at the new place: stay on it.
-                        hit = probeSegment(target - ahead, target + ahead * 2.0f, 0, 0x2000) != 0;
+                        hit = probeSegment(target - ahead, target + ahead * 2.0f, 0, SCN_COLI_CLIMB) != 0;
                         if (!hit) {
                             nw4r::math::VEC3Add(target, target, ml::CVec3(0.01f, 0.01f, 0.01f));
-                            hit = probeSegment(target - ahead, target + ahead * 2.0f, 0, 0x2000) != 0;
+                            hit = probeSegment(target - ahead, target + ahead * 2.0f, 0, SCN_COLI_CLIMB) != 0;
                         }
                         if (hit && normal.y <= ScnColi_slopeCos45) {
                             ml::CVec3 wall;
@@ -657,7 +653,7 @@ void cf::CActParamAnimGame::updateClimb() {
                             lost = false;
                         }
                     }
-                    setAnimSubPos(pos);
+                    setModelPos(pos);
                 }
             }
             if (lost) {
@@ -687,11 +683,11 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     this->mClimbFlags.clear(CLIMB_ACTIVE);
 
     // Water depths of the action data, then those of the actor.
-    f32 timerA = this->mData.getSwimHeight();
-    if (timerA >= 0.0f) this->mSwimHeight = timerA;
+    f32 swimHeight = this->mData.getSwimHeight();
+    if (swimHeight >= 0.0f) this->mSwimHeight = swimHeight;
     if (this->mSwimHeightOverride >= 0.0f) this->mSwimHeight = this->mSwimHeightOverride;
-    f32 timerB = this->mData.getSwimDepth();
-    if (timerB >= 0.0f) this->mSwimDepth = timerB;
+    f32 swimDepth = this->mData.getSwimDepth();
+    if (swimDepth >= 0.0f) this->mSwimDepth = swimDepth;
     if (this->mSwimDepthOverride >= 0.0f) this->mSwimDepth = this->mSwimDepthOverride;
 
     if (getScnHandle()->hasTriTree() && !this->mMoveFlags.test(MOVE_NO_TRI_TREE)) {
@@ -699,20 +695,18 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     }
 
     if (this->mMoveState == 2) {
-        // In-battle mode: mark ready and run the full movement/step logic.
         this->mClimbFlags.set(CLIMB_ACTIVE);
         this->mFlags.reset(ANIM_FALLEN_OFF);
         updateClimb();
     } else {
         if (isInDeepWater() && !this->mFlags.test(ANIM_HOVER)) {
-            // Air timer exceeded the fall timer: switch to falling state.
             this->mMoveFlags.set(MOVE_IN_WATER);
             this->mFlags.reset(ANIM_FALLEN_OFF);
             updateSwim();
         } else {
             if (this->mClimbFlags.test(CLIMB_OFF)) {
                 this->mClimbFlags.clear(CLIMB_OFF_TOP | CLIMB_OFF_BOTTOM | CLIMB_WAIT_RELEASE | CLIMB_ON_WALL);
-                setAnimSubPos(this->mClimbPos);
+                setModelPos(this->mClimbPos);
             } else if (this->mClimbFlags.test(CLIMB_ON_WALL)) {
                 // Climbing ended on the wall: step back from it.
                 ml::CVec3 p;
@@ -722,19 +716,18 @@ void cf::CActParamAnimGame::stepAnimFrame() {
                 this->mClimbFlags.clear(CLIMB_ON_WALL);
                 p.x -= 0.3f * nw4r::math::SinRad(this->mRotY);
                 p.z -= 0.3f * nw4r::math::CosRad(this->mRotY);
-                setAnimSubPos(p);
+                setModelPos(p);
             }
             if (this->mWaterDepth > 0.0f) {
-                // Airborne: pick the ground-following scale pair from the
-                // height delta below the actor.
-                f32 drop = this->mWaterY - this->mPos.y;
+                // Wades: slower on ground that hurts and the deeper the feet are in the water.
+                f32 feetDepth = this->mWaterY - this->mPos.y;
                 if (this->mMoveFlags.test(MOVE_DAMAGE_FLOOR)) {
                     this->mMoveScale = 0.5f;
                     this->mAirMoveScale = 0.125f;
-                } else if (drop < 0.1f) {
+                } else if (feetDepth < 0.1f) {
                     this->mMoveScale = 1.0f;
                     this->mAirMoveScale = 1.0f;
-                } else if (drop < 0.7f) {
+                } else if (feetDepth < 0.7f) {
                     this->mMoveScale = 1.0f;
                     this->mAirMoveScale = 0.1875f;
                 } else {
@@ -750,16 +743,16 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     }
 
     // Small shadow on ordinary ground.
-    CScnItemModel* obj = this->mModel;
-    if (obj != nullptr) {
-        IScnPolyShadow* sub = obj->mPolyShadow;
-        s32 ac = this->mFloorAttr;
-        if (sub != nullptr) {
+    CScnItemModel* model = this->mModel;
+    if (model != nullptr) {
+        IScnPolyShadow* shadow = model->mPolyShadow;
+        s32 floorAttr = this->mFloorAttr;
+        if (shadow != nullptr) {
             int fadeIn = 0;
-            if (ac < 5 && this->mWaterDepth < 0.1f && !this->mMoveFlags.test(0x8000000)) {
+            if (floorAttr < 5 && this->mWaterDepth < 0.1f && !this->mMoveFlags.test(MOVE_OVER_WATER)) {
                 fadeIn = 1;
             }
-            sub->setFadeIn(fadeIn);
+            shadow->setFadeIn(fadeIn);
         }
     }
 
@@ -773,15 +766,13 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     }
 }
 
-// The controller asks for the battle stance; not while a party member
-
 // The controller asks for the battle stance; not while a party member swims.
 bool cf::CActParamAnimGame::startIfBattleStart(u32 type) {
-    CActInput* owner = this->mInput;
-    if (owner == nullptr) return false;
-    if (!(this->mCollisionMask == 0x44a05 && isInDeepWater()) &&
-        (owner->mInputFlags & CActInput::INPUT_BATTLE_START) != 0) {
-        startAnimDual(type);
+    CActInput* input = this->mInput;
+    if (input == nullptr) return false;
+    if (!(this->mCollisionMask == (SCN_COLI_SKIP_PC | SCN_COLI_WATER) && isInDeepWater()) &&
+        (input->mInputFlags & CActInput::INPUT_BATTLE_START) != 0) {
+        startActionOrRecord(type);
         return true;
     }
     return false;
@@ -789,9 +780,9 @@ bool cf::CActParamAnimGame::startIfBattleStart(u32 type) {
 
 // The water is too deep to stand in.
 bool cf::CActParamAnimGame::startIfDeepWater(u32 type) {
-    bool cond = this->mWaterDepth > this->mSwimDepth;
-    if (cond) {
-        startAnimDual(type);
+    bool isDeep = this->mWaterDepth > this->mSwimDepth;
+    if (isDeep) {
+        startActionOrRecord(type);
         return true;
     }
     return false;
@@ -799,9 +790,9 @@ bool cf::CActParamAnimGame::startIfDeepWater(u32 type) {
 
 // The water is shallow enough to stand in.
 bool cf::CActParamAnimGame::startIfShallowWater(u32 type) {
-    bool cond = !(this->mWaterDepth > this->mSwimDepth);
-    if (cond) {
-        startAnimDual(type);
+    bool isShallow = !(this->mWaterDepth > this->mSwimDepth);
+    if (isShallow) {
+        startActionOrRecord(type);
         return true;
     }
     return false;
@@ -818,7 +809,7 @@ int cf::CActParamAnimGame::startFallAnim(u32 action) {
 bool cf::CActParamAnimGame::startIfHardLanded(u32 type) {
     if (this->isHardLanded()) {
         this->mMoveFlags.clear(MOVE_LANDED);
-        startAnimDual(type);
+        startActionOrRecord(type);
         return true;
     }
     return false;
@@ -829,16 +820,16 @@ bool cf::CActParamAnimGame::startClimbOn(u32 type, u32 state) {
     if (state == 0) {
         if (probeClimbOnBelow()) {
             mClimbFlags = (mClimbFlags | CLIMB_ON_BELOW) & 0xFEFF; // without CLIMB_APPROACHING
-            startAnimDual(type);
+            startActionOrRecord(type);
             return true;
         }
     } else if (state == 1) {
         if (probeClimbOnAbove()) {
             mClimbFlags = (mClimbFlags | CLIMB_ON_ABOVE) & 0xFEFF; // without CLIMB_APPROACHING
-            if (!this->mInput->isMoveAngleAbsolute() && !isSpeedBelow()) {
+            if (!this->mInput->isMoveAngleAbsolute() && !isStandingStill()) {
                 mClimbFlags.set(CLIMB_WAIT_RELEASE);
             }
-            startAnimDual(type);
+            startActionOrRecord(type);
             return true;
         }
     }
@@ -848,29 +839,29 @@ bool cf::CActParamAnimGame::startClimbOn(u32 type, u32 state) {
 // Starts a climbing step: up (0), down (1) or sideways (2, 3).
 bool cf::CActParamAnimGame::startClimbMove(u32 type, u32 state) {
     if (mClimbFlags.test(CLIMB_MOVING | CLIMB_ENTERING | CLIMB_APPROACHING)) return false;
-    if (this->isSpeedAbove() || isSpeedInRange()) {
+    if (this->isRunning() || isWalking()) {
         if (state == 0) {
-            if (mClimbDir == 1 && isClimbUpAllowed()) {
+            if (mClimbDir == CLIMB_DIR_UP && isClimbUpAllowed()) {
                 mClimbFlags.set(CLIMB_MOVING);
-                startAnimDual(type);
+                startActionOrRecord(type);
                 return true;
             }
         } else if (state == 1) {
-            if (mClimbDir == 2) {
+            if (mClimbDir == CLIMB_DIR_DOWN) {
                 mClimbFlags.set(CLIMB_MOVING);
-                startAnimDual(type);
+                startActionOrRecord(type);
                 return true;
             }
         } else if (state == 2) {
-            if (mClimbDir == 4) {
+            if (mClimbDir == CLIMB_DIR_RIGHT) {
                 mClimbFlags.set(CLIMB_MOVING);
-                startAnimDual(type);
+                startActionOrRecord(type);
                 return true;
             }
         } else if (state == 3) {
-            if (mClimbDir == 3) {
+            if (mClimbDir == CLIMB_DIR_LEFT) {
                 mClimbFlags.set(CLIMB_MOVING);
-                startAnimDual(type);
+                startActionOrRecord(type);
                 return true;
             }
         }
@@ -886,7 +877,7 @@ bool cf::CActParamAnimGame::startClimbOff(u32 type, u32 state) {
             flags |= CLIMB_OFF_BOTTOM;
             flags &= ~CLIMB_APPROACHING;
             this->mClimbFlags = flags;
-            startAnimDual(type);
+            startActionOrRecord(type);
             return true;
         }
     } else if (state == 0) {
@@ -895,7 +886,7 @@ bool cf::CActParamAnimGame::startClimbOff(u32 type, u32 state) {
             flags |= CLIMB_OFF_TOP;
             flags &= ~CLIMB_APPROACHING;
             this->mClimbFlags = flags;
-            startAnimDual(type);
+            startActionOrRecord(type);
             return true;
         }
     }
@@ -909,7 +900,7 @@ bool cf::CActParamAnimGame::startWallGrab(u32 type) {
         mDrift = ml::CVec3::zero;
         setAnimVelocity(&ml::CVec3::zero);
         setMoveState(2);
-        startAnimDual(type);
+        startActionOrRecord(type);
         return true;
     }
     return false;
@@ -917,7 +908,7 @@ bool cf::CActParamAnimGame::startWallGrab(u32 type) {
 
 bool cf::CActParamAnimGame::startIfFalling(u32 type) {
     if (this->mMoveFlags.test(MOVE_FALLING)) {
-        startAnimDual(type);
+        startActionOrRecord(type);
         return true;
     }
     return false;
@@ -931,15 +922,15 @@ bool cf::CActParamAnimGame::startIfHpLow(u32 type) {
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
          it != cf::CfGameManager::getPcList()->end(); it++) {
         cf::CfObjectActor* actor = getObjectActor(*it);
-        f32 limit = actor->getHp();
-        f32 value = actor->getMaxHp();
-        if (!(0.2f * value < limit)) {
+        f32 hp = actor->getHp();
+        f32 maxHp = actor->getMaxHp();
+        if (!(0.2f * maxHp < hp)) {
             found = true;
             break;
         }
     }
     if (found) {
-        startAnimDual(type);
+        startActionOrRecord(type);
         return true;
     }
     return false;
@@ -949,22 +940,21 @@ float cf::CActorParam::getMaxHp() { return mCurrentStats.maxHp; }
 
 // The object, or the one it is a part of, has its weapon drawn.
 bool cf::CActParamAnimGame::startIfWeaponDrawn(u32 type) {
-    CfObjectMove* link = mParentObj;
-    if (link != nullptr && link->mWeaponDrawn != 0) {
-        startAnimDual(type);
+    CfObjectMove* obj = mParentObj;
+    if (obj != nullptr && obj->mWeaponDrawn != 0) {
+        startActionOrRecord(type);
         return true;
     }
-    if (link == nullptr) {
-        link = mObj;
-        if (link != nullptr && link->mWeaponDrawn != 0) {
-            startAnimDual(type);
+    if (obj == nullptr) {
+        obj = mObj;
+        if (obj != nullptr && obj->mWeaponDrawn != 0) {
+            startActionOrRecord(type);
             return true;
         }
     }
     return false;
 }
 
-// Trivial leaf: always false.
 bool cf::CActParamAnimGame::isAnimBlendActive() { return false; }
 
 // A jump off a climbing wall pushes the actor away from it; other jumps are the base version.
@@ -985,21 +975,10 @@ void cf::CActParamAnimGame::setJumpVelocity() {
     back.z = 0.2f * nw4r::math::CosRad(this->mRotY);
     back.y = 0.0f;
     ml::CVec3 target = this->mPos - back;
-    setAnimSubPos(target);
+    setModelPos(target);
     this->mMoveFlags.set(MOVE_FALLING);
     this->mFlags.reset(ANIM_NO_FALL_DAMAGE);
 }
-
-// Ground-hit record written by ScnColi_CopyHitNormal/ScnColi_CopyHitPos: contact x/z plus
-// extra floats consumed by the facing-vector refinement in the step probes.
-struct CActParamAnimGameHitRec {
-    f32 x;   // +0x00
-    f32 y;   // +0x04
-    f32 z;   // +0x08
-    f32 w;   // +0x0C
-    u8 pad_10[4];
-    f32 t;   // +0x14
-};
 
 // Looks for a climbing wall ahead while the actor moves towards it; turns the actor to the wall and keeps the point.
 bool cf::CActParamAnimGame::probeClimbOnBelow() {
@@ -1012,24 +991,24 @@ bool cf::CActParamAnimGame::probeClimbOnBelow() {
     dir.normalizeSub();
     // The movement must point the way the actor faces.
     if (dir.x * facing.x + dir.z * facing.z >= 0.8f) {
-        // Wall ahead of the actor (wall mask 0x2000, no region filter).
-        if (probeSegment(pos - facing, pos + facing * 2.0f, 0, 0x2000) != 0) {
+        // Wall ahead of the actor.
+        if (probeSegment(pos - facing, pos + facing * 2.0f, 0, SCN_COLI_CLIMB) != 0) {
             ml::CVec3 hit;
             ScnColi_CopyHitPos(&hit, 0);
             f32 dx = hit.x - pos.x;
             f32 dz = hit.z - pos.z;
-            if (dx * dx + dz * dz < sStepContactRadius * sStepContactRadius) {
+            if (dx * dx + dz * dz < sClimbOnBelowRadius * sClimbOnBelowRadius) {
                 ml::CVec3 norm;
                 ScnColi_CopyHitNormal(&norm, 0);
-                // The same ray with the region filter must meet the same point.
+                // Nothing else may stand in front of it.
                 if (probeSegment(pos - facing, pos + facing * 2.0f, this->mCollisionMask) != 0) {
                     ml::CVec3 hit2;
                     ScnColi_CopyHitPos(&hit2, 0);
                     hit2 -= hit;
                     if (hit2.lenSq() <= 0.010000001f) {
                         // Stand off the wall along its normal and turn to face it.
-                        pos.x = norm.x * sStepContactRadius + hit.x;
-                        pos.z = norm.z * sStepContactRadius + hit.z;
+                        pos.x = norm.x * sClimbOnBelowRadius + hit.x;
+                        pos.z = norm.z * sClimbOnBelowRadius + hit.z;
                         pos.y = this->mPos.y + 0.5f;
                         snapRotY(nw4r::math::Atan2Rad(-norm.x, -norm.z));
                         if (ScnColi_QueryVertical(&pos, -2.0f, ScnColi_slopeCos45, this->mCollisionMask, 0, 0) != 0) {
@@ -1056,21 +1035,21 @@ bool cf::CActParamAnimGame::probeClimbOnAbove() {
     if (ScnColi_QuerySegment(&pos, &dest, this->mCollisionMask, 0, 0) == 0) {
         u32 mask = this->mCollisionMask;
         if (ScnColi_QueryVertical(&dest, -2.0f, ScnColi_slopeCos45, mask, 0, 0) == 0) {
-            // Look back at the ledge (wall mask 0x2000, no region filter).
+            // Look back at the ledge.
             dest.y -= 2.0f;
             dir = dest - dir * 2.0f;
-            if (ScnColi_QuerySegment(&dest, &dir, 0, 0x2000, 0) != 0) {
+            if (ScnColi_QuerySegment(&dest, &dir, 0, SCN_COLI_CLIMB, 0) != 0) {
                 ml::CVec3 land;
                 ScnColi_CopyHitPos(&land, 0);
                 f32 dx = land.x - this->mPos.x;
                 f32 dz = land.z - this->mPos.z;
-                if (dx * dx + dz * dz <= sRefineHitNormScale * sRefineHitNormScale) {
+                if (dx * dx + dz * dz <= sClimbOnAboveRadius * sClimbOnAboveRadius) {
                     ml::CVec3 norm;
                     ScnColi_CopyHitNormal(&norm, 0);
                     // Stand off the ledge along its normal and turn to face it.
                     snapRotY(nw4r::math::Atan2Rad(-norm.x, -norm.z));
-                    pos.x = -norm.x * sRefineHitNormScale + land.x;
-                    pos.z = -norm.z * sRefineHitNormScale + land.z;
+                    pos.x = -norm.x * sClimbOnAboveRadius + land.x;
+                    pos.z = -norm.z * sClimbOnAboveRadius + land.z;
                     pos.y = this->mPos.y + 1.0f;
                     if (ScnColi_QueryVertical(&pos, -2.0f, 0.0f, this->mCollisionMask, 0, 0) != 0) {
                         ScnColi_CopyHitPos(&this->mClimbPos, 0);
@@ -1087,7 +1066,7 @@ bool cf::CActParamAnimGame::probeClimbOnAbove() {
 
 // Looks for ground to stand on above a climbing actor; lifts the actor to it and keeps the point.
 bool cf::CActParamAnimGame::probeClimbOffTop() {
-    if (this->mClimbDir == 1 || (u32)(this->mClimbDir - 3) <= 1) {
+    if (this->mClimbDir == CLIMB_DIR_UP || (u32)(this->mClimbDir - CLIMB_DIR_LEFT) <= 1) {
         ml::CVec3 pos(this->mPos);
         if (probeVertical(pos, mCollisionMask, 0, 0, 2.5f, 0.0f) == 0) {
             pos.y += 2.5f;
@@ -1104,7 +1083,7 @@ bool cf::CActParamAnimGame::probeClimbOffTop() {
                     if (ground.y - this->mPos.y <= 2.0f) {
                         ahead = this->mPos;
                         ahead.y = ground.y - 2.0f;
-                        setAnimSubPos(ahead);
+                        setModelPos(ahead);
                         this->mClimbPos = ground;
                         return true;
                     }
@@ -1118,7 +1097,7 @@ bool cf::CActParamAnimGame::probeClimbOffTop() {
 // Looks for ground close below a climbing actor; puts the actor on it and keeps the point one step from the wall.
 bool cf::CActParamAnimGame::probeClimbOffBottom() {
     ml::CVec3 vec;
-    if ((u32)(this->mClimbDir - 2) <= 2u) {
+    if ((u32)(this->mClimbDir - CLIMB_DIR_DOWN) <= 2u) {
         vec.x = this->mPos.x;
         vec.y = this->mPos.y;
         vec.z = this->mPos.z;
@@ -1144,7 +1123,7 @@ bool cf::CActParamAnimGame::probeClimbOffBottom() {
                 }
                 vec = this->mPos;
                 vec.y = this->mClimbPos.y;
-                setAnimSubPos(vec);
+                setModelPos(vec);
                 return true;
             }
         }
@@ -1163,19 +1142,19 @@ bool cf::CActParamAnimGame::probeClimbWall() {
         dir.normalizeSub();
         // The movement must point the way the actor faces.
         if (dir.x * facing.x + dir.z * facing.z >= 0.8f) {
-            // Wall mask 0x2000 without region filter, at head height and then at knee height.
+            // A climbing wall at head height and then at knee height.
             ml::CVec3 pos = this->mPos + ml::CVec3(0.0f, 2.0f, 0.0f);
-            if (probeSegment(pos - facing, pos + facing * 2.0f, 0, 0x2000) != 0) {
+            if (probeSegment(pos - facing, pos + facing * 2.0f, 0, SCN_COLI_CLIMB) != 0) {
                 pos = this->mPos + ml::CVec3(0.0f, 0.5f, 0.0f);
-                if (probeSegment(pos - facing, pos + facing * 2.0f, 0, 0x2000) != 0) {
+                if (probeSegment(pos - facing, pos + facing * 2.0f, 0, SCN_COLI_CLIMB) != 0) {
                     ml::CVec3 hit;
                     ScnColi_CopyHitPos(&hit, 0);
                     f32 dx = hit.x - pos.x;
                     f32 dz = hit.z - pos.z;
-                    if (dx * dx + dz * dz < sWallPairRadius * sWallPairRadius) {
+                    if (dx * dx + dz * dz < sWallGrabRadius * sWallGrabRadius) {
                         ml::CVec3 norm;
                         ScnColi_CopyHitNormal(&norm, 0);
-                        // The same ray with the region filter must meet the same point.
+                        // Nothing else may stand in front of it.
                         if (probeSegment(pos - facing, pos + facing * 2.0f, this->mCollisionMask) != 0) {
                             ml::CVec3 hit2;
                             ScnColi_CopyHitPos(&hit2, 0);
@@ -1261,7 +1240,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
 
     if (this->mMoveFlags.test(MOVE_AVOID_DEEP_WATER | MOVE_STOP_AT_EDGE)) {
         // Look at the ground a step ahead: do not walk over an edge.
-        if (probeFloor(*pos + step * 1.5f + ml::CVec3(0.0f, 2.5f, 0.0f), -5.0f, this->mCollisionMask & ~0x40000)) {
+        if (probeFloor(*pos + step * 1.5f + ml::CVec3(0.0f, 2.5f, 0.0f), -5.0f, this->mCollisionMask & ~SCN_COLI_WATER)) {
             if (this->mMoveFlags.test(MOVE_AVOID_DEEP_WATER)) {
                 int best = -1;
                 f32 bestY = -1e+06f;
@@ -1271,7 +1250,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
                         best = i;
                     }
                 }
-                if (best >= 0 && ScnColi_HitHasFlag(0x40000, best)) {
+                if (best >= 0 && ScnColi_HitHasFlag(SCN_COLI_WATER, best)) {
                     f32 low = bestY - 100.0f;
                     for (int i = 0; i < ScnColi_GetHitCount(); i++) {
                         if (best != i && bestY > ScnColi_GetHitPos(i)->y && low < ScnColi_GetHitPos(i)->y) {
@@ -1325,8 +1304,8 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
 
     if (cf::CfGameManager::getStoryProgress() == 49) {
         if (this->mObj != nullptr) {
-            bool limited = this->mObj->mKindFlags & cf::CfObject::KIND_ENE;
-            if (limited && step.length() > 0.2f) {
+            bool isEnemy = this->mObj->mKindFlags & cf::CfObject::KIND_ENE;
+            if (isEnemy && step.length() > 0.2f) {
                 step.normalizeSub();
                 step *= 0.2f;
             }
@@ -1527,7 +1506,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
 }
 
 // Turns the object towards its target.
-void cf::CActParamAnimGame::aimAtActorPos() {
+void cf::CActParamAnimGame::turnToTarget() {
     // The link is read again for every call.
     if (this->mObj == nullptr) return;
     if (this->mObj->getTargetId() == 0) return;
@@ -1540,11 +1519,11 @@ void cf::CActParamAnimGame::aimAtActorPos() {
 }
 
 // Hands the rotation to the object.
-void cf::CActParamAnimGame::syncYawToLink() {
-    cf::CfObject* region = mObj;
-    if (region == nullptr) return;
-    f32 value = mRotY;
-    region->setRotY(value);
+void cf::CActParamAnimGame::passRotYToObject() {
+    cf::CfObject* object = mObj;
+    if (object == nullptr) return;
+    f32 rotY = mRotY;
+    object->setRotY(rotY);
 }
 
 bool cf::CActParamAnimGame::isBlending() {

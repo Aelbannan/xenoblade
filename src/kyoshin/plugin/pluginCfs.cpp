@@ -630,10 +630,10 @@ int addParty(VMThread* pThread) {
         else if (charId == 12) replaced = 4;
         else if (charId == 13) replaced = 4;
 
-        if (replaced) party->clearValue(replaced);
+        if (replaced) party->removeMember(replaced);
 
-        if (!party->insertValue(charId, 1)) {
-            party->insertValue(charId, 2);
+        if (!party->addMember(charId, 1)) {
+            party->addMember(charId, 2);
         }
     }
 
@@ -732,7 +732,7 @@ int delParty(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int charId = vmArgIntGet(2, arg);
     cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
-    party->clearValue(charId);
+    party->removeMember(charId);
     return 0;
 }
 
@@ -759,17 +759,17 @@ int delItem(VMThread* pThread) {
         count = vmArgIntGet(3, countArg);
     }
     
-    CItemBlock::consumeFamily(itemId & 0xFFFF, count);
+    CItemBlock::removeItem(itemId & 0xFFFF, count);
     return 0;
 }
 
 int totalItem(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int itemId = vmArgIntGet(2, arg);
-    int count = CItemBlock::getFamilyCount(itemId);
+    int count = CItemBlock::countItem(itemId);
     
     VMArg ret;
-    ret.type = 3;
+    ret.type = VM_TYPE_INT;
     ret.value.intVal = count;
     vmRetValSet(pThread, &ret);
     return 1;
@@ -802,7 +802,7 @@ int equipItem(VMThread* vmThread) {
 
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(charId & 0xFFFF);
     cf::CtrlObjectParamSlots* mgrData = cf::CtrlObjectParamWork::getSlots();
-    int inParty = mgrData->hasValue(charId);
+    int inParty = mgrData->hasMember(charId);
 
     for (int slot = 0; slot <= 4; slot++) {
         CItemData* slotRec = charData->getEquipItem(slot);
@@ -850,10 +850,10 @@ int equipItem(VMThread* vmThread) {
             else if (slot == 5) type = 2;
 
             if (1 <= charId && charId <= 11) {
-                CItemData* invSlot = CItemBlock::getKindSlot(type, charId, 0);
+                CItemData* invSlot = CItemBlock::getHeldItem(type, charId, 0);
                 if (itemId != 0) {
                     if (requested >= 0) {
-                        invSlot->initFromFamily((u16)itemId, 1);
+                        invSlot->initItem((u16)itemId, 1);
                     }
                 } else {
                     invSlot->getImpl()->clear(invSlot);
@@ -863,7 +863,7 @@ int equipItem(VMThread* vmThread) {
                     CItemGemOwner* ref = CItemBlock::getGemOwner(charId, k);
                     if (ref->mSlot == slot + 1) {
                         s16 scratch;
-                        CItemBlock::clearCharSubSlot(charId, k, &scratch);
+                        CItemBlock::returnHeldGem(charId, k, &scratch);
                     }
                 }
             }
@@ -903,9 +903,9 @@ int equipWeapon(VMThread* pThread) {
 
         if (1 <= charId && charId <= 11) {
             s16 syncId;
-            CItemData* invSlot = CItemBlock::getKindSlot(ITEM_KIND_WEAPON, charId, 0);
+            CItemData* invSlot = CItemBlock::getHeldItem(ITEM_KIND_WEAPON, charId, 0);
             if (weaponId != 0) {
-                invSlot->initFromFamily((u16)weaponId, 1);
+                invSlot->initItem((u16)weaponId, 1);
                 invSlot->reCount();
             } else {
                 invSlot->getImpl()->clear(invSlot);
@@ -914,7 +914,7 @@ int equipWeapon(VMThread* pThread) {
             for (int k = 0; k < 8; k++) {
                 CItemGemOwner* slotRef = CItemBlock::getGemOwner(charId, k);
                 if (slotRef->mSlot == 6) {
-                    CItemBlock::clearCharSubSlot(charId, k, &syncId);
+                    CItemBlock::returnHeldGem(charId, k, &syncId);
                 }
             }
         }
@@ -941,7 +941,7 @@ int getWeaponSlot(VMThread* vmThread) {
         do {
             if (1 > charId) break;
             if (charId > 11) break;
-            CItemData* invSlot = CItemBlock::getKindSlot(ITEM_KIND_WEAPON, charId, 0);
+            CItemData* invSlot = CItemBlock::getHeldItem(ITEM_KIND_WEAPON, charId, 0);
             if ((invSlot->mBits >> 16 & 0xF) == 2) {
                 CItemImpl* inst = invSlot->getImpl();
                 itemId = inst->getSlotNum(invSlot) & 0xFFFF;
@@ -950,7 +950,7 @@ int getWeaponSlot(VMThread* vmThread) {
     }
 
     VMArg ret;
-    ret.type = 3;
+    ret.type = VM_TYPE_INT;
     ret.value.intVal = itemId;
     vmRetValSet(vmThread, &ret);
     return 1;
@@ -975,14 +975,14 @@ int setWeaponSlot(VMThread* vmThread) {
         do {
             if (1 > charId) break;
             if (11 < charId) break;
-            CItemData* invSlot = CItemBlock::getKindSlot(ITEM_KIND_WEAPON, charId, 0);
+            CItemData* invSlot = CItemBlock::getHeldItem(ITEM_KIND_WEAPON, charId, 0);
             CItemImpl* inst = invSlot->getImpl();
             inst->setSlotNum(invSlot, itemId);
         } while (0);
     }
 
     VMArg ret;
-    ret.type = 3;
+    ret.type = VM_TYPE_INT;
     ret.value.intVal = itemId;
     vmRetValSet(vmThread, &ret);
     return 1;
@@ -1062,7 +1062,7 @@ int setDispOffArea(VMThread* vmThread) {
     arg = vmArgPtrGet(vmThread, 2);
     int distance = vmArgFixedGet(3, arg);
 
-    cf::CfObject* obj = CArtsSelectContainer::getInstance()->lookup(ocObj->value.uintVal);
+    cf::CfObject* obj = CScriptObjectTable::getInstance()->lookup(ocObj->value.uintVal);
 
     if (obj != nullptr) {
         CfObjectManager* manager = getInstance();
@@ -1086,7 +1086,7 @@ int setScheduleType(VMThread* vmThread) {
         enable = vmArgBoolGet(3, arg);
     }
 
-    cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(CArtsSelectContainer::getInstance()->lookup(ocObj->value.uintVal));
+    cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(CScriptObjectTable::getInstance()->lookup(ocObj->value.uintVal));
 
     if (obj != nullptr) {
         int flags = (int)obj->mKindFlags;
@@ -1198,7 +1198,7 @@ int setActMapObj(VMThread* vmThread) {
 
 int getMapID(VMThread* vmThread) {
     VMArg ret;
-    ret.type = 3;
+    ret.type = VM_TYPE_INT;
     ret.value.intVal = cf::CfGameManager::getMapId();
     vmRetValSet(vmThread, &ret);
     return 1;
@@ -1312,16 +1312,16 @@ int delHoldBox(VMThread* vmThread) {
     }
 
     for (int slot = 4; slot <= 8; slot++) {
-        CItemBlock::setKindFlag(charId, 0, slot);
+        CItemBlock::setHeldFlag(charId, 0, slot);
     }
 
-    CItemBlock::setKindFlag(charId, 0, 2);
+    CItemBlock::setHeldFlag(charId, 0, 2);
 
     s16 buf;
     for (int k = 0; k < 8; k++) {
         CItemGemOwner* slotRef = CItemBlock::getGemOwner(charId, k);
         if (slotRef->mSlot != 0) {
-            CItemBlock::clearCharSubSlot(charId, k, &buf);
+            CItemBlock::returnHeldGem(charId, k, &buf);
         }
     }
 
@@ -1339,7 +1339,7 @@ int getWeaponID(VMThread* vmThread) {
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(charId & 0xFFFF);
 
     VMArg ret;
-    ret.type = 3;
+    ret.type = VM_TYPE_INT;
     ret.value.intVal = charData->mItemIds[5];
     vmRetValSet(vmThread, &ret);
     return 1;
@@ -1352,7 +1352,7 @@ int clearTbox(VMThread* pThread) {
 }
 
 int returnTitle(VMThread* pThread) {
-    CTaskGame::initCGame();
+    CTaskGame::restartGame();
     return 0;
 }
 
@@ -1369,17 +1369,17 @@ int addItemLimit(VMThread* vmThread) {
         limit = vmArgIntGet(2, arg);
     }
 
-    CItemBlock::addSlotCount(limit);
+    CItemBlock::addItemLimit(limit);
     return 0;
 }
 
 int clearItemLimit(VMThread* pThread) {
-    CItemBlock::clearSlotCount();
+    CItemBlock::clearItemLimit();
     return 0;
 }
 
 int clearEquipGem(VMThread* pThread) {
-    cf::CtrlObjectParamWork::refreshAllEquipImpls();
+    cf::CtrlObjectParamWork::clearAllEquipGems();
     return 0;
 }
 

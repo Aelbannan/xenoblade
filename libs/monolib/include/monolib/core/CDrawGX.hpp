@@ -10,13 +10,13 @@ enum DrawPrim{
     PRIM_POINTS,
     PRIM_LINES,
     PRIM_LINES_DIRECT_COLOR,
-    PRIM_4,
+    PRIM_LINESTRIP, // name-guess
     PRIM_LINESTRIP_DIRECT_COLOR,
     PRIM_TRIANGLESTRIP,
     PRIM_TRIANGLEFAN,
     PRIM_TRIANGLESTRIP_DIRECT_COLOR,
     PRIM_QUADS,
-    PRIM_10
+    PRIM_RECT_OUTLINES // name-guess: closed strips of 5 points
 };
 
 //Unofficial name
@@ -67,7 +67,7 @@ private:
         FLAG_INITIALIZED = (1 << 2),
         FLAG_PERSPECTIVE = (1 << 3),
         FLAG_BLEND = (1 << 4),
-        FLAG_5 = (1 << 5),
+        FLAG_MODEL_MTX = (1 << 5), // setMatrix was called (name-guess)
         FLAG_6 = (1 << 6),
         FLAG_7 = (1 << 7),
         FLAG_8 = (1 << 8),

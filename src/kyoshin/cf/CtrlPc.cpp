@@ -412,12 +412,12 @@ int cf::CtrlPc::selectElementArts() {
             if (!CPcEffect07::hasEffect()) {
                 return 0;
             }
-            int chain = CPcEffect07::getWaitingType(-1);
-            if (chain == -1) {
+            int element = CPcEffect07::getWaitingElement(-1);
+            if (element == -1) {
                 return 0;
             }
             for (int i = 1; i < 8; i++) {
-                if (chain == player()->getArtsSet()->getArtsParamRC2(2, i)->mElem) {
+                if (element == player()->getArtsSet()->getArtsParamRC2(2, i)->mElem) {
                     rec->mArts = player()->getArtsSet()->getArtsParamRC2(2, i);
                     mActionNo = rec->mArts->mActIdx + 7;
                     rec->mActionNo = mActionNo;

@@ -38,11 +38,8 @@ namespace {
 
     private:
         static const int MAX_CHILD = 64;
-        // static CDeviceException* spInstance; -> extern "C" spCDeviceExceptionInstance below
     };
 }
-// Retail .sbss run, in address order: CDevice::spInstance and
-// the exception singleton (CDeviceClock::spInstance lives in CDeviceClock.cpp).
 CDevice* CDevice::spInstance;
 CDeviceException* spCDeviceExceptionInstance = nullptr;
 
@@ -184,7 +181,7 @@ void CDevice::createRegions(){
     //TODO: what is the extra 0x80?
     int deviceRegion1Size = CDeviceGX::getHeapSize() + CDeviceFontLayer::getFontHeapSize() + 0x80;
     deviceRegion1Size += CDeviceVI::usingStaticHandle() ? 0 : CDeviceVI::getXfbBuffersSize();
-    // Region2 is 0x40000, bumped to 0x110000 on a JP (language 0) console.
+    //More on a Japanese console, probably because its menu font is larger
     int deviceRegion2Size = 0x40000;
     if (isLanguageJapanese()) {
         deviceRegion2Size = 0x110000;

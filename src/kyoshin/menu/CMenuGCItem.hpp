@@ -8,7 +8,7 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
 
-// GC item menu screen.
+// The menu for the items of one kind after the game was cleared (GC = game clear).
 class CMenuGCItem : public IUICf, public IScnRender {
 public:
     CMenuGCItem(CScn* scene, u32 category);
@@ -20,7 +20,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuGCItem* create(CProcess* registParent, CScn* scene, u32 category);
-    void HandlePhase2();
+    void handleInput();
 
     static bool isCreated();
     static CMenuGCItem* sInstance;
@@ -29,8 +29,8 @@ public:
     /* 0x60 */ CBgTex mBgTex;
     /* 0x80 */ CTitleAHelp mTitleAHelp;
     /* 0xB8 */ CItemBoxGrid mItemBoxGrid;
-    /* 0x4AC4 */ u8 mState;                    // phase/state indicator (0..3)
-    /* 0x4AC5 */ u8 mCategory;
+    /* 0x4AC4 */ u8 mState; // a State
+    /* 0x4AC5 */ u8 mCategory; // an ItemKind, 0 for all
 
     enum State {
         MENU_GC_ITEM_STATE_INIT = 0,

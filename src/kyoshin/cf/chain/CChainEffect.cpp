@@ -9,11 +9,11 @@
 
 // Starts effect `cls` on the actor.
 cf::CfObjectEff* chainStartEffect(u32 cls, cf::CfObjectActor* actor) {
-    return CTaskGameEff::bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(actor));
+    return CTaskGameEff::createCasterEffect(cls, static_cast<cf::CfObjectMove*>(actor));
 }
 
 cf::CfObjectEff* chainStartActorEffect(u32 cls, cf::CChainActor* src) {
-    return CTaskGameEff::bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(src->mObj));
+    return CTaskGameEff::createCasterEffect(cls, static_cast<cf::CfObjectMove*>(src->mObj));
 }
 
 // Removes one effect with data index `id` that belongs to `actor` (any actor when 0).
@@ -66,7 +66,7 @@ void cf::CChainEffect::bindLink(int on, int effectId, CChainActor* from, CChainA
             return;
         }
         cf::CfObjectActor* owner = (from != nullptr) ? from->mObj : nullptr;
-        cf::CfObjectEff* obj = CTaskGameEff::bindIndexedEffect(effectId, static_cast<cf::CfObjectMove*>(owner));
+        cf::CfObjectEff* obj = CTaskGameEff::createCasterEffect(effectId, static_cast<cf::CfObjectMove*>(owner));
         mEffect = obj;
         if (obj != nullptr) {
             obj->mListener = this;
@@ -76,7 +76,7 @@ void cf::CChainEffect::bindLink(int on, int effectId, CChainActor* from, CChainA
         }
         mNext = to;
         if (soundId != 0) {
-            cf::CfSoundMan::playActorSound(0, (u32)soundId, 0, 0, 0.6f);
+            cf::CfSoundMan::playSound(0, (u32)soundId, 0, 0, 0.6f);
         }
         return;
     }

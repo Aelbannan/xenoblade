@@ -24,9 +24,9 @@ class CScn;
 struct CMenuBattleDamageEntry {
     CMenuBattleDamageEntry()
         : mDamageLayout(nullptr), mSelectedAnim(nullptr), mAnimDot(nullptr), mAnimDef(nullptr),
-          mAnimCritical(nullptr), mBuffLayout(nullptr), mBuffAnimIn(nullptr), mActive(0), mDamageValue(0),
+          mAnimCritical(nullptr), mBuffLayout(nullptr), mBuffAnimIn(nullptr), mActive(0), mValue(0),
           mActorId(0), mScreenX(0.0f), mScreenY(0.0f), mDirection(0),
-          mZOrder(0), mUseBigLayout(0), mLifetime(0.0f) {}
+          mZOrder(0), mIsNumber(0), mDelay(0.0f) {}
 
     nw4r::lyt::Layout* mDamageLayout; // 0x00 the damage number
     nw4r::lyt::AnimTransform* mSelectedAnim; // 0x04 mAnimDot, mAnimDef or mAnimCritical
@@ -36,17 +36,17 @@ struct CMenuBattleDamageEntry {
     nw4r::lyt::Layout* mBuffLayout; // 0x14 the name of a buff
     nw4r::lyt::AnimTransform* mBuffAnimIn; // 0x18 "_in"
     u8 mActive; // 0x1C
-    u32 mDamageValue;                 // 0x20 damage value (spawnPopup arg)
-    u32 mActorId;                     // 0x24 actor/target id
+    u32 mValue;                       // 0x20 the number, or the row or message of the label
+    u32 mActorId;                     // 0x24 the actor it stands over
     f32 mScreenX;                     // 0x28 x position
     f32 mScreenY;                     // 0x2C y position
     u8 mDirection;                    // 0x30 0 = centred, 1 = left, 2 = right
-    u8 mZOrder;                       // 0x31 z-order (cbRenderBefore sort key)
-    u8 mUseBigLayout;                 // 0x32 which layout to draw (1 = mDamageLayout)
-    f32 mLifetime;                    // 0x34 popup lifetime countdown (anim frames)
+    u8 mZOrder;                       // 0x31 highest in front
+    u8 mIsNumber;                     // 0x32 1: mDamageLayout, 0: mBuffLayout
+    f32 mDelay;                    // 0x34 frames until it appears
 };
 
-// The numbers that pop up in battle.
+// The numbers and labels that pop up over the actors in battle. The setters describe the next number.
 class CMenuBattleDamage : public IUIBattle, public IWorkEvent, public IScnRender {
 public:
     CMenuBattleDamage(CScn* scene);
@@ -61,14 +61,12 @@ public:
     CScn* mScn;                   // 0x60 owning scene
     CLayoutRegion mMemRegion; // 0x64 layout memory region
     CMenuBattleDamageEntry mEntries[0x20]; // 0x74..0x773 damage entries
-    u8 mDamageType;               // 0x774 cf::DamageType (CMenuBattleDamage::setDamageType setter)
-    u8 mDamageDir;                // 0x775 (CMenuBattleDamage::setDamageDir setter)
+    u8 mDamageType;               // 0x774 cf::DamageType
+    u8 mDamageDir;                // 0x775 mDirection of the next popup
     u8 mActiveCount;              // 0x776 live popup count
     u8 mAsteriskNum;              // 0x777 asterisks in front of the number, 0 to 2
     u8 mShowEfctPic;              // 0x778 shows the pane "pic_efct"
-    // 0x779 (CMenuBattleDamage::setSelectAnim2Flag setter) // name-guess: selects mAnimCritical in
-    // spawnPopup
-    u8 mSelectAnim2Flag;
+    u8 mIsCritical;              // 0x779 the number has mAnimCritical
 
     // name-guess: what a label is about. Without a bit it is a damage number.
     enum LabelFlag {
@@ -82,13 +80,14 @@ public:
 
     void spawnPopup(int actorId, int value, u32 flags);
 
-    static void notifyDamage(int actorId, int value);
+    static void showNumber(int actorId, int value);
     static void setDamageType(u8 val);
     static void setDamageDir(u8 val);
-    static void filterNotifyDamage(int actorId, int value, u32 flags);
+    // Not shown when the labels are off in the options or the status or skill has no name.
+    static void showLabel(int actorId, int value, u32 flags);
     static void setAsteriskNum(u8 val);
     static void setShowEfctPic(u8 val);
-    static void setSelectAnim2Flag(u8 val);
+    static void setCritical(u8 val);
 };
 
 extern CMenuBattleDamage* spBattleDamageMenu;

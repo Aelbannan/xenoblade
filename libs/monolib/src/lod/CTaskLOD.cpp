@@ -9,11 +9,11 @@
 CTaskLOD* CTaskLOD::spInstance;
 
 CTaskLOD::CTaskLOD(CScn* scn, CView* view, u32 handle, u32 size)
-    : mScn(scn), mView(view), mpSecondaryLOD(nullptr), mpActiveLOD(&mLODMemMan) {
+    : mScn(scn), mView(view), mpSecondaryManager(nullptr), mpActiveManager(&mManager) {
     if (size) {
         LOD::LODMemMan::allocPersistentBuffer(handle, size);
     }
-    mpActiveLOD->initElementBuffers(handle, size);
+    mpActiveManager->allocFileBuffer(handle, size);
 }
 
 CTaskLOD::~CTaskLOD() {
@@ -23,120 +23,120 @@ CTaskLOD::~CTaskLOD() {
 void CTaskLOD::Init() {}
 
 void CTaskLOD::Term() {
-    if (mpSecondaryLOD) {
-        if (mpSecondaryLOD) {
-            delete mpSecondaryLOD;
-            mpSecondaryLOD = nullptr;
+    if (mpSecondaryManager) {
+        if (mpSecondaryManager) {
+            delete mpSecondaryManager;
+            mpSecondaryManager = nullptr;
         }
     }
-    mpActiveLOD->clearManagers();
+    mpActiveManager->releaseAll();
     LOD::LODMemMan::freePersistentBuffer();
 }
 
-void CTaskLOD::Move() { mpActiveLOD->updateLodTick(); }
+void CTaskLOD::Move() { mpActiveManager->update(); }
 
 CTaskLOD* CTaskLOD::create(CProcess* parent, CScn* scn, CView* view, u32 handle, u32 size) {
-    CTaskLOD* t = new (CWorkThreadSystem::getWorkMem()) CTaskLOD(scn, view, handle, size);
-    t->Regist(parent, false);
-    spInstance = t;
-    return t;
+    CTaskLOD* task = new (CWorkThreadSystem::getWorkMem()) CTaskLOD(scn, view, handle, size);
+    task->Regist(parent, false);
+    spInstance = task;
+    return task;
 }
 
-// Shows a map LOD file. With `enable` in a manager of its own, while the usual one
+// Shows a map LOD file. With `ownManager` in a manager of its own, while the usual one
 // is paused.
-bool CTaskLOD::acquireLODResource(void* data, bool enable) {
+bool CTaskLOD::openLODFile(void* data, bool ownManager) {
     if (spInstance) {
-        if (enable) {
-            CTaskLOD* t = spInstance;
-            if (t->mpSecondaryLOD) {
-                if (t->mpSecondaryLOD) {
-                    delete t->mpSecondaryLOD;
-                    t->mpSecondaryLOD = nullptr;
+        if (ownManager) {
+            CTaskLOD* task = spInstance;
+            if (task->mpSecondaryManager) {
+                if (task->mpSecondaryManager) {
+                    delete task->mpSecondaryManager;
+                    task->mpSecondaryManager = nullptr;
                 }
             }
             LOD::LODManager* lod =
                 new (mtl::MemManager::getHandleMEM1()) LOD::LODManager();
-            t->mpSecondaryLOD = lod;
-            t->mpActiveLOD = lod;
-            t->mLODMemMan.setRunning(0);
+            task->mpSecondaryManager = lod;
+            task->mpActiveManager = lod;
+            task->mManager.setRunning(0);
         }
-        return spInstance->mpActiveLOD->resetAndReload(
+        return spInstance->mpActiveManager->openFile(
             static_cast<LODFileHeader*>(data), spInstance->mScn);
     }
     return false;
 }
 
 // Stops drawing the file and goes back to the usual manager.
-void CTaskLOD::resetActiveLOD(int forgetFile) {
+void CTaskLOD::closeLODFile(int forgetFile) {
     if (spInstance) {
-        spInstance->mpActiveLOD->teardownG3dObjects(forgetFile);
-        CTaskLOD* t = spInstance;
-        if (t->mpSecondaryLOD) {
-            if (t->mpSecondaryLOD) {
-                delete t->mpSecondaryLOD;
-                t->mpSecondaryLOD = nullptr;
+        spInstance->mpActiveManager->closeFile(forgetFile);
+        CTaskLOD* task = spInstance;
+        if (task->mpSecondaryManager) {
+            if (task->mpSecondaryManager) {
+                delete task->mpSecondaryManager;
+                task->mpSecondaryManager = nullptr;
             }
         }
-        t->mpActiveLOD = &t->mLODMemMan;
-        t->mLODMemMan.setRunning(1);
+        task->mpActiveManager = &task->mManager;
+        task->mManager.setRunning(1);
     }
 }
 
 void CTaskLOD::enableLOD() {
     if (spInstance) {
-        spInstance->mpActiveLOD->setRunning(1);
+        spInstance->mpActiveManager->setRunning(1);
     }
 }
 
 void CTaskLOD::disableLOD() {
     if (spInstance) {
-        spInstance->mpActiveLOD->setRunning(0);
+        spInstance->mpActiveManager->setRunning(0);
     }
 }
 
 void CTaskLOD::restorePrimaryLOD() {
     if (spInstance) {
-        CTaskLOD* t = spInstance;
-        if (t->mpSecondaryLOD) {
-            if (t->mpSecondaryLOD) {
-                delete t->mpSecondaryLOD;
-                t->mpSecondaryLOD = nullptr;
+        CTaskLOD* task = spInstance;
+        if (task->mpSecondaryManager) {
+            if (task->mpSecondaryManager) {
+                delete task->mpSecondaryManager;
+                task->mpSecondaryManager = nullptr;
             }
         }
-        t->mpActiveLOD = &t->mLODMemMan;
-        t->mLODMemMan.setRunning(1);
+        task->mpActiveManager = &task->mManager;
+        task->mManager.setRunning(1);
     }
 }
 
-void CTaskLOD::bindTaskToLOD(CScnItem* item) {
+void CTaskLOD::setLODPaletteModel(CScnItem* item) {
     if (spInstance) {
-        spInstance->mpActiveLOD->attachSceneObjects(item);
+        spInstance->mpActiveManager->setPaletteModel(item);
     }
 }
 
-void CTaskLOD::notifyLODTick(float scale) {
+void CTaskLOD::setLODColiLeadFrames(float frames) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setLodScaleAndRefresh(scale);
+        spInstance->mpActiveManager->setColiLeadFrames(frames);
     }
 }
 
-void CTaskLOD::setLODPlaySpeed(float scale) {
+void CTaskLOD::setLODPlaySpeed(float speed) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setPlaySpeed(scale);
+        spInstance->mpActiveManager->setPlaySpeed(speed);
     }
 }
 
 // Always 1.0f: the value it reads is not used.
 float CTaskLOD::getLODPlaySpeed() {
     if (spInstance) {
-        spInstance->mpActiveLOD->getPlaySpeed();
+        spInstance->mpActiveManager->getPlaySpeed();
     }
     return 1.0f;
 }
 
-void CTaskLOD::setLODFilterFlag(u32 enable) {
+void CTaskLOD::setLODRedOnly(u32 enable) {
     if (spInstance) {
-        LOD::LODManager* lod = spInstance->mpActiveLOD;
+        LOD::LODManager* lod = spInstance->mpActiveManager;
         if (enable) {
             lod->mFlags |= LOD::LODManager::FLAG_RED_ONLY;
         } else {
@@ -145,134 +145,136 @@ void CTaskLOD::setLODFilterFlag(u32 enable) {
     }
 }
 
-// `value`: number of the look, 0 for none.
-void CTaskLOD::updateLODRange(u16 value, float amount) {
+// `weather`: WEATHER_AREA_ (CfWeather.hpp).
+void CTaskLOD::setLODWeather(u16 weather, float fadeFrames) {
     if (spInstance) {
-        if (value) {
-            spInstance->mpActiveLOD->configureFadeMode(1, value - 1, amount);
+        if (weather) {
+            spInstance->mpActiveManager->setWeather(1, weather - 1, fadeFrames);
         } else {
-            spInstance->mpActiveLOD->configureFadeMode(0, 0, amount);
+            spInstance->mpActiveManager->setWeather(0, 0, fadeFrames);
         }
     }
 }
 
-void CTaskLOD::setLODVariation(int type) {
+void CTaskLOD::setLODWind(int wind) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setVariation(type);
+        spInstance->mpActiveManager->setWind(wind);
     }
 }
 
 void CTaskLOD::setLODTime(u16 hour, u16 minute, u16 second) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setTime(hour, minute, second);
+        spInstance->mpActiveManager->setTime(hour, minute, second);
     }
 }
 
 // The elements and the lights with this id.
 void CTaskLOD::showLOD(int id) {
     if (spInstance) {
-        spInstance->mpActiveLOD->showElements(id);
-        spInstance->mScn->mLgtCtrl->setLightBit(id, 1);
+        spInstance->mpActiveManager->showElements(id);
+        spInstance->mScn->mLgtCtrl->enableLight(id, 1);
     }
 }
 
 void CTaskLOD::hideLOD(int id) {
     if (spInstance) {
-        spInstance->mpActiveLOD->hideElements(id);
-        spInstance->mScn->mLgtCtrl->setLightBit(id, 0);
+        spInstance->mpActiveManager->hideElements(id);
+        spInstance->mScn->mLgtCtrl->enableLight(id, 0);
     }
 }
 
-void CTaskLOD::setLODVisible(int id, int flag) {
+void CTaskLOD::setLODVisible(int id, int visible) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setElementsVisible(id, flag);
-        spInstance->mScn->mLgtCtrl->setLightBit(id, flag);
+        spInstance->mpActiveManager->setElementsVisible(id, visible);
+        spInstance->mScn->mLgtCtrl->enableLight(id, visible);
     }
 }
 
 bool CTaskLOD::isLODVisible(int id) {
     if (spInstance) {
-        return spInstance->mpActiveLOD->isElementVisible(id);
+        return spInstance->mpActiveManager->isElementVisible(id);
     }
     return false;
 }
 
 void CTaskLOD::setLODAlpha(int id, f32 value) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setElementAlpha(id, value);
+        spInstance->mpActiveManager->setElementAlpha(id, value);
     }
 }
 
-void CTaskLOD::fadeLOD(u32 id, u32 flag, f32 value) {
+void CTaskLOD::fadeLOD(u32 id, u32 show, f32 frames) {
     if (spInstance) {
-        spInstance->mpActiveLOD->fadeElements(value, id, flag);
-        spInstance->mScn->mLgtCtrl->startLightFade(id, flag, value);
+        spInstance->mpActiveManager->fadeElements(frames, id, show);
+        spInstance->mScn->mLgtCtrl->fadeLight(id, show, frames);
     }
 }
 
-void CTaskLOD::setLODLoop(int id, int a) {
+void CTaskLOD::setLODLoop(int id, int loop) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setElementLoop(id, a);
+        spInstance->mpActiveManager->setElementLoop(id, loop);
     }
 }
 
-void CTaskLOD::setLODFrame(int id, f32 value) {
+void CTaskLOD::setLODFrame(int id, f32 frame) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setElementFrame(id, value);
+        spInstance->mpActiveManager->setElementFrame(id, frame);
     }
 }
 
 void CTaskLOD::setLODLastFrame(int id) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setElementLastFrame(id);
+        spInstance->mpActiveManager->setElementLastFrame(id);
     }
 }
 
 f32 CTaskLOD::getLODFrame(int id) {
     if (spInstance) {
-        return spInstance->mpActiveLOD->getElementFrame(id);
+        return spInstance->mpActiveManager->getElementFrame(id);
     }
     return 0.0f;
 }
-void CTaskLOD::setLODPlaying(int id, int a) {
+
+void CTaskLOD::setLODPlaying(int id, int playing) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setElementPlaying(id, a);
+        spInstance->mpActiveManager->setElementPlaying(id, playing);
     }
 }
 
-void CTaskLOD::setLODReverse(int id, int a) {
+void CTaskLOD::setLODReverse(int id, int reverse) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setElementReverse(id, a);
+        spInstance->mpActiveManager->setElementReverse(id, reverse);
     }
 }
 
-void CTaskLOD::setLODGroup(int id, u16 a) {
+void CTaskLOD::setLODGroup(int id, u16 group) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setElementGroup(id, a);
+        spInstance->mpActiveManager->setElementGroup(id, group);
     }
 }
+
 u16 CTaskLOD::getLODGroup(int id) {
     if (spInstance) {
-        return spInstance->mpActiveLOD->getElementGroup(id);
+        return spInstance->mpActiveManager->getElementGroup(id);
     }
     return 0;
 }
 
-void CTaskLOD::setLODEndFrame(int id, f32 value) {
+void CTaskLOD::setLODEndFrame(int id, f32 frame) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setElementEndFrame(id, value);
+        spInstance->mpActiveManager->setElementEndFrame(id, frame);
     }
 }
 
 f32 CTaskLOD::getLODEndFrame(int id) {
     if (spInstance) {
-        return spInstance->mpActiveLOD->getElementEndFrame(id);
+        return spInstance->mpActiveManager->getElementEndFrame(id);
     }
     return 0.0f;
 }
 
 void CTaskLOD::updateLOD(int id) {
     if (spInstance) {
-        spInstance->mpActiveLOD->updateElement(id);
+        spInstance->mpActiveManager->updateElement(id);
     }
 }

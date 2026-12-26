@@ -44,7 +44,7 @@ void CSimpleEveTalkWin::Init() {
         // The message only asks for a fade: no window.
         f32 fadeTime = mTagProcessor->mParam.mFadeTime;
         u8 fadeKind = mTagProcessor->mParam.mFadeKind;
-        CUICfManager::queueFadeMenu(fadeKind, 0, fadeTime, -1.0f,
+        CUICfManager::createFadeMenu(fadeKind, 0, fadeTime, -1.0f,
                       -1.0f);
         mRemoveRequest = true;
         return;
@@ -181,7 +181,7 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     if (mTagProcessor->mParam.mCode == TagParam::TAG_PARAM_CODE_FADE) {
         f32 voiceVol = mTagProcessor->mParam.mFadeTime;
         u8 voiceId = mTagProcessor->mParam.mFadeKind;
-        CUICfManager::queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
+        CUICfManager::createFadeMenu(voiceId, 0, voiceVol, -1.0f,
                       -1.0f);
         mRemoveRequest = true;
         return;
@@ -254,7 +254,7 @@ void CSimpleEveTalkWin::openText() {
     nw4r::lyt::Pane* textPane = mLayout->GetRootPane()->FindPaneByName("txt_mes", 1);
     textPane->SetVisible(true);
     static_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(mTagProcessor);
-    mTagProcessor->buildOpenText(textPane, nullptr);
+    mTagProcessor->layoutEventPage(textPane, nullptr);
 
     // Without a talk source the window is a bare frame: pin it to its default
     // position.
@@ -323,7 +323,7 @@ void CSimpleEveTalkWin::advancePage() {
 
     if (state == 4) {
         // Selection accepted: play the confirm voice.
-        mTagProcessor->startMessage(pane);
+        mTagProcessor->nextPage(pane);
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
         if (src != nullptr) {

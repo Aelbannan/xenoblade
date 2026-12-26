@@ -17,8 +17,8 @@ public:
     CCur19(nw4r::lyt::ArcResourceAccessor* = nullptr);
     ~CCur19();
     virtual void initLayout();
-    void showPaneA();
-    void showPaneB();
+    void showLeftArrow();
+    void showRightArrow();
     virtual void checkDeactivate();
 };
 
@@ -29,44 +29,44 @@ public:
     virtual ~COption();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    void rebuildWidgets();
-    void tickState();
+    void load();
+    void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void teardown();
-    bool isWindowReady();
-    int getLiveFlag();
-    int getConfirmGate();
-    int getSecondConfirm();
+    bool isReady();
+    bool isIdle();
+    bool isFinished();
+    bool isMainMenuClosing();
     void cursorUp();
     void cursorDown();
-    void pageUp();
-    void pageDown();
-    void beginScrollSetup();
-    void confirmSelection();
+    void cursorLeft();
+    void cursorRight();
+    void open();
+    void close();
     void confirm();
     void cancel(int closeMainMenu);
-    void openConfigDialog();
-    int getNavCode();
-    void stepOpenA();
-    void stepOpenB();
-    void stepCloseA();
-    void stepCloseB();
-    void stepConfirmDirty();
-    void tickConfigSync();
-    void stepOpenConfigDialog();
-    void stepApplyConfig();
-    void syncConfigAndRefresh();
+    void openResetDialog();
+    int getHelpRow();
+    void stepIn();
+    void stepInfoIn();
+    void stepInfoOut();
+    void stepOut();
+    void stepSaveDialogIn();
+    void stepSaveDialogOut();
+    void stepResetDialogIn();
+    void stepResetDialogOut();
+    void loadConfig();
     void refreshRows();
-    u16 readConfigCell(u8 row);
-    u16 readCurrentConfigCell();
-    void writeConfigCell(u8 value);
-    int getCellMax();
-    void configIncrement();
-    void configDecrement();
-    void bindOpenAnim();
+    u16 getSetting(u8 row);
+    u16 getCurrentSetting();
+    void setCurrentSetting(u8 value);
+    int getChoiceCount();
+    void nextChoice();
+    void previousChoice();
+    void bindInAnim();
     void bindInfoAnim();
-    void refreshCursorPanes();
-    bool isConfigDirty();
+    void placeCursor();
+    bool isConfigChanged();
 
     CLayoutRegion mMemRegion;                  // 0x04
     CFileHandle* mFileHandle;                      // 0x14
@@ -74,25 +74,25 @@ public:
     nw4r::lyt::Layout* mLayout;                    // 0x1C
     nw4r::lyt::AnimTransform* mAnimIn;         // 0x20
     nw4r::lyt::AnimTransform* mAnimInfoIn;         // 0x24
-    u8 mIsLoaded;                                  // 0x28 - layout loaded (gates tickState/draw)
+    bool mIsLoaded;                                // 0x28 the layout is there
     u8 mState;                                     // 0x29
-    bool mIsReady;                                 // 0x2A - ready flag (isWindowReady)
-    u8 mLiveFlag;                                  // 0x2B
-    s8 mRowTop;                                    // 0x2C
-    s8 mRow;                                       // 0x2D
-    u8 mIsEditing;                                 // 0x2E - editing current cell (vs row navigation)
-    u8 mSavedCellValue;                            // 0x2F - cell value saved on entering edit mode // name-guess
-    u8 mConfirmGate;                               // 0x30
-    s8 mDialogChoice;                              // 0x31 - dialog choice (0/1)
-    u8 mSecondConfirm;                             // 0x32
-    u8 mDialogCancelled;                            // 0x33 - the question was closed with the cancel button
-    u8 mKind;                                      // 0x34 - window kind (ctor arg)
+    bool mIsReady;                                 // 0x2A
+    bool mIsIdle;                                  // 0x2B no animation runs, the menu may go on. name-guess
+    s8 mCursorRow;                                 // 0x2C row of the list under the cursor, 0-6. name-guess
+    s8 mTopRow;                                    // 0x2D first visible option, 0-14. name-guess
+    bool mIsEditing;                               // 0x2E left and right change the setting under the cursor
+    u8 mSavedSetting;                              // 0x2F the setting before it is changed; never read. name-guess
+    bool mIsFinished;                              // 0x30 the player leaves the options. name-guess
+    s8 mDialogChoice;                              // 0x31 answer in the dialog, 0 yes and 1 no
+    bool mCloseMainMenu;                           // 0x32 the main menu closes with them. name-guess
+    bool mDialogCancelled;                          // 0x33 - the question was closed with the cancel button
+    u8 mKind;                                      // 0x34 passed to the constructor; the question whether to save has another text if not 0
     CScrollBar mScrollBar;                         // 0x38
     CCur18 mListCur;                               // 0x78 - on the options; name-guess
     CCur19 mEditCur;                               // 0x90 - on the option being changed; name-guess
     CSysWin mSysWin;                               // 0xA8
     CCur18 mDialogCur;                             // 0xE4 - in the dialog; name-guess
-    s32 mSyncState;                                // 0xFC - config-sync sub-state (tickConfigSync)
+    s32 mSyncState;                                // 0xFC step of stepSaveDialogOut: 0 takes the settings, 1 waits for the voice files, 2 for the dialog. name-guess
     u32 field_0x100;                               // 0x100
 
     // Rows of the screen, each named after the setting it changes (name-guess)
@@ -121,16 +121,16 @@ public:
     };
 
     enum State {
-        OPTION_STATE_IDLE = 0,
-        OPTION_STATE_OPEN_A = 1,
-        OPTION_STATE_OPEN_B = 2,
-        OPTION_STATE_ACTIVE = 3,
-        OPTION_STATE_CLOSE_A = 4,
-        OPTION_STATE_CLOSE_B = 5,
-        OPTION_STATE_CONFIRM_DIRTY = 6,
-        OPTION_STATE_SYNC_CONFIG = 7,
-        OPTION_STATE_OPEN_CONFIG_DIALOG = 8,
-        OPTION_STATE_CONFIG_DIALOG = 9,
-        OPTION_STATE_APPLY_CONFIG = 10
+        OPTION_STATE_CLOSED = 0,
+        OPTION_STATE_IN = 1,
+        OPTION_STATE_INFO_IN = 2,
+        OPTION_STATE_OPEN = 3,
+        OPTION_STATE_INFO_OUT = 4,
+        OPTION_STATE_OUT = 5,
+        OPTION_STATE_SAVE_DIALOG_IN = 6,
+        OPTION_STATE_SAVE_DIALOG_OUT = 7,
+        OPTION_STATE_RESET_DIALOG_IN = 8,
+        OPTION_STATE_RESET_DIALOG = 9,
+        OPTION_STATE_RESET_DIALOG_OUT = 10
     };
 };

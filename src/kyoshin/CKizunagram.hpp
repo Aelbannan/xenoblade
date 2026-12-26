@@ -21,9 +21,9 @@ class CKizunaRadar {
 public:
     CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arcResAcc);
     virtual ~CKizunaRadar();
-    void releaseRadarChild();
-    void buildRadarLayout();
-    void layoutKizLinePanes();
+    void termLayout();
+    void initLayout();
+    void update();
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x04
     nw4r::lyt::Layout* mpLayout;                        // 0x08 "mf40_kiz_rdr"
@@ -36,16 +36,16 @@ class CKizunaCur {
 public:
     CKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CKizunaCur();
-    void setCurPanePhase(u32 phase);
-    void releaseCurChild();
-    void buildCurLayout();
-    void tickCurAnim();
+    void showPicture(u32 index);
+    void termLayout();
+    void initLayout();
+    void update();
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x04
     nw4r::lyt::Layout* mpLayout;                        // 0x08 "mf00_reg00_curs04"
     nw4r::lyt::AnimTransform* mAnimLoop;                // 0x0C "_roop"
     u8 mState;                                    // 0x10 0 = the loop animation runs (name-guess)
-    u8 mIdle;                                           // 0x11
+    bool mIdle;                                         // 0x11
     u8 mField12;                                  // 0x12
 };
 
@@ -53,46 +53,46 @@ class CKizunaLine {
 public:
     CKizunaLine(nw4r::lyt::ArcResourceAccessor* arcResAcc, nw4r::lyt::ArcResourceAccessor* faceArcResAcc, u8 showAll);
     virtual ~CKizunaLine();
-    void buildKizLineLayout();
-    void tickLineState();
-    void freeLinePanes();
-    void lineEnterMode1();
-    void lineEnterMode3();
-    bool kizAnimAtEnd();
-    nw4r::math::_VEC2 getLinePanePair();
-    int tickKizMarker();
-    void refreshKizEntryPanes();
-    void resetKizPaneTags();
-    void lineCountUp();
-    void placeKizMarker(nw4r::math::VEC3 v);
-    bool buildKizEntryPanes();
-    u16 findKizByName(const char* name);
-    void lineStartSelect();
-    void lineTickSelIn();
-    void lineTickSelOut();
-    void lineClearSelect();
-    void rewriteKizEntryText(u32 a);
-    bool revealKizEntries();
-    void lineCountDown();
+    void initLayout();
+    void update();
+    void termLayout();
+    void startFadeIn();
+    void startFadeOut();
+    bool isScaleAtEnd();
+    nw4r::math::_VEC2 getScale();
+    bool findSnap();
+    void refreshCaptions();
+    void clearCaptions();
+    void stepFadeIn();
+    void scroll(nw4r::math::VEC3 offset);
+    bool addFaces();
+    u16 findNpcByFace(const char* name);
+    void startBlink();
+    void stepBlinkDim();
+    void stepBlinkLit();
+    void endBlink();
+    void setLinePictures(u32 frame);
+    bool addLines();
+    void stepFadeOut();
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x04 line layout archive
     nw4r::lyt::ArcResourceAccessor* mFaceArcResAcc;  // 0x08 face texture archive
     nw4r::lyt::Layout* mpLayout;                        // 0x0C "mf40_kiz_line"
     nw4r::lyt::AnimTransform* mAnimScale;               // 0x10 "mf40_kiz_line_scale1", stepped by the zoom buttons
     u8 mState;                                          // 0x14 a State
-    u8 mIdle;                                           // 0x15 no fade runs
-    u8 mReady;                                          // 0x16 every face and line is in the layout
+    bool mIdle;                                         // 0x15 no fade runs
+    bool mReady;                                        // 0x16 every face and line is in the layout
     u8 field17;         // 0x17
     nw4r::math::VEC3 mSnapOffset;                       // 0x18 name-guess: way from the cursor to the face it is close to
-    u8 mOnPcBase;                                       // 0x24 name-guess: the cursor is over "pic_pcbs"
+    bool mOnPcBase;                                     // 0x24 name-guess: the cursor is over "pic_pcbs"
     u16 mNpcId;                                         // 0x26 row of FLD_NpcList under the cursor
     f32 field28;        // 0x28
     f32 field2C;        // 0x2C
     f32 field30;        // 0x30
-    u8 mSelectState;                                    // 0x34 a SelectState
-    u16 mSelectNpcId;                                   // 0x36 name-guess: the one whose relation texts are changed
-    f32 mSelectFrame;                                   // 0x38
-    u8 mSnapped;                                        // 0x3C name-guess: a face is close to the cursor; the sound is played once
+    u8 mBlinkState;                                     // 0x34 a BlinkState
+    u16 mBlinkNpcId;                                    // 0x36 name-guess: the one whose lines blink
+    f32 mBlinkFrame;                                    // 0x38
+    bool mSnapped;                                      // 0x3C name-guess: a face is close to the cursor; the sound is played once
     u8 mShowAll;                                        // 0x3D name-guess: also the face CtrlObjectParamWork::getLastTalkNpc names
     f32 mFadeFrame;                                     // 0x40 0..5
 
@@ -105,12 +105,12 @@ public:
         KIZUNA_LINE_STATE_CLOSED = 4
     };
 
-    // The relation lines of the selected character blink between two textures. The names are name-guess.
-    enum SelectState {
-        KIZUNA_SELECT_NONE = 0,
-        KIZUNA_SELECT_DIM = 1,
-        KIZUNA_SELECT_LIT = 2,
-        KIZUNA_SELECT_END = 3
+    // The lines of the selected character blink between two pictures. The names are name-guess.
+    enum BlinkState {
+        KIZUNA_BLINK_NONE = 0,
+        KIZUNA_BLINK_DIM = 1,
+        KIZUNA_BLINK_LIT = 2,
+        KIZUNA_BLINK_END = 3
     };
 };
 
@@ -118,23 +118,23 @@ class CKizunaInfo {
 public:
     CKizunaInfo(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CKizunaInfo();
-    void buildInfoLayout();
-    void tickInfoMode();
-    void releaseInfoChild();
-    void infoEnterMode1();
-    void infoEnterMode4();
-    void infoAnimToMode2();
-    void infoAnimToMode3();
-    void infoAnimToMode5();
-    void infoAnimToMode0();
-    void refreshKizLineDisplay(u16 v);
+    void initLayout();
+    void update();
+    void termLayout();
+    void startOpen();
+    void startClose();
+    void stepOpening();
+    void stepOpeningInfo();
+    void stepClosingInfo();
+    void stepClosing();
+    void showNpc(u16 npcId);
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x04
     nw4r::lyt::Layout* mpLayout;                        // 0x08 "mf40_kiz_win"
     nw4r::lyt::AnimTransform* mAnimIn;                  // 0x0C "_in"
     nw4r::lyt::AnimTransform* mAnimInfoIn;              // 0x10 "_info_in"
     u8 mState;                                          // 0x14 a State
-    u8 mIdle;                                           // 0x15 no animation runs
+    bool mIdle;                                         // 0x15 no animation runs
     u8 mHalfDone;                                       // 0x16 name-guess: the first of the two animations is over
     u16 mNpcId;                                         // 0x18 row of FLD_NpcList shown
 
@@ -154,35 +154,35 @@ public:
     CKizunagram(int showAll);
     virtual ~CKizunagram();
     virtual bool OnFileEvent(CEventFile* pEventFile);
-    void tickKizMain();
-    void drawKizLayouts(nw4r::lyt::DrawInfo* drawInfo);
-    int kizChartReady();
-    u8 kizChartStatus();
-    void kizStartChart();
-    int kizChartOpen();
-    void kizOpenWinNop();
-    int kizChartBusy();
-    int kizHasSelFlag();
-    void kizCloseChart(int playSound);
-    void kizToggleHelp();
-    void kizScaleOn();
-    void kizScaleBack();
-    void kizMoveUp();
-    void kizMoveDown();
-    void kizMoveLeft();
-    void kizMoveRight();
-    void tickKizMove();
-    void loadKizBindFiles();
-    void teardownKizuna();
-    void tryKizMode2();
-    void tryKizMode3();
-    void tryKizMode5();
-    void tryKizIdle();
-    void tickKizLine();
-    void beginKizSlide();
-    void slideKizToNpc();
-    void rebuildKizLine();
-    void tickCurByFlag();
+    void update();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    bool isReady();
+    u8 getHelpRow();
+    void open();
+    bool isIdle();
+    void onConfirm();
+    bool isBusy();
+    bool isOnParty();
+    void close(int playSound);
+    void toggleInfo();
+    void scaleOn();
+    void scaleBack();
+    void moveUp();
+    void moveDown();
+    void moveLeft();
+    void moveRight();
+    void updateSnap();
+    void load();
+    void unload();
+    void stateOpeningInfo();
+    void stateOpeningLine();
+    void stateClosingInfo();
+    void stateClosingLine();
+    void stateMoving();
+    void startSnap();
+    void stepSnap();
+    void buildLine();
+    void refreshCursor();
 
     u32 pad_04;                        // 0x04
     CLayoutRegion mMemRegion;                           // 0x08 layout objects
@@ -191,11 +191,11 @@ public:
     CFileHandle* mFaceFile;              // 0x2C KizunaFaceData.arc
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x30
     nw4r::lyt::ArcResourceAccessor* mFaceArcResAcc;  // 0x34
-    u8 mLoaded;                                         // 0x38
+    bool mLoaded;                                       // 0x38
     u8 mState;                                          // 0x39 a State
     u8 mMoveState;                                      // 0x3A name-guess: a MoveState
-    u8 mReady;                                          // 0x3B
-    u8 mIdle;                                           // 0x3C no opening, closing or move runs
+    bool mReady;                                        // 0x3B
+    bool mIdle;                                         // 0x3C no opening, closing or move runs
     f32 mMoveStepX;                                     // 0x40 name-guess
     f32 mMoveStepY;                                     // 0x44 name-guess
     f32 mMoveFrames;                                    // 0x48 name-guess: steps left of a move
@@ -204,7 +204,7 @@ public:
     CKizunaCur mCur;                   // 0xAC
     CKizunaRadar mRadar;               // 0xC0
     u8 fieldDC;                        // 0xDC
-    u8 mShowInfo;                                       // 0xDD toggled by kizToggleHelp
+    bool mShowInfo;                                     // 0xDD toggled by toggleInfo
     u8 mShowAll;                                        // 0xDE name-guess: passed to CKizunaLine
 
     // The states of mState. The names are name-guess.
@@ -229,23 +229,23 @@ public:
 // Copies a 3-character name tag and terminates it (4-byte buffers compared as words).
 void copyKizTag3(char* dst, const char* src);
 
-// __sinit_\CKizunagram_cpp color table (14 CColorS10 entries, 8-byte stride).
-extern CColorS10 kizLineTevColorRank01Black;
-extern CColorS10 kizLineTevColorRank01White;
-extern CColorS10 kizLineTevColorRank2Black;
-extern CColorS10 kizLineTevColorRank2White;
-extern CColorS10 kizLineTevColorRank3Black;
-extern CColorS10 kizLineTevColorRank3White;
-extern CColorS10 kizLineTevColorRank4Black;
-extern CColorS10 kizLineTevColorRank4White;
-extern CColorS10 kizLineTevColorRank5Black;
-extern CColorS10 kizLineTevColorRank5White;
-extern CColorS10 kizLineTevColorRegion19Black;
-extern CColorS10 kizLineTevColorRegion19White;
-extern CColorS10 kizLineTevColorRegion1ABlack;
-extern CColorS10 kizLineTevColorRegion1AWhite;
+// Colours of the background by town; two maps have their own.
+extern CColorS10 kizunaBgColorTown1Black;
+extern CColorS10 kizunaBgColorTown1White;
+extern CColorS10 kizunaBgColorTown2Black;
+extern CColorS10 kizunaBgColorTown2White;
+extern CColorS10 kizunaBgColorTown3Black;
+extern CColorS10 kizunaBgColorTown3White;
+extern CColorS10 kizunaBgColorTown4Black;
+extern CColorS10 kizunaBgColorTown4White;
+extern CColorS10 kizunaBgColorTown5Black;
+extern CColorS10 kizunaBgColorTown5White;
+extern CColorS10 kizunaBgColorMap25Black;
+extern CColorS10 kizunaBgColorMap25White;
+extern CColorS10 kizunaBgColorMap26Black;
+extern CColorS10 kizunaBgColorMap26White;
 
 
-// Per-frame kizuna-entry row cursors (buildKizEntryPanes / revealKizEntries).
-extern u16 sKizRowCursor;
-extern u16 sKizRevealCursor;
+// Rows that addFaces and addLines have reached; they go on in the next frame.
+extern u16 sKizunaFaceRow;
+extern u16 sKizunaLineRow;

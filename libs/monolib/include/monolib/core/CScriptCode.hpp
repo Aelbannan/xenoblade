@@ -34,7 +34,7 @@ public:
     // handler (and to `pEvent`) through IWorkEvent::WorkEvent1.
     static void parseLines(IWorkEvent* pEvent, u8* pData, u32 dataSize);
     s16 splitSegments(char* pOut, const char* pIn);
-    static int dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSecondary);
+    static int dispatchCommand(IWorkEvent* pEvent, const char* pData, int searchRegistered); // name-guess
     static void unregisterCmd(const char* pKey);
     static void registerCmd(char* pKey, IWorkEvent* pHandler);
 

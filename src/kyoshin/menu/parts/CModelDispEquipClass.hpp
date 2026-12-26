@@ -28,23 +28,23 @@ struct FileSlot {
 struct CActParamHolder {
     CActParamHolder() {}
 
-    CScnItemModel* mModel; // +0x00 display model (CScn::loadModel result)
-    CScnItemAnim* mMcaAnim;   // +0x04 base MCA anim (initMcaFile result; pushAnimNode source)
-    CScnItemAnim* mStateAnim; // +0x08 state MCA anim (initMcaFile result; attachAnimObj target)
-    cf::CActParamAnimGame actParam; // +0x0C (0x53C bytes)
-    s32 timer;        // +0x548
-    CScnItemAnim* mWeaponAnim; // 0x54C motion of the weapon model (the .mca of the held weapon)
-    cf::CActParamAnimGame actParams[2]; // +0x550 (0xA78 bytes)
-    CScnItemModel* animModelPtrs[2]; // +0xFC8 attached weapon models (CScn::loadModel results)
-    u32 equipPtrs[8];       // +0xFD0
-    cf::CfObjectPc* currentActor; // +0xFF0 actor the model was built from (name ours)
-    CSchedule* animPtrs[2];      // +0xFF4 attached effect schedules (addSchedReq results)
+    CScnItemModel* mModel;                     // +0x00
+    CScnItemAnim* mMotion;    // +0x04 .mca "BBB" of the character
+    CScnItemAnim* mBattleMotion;               // +0x08 .mca "FFF" of the character
+    cf::CActParamAnimGame mActParam;           // +0x0C
+    s32 mIdleTimer;   // +0x548 frames until the next idle animation
+    CScnItemAnim* mWeaponMotion;               // +0x54C .mca of the held weapon
+    cf::CActParamAnimGame mWeaponActParams[2]; // +0x550
+    CScnItemModel* mWeaponModels[2];           // +0xFC8 one for each hand
+    u32 mResIds[8];         // +0xFD0 resource ids: [1] to [5] equipment, [6] weapon
+    cf::CfObjectPc* mActor;                    // +0xFF0 name-guess: the character in the field the model is a copy of
+    CSchedule* mWeaponEffects[2]; // +0xFF4 running effects of the weapons
 };
 
 // Shows a party member with its equipment and weapons, in the party and the equipment menu.
 class CModelDispEquip : public IWorkEvent, IActParamEvent, CScheduleChild {
 public:
-    CModelDispEquip(CScn* scene, s32 equipSlot);
+    CModelDispEquip(CScn* scene, s32 memberIndex);
     virtual ~CModelDispEquip();
     virtual bool OnFileEvent(CEventFile* event);
     virtual void onItemMount(CActParamAnim* parent, int kind, int index);
@@ -54,26 +54,26 @@ public:
     virtual void onEffect(CActParamAnim* src, const ActParamEffectRec* rec);
     virtual void OnScheduleDelete(CSchedule* pSchedule);
 
-    void SyncScalePose();
-    void StepStateDispatch();
+    void InitCamera();
+    void Update();
     bool IsFadeDone();
     bool IsBuilt();
-    void StartFadeOut();
     void StartFadeIn();
-    u32 GetEquipSlot();
-    void StepFadeOut();
+    void StartFadeOut();
+    u32 GetMember();
     void StepFadeIn();
-    void TeardownHolder(CActParamHolder* holder);
-    void ResetDisplay();
-    void RearmAnimSlot(const char* name, int index);
-    void RearmAnimSlotChecked(cf::CfObjectPc* actor, const char* name, int index);
-    void SwapPartyEquip(CActParamAnim* parent,
+    void StepFadeOut();
+    void ReleaseHolder(CActParamHolder* holder);
+    void Teardown();
+    void MoveWeapon(const char* name, int index);
+    void MoveFieldWeapon(cf::CfObjectPc* actor, const char* name, int index);
+    void MountFieldWeapon(CActParamAnim* parent,
                               int kind, int subKind);
-    void SwapWeaponEquip(CActParamAnim* unused,
+    void MountReserveWeapon(CActParamAnim* unused,
                               int kind, int subKind);
-    void SetEquipSlot(s32 val);
-    void NextEquipSlot();
-    void PrevEquipSlot();
+    void SetMember(s32 val);
+    void NextMember();
+    void PrevMember();
     void TurnModelPlus();
     void TurnModelMinus();
     void MoveCameraUp();
@@ -82,37 +82,36 @@ public:
     void MoveCameraFar();
     void ResetViewShifted();
     void ResetView();
-    void BuildPartyModel();
-    void BuildEquipModel();
+    void BuildFieldModel();
+    void BuildReserveModel();
     void TickAnim();
-    void BuildDisplay();
-    void StepIdleBuildOrTick();
+    void BuildModel();
+    void StepShown();
 
     // +0x00/+0x04/+0x08: vtables of IWorkEvent, IActParamEvent and CScheduleChild
     CScn* mScene;  // 0x0C owning scene
-    CActParamHolder actParamHolder; // 0x10 (extends to 0x100C, covers the
-                                    // equipPtrs/currentActor/animPtrs tail)
-    u32 weaponId;  // 0x100C
-    s32 equipSlot; // 0x1010
-    u8 state;      // 0x1014
-    f32 alpha;     // 0x1018
-    f32 alphaTimer; // 0x101C
-    bool fadeDone;   // 0x1020 no fade is running
-    bool built;    // 0x1021 the model is up to date; 0 asks StepIdleBuildOrTick to build it
-    FileSlot fileSlots[9]; // 0x1024-0x108F
-    CFileHandle* modelFileHandle; // 0x1090
-    SchedResData* effectData; // 0x1094 effect file of the weapons
+    CActParamHolder mHolder; // 0x10
+    u32 mWeaponId;  // 0x100C row of ITM_wpnlist
+    s32 mMemberIndex; // 0x1010 place in the party; the first three are in the field
+    u8 mState;     // 0x1014 a State
+    f32 mTransparency; // 0x1018 1 invisible, 0 fully shown
+    f32 mFadeInDelay; // 0x101C frames waited before the fade in, up to 5
+    bool mFadeDone;   // 0x1020 no fade is running
+    bool mBuilt;    // 0x1021 the model is up to date; 0 asks for a new one
+    FileSlot mFileSlots[9]; // 0x1024-0x108F
+    CFileHandle* mEffectFileHandle; // 0x1090
+    SchedResData* mEffectData; // 0x1094 effect file of the weapons
     ml::CVec3 mModelPos; // 0x1098
     f32 mModelRotY;     // 0x10A4
     ml::CVec3 mCameraPos;  // 0x10A8
     ml::CVec3 mCameraTarget;  // 0x10B4
-    int LoadModelArc(u32 pcId);
+    int LoadEffectFile(u32 pcId);
 
     enum State {
-        MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY = 0,
-        MODEL_DISP_EQUIP_STATE_STEP_FADE_OUT = 1,
-        MODEL_DISP_EQUIP_STATE_STEP_IDLE_BUILD_OR_TICK = 2,
-        MODEL_DISP_EQUIP_STATE_STEP_FADE_IN = 3
+        MODEL_DISP_EQUIP_STATE_HIDDEN = 0,
+        MODEL_DISP_EQUIP_STATE_FADE_IN = 1,
+        MODEL_DISP_EQUIP_STATE_SHOWN = 2,
+        MODEL_DISP_EQUIP_STATE_FADE_OUT = 3
     };
 };
 

@@ -10,8 +10,8 @@ class CView;
 namespace cf {
 
 // Closed area (size 0x1FC): while the story is between S_FLG_MIN and S_FLG_MAX and, if popID1..4 are given, one
-// of these enemy groups is alive, its border cannot be crossed. subA is the border, subB a second one that shrinks onto
-// it while the camera is outside; an effect shows the area once the player is in it. mMsgId is posted when
+// of these enemy groups is alive, its border cannot be crossed. mInnerNode is the border, mOuterNode a second one that
+// shrinks onto it while the camera is outside; an effect shows the area once the player is in it. mMsgId is posted when
 // the player runs into it.
 class CfGimmickLock : public CfGimmick {
 public:
@@ -21,7 +21,7 @@ public:
     virtual void updateColliderMatrix();  // +0x20 (geometry rebuild)
     // name-guess: bits of mStateFlags, named after their use.
     enum StateFlag {
-        FLAG_INNER_ADDED = 0x1, // subA is in the collision manager
+        FLAG_INNER_ADDED = 0x1, // mInnerNode is in the collision manager
         FLAG_ACTIVE = 0x2,
         FLAG_MESSAGE = 0x4, // a message of this gimmick is on screen
         FLAG_TOUCHES_BORDER = 0x8,
@@ -34,7 +34,7 @@ public:
         FLAG_WAVE1_SEEN = 0x200,
         FLAG_WAVE2_SEEN = 0x400,
         FLAG_CAMERA_INSIDE = 0x800,
-        FLAG_OUTER_ADDED = 0x1000 // subB is in the collision manager
+        FLAG_OUTER_ADDED = 0x1000 // mOuterNode is in the collision manager
     };
 
     // name-guess: bits of mRectype; RECT_SET means that enemy groups are given.
@@ -44,20 +44,20 @@ public:
         RECT_TWO_WAVES = 0x10 // popID2 appears after popID1
     };
 
-    void Refresh();
-    void Activate();
-    void MarkSlots(int flag);
+    void closeArea();
+    void showArea();
+    void markEnemies(int isLocked);
     inline void placeRegion(CColiNode* node);
     inline void releaseInnerRegion();
     inline void releaseOuterRegion();
-    inline void unbind();
+    inline void hideAreaEffect();
 
     /* 0x84 */ u16 mPopIds[4];  // popID1..4: enemy groups
-    /* 0x8C */ CColiNode subA;
-    /* 0x140 */ CColiNode subB;
-    /* 0x1F4 */ f32 mOuterScale; // name-guess: size of subB relative to the area, 2 to 1
+    /* 0x8C */ CColiNode mInnerNode;
+    /* 0x140 */ CColiNode mOuterNode;
+    /* 0x1F4 */ f32 mOuterScale; // name-guess: size of mOuterNode relative to the area, 2 to 1
     /* 0x1F8 */ s16 mMsgTimer;   // name-guess: frames until mMsgId may be posted again
-    void clearBinding();
+    void hideArea();
     bool isInActiveArea(const ml::CVec3* target);
 };
 

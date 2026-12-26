@@ -53,7 +53,7 @@ public:
         FLAG_BUFFER = 0x2,  // mSlots is allocated
         FLAG_VISIBLE = 0x4,
         FLAG_GREY = 0x8,
-        FLAG_PAINT_MODE = 0x10  // `paintMode` of submitDraw (name-guess)
+        FLAG_PLACE = 0x10  // the scatter billboards follow the viewpoint (name-guess)
     };
 
     ml::CVec3 mPos;                  // 0x00

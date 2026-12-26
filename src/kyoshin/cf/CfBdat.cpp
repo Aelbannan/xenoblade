@@ -47,7 +47,7 @@ void cf::CfBdat::loadBdatFileTable() {
     gCurFldMapRow = 0;
     gCachedFldMapRow = 0;
     gFldMapRowTimer = 0.0f;
-    gpBdatFetchCache = nullptr;
+    gpCurPopList = nullptr;
     spBtlPsvSkillFileData = CBdat::getFP("BTL_PSVskill");
     spBtlPsvLinkFileData = CBdat::getFP("BTL_PSVlink");
     spBtlPssListFileData = CBdat::getFP("BTL_PSSlist");
@@ -163,7 +163,7 @@ void cf::CfBdat::loadMapBdatFileDataPointers(int mapId, int areaId) {
 BdatHeader* cf::CfBdat::spBtlPcListFileData;
 BdatHeader* cf::CfBdat::spBtlEneListFileData;
 BdatHeader* cf::CfBdat::spFldNpcListFileData;
-BdatHeader* gpBdatFetchCache;
+BdatHeader* gpCurPopList;
 BdatHeader* cf::CfBdat::spLandmarkListFileData;
 BdatHeader* cf::CfBdat::spCurRouteListFileData;
 BdatHeader* cf::CfBdat::spFldMapListFileData;
@@ -228,18 +228,18 @@ cf::CfBdat* cf::CfBdat::spInstance;
 cf::CfBdat cf::CfBdat::sInstance;
 
 // Drop the cached route table, then fetch name's file pointer.
-void cf::CfBdat::fetchCache(const char* name) {
+void cf::CfBdat::setPopList(const char* name) {
     BdatHeader* fp;
     if (name != nullptr) {
         fp = CBdat::getFP(name);
     } else {
         fp = nullptr;
     }
-    gpBdatFetchCache = fp;
+    gpCurPopList = fp;
 }
 
 // One past the last row id of the current map's route table.
-u32 cf::CfBdat::getTotalRows() {
+u32 cf::CfBdat::getCurRouteEndRow() {
     CBdat::getInstance();
     BdatHeader* table = ::cf::CfBdat::spCurRouteListFileData;
     return CBdat::getRowBase(table) + CBdat::getMaxRow(table);
@@ -247,7 +247,7 @@ u32 cf::CfBdat::getTotalRows() {
 
 // Find the FLD_maplist row whose resource name is the token
 // packed from (mapId, areaId); 0 when the table is missing or no row matches.
-int cf::CfBdat::lookupRes(u32 mapId, u32 areaId) {
+int cf::CfBdat::findMapRow(u32 mapId, u32 areaId) {
     BdatHeader* table = ::cf::CfBdat::getFldMapList();
     ml::FixStr<64> name(true);
     formatToken(name, packMapToken(mapId, areaId), 0, 0);
@@ -265,13 +265,13 @@ int cf::CfBdat::lookupRes(u32 mapId, u32 areaId) {
 
 // Remember the previous FLD_maplist row, reset the blend, and
 // select the row for the map.
-void cf::CfBdat::setResRow(u32 mapId, u32 areaId) {
+void cf::CfBdat::setCurMapRow(u32 mapId, u32 areaId) {
     gFldMapRowTimer = 0.0f;
     gCachedFldMapRow = gCurFldMapRow;
-    gCurFldMapRow = lookupRes(mapId, areaId);
+    gCurFldMapRow = findMapRow(mapId, areaId);
 }
 
-bool cf::CfBdat::unpackRes(u16* mapId, u16* areaId, int row) {
+bool cf::CfBdat::getMapAndAreaOfRow(u16* mapId, u16* areaId, int row) {
     CBdat::getInstance();
     u32 tok = parseTokenFile(getBdatStringColumnValue(
         ::cf::CfBdat::getFldMapList(), "resource", row).str);
@@ -281,7 +281,7 @@ bool cf::CfBdat::unpackRes(u16* mapId, u16* areaId, int row) {
 }
 
 // A landmark row's position (posX/posY/posZ are s16 columns).
-void cf::CfBdat::getPosXYZ(Vec* out, int row) {
+void cf::CfBdat::readLandmarkPos(Vec* out, int row) {
     CBdat::getInstance();
     BdatHeader* table = ::cf::CfBdat::spLandmarkListFileData;
     BdatValue vx = getBdatStringColumnValue(table, "posX", row);
@@ -338,8 +338,8 @@ u32 cf::CfBdat::getPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
     return result;
 }
 
-// Resource token of an ITM_wpnlist row (0 when out of range).
-u32 cf::CfBdat::getResByIndex(int row) {
+// The model of an ITM_wpnlist row (0 when out of range).
+u32 cf::CfBdat::getWeaponRes(int row) {
     u32 result = 0;
     if (row != 0) {
         BdatHeader* table = ::cf::CfBdat::spItmWpnListFileData;
@@ -351,37 +351,36 @@ u32 cf::CfBdat::getResByIndex(int row) {
     return result;
 }
 
-// Resolve a family/item id into an equip/resource handle.
-// Category 2 reads the ITM_wpnlist name column; 4..8 map onto CfBdat::getPcPartsRes slots.
-u32 cf::CfBdat::resolveItem(u32 owner, u16 itemId, u32 flags) {
+// The model of a weapon or of a piece of equipment as `owner` wears it. The kinds of equipment are the parts 1 to 5 of
+// getPcPartsRes.
+u32 cf::CfBdat::getItemRes(u32 owner, u16 itemId, u32 flags) {
     if (itemId == 0) {
         return 0;
     }
     u16 category;
     u16 index;
-    getItemFamilyBdat(itemId, &category, &index);
-    if (category == 2) {
+    getItemKindBdat(itemId, &category, &index);
+    if (category == ITEM_KIND_WEAPON) {
         return parseTokenFile(getBdatStringColumnValue(
             ::cf::CfBdat::spItmWpnListFileData, "resource", (s32)index).str);
     }
     u32 slot = 0;
-    if (category == 4) {
+    if (category == ITEM_KIND_HEAD) {
         slot = 1;
-    } else if (category == 5) {
+    } else if (category == ITEM_KIND_BODY) {
         slot = 2;
-    } else if (category == 6) {
+    } else if (category == ITEM_KIND_ARM) {
         slot = 3;
-    } else if (category == 7) {
+    } else if (category == ITEM_KIND_WAIST) {
         slot = 4;
-    } else if (category == 8) {
+    } else if (category == ITEM_KIND_LEGG) {
         slot = 5;
     }
     return getPcPartsRes(owner, (s16)index, slot, flags);
 }
 
-// A byte column of the current weapon table; `which` picks the
-// battle or default mount column.
-u16 cf::CfBdat::getMountValue(int row, int which) {
+// The mount of a weapon as the table has it, in battle or not. See getWeaponMount for the mount of one hand.
+u16 cf::CfBdat::getWeaponMountColumn(int row, int which) {
     u16 result = 0;
     if (row != 0) {
         CBdat::getInstance();
@@ -424,14 +423,14 @@ const char* cf::CfBdat::getItemName(u16 index) {
     };
     return bdatNameColumn(tables[type], id);
 }
-// Weapon-id translator: ids with top-5-bit tag 5 pass through; other
-// nonzero ids index the ITM_wpnlist table via its name column.
-u32 cf::CfBdat::resolveWpnTok(u32 token) {
+
+// The model of a weapon: `token` is one already, or a row of ITM_wpnlist.
+u32 cf::CfBdat::toWeaponRes(u32 token) {
     if (token != 0) {
         if ((token >> 27) == RES_KIND_MODEL_WEAPON) {
             return token;
         }
-        return getResByIndex((u16)token);
+        return getWeaponRes((u16)token);
     }
     return 0;
 }
@@ -472,7 +471,7 @@ int lookupExwpTag(const char* tag) {
     return 0;
 }
 
-const char* cf::CfBdat::getBdatStringEntry(u16 index) {
+const char* cf::CfBdat::getExwpTag(u16 index) {
     return sBdatExwpTags[index];
 }
 

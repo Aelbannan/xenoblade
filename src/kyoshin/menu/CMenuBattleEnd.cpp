@@ -18,7 +18,7 @@ CMenuBattleEnd::CMenuBattleEnd(CScn* scene, u8 mode, u32 number)
     mNumber = number;
 
     for (int i = 0; i < 4; i++) {
-        mEntries[i].flag = 0;
+        mEntries[i].mode = 0;
         mEntries[i].number = 0;
     }
 }
@@ -136,9 +136,9 @@ void CMenuBattleEnd::advanceQueue() {
 
     for (u8 i = 0; i < 4; i++) {
         BattleEndEntry* e = &mEntries[i];
-        if (e->flag == MODE_NONE) continue;
+        if (e->mode == MODE_NONE) continue;
 
-        switch (e->flag) {
+        switch (e->mode) {
         case MODE_BATTLE:
             mCurAnim = mBattleAnim;
             setLayoutTextBoxNumber(mLayout, "txt_num_b00", e->number);
@@ -157,7 +157,7 @@ void CMenuBattleEnd::advanceQueue() {
             mLayout->BindAnimation(mCurAnim);
             mLayout->SetAnimationEnable(mCurAnim, true);
             mLayout->Animate(0);
-            e->flag = MODE_NONE;
+            e->mode = MODE_NONE;
             e->number = 0;
             playUISound(0x2c);
             return;
@@ -170,12 +170,13 @@ void CMenuBattleEnd::advanceQueue() {
 
 // Queues a request; there is room for four.
 void CMenuBattleEnd::queueEntry(u8 mode, u32 number) {
+    // Closes the gaps first.
     BattleEndEntry packed[4];
     u8 count = 0;
 
     for (int i = 0; i < 4; i++) {
-        if (mEntries[i].flag != 0) {
-            packed[count].flag = mEntries[i].flag;
+        if (mEntries[i].mode != 0) {
+            packed[count].mode = mEntries[i].mode;
             packed[count].number = mEntries[i].number;
             count++;
         }
@@ -185,16 +186,16 @@ void CMenuBattleEnd::queueEntry(u8 mode, u32 number) {
     if (used < 4) {
         for (s16 i = 0; i < 4; i++) {
             if (i >= used) {
-                mEntries[i].flag = 0;
+                mEntries[i].mode = 0;
                 mEntries[i].number = 0;
             } else {
-                mEntries[i].flag = packed[i].flag;
+                mEntries[i].mode = packed[i].mode;
                 mEntries[i].number = packed[i].number;
             }
         }
-        BattleEndEntry& ap = mEntries[count];
-        ap.flag = mode;
-        ap.number = number;
+        BattleEndEntry& entry = mEntries[count];
+        entry.mode = mode;
+        entry.number = number;
     }
 }
 

@@ -6,21 +6,21 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <math.h>
 
-// The play clock, the calendar and the frame timer.
+// The play clock, the calendar and the frame playTime.
 
 // name-guess; CfResReloadImpl uses the constant, too.
 const float gCfTFrameRate = 30.0f;
-u32 gCfTEventFrameCounter;
-f32 gCfTPlayClockSeconds;
-f32 gCfTPlayClockPrevSeconds;
+u32 gCfTSceneFrames;
+f32 gCfTPlayClock;
+f32 gCfTPlayClockPrev;
 f32 gCfTPlayClockRemainder;
 u8 gCfTPlayClockFlags;
-u32 gCfTClockDisplayFrame;
-CfFrameTimer gCfTFrameTimer;
+u32 gCfTPlayTimeFrames;
+CfPlayTime gCfTPlayTime;
 f32 gCfTPlayRate = 1.0f;
 u16 gCfTCalendarDay = 1;
 u16 gCfTCalendarYear = 1;
-u16 gCfTFrameCounter[4] = {1, 0, 0, 0};
+u16 gCfTPlayClockSpeed[4] = {1, 0, 0, 0};
 u16 gCfTFallbackHourTable[6] = {6, 12, 18, 0, 0, 0};
 u16 gCfTFallbackMinuteTable[6] = {30, 30, 30, 30, 0, 0};
 
@@ -44,165 +44,145 @@ void setPlayClockPal(int isPal) {
 
 bool isTvPal() { return CDeviceVI::isTvFormatPal(); }
 
-// The play time.
-float getPlayClockTime() {
-    if (gCfTPlayClockSeconds < gCfTPlayClockPrevSeconds) {
-        return gCfTPlayRate * (float)gCfTFrameCounter[0];
+// How far the clock went in the last frame.
+float getPlayClockStep() {
+    if (gCfTPlayClock < gCfTPlayClockPrev) {
+        return gCfTPlayRate * (float)gCfTPlayClockSpeed[0];
     }
-    return gCfTPlayClockSeconds - gCfTPlayClockPrevSeconds;
+    return gCfTPlayClock - gCfTPlayClockPrev;
 }
 
-// Per-frame play-clock update: refresh the frame-delta scalar from the bdat
-// flag, advance the shared clock by the u16 frame counter (Kahan-style
-// residual kept in gCfTPlayClockRemainder), then roll the elapsed-time counters once
-// the clock passes the display threshold.
+// Advances the clock by one frame, and the calendar when a day is over.
 void updatePlayClock() {
     if (cf::CfRes::getScene()) {
         gCfTPlayRate = cf::CfRes::getScene()->getFrameDelta();
     }
     int paused = gCfTPlayClockFlags & PLAY_CLOCK_PAUSED;
-    float oldClock = gCfTPlayClockSeconds;
-    gCfTPlayClockPrevSeconds = oldClock;
+    float oldClock = gCfTPlayClock;
+    gCfTPlayClockPrev = oldClock;
     if (!paused) {
         // Advances the clock. What the addition loses is kept in gCfTPlayClockRemainder.
-        float delta = gCfTPlayRate * (float)(u32)gCfTFrameCounter[0];
+        float delta = gCfTPlayRate * (float)(u32)gCfTPlayClockSpeed[0];
         float sum = gCfTPlayClockRemainder + delta;
-        gCfTPlayClockSeconds = oldClock + sum;
-        float error = gCfTPlayClockSeconds - oldClock;
+        gCfTPlayClock = oldClock + sum;
+        float error = gCfTPlayClock - oldClock;
         gCfTPlayClockRemainder = sum - error;
-        oldClock = gCfTPlayClockSeconds;
+        oldClock = gCfTPlayClock;
     }
     if ((float)(double)oldClock >= 43200.0f) {
-        // Elapsed-day / year counters roll over once the clock passes the
-        // display threshold.
         if (++gCfTCalendarDay > 365) {
             gCfTCalendarDay = 1;
             if (++gCfTCalendarYear > 9999) {
                 gCfTCalendarYear = 9999;
             }
         }
-        // Keeps the rest of the half day.
-        float t = (float)fmod(gCfTPlayClockSeconds, 43200.0);
+        // Keeps what goes beyond midnight.
+        float t = (float)fmod(gCfTPlayClock, 43200.0);
         gCfTPlayClockRemainder = 0.0f;
-        gCfTPlayClockSeconds = t;
+        gCfTPlayClock = t;
     }
 }
 
 void resetPlayClock(float v) {
     float c = 0.0f;
-    gCfTPlayClockSeconds = v;
-    gCfTPlayClockPrevSeconds = v;
+    gCfTPlayClock = v;
+    gCfTPlayClockPrev = v;
     gCfTPlayClockRemainder = c;
 }
 
-// Set the play clock to hour:minute (clock units: 1800 per hour, 30 per
-// minute), remembering the previous value; the seconds argument is unused.
-// First reports the current time as truncated u16 hour/minute.
+// Sets the clock. The seconds are not used, and the old time of day is computed for nothing.
 void setPlayClock(u32 hour, u32 minute, u32 second) {
     int y;
-    int x = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
-    y = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
+    int x = (int)(float)fmod(gCfTPlayClock / 1800.0f, 24.0);
+    y = (int)(float)fmod(gCfTPlayClock / 30.0f, 60.0);
     // The result is not used.
-    fmod(gCfTPlayClockSeconds, 43200.0);
+    fmod(gCfTPlayClock, 43200.0);
     findTimeOfDay((u16)x, (u16)y);
-    gCfTPlayClockPrevSeconds = gCfTPlayClockSeconds;
-    gCfTPlayClockSeconds = 1800.0f * (float)hour + 30.0f * (float)minute;
+    gCfTPlayClockPrev = gCfTPlayClock;
+    gCfTPlayClock = 1800.0f * (float)hour + 30.0f * (float)minute;
     gCfTPlayClockRemainder = 0.0f;
 }
 
-// Set the clock hour, keeping the current minute (with its fraction).
+// Sets the hour and keeps the minute.
 void setPlayClockHour(u32 hour) {
-    float minute = (float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
-    gCfTPlayClockSeconds = 1800.0f * (float)hour + 30.0f * minute;
+    float minute = (float)fmod(gCfTPlayClock / 30.0f, 60.0);
+    gCfTPlayClock = 1800.0f * (float)hour + 30.0f * minute;
     gCfTPlayClockRemainder = 0.0f;
 }
 
 // Sets the minute. The part for the hour is computed with the same formula (/30 mod 60), probably a mistake.
 void setPlayClockMinute(u32 minute) {
-    u16 kept = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
-    gCfTPlayClockSeconds = 1800.0f * (float)kept + 30.0f * (float)minute;
+    u16 kept = (int)(float)fmod(gCfTPlayClock / 30.0f, 60.0);
+    gCfTPlayClock = 1800.0f * (float)kept + 30.0f * (float)minute;
     gCfTPlayClockRemainder = 0.0f;
 }
 
-// Current clock as hour (mod 24) and minute (mod 60); returns the second of
-// the day (the clock runs at 0.5 units per second).
+// The hour and the minute; returns the second of the day, cut to 16 bits.
 u16 getPlayClock(u16* hour, u16* minute) {
-    *hour = (u16)(int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
-    *minute = (u16)(int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
-    return (u16)(int)(2.0f * (float)fmod(gCfTPlayClockSeconds, 43200.0));
+    *hour = (u16)(int)(float)fmod(gCfTPlayClock / 1800.0f, 24.0);
+    *minute = (u16)(int)(float)fmod(gCfTPlayClock / 30.0f, 60.0);
+    return (u16)(int)(2.0f * (float)fmod(gCfTPlayClock, 43200.0));
 }
 
-// True during daytime: the current hour is in [6,17] (u16 wrap-around range
-// check).
+// From 6 to 18 o'clock.
 bool isDayTime() {
-    int frame = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
+    int hour = (int)(float)fmod(gCfTPlayClock / 1800.0f, 24.0);
     bool result = false;
     // Written with `+ 0x10000`, a plain `- 6` changes the code.
-    if ((u16)(frame + 0x10000 - 6) <= 11) {
+    if ((u16)(hour + 0x10000 - 6) <= 11) {
         result = 1;
     }
     return result;
 }
 
-// Play-time -> frame conversions: fmod the shared second counter against a
-// rate constant, round to int (frames).
 int getPlayClockHour() {
-    return (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
+    return (int)(float)fmod(gCfTPlayClock / 1800.0f, 24.0);
 }
 
 int getPlayClockMinute() {
-    return (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
+    return (int)(float)fmod(gCfTPlayClock / 30.0f, 60.0);
 }
 
 int getPlayClockSecond() {
-    return (int)(2.0f * (float)fmod(gCfTPlayClockSeconds, 30.0));
+    return (int)(2.0f * (float)fmod(gCfTPlayClock, 30.0));
 }
 
-void setPlayClockSpeed(int val) { gCfTFrameCounter[0] = val; }
+void setPlayClockSpeed(int val) { gCfTPlayClockSpeed[0] = val; }
 
-u32 getPlayClockSpeed() { return gCfTFrameCounter[0]; }
+u32 getPlayClockSpeed() { return gCfTPlayClockSpeed[0]; }
 
-// Resolve the current clock time from the bdat table: the column names for
-// the given mode are picked from the string table, the cells read back as
-// bytes (minutes*60 + seconds). Falls back to the static u16 tables when the
-// bdat file or the column is unavailable.
-int getTimeOfDayStart(int mode) {
+// The minute of the day at which a time of day (1 morning, 2 day, 3 evening, 4 night) begins on this map; from the
+// fallback tables when there is no map table.
+int getTimeOfDayStart(int timeOfDay) {
     CBdat::getInstance();
     BdatHeader* bdat = cf::CfGameManager::getFldMapList();
     int row = (int)cf::CfGameManager::getMapId();
     if (bdat != nullptr) {
-        const char* pMin = nullptr;
-        const char* pSec = nullptr;
-        if (mode == 1) {
-            pMin = "morning_h";
-            pSec = "morning_m";
-        } else if (mode == 2) {
-            pMin = "daytime_h";
-            pSec = "daytime_m";
-        } else if (mode == 3) {
-            pMin = "evening_h";
-            pSec = "evening_m";
-        } else if (mode == 4) {
-            pMin = "night_h";
-            pSec = "night_m";
+        const char* hourColumn = nullptr;
+        const char* minuteColumn = nullptr;
+        if (timeOfDay == 1) {
+            hourColumn = "morning_h";
+            minuteColumn = "morning_m";
+        } else if (timeOfDay == 2) {
+            hourColumn = "daytime_h";
+            minuteColumn = "daytime_m";
+        } else if (timeOfDay == 3) {
+            hourColumn = "evening_h";
+            minuteColumn = "evening_m";
+        } else if (timeOfDay == 4) {
+            hourColumn = "night_h";
+            minuteColumn = "night_m";
         }
-        if (pMin != nullptr) {
-            // The bdat cell word is left-justified: a u8 column value is the
-            // word's leading byte, read back through the union.
-            BdatValue vMin = getBdatStringColumnValue(bdat, pMin, row);
-            BdatValue vSec = getBdatStringColumnValue(bdat, pSec, row);
-            return vMin.b * 60 + vSec.b;
+        if (hourColumn != nullptr) {
+            BdatValue hour = getBdatStringColumnValue(bdat, hourColumn, row);
+            BdatValue minute = getBdatStringColumnValue(bdat, minuteColumn, row);
+            return hour.b * 60 + minute.b;
         }
     }
-    return gCfTFallbackHourTable[mode] * 60 + gCfTFallbackMinuteTable[mode];
+    return gCfTFallbackHourTable[timeOfDay] * 60 + gCfTFallbackMinuteTable[timeOfDay];
 }
 
-// Select the play-time display mode for the given minute-of-day `target`
-// (minute + hour*60). Fetches the four bdat start times start[1..4] (1-based by
-// mode), pairs each with the next mode's start end[i] (mode 4 wraps to 1),
-// and returns the first mode whose [start, end) minute window holds the
-// target; a window whose end is before its start wraps past the 0x5A0-minute
-// day. Falls back to mode 4.
+// The time of day (1 to 4) of a minute. Each one lasts until the next one begins, also beyond midnight.
 int findTimeOfDay(u16 hour, u16 minute) {
     u16 target = minute + hour * 60;
     // Only the entries 1 to 4 are used.
@@ -219,7 +199,7 @@ int findTimeOfDay(u16 hour, u16 minute) {
     }
     for (i = 1; i <= 4; i++) {
         if (end[i] < start[i]) {
-            if (target < (u16)(end[i] + 0x5a0) || (target >= start[i] && target < 0x5a0)) return i;
+            if (target < (u16)(end[i] + 1440) || (target >= start[i] && target < 1440)) return i;
         } else {
             if (target >= start[i] && target < end[i]) return i;
         }
@@ -227,67 +207,61 @@ int findTimeOfDay(u16 hour, u16 minute) {
     return 4;
 }
 
-// Truncated frame counts of the two play-time rates, passed to the
-// file-event entry matcher as u16 pairs. The intermediate fmod against
-// the 43200.0 period is a discarded calibration call kept for side effects.
 int getClockTimeOfDay() {
-    int a = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
-    int b = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
-    fmod(gCfTPlayClockSeconds, 43200.0);
+    int a = (int)(float)fmod(gCfTPlayClock / 1800.0f, 24.0);
+    int b = (int)(float)fmod(gCfTPlayClock / 30.0f, 60.0);
+    fmod(gCfTPlayClock, 43200.0);
     return findTimeOfDay((u16)a, (u16)b);
 }
 
-// Advances the timer of the file event (60ths of a second, seconds and minutes) once the frame counter has reached its
-// limit for PAL or NTSC.
-void advanceFrameTimer() {
-    gCfTClockDisplayFrame++;
+// Counts the play time that the menus and the save files show; a second has 25 (PAL) or 30 frames.
+void advancePlayTime() {
+    gCfTPlayTimeFrames++;
     int pal = CDeviceVI::isTvFormatPal();
-    if (gCfTClockDisplayFrame >= (pal ? 25 : 30)) {
-        gCfTClockDisplayFrame = 0;
-        CfFrameTimer t;
-        t.raw = gCfTFrameTimer.raw;
-        t.subsec++;
-        gCfTFrameTimer.raw = t.raw;
-        if (t.subsec >= 60) {
-            t.subsec = 0;
-            t.sec++;
-            gCfTFrameTimer.raw = t.raw;
-            if (t.sec >= 60) {
-                t.sec = 0;
-                gCfTFrameTimer.raw = t.raw;
-                if (t.min < 9999) {
-                    t.min++;
-                    gCfTFrameTimer.raw = t.raw;
+    if (gCfTPlayTimeFrames >= (pal ? 25 : 30)) {
+        gCfTPlayTimeFrames = 0;
+        CfPlayTime time;
+        time.raw = gCfTPlayTime.raw;
+        time.seconds++;
+        gCfTPlayTime.raw = time.raw;
+        if (time.seconds >= 60) {
+            time.seconds = 0;
+            time.minutes++;
+            gCfTPlayTime.raw = time.raw;
+            if (time.minutes >= 60) {
+                time.minutes = 0;
+                gCfTPlayTime.raw = time.raw;
+                if (time.hours < 9999) {
+                    time.hours++;
+                    gCfTPlayTime.raw = time.raw;
                 }
             }
         }
     }
 }
 
-// Read-only getter for the file event frame timer.
-u32 getFrameTimer() {
-    return gCfTFrameTimer.raw;
+u32 getPlayTime() {
+    return gCfTPlayTime.raw;
 }
 
-void setFrameTimer(u32* value) {
-    gCfTFrameTimer.raw = *value;
+void setPlayTime(u32* value) {
+    gCfTPlayTime.raw = *value;
 }
 
-// Reset the file-event state: clear the shared counters/flags and restart the
-// frame timer with only the minute counter preserved.
-void resetEventClock() {
-    CfFrameTimer timer;
-    timer.raw = gCfTFrameTimer.raw;
-    gCfTEventFrameCounter = 0;
-    gCfTPlayClockSeconds = 0.0f;
-    gCfTPlayClockPrevSeconds = 0.0f;
+// Sets everything to the beginning.
+void resetClocks() {
+    CfPlayTime playTime;
+    playTime.raw = gCfTPlayTime.raw;
+    gCfTSceneFrames = 0;
+    gCfTPlayClock = 0.0f;
+    gCfTPlayClockPrev = 0.0f;
     gCfTPlayClockRemainder = 0.0f;
     gCfTCalendarDay = 1;
     gCfTCalendarYear = 1;
     gCfTPlayClockFlags = 0;
-    timer.min = 0;
-    timer.subsec = 0;
-    timer.sec = 0;
-    gCfTFrameTimer.raw = timer.raw;
-    gCfTClockDisplayFrame = 0;
+    playTime.hours = 0;
+    playTime.seconds = 0;
+    playTime.minutes = 0;
+    gCfTPlayTime.raw = playTime.raw;
+    gCfTPlayTimeFrames = 0;
 }

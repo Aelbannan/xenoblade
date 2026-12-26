@@ -894,7 +894,6 @@ void* MemManager::getMaxAllocData(ALLOC_HANDLE handle) {
 
     maxSize = maxBlock->size;
 
-    //You wrote getMaxBlock, why not use it???
     for (it = maxBlock; it != nullptr; it = it->next) {
         size = it->size;
 
@@ -1011,7 +1010,6 @@ void* operator new[](size_t size, mtl::ALLOC_HANDLE handle, int align) {
     return mtl::MemManager::allocate(handle, size, align);
 }
 
-//No way they did this shit
 #pragma ecplusplus on
 
 //Stub global new operator. Why not just hand off to MemManager?

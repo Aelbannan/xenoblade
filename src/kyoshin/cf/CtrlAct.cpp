@@ -384,19 +384,19 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionEntry::AI_ACTION_WAKE: {
             cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
             mPlayer->startAct(cf::ACTION_COMMAND, 0, 1, 1);
-            CCharVoiceMan::enqueueCtrlActVoiceA(mPlayer, src);
+            CCharVoiceMan::enqueueWakeVoice(mPlayer, src);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_HELP_UP: {
             cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
             mPlayer->startAct(cf::ACTION_COMMAND, 0, 0, 1);
-            CCharVoiceMan::enqueueCtrlActVoiceB(mPlayer, src);
+            CCharVoiceMan::enqueueHelpUpVoice(mPlayer, src);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_ENCOURAGE: {
             cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
             mPlayer->startAct(cf::ACTION_COMMAND, 0, 2, 1);
-            CCharVoiceMan::enqueueCtrlActVoiceC(mPlayer, src);
+            CCharVoiceMan::enqueueEncourageVoice(mPlayer, src);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_CIRCLE:
@@ -658,7 +658,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
         this->mPlayer->clearStatusId(cf::BATTLE_STATUS_GUARD_STANCE);
         return 1;
     }
-    if (isBattleStatusKind3(atk->mStType)) {
+    if (isHeldStatus(atk->mStType)) {
         if (this->mPlayer->mHeldStatusId != 0) {
             u8 v = cf::CBattleManager::getInstance()->mChain.mHead.mState;
             bool chaining = cf::CHAIN_STATE_START <= v && v <= cf::CHAIN_STATE_END_VOICES;
@@ -1210,7 +1210,7 @@ void cf::CtrlAct::warpBehind() {
     stopAct();
 }
 
-// Sways to and fro for two seconds while status 0xB is active.
+// Sways to and fro for two seconds while it has an order.
 void cf::CtrlAct::swayAround() {
     cf::CfObjectActor* player = this->mPlayer;
     if (!player->hasActorStatus(cf::ACTOR_STATE_ANY_ORDER)) {
@@ -1306,22 +1306,22 @@ void cf::CtrlAct::resetApproach() {
 // other party members that is away from it; everyone else picks at random.
 void cf::CtrlAct::pickCircleDir() {
     if (this->mPlayer->isKind(cf::CfObject::KIND_PC)) {
-        cf::CfObjectActor* foes[2] = {nullptr, nullptr};
+        cf::CfObjectActor* others[2] = {nullptr, nullptr};
         f32 distances[2] = {0.0f, 0.0f};
         ml::CVec3 offsets[2];
-        u32 masks[3] = {0x10, 0x100000, 0x200000};
+        u32 members[3] = {CfObjEnumList::ENUM_LEADER, CfObjEnumList::ENUM_MEMBER_2, CfObjEnumList::ENUM_MEMBER_3};
         u8 count = 0;
         for (int i = 0; i < 3; i++) {
-            cf::CfObjectActor* foe = nullptr;
+            cf::CfObjectActor* member = nullptr;
             CfEnumListHolder holder;
-            holder.get()->startEnumObjects(masks[i], 0);
+            holder.get()->startEnumObjects(members[i], 0);
             int id = holder.get()->findFirstUnmarkedId();
             if (id != 0) {
-                foe = static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(findObjectById(id)));
+                member = static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(findObjectById(id)));
             }
-            if (foe != nullptr && foe != this->mPlayer) {
-                foes[count] = foe;
-                offsets[count] = *foe->getPosVector() - *this->mPlayer->getPosVector();
+            if (member != nullptr && member != this->mPlayer) {
+                others[count] = member;
+                offsets[count] = *member->getPosVector() - *this->mPlayer->getPosVector();
                 distances[count] = PSVECMag(offsets[count]);
                 count++;
             }
@@ -1499,8 +1499,8 @@ bool cf::CtrlAct::isMoveBlocked() {
     return true;
 }
 
-// Looks at the ground 0.8 metres ahead and sets the mStateFlags bits 2, 4 and 8. Returns
-// nonzero when there is none, or when it hurts or is too deep.
+// Looks at the ground 0.8 metres ahead and sets the STATE_GROUND_ bits of mStateFlags. Returns nonzero when there is
+// none, or when it hurts or is too deep.
 int cf::CtrlAct::checkGroundAhead(int flag) {
     this->mStateFlags &= ~STATE_GROUND_ALL;
     cf::CActParamAnimGame* target = this->mPlayer->mTarget[0];

@@ -978,7 +978,7 @@ void cf::CfPopManager::update(f32 range) {
         mIsScanRequested = 1;
         return;
     }
-    if (CfGameManager::isFieldBlockedByFlag() || gmGameFlags.test(GAME_MASK_REALTIME_EVENT)) {
+    if (CfGameManager::isEventScriptRunning() || gmGameFlags.test(GAME_MASK_REALTIME_EVENT)) {
         return;
     }
     if (gmGameFlags.test(GAME_FLAG_EVENT) && !(gmPauseFlags & (PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP))) {
@@ -994,7 +994,7 @@ void cf::CfPopManager::update(f32 range) {
     bool isPaused = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP);
     bool isAfterEvent = gmManagerFlags.test(MANAGER_FLAG_SPAWN_AT_ONCE);
     int timeOfDay = getClockTimeOfDay();
-    u32 eventFrame = gCfTEventFrameCounter;
+    u32 sceneFrames = gCfTSceneFrames;
     bool waitPop = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP);
     bool lowMemory = gmPauseFlags.test(PAUSE_FLAG_LOW_MEMORY);
     int isGimmickRange = getGimmickGlobal() ? (getGimmickGlobal()->mFlags >> 15) & 1 : 0;
@@ -1015,7 +1015,7 @@ void cf::CfPopManager::update(f32 range) {
     }
     bool hasRangeChanged = mScanRange != range;
     mScanRange = range;
-    if (mIsScanRequested != 0 || (eventFrame & 3) == 0 || timeOfDay != mTimeOfDay || isPaused || isAfterEvent || hasRangeChanged) {
+    if (mIsScanRequested != 0 || (sceneFrames & 3) == 0 || timeOfDay != mTimeOfDay || isPaused || isAfterEvent || hasRangeChanged) {
         releaseEmptyParties();
         collectNearPoints(player->getPosVector(), range);
         if (!isPaused && !isAfterEvent && mIsScanRequested == 0) {
@@ -1366,7 +1366,7 @@ void cf::CfPopManager::spawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isPart
     if (forcedKind != 0) {
         kind = forcedKind;
     } else {
-        kind = rollBoxContents(row, isParty);
+        kind = rollEnemyDrop(row, isParty);
     }
     sPopDropActive = 0;
     if (kind == 0) return;
@@ -1379,7 +1379,7 @@ void cf::CfPopManager::spawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isPart
     box->setObjScale(1.5f);
     box->mDropperId = id;
     addTboxInfo(box);
-    cf::CfSoundMan::playActorSound(0, sPopDropSoundIds[kind], 0, 0, 1.0f);
+    cf::CfSoundMan::playSound(0, sPopDropSoundIds[kind], 0, 0, 1.0f);
 }
 
 // The box comes with the last enemy of a party, or with an enemy that is in none.

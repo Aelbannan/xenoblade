@@ -50,17 +50,22 @@ enum CharaSkill {
     SKILL_STR_UP_AT_FULL_HP = 0x4,
     SKILL_ARM_PHY_UP = 0x9,
     SKILL_ARM_PHY_UP_AT_LOW_HP = 0xA, // at most half, as the other LOW_HP skills
+    SKILL_LIGHT_ARMOUR_UP = 0xB, // the values of the worn light armour
+    SKILL_MEDIUM_ARMOUR_UP = 0xC,
+    SKILL_HEAVY_ARMOUR_UP = 0xD,
     SKILL_ETH_ADD = 0x10,
     SKILL_ETH_UP_AT_LOW_HP = 0x11,
     SKILL_ETH_UP_ON_ALLY_WIN = 0x13, // another member has defeated an enemy
     SKILL_AGI_ADD = 0x14,
     SKILL_EVASION_ADD = 0x15,
     SKILL_EVASION_ADD_AT_LOW_HP = 0x16,
+    SKILL_UNARMOURED_EVASION = 0x1A,
     SKILL_LOW_TENSION_HIT_UP = 0x1D, // low tension makes it miss less
     SKILL_RESIST_ADD = 0x1E, // physical and ether
     SKILL_PARTY_RESIST_ADD = 0x1F,
     SKILL_ARM_PHY_ADD = 0x22,
     SKILL_ARM_ETH_ADD = 0x23,
+    SKILL_HEAVY_ARMOUR_ARM_ETH_ADD = 0x24, // for each piece
     SKILL_MAX_HP_UP = 0x25,
     SKILL_GUARD_RATE_ADD = 0x27,
     SKILL_GUARD_RATE_ADD_AT_LOW_HP = 0x28,
@@ -73,6 +78,8 @@ enum CharaSkill {
     SKILL_ATTACK_SPEED_UP_ON_MISS = 0x32,
     SKILL_ATTACK_SPEED_UP_ON_COMMU = 0x34, // the party, when an encouragement succeeds
     SKILL_ATTACK_SPEED_UP_ON_WIN = 0x35, // the party
+    SKILL_TENSION_WHEN_HIT = 0x37,
+    SKILL_TP_WHEN_HIT = 0x38,
     SKILL_VISION_TP = 0x39, // TP at the end of a vision
     SKILL_CRITICAL_TENSION = 0x3A,
     SKILL_ARTS_TENSION = 0x3B,
@@ -80,8 +87,16 @@ enum CharaSkill {
     SKILL_HEAL_UP = 0x3D, // of arts that heal
     SKILL_HEAL_TAKEN_UP = 0x3E,
     SKILL_HEAL_UP_FOR_LOW_HP = 0x3F,
+    SKILL_CHAIN_HEAL_UP = 0x40, // in a chain attack
+    SKILL_VISION_HEAL_UP = 0x41, // in the turn that changes a vision
     SKILL_WATER_HEAL_UP = 0x42,
+    SKILL_CRITICAL_HEALS = 0x45, // a share of the full HP
+    SKILL_HEAL_WHEN_HIT_NEAR_SHULK = 0x46, // by chance, below 30 percent HP
     SKILL_HEAL_ON_COMMU = 0x47,
+    SKILL_CHAIN_DAMAGE_UP = 0x4A,
+    SKILL_CHAIN_DAMAGE_UP_WITH_SHULK = 0x4B, // while Shulk is in the chain
+    SKILL_VISION_DAMAGE_UP = 0x4C,
+    SKILL_VISION_DAMAGE_UP_FOR_SHULK = 0x4D, // while the player leads with Shulk
     SKILL_ETHER_UP = 0x4E, // but electric and wind arts hurt it more
     SKILL_PHYS_DAMAGE_CUT = 0x4F,
     SKILL_ETHER_DAMAGE_CUT = 0x50,
@@ -96,6 +111,10 @@ enum CharaSkill {
     SKILL_COUNTER_CRITICAL = 0x59,
     SKILL_DOUBLE_ATTACK_CRITICAL = 0x5A,
     SKILL_SPIKE_UP = 0x5B, // also COUNTER_DAMAGE
+    SKILL_CAST_FASTER = 0x5C,
+    SKILL_HEAL_CAST_FASTER = 0x5D,
+    SKILL_RECAST_FASTER_BY_DAY = 0x5E,
+    SKILL_RECAST_FASTER_AT_NIGHT = 0x5F,
     SKILL_COMMU_GAUGE_UP = 0x61, // party gauge for an encouragement
     SKILL_ARTS_HATE_DOWN = 0x64,
     SKILL_KEEPS_TENSION = 0x65, // when it is defeated
@@ -111,6 +130,7 @@ enum CharaSkill {
     SKILL_DAMAGE_HATE_UP = 0x6F,
     SKILL_UNARMOURED_HATE_UP = 0x70,
     SKILL_HELD_STATUS_HATE_DOWN = 0x71,
+    SKILL_MOVE_SPEED_UP = 0x72,
     SKILL_TENSION_KEPT_BY_SHULK = 0x73, // does not reach the lowest level while Shulk is in the party
     SKILL_MISS_TENSION = 0x74, // also for blocked and guarded blows
     SKILL_HELD_STATUS_LONGER = 0x75,
@@ -139,11 +159,16 @@ enum CharaSkill {
     SKILL_EXCHANGE_VALUE_UP = 0x8F,
     SKILL_CRYSTAL_FEVER_UP = 0x90,
     SKILL_MINE_CHANCE_UP = 0x91,
+    SKILL_RARE_DROP_RATE_UP = 0x92,
     SKILL_PRICE_UP = 0x93,
+    SKILL_SUPER_RARE_DROP_RATE_UP = 0x94,
     SKILL_ARMOUR_UP = 0x95,
     SKILL_PARTY_ARMOUR_UP = 0x96,
+    SKILL_EQUIP_EVASION_CUT = 0x97, // takes away from what the worn armour gives or costs
     SKILL_AGI_UP_AT_LOW_HP = 0x98,
-    SKILL_BACK_ARTS_UP = 0x9C
+    SKILL_UNARMOURED_AGI_UP = 0x99,
+    SKILL_BACK_ARTS_UP = 0x9C,
+    SKILL_HEAL_RECAST_FASTER = 0x9D
 };
 
 // The skills and the affinity of a character: 11 slots of six skill entries each and a bit for each skill it has. The
@@ -218,7 +243,7 @@ public:
     }
 
     u32 testIdBit(u32 id) { return TestBit(id); }
-    // Inline reads with u8 indices (CPartyState CPartyState::scaleSlotPane masks the
+    // Inline reads with u8 indices (CPartyState CPartyState::setSkillGauge masks the
     // loop counter for this lookup only).
     const CPcKizunaSlotEntry& getEntry(u8 slot, u8 idx) const { return slots[slot].entries[idx]; }
     s32 getSp(u8 row) const { return mRowSp[row]; }

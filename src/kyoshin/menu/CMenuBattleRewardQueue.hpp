@@ -40,5 +40,5 @@ struct CMenuBattleRewardQueue {
 
     void build(u8 index); // name-guess
     void enqueue(u32 exp, u32 ap, u32 pp);
-    void draw();
+    void showNext(); // name-guess
 };

@@ -35,7 +35,7 @@ void CMenuQuestLog::Init() {
     mTitleAHelp.load();
 
     mQstLogList = CQstLogList((u16)mQuestId);
-    mQstLogList.LoadArc();
+    mQstLogList.Load();
 
     mQstLogInfo = CQstLogInfo();
     mQstLogInfo.loadLayout();
@@ -75,46 +75,46 @@ void CMenuQuestLog::Move() {
             mainMenu->requestClose();
         }
         playUISound(6);
-        mState = QUEST_LOG_STATE_CLOSE_REQUEST;
+        mState = QUEST_LOG_STATE_CLOSED;
         mRemoveRequest = true;
     }
 
     switch (mState) {
     case QUEST_LOG_STATE_INIT:
-        open();
+        beginOpen();
         break;
-    case QUEST_LOG_STATE_WAIT_LIST:
-        gateList();
+    case QUEST_LOG_STATE_OPENING:
+        waitOpen();
         break;
     case QUEST_LOG_STATE_INPUT:
         handleInput();
         break;
-    case QUEST_LOG_STATE_READY:
-        markClosing();
+    case QUEST_LOG_STATE_CLOSING:
+        waitClose();
         break;
-    case QUEST_LOG_STATE_SELECT_ENTRY:
-        selectEntry();
+    case QUEST_LOG_STATE_LIST_CLOSING:
+        loadInfo();
         break;
     case QUEST_LOG_STATE_LOAD_INFO:
-        startInfo();
+        openInfo();
         break;
-    case QUEST_LOG_STATE_WAIT_INFO:
-        finishInfo();
+    case QUEST_LOG_STATE_INFO_OPENING:
+        waitInfoOpen();
         break;
-    case QUEST_LOG_STATE_CLOSE:
-        closeInfo();
+    case QUEST_LOG_STATE_INFO_INPUT:
+        handleInfoInput();
         break;
-    case QUEST_LOG_STATE_RESORT:
-        resortList();
+    case QUEST_LOG_STATE_INFO_CLOSING:
+        returnToList();
         break;
-    case QUEST_LOG_STATE_REOPEN:
-        reopenList();
+    case QUEST_LOG_STATE_LIST_REOPENING:
+        waitListReopen();
         break;
     }
 
     mBgTex.update();
     mTitleAHelp.updateHelp();
-    mQstLogList.FrameUpdate();
+    mQstLogList.Update();
     mQstLogInfo.update();
 }
 
@@ -148,14 +148,14 @@ CMenuQuestLog* CMenuQuestLog::create(CProcess* owner, CScn* scene, u32 questId) 
 
 bool CMenuQuestLog::isCreated() { return sInstance != nullptr; }
 
-void CMenuQuestLog::open() {
+void CMenuQuestLog::beginOpen() {
     if (mBgTex.isLoaded()) {
         if (mTitleAHelp.isInitialized()) {
             if (mQstLogList.IsReady()) {
                 if (mQstLogInfo.isLoaded()) {
                     mTitleAHelp.beginOpen();
-                    mQstLogList.BeginOpen();
-                    mState = QUEST_LOG_STATE_WAIT_LIST;
+                    mQstLogList.Open();
+                    mState = QUEST_LOG_STATE_OPENING;
                     playUISound(0x6d);
                 }
             }
@@ -163,7 +163,7 @@ void CMenuQuestLog::open() {
     }
 }
 
-void CMenuQuestLog::gateList() {
+void CMenuQuestLog::waitOpen() {
     if (mTitleAHelp.isIdle() && mQstLogList.IsIdle())
         mState = QUEST_LOG_STATE_INPUT;
 }
@@ -199,8 +199,8 @@ void CMenuQuestLog::handleInput() {
         mQstLogList.Confirm();
         if (!mQstLogList.IsIdle()) {
             mTitleAHelp.markReplayClose();
-            mQstLogList.BeginClose(0);
-            mState = QUEST_LOG_STATE_SELECT_ENTRY;
+            mQstLogList.Close(0);
+            mState = QUEST_LOG_STATE_LIST_CLOSING;
         } else {
             mTitleAHelp.layoutHelpRow(0x3c);
         }
@@ -210,8 +210,8 @@ void CMenuQuestLog::handleInput() {
             mTitleAHelp.layoutHelpRow(0x3c);
         } else {
             mTitleAHelp.beginClose();
-            mQstLogList.BeginClose(1);
-            mState = QUEST_LOG_STATE_READY;
+            mQstLogList.Close(1);
+            mState = QUEST_LOG_STATE_CLOSING;
         }
     } else if (up) {
         mQstLogList.ScrollUp();
@@ -222,22 +222,22 @@ void CMenuQuestLog::handleInput() {
     } else if (right) {
         mQstLogList.PageDown();
     } else if (sort) {
-        mQstLogList.ToggleSort();
+        mQstLogList.ToggleSortMenu();
         mTitleAHelp.layoutHelpRow(mQstLogList.IsSortMenuOpen() ? 0x3e : 0x3c);
     }
 }
 
 // The list has closed.
-void CMenuQuestLog::markClosing() {
+void CMenuQuestLog::waitClose() {
     if (mTitleAHelp.isIdle() && mQstLogList.IsIdle())
         mRemoveRequest = true;
 }
 
-void CMenuQuestLog::selectEntry()
-{
+// The list has closed: load the page of the quest under its cursor.
+void CMenuQuestLog::loadInfo() {
     CMenuQuestLog* base = this;
     if (base->mTitleAHelp.isIdle() && base->mQstLogList.IsIdle()) {
-        unsigned int value = base->mQstLogList.GetSelectedQuestLo();
+        unsigned int value = base->mQstLogList.GetSelectedQuestId();
         base->mQstLogInfo.setQuestId(static_cast<unsigned short>(value));
         base->mQstLogInfo.loadQuestTexts();
         base->mState = QUEST_LOG_STATE_LOAD_INFO;
@@ -245,24 +245,24 @@ void CMenuQuestLog::selectEntry()
 }
 
 // The page of the quest is there: open it.
-void CMenuQuestLog::startInfo() {
+void CMenuQuestLog::openInfo() {
     if (mQstLogInfo.isLoaded()) {
         mTitleAHelp.layoutHelpRow(0x3d);
         mTitleAHelp.reopenFromClose();
         mQstLogInfo.open();
-        mState = QUEST_LOG_STATE_WAIT_INFO;
+        mState = QUEST_LOG_STATE_INFO_OPENING;
     }
 }
 
 // The page is open.
-void CMenuQuestLog::finishInfo() {
+void CMenuQuestLog::waitInfoOpen() {
     if (mTitleAHelp.isIdle() && mQstLogInfo.isIdle()) {
-        mState = QUEST_LOG_STATE_CLOSE;
+        mState = QUEST_LOG_STATE_INFO_INPUT;
     }
 }
 
 // Input on the page: only closing.
-void CMenuQuestLog::closeInfo() {
+void CMenuQuestLog::handleInfoInput() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     bool close;
     if (cf::CfGameManager::isClassicController(-1)) {
@@ -273,22 +273,22 @@ void CMenuQuestLog::closeInfo() {
     if (close) {
         mTitleAHelp.markReplayClose();
         mQstLogInfo.close();
-        mState = QUEST_LOG_STATE_RESORT;
+        mState = QUEST_LOG_STATE_INFO_CLOSING;
     }
 }
 
 // The page has closed: open the list again.
-void CMenuQuestLog::resortList() {
+void CMenuQuestLog::returnToList() {
     if (mTitleAHelp.isIdle() && mQstLogInfo.isIdle()) {
         mTitleAHelp.layoutHelpRow(0x3c);
         mTitleAHelp.reopenFromClose();
-        mQstLogList.BeginOpen();
-        mState = QUEST_LOG_STATE_REOPEN;
+        mQstLogList.Open();
+        mState = QUEST_LOG_STATE_LIST_REOPENING;
     }
 }
 
 // The list is open again.
-void CMenuQuestLog::reopenList() {
+void CMenuQuestLog::waitListReopen() {
     if (mTitleAHelp.isIdle() && mQstLogList.IsIdle()) {
         mState = QUEST_LOG_STATE_INPUT;
     }

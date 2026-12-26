@@ -46,38 +46,38 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(CScnEnvLgtCtrlHeader* data, s32 lightCap) {
     mFogCtl = nullptr;
     mFilterCtl = nullptr;
     mAnimCtl = nullptr;
-    mFlashRows = nullptr;
+    mWeatherRows = nullptr;
     mTime = 0;
     mResource = (const u8*)data;
-    mFlashSlot = 0;
-    mFlashWeight = 0.0f;
-    mFlashStep = 1.0f;
+    mWeatherArea = 0;
+    mWeatherWeight = 0.0f;
+    mWeatherStep = 1.0f;
     mAnimTime = 0.0f;
     mSpeed = 1.0f;
     mFadeLightId = -1;
-    mFlashColor = ml::CCol3::black;
-    mPrevFlashColor = ml::CCol3::black;
+    mModelSunColor = ml::CCol3::black;
+    mPrevModelSunColor = ml::CCol3::black;
     mLightCap = lightCap;
     mFlags = 0;
-    if (data->mFlags & 1) {
+    if (data->mFlags & CScnEnvLgtCtrlHeader::FLAG_KEEP) {
         mFlags |= FLAG_KEEP | FLAG_ANIM_HOLD;
     }
-    if (data->mFlags & 2) {
+    if (data->mFlags & CScnEnvLgtCtrlHeader::FLAG_EXCLUSIVE) {
         mFlags |= FLAG_EXCLUSIVE;
     }
     if (data->mElemCount != 0) {
         // Work-buffer layout: the byte size of every part, and the total.
         int total = 0;
-        int itemSize = 0;
-        int prevItemSize = 0;
-        int rowSize = 0;
+        int lightSize = 0;
+        int prevLightSize = 0;
+        int animLightSize = 0;
         int slotSize = 0;
-        int fogRowSize = 0;
-        int prevFogRowSize = 0;
-        int typeEntrySize = 0;
+        int fogSize = 0;
+        int prevFogSize = 0;
+        int filterSize = 0;
         int offBitSize = 0;
         for (u32 i = 0; i < data->mElemCount; i++, elem++) {
-            if (elem->mType == 1) {
+            if (elem->mType == CScnEnvLgtElem::TYPE_LIGHTS) {
                 mLightCtl = getData<CScnEnvLgtLightCtl>(elem->mOffset);
                 mLightKeys = getData<CScnEnvLgtLightKey>(mLightCtl->mKeyOffset);
                 if (mLightCtl->mSphereNum != 0) {
@@ -85,76 +85,76 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(CScnEnvLgtCtrlHeader* data, s32 lightCap) {
                     mSphereIds = getData<u16>(mLightCtl->mSphereIdOffset);
                 }
                 if (mLightCtl->mStateNum != 0) {
-                    itemSize = mLightCtl->mStateNum * sizeof(CScnEnvLgtLightState);
-                    total += itemSize;
+                    lightSize = mLightCtl->mStateNum * sizeof(CScnEnvLgtLightState);
+                    total += lightSize;
                 }
-                if (mLightCtl->mFlags & 1) {
-                    prevItemSize = mLightCtl->mPrevStateNum * sizeof(CScnEnvLgtLightState);
-                    total += prevItemSize;
+                if (mLightCtl->mFlags & CScnEnvLgtLightCtl::FLAG_PREV_STATES) {
+                    prevLightSize = mLightCtl->mPrevStateNum * sizeof(CScnEnvLgtLightState);
+                    total += prevLightSize;
                 }
-                if (mLightCtl->mFlags & 2) {
-                    rowSize = mLightCtl->mAnimLightNum * sizeof(CScnEnvLgtAnimLight);
-                    total += rowSize;
+                if (mLightCtl->mFlags & CScnEnvLgtLightCtl::FLAG_ANIM_LIGHTS) {
+                    animLightSize = mLightCtl->mAnimLightNum * sizeof(CScnEnvLgtAnimLight);
+                    total += animLightSize;
                 }
-                if (!(data->mFlags & 1)) {
+                if (!(data->mFlags & CScnEnvLgtCtrlHeader::FLAG_KEEP)) {
                     slotSize = 4 * sizeof(CScnEnvLgtSlot);
                     total += slotSize;
                 }
-                offBitSize = 0x28;
+                offBitSize = LIGHT_ID_NUM / 8;
                 total += offBitSize;
             }
-            if (elem->mType == 2) {
+            if (elem->mType == CScnEnvLgtElem::TYPE_FOGS) {
                 mFogCtl = getData<CScnEnvLgtFogCtl>(elem->mOffset);
                 mFogKeys = getData<CScnEnvLgtFogKey>(mFogCtl->mKeyOffset);
                 if (mFogCtl->mStateNum != 0) {
-                    fogRowSize = mFogCtl->mStateNum * sizeof(CScnEnvLgtFogState);
-                    total += fogRowSize;
+                    fogSize = mFogCtl->mStateNum * sizeof(CScnEnvLgtFogState);
+                    total += fogSize;
                 }
-                if (mFogCtl->mFlags & 2) {
-                    prevFogRowSize = mFogCtl->mPrevStateNum * sizeof(CScnEnvLgtFogState);
-                    total += prevFogRowSize;
+                if (mFogCtl->mFlags & CScnEnvLgtFogCtl::FLAG_PREV_STATES) {
+                    prevFogSize = mFogCtl->mPrevStateNum * sizeof(CScnEnvLgtFogState);
+                    total += prevFogSize;
                 }
             }
-            if (elem->mType == 3) {
+            if (elem->mType == CScnEnvLgtElem::TYPE_ANIM) {
                 mAnimCtl = getData<CScnEnvLgtAnimCtl>(elem->mOffset);
                 mFlags |= FLAG_ANIM;
             }
-            if (elem->mType == 5) {
+            if (elem->mType == CScnEnvLgtElem::TYPE_FILTERS) {
                 mFilterCtl = getData<CScnEnvLgtFilterCtl>(elem->mOffset);
-                typeEntrySize += mFilterCtl->mFilterNum * sizeof(CScnEnvLgtFilter);
-                total += typeEntrySize;
-                if (mFilterCtl->mFlags & 1) {
+                filterSize += mFilterCtl->mFilterNum * sizeof(CScnEnvLgtFilter);
+                total += filterSize;
+                if (mFilterCtl->mFlags & CScnEnvLgtFilterCtl::FLAG_BLEND) {
                     mFlags |= FLAG_BLEND;
                 }
-                if (mFilterCtl->mFlags & 2) {
+                if (mFilterCtl->mFlags & CScnEnvLgtFilterCtl::FLAG_SCENE_BLOOM) {
                     mFlags |= FLAG_SCENE_BLOOM;
                 }
-                if (mFilterCtl->mFlags & 4) {
+                if (mFilterCtl->mFlags & CScnEnvLgtFilterCtl::FLAG_BLOOM) {
                     mFlags |= FLAG_BLOOM;
                 }
             }
-            if (elem->mType == 6) {
-                mFlashRows = getData<f32>(elem->mOffset);
+            if (elem->mType == CScnEnvLgtElem::TYPE_WEATHER_ROWS) {
+                mWeatherRows = getData<f32>(elem->mOffset);
             }
         }
         if (total != 0) {
             mBuffer = (u8*)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM1(), total, 0x20);
         }
         total = 0;
-        if (itemSize != 0) {
+        if (lightSize != 0) {
             mLightStates = getWork<CScnEnvLgtLightState>(total);
-            total += itemSize;
+            total += lightSize;
             for (u32 i = 0; i < mLightCtl->mStateNum; i++) {
                 mLightStates[i].mFlags.clear();
             }
         }
-        if (prevItemSize != 0) {
+        if (prevLightSize != 0) {
             mPrevLightStates = getWork<CScnEnvLgtLightState>(total);
-            total += prevItemSize;
+            total += prevLightSize;
         }
-        if (rowSize != 0) {
+        if (animLightSize != 0) {
             mAnimLights = getWork<CScnEnvLgtAnimLight>(total);
-            total += rowSize;
+            total += animLightSize;
         }
         if (slotSize != 0) {
             mSlots = getWork<CScnEnvLgtSlot>(total);
@@ -163,20 +163,20 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(CScnEnvLgtCtrlHeader* data, s32 lightCap) {
                 mSlots[i].mFlags = 0;
             }
         }
-        if (fogRowSize != 0 || prevFogRowSize != 0) {
+        if (fogSize != 0 || prevFogSize != 0) {
             mFogStates = getWork<CScnEnvLgtFogState>(total);
             for (u32 i = 0; i < mFogCtl->mStateNum; i++) {
                 mFogStates[i].mFlags = 0;
             }
-            mPrevFogStates = getWork<CScnEnvLgtFogState>(total + fogRowSize);
+            mPrevFogStates = getWork<CScnEnvLgtFogState>(total + fogSize);
             for (u32 i = 0; i < mFogCtl->mPrevStateNum; i++) {
                 mPrevFogStates[i].mFlags = 0;
             }
-            total += fogRowSize + prevFogRowSize;
+            total += fogSize + prevFogSize;
         }
-        if (typeEntrySize != 0) {
+        if (filterSize != 0) {
             mFilters = getWork<CScnEnvLgtFilter>(total);
-            total += typeEntrySize;
+            total += filterSize;
             const CScnEnvLgtFilterDesc* src = mFilterCtl->mFilters;
             for (u32 i = 0; i < mFilterCtl->mFilterNum; i++, src++) {
                 mFilters[i].init(src, mResource);
@@ -188,42 +188,42 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(CScnEnvLgtCtrlHeader* data, s32 lightCap) {
         }
     }
     if (mLightCtl != nullptr && mOffBits != nullptr) {
-        const CScnEnvLgtAmbient* lightA = getData<CScnEnvLgtAmbient>(mLightCtl->mAmbientOffset);
-        for (u32 i = 0; i < mLightCtl->mAmbientNum; i++, lightA++) {
-            if (lightA->mLight.mFlags & CScnEnvLgtLight::FLAG_START_OFF) {
-                setLightOff(lightA->mLight.mId);
+        const CScnEnvLgtAmbient* ambient = getData<CScnEnvLgtAmbient>(mLightCtl->mAmbientOffset);
+        for (u32 i = 0; i < mLightCtl->mAmbientNum; i++, ambient++) {
+            if (ambient->mLight.mFlags & CScnEnvLgtLight::FLAG_START_OFF) {
+                setLightOff(ambient->mLight.mId);
             }
         }
-        const CScnEnvLgtDirLight* lightB = getData<CScnEnvLgtDirLight>(mLightCtl->mDirOffset);
-        for (u32 i = 0; i < mLightCtl->mDirNum; i++, lightB++) {
-            if (lightB->mLight.mFlags & CScnEnvLgtLight::FLAG_START_OFF) {
-                setLightOff(lightB->mLight.mId);
+        const CScnEnvLgtDirLight* dirLight = getData<CScnEnvLgtDirLight>(mLightCtl->mDirOffset);
+        for (u32 i = 0; i < mLightCtl->mDirNum; i++, dirLight++) {
+            if (dirLight->mLight.mFlags & CScnEnvLgtLight::FLAG_START_OFF) {
+                setLightOff(dirLight->mLight.mId);
             }
         }
-        const CScnEnvLgtPointLight* lightC = getData<CScnEnvLgtPointLight>(mLightCtl->mPointOffset);
-        for (u32 i = 0; i < mLightCtl->mPointNum; i++, lightC++) {
-            if (lightC->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_START_OFF) {
-                setLightOff(lightC->mPoint.mLight.mId);
+        const CScnEnvLgtPointLight* pointLight = getData<CScnEnvLgtPointLight>(mLightCtl->mPointOffset);
+        for (u32 i = 0; i < mLightCtl->mPointNum; i++, pointLight++) {
+            if (pointLight->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_START_OFF) {
+                setLightOff(pointLight->mPoint.mLight.mId);
             }
         }
-        const CScnEnvLgtSpotLight* lightD = getData<CScnEnvLgtSpotLight>(mLightCtl->mSpotOffset);
-        for (u32 i = 0; i < mLightCtl->mSpotNum; i++, lightD++) {
-            if (lightD->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_START_OFF) {
-                setLightOff(lightD->mPoint.mLight.mId);
+        const CScnEnvLgtSpotLight* spotLight = getData<CScnEnvLgtSpotLight>(mLightCtl->mSpotOffset);
+        for (u32 i = 0; i < mLightCtl->mSpotNum; i++, spotLight++) {
+            if (spotLight->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_START_OFF) {
+                setLightOff(spotLight->mPoint.mLight.mId);
             }
         }
     }
     mFlags |= FLAG_ACTIVE;
     for (int i = 0; i < 7; i++) {
-        mFlashWeights[i] = 1.0f;
+        mWeights[i] = 1.0f;
     }
 }
 
 CScnEnvLgtCtrl::~CScnEnvLgtCtrl() {
-    void* cache = mBuffer;
-    if (cache != nullptr) {
-        if (cache != nullptr) {
-            mtl::MemManager::deallocate(cache);
+    void* buffer = mBuffer;
+    if (buffer != nullptr) {
+        if (buffer != nullptr) {
+            mtl::MemManager::deallocate(buffer);
             mBuffer = nullptr;
         }
     }
@@ -322,7 +322,7 @@ void CScnEnvLgtCtrl::exportLights(CLightEnv* env, const ml::CVec3* pos) {
     if (mLightCtl == nullptr) return;
     mRadius = 0.0f;
     mPos = *pos;
-    for (u32 i = 0; i < 4; i++) {
+    for (u32 i = 0; i < CLightEnv::SLOT_NUM; i++) {
         mLightNum = env->getSlotUsed(i);
         env->setSlotUsed(gatherLights(env->getSlotPtr(i), i, 0), i);
     }
@@ -330,10 +330,10 @@ void CScnEnvLgtCtrl::exportLights(CLightEnv* env, const ml::CVec3* pos) {
 
 // Sums the ambient lights of every layer into the slots of `env`.
 void CScnEnvLgtCtrl::updateAmbient(CLightEnv* env) {
-    mAmbient1.set(0.0f, 0.0f, 0.0f, 0.0f);
-    mAmbient3.set(0.0f, 0.0f, 0.0f, 0.0f);
+    mMapAmbient.set(0.0f, 0.0f, 0.0f, 0.0f);
+    mIndoorAmbient.set(0.0f, 0.0f, 0.0f, 0.0f);
     if (mLightCtl->mAmbientNum == 0) return;
-    for (u32 layer = 0; layer < 4; layer++) {
+    for (u32 layer = 0; layer < CLightEnv::SLOT_NUM; layer++) {
         u32 bit = 1 << layer;
         const CScnEnvLgtAmbient* item = getData<CScnEnvLgtAmbient>(mLightCtl->mAmbientOffset);
         ml::CCol4 sum(0.0f, 0.0f, 0.0f, 1.0f);
@@ -356,140 +356,140 @@ void CScnEnvLgtCtrl::updateAmbient(CLightEnv* env) {
         env->selectSlot(layer);
         env->blendSlotAmbient(&sum);
         env->resetSlotIndex();
-        if (layer == 1) {
-            mFlags |= FLAG_AMBIENT1;
-            mAmbient1 = sum;
+        if (layer == CLightEnv::SLOT_MAP_AMBIENT) {
+            mFlags |= FLAG_MAP_AMBIENT;
+            mMapAmbient = sum;
         }
-        if (layer == 3) {
-            mFlags |= FLAG_AMBIENT3;
-            mAmbient3 = sum;
+        if (layer == CLightEnv::SLOT_INDOOR) {
+            mFlags |= FLAG_INDOOR_AMBIENT;
+            mIndoorAmbient = sum;
         }
     }
 }
 
-// Sets `view` up from a directional light. Returns 0 when the light is off.
-int CScnEnvLgtCtrl::setupDirLight(CLight* view, const CScnEnvLgtDirLight* ctl) {
-    u16 index = ctl->mLight.mId;
-    if (isLightOff(index)) {
+// Sets `light` up from a directional light. Returns 0 when the light is off.
+int CScnEnvLgtCtrl::setupDirLight(CLight* light, const CScnEnvLgtDirLight* row) {
+    u16 id = row->mLight.mId;
+    if (isLightOff(id)) {
         return 0;
     }
     ml::CCol4 out;
-    if (ctl->mLight.mFlags & CScnEnvLgtLight::FLAG_ANIM) {
-        CScnEnvLgtAnimLight* entry = &mAnimLights[ctl->mLight.mAnimIndex];
-        view->setType(1);
-        if (ctl->mLight.mId == mFadeLightId) {
+    if (row->mLight.mFlags & CScnEnvLgtLight::FLAG_ANIM) {
+        CScnEnvLgtAnimLight* anim = &mAnimLights[row->mLight.mAnimIndex];
+        light->setType(CLight::TYPE_DIRECTIONAL);
+        if (row->mLight.mId == mFadeLightId) {
             ml::CCol4 col;
-            ml::CCol3 faded = entry->mColor * mFadeWeight;
+            ml::CCol3 faded = anim->mColor * mFadeWeight;
             col.set(faded.r, faded.g, faded.b, 1.0f);
-            view->setColor(&col);
+            light->setColor(&col);
         } else {
             ml::CCol4 col;
-            col.r = entry->mColor.r;
-            col.g = entry->mColor.g;
-            col.b = entry->mColor.b;
+            col.r = anim->mColor.r;
+            col.g = anim->mColor.g;
+            col.b = anim->mColor.b;
             col.a = 1.0f;
-            view->setColor(&col);
+            light->setColor(&col);
         }
-        view->setDir(&entry->mDir);
-        view->setEnable(1);
+        light->setDir(&anim->mDir);
+        light->setEnable(1);
         return 1;
     }
     f32 scale;
-    if (ctl->mLight.mId == mFadeLightId) {
+    if (row->mLight.mId == mFadeLightId) {
         scale = mFadeWeight;
     } else {
         scale = 1.0f;
     }
-    if (getLightColor(&out, &ctl->mLight, scale)) {
+    if (getLightColor(&out, &row->mLight, scale)) {
         out.a = 1.0f;
-        view->setType(1);
-        view->setColor(&out);
-        view->setDir(&static_cast<const ml::CVec3&>(ctl->mDir));
-        view->setEnable(1);
+        light->setType(CLight::TYPE_DIRECTIONAL);
+        light->setColor(&out);
+        light->setDir(&static_cast<const ml::CVec3&>(row->mDir));
+        light->setEnable(1);
         return 1;
     }
     return 0;
 }
 
-// Sets `view` up from a point light. Returns 0 when the light is off.
-int CScnEnvLgtCtrl::setupPointLight(CLight* view, const CScnEnvLgtPointLight* ctl, float intensity) {
-    u16 index = ctl->mPoint.mLight.mId;
-    if (isLightOff(index)) {
+// Sets `light` up from a point light. Returns 0 when the light is off.
+int CScnEnvLgtCtrl::setupPointLight(CLight* light, const CScnEnvLgtPointLight* row, float intensity) {
+    u16 id = row->mPoint.mLight.mId;
+    if (isLightOff(id)) {
         return 0;
     }
-    if (index == mFadeLightId) {
+    if (id == mFadeLightId) {
         intensity *= mFadeWeight;
     }
     ml::CCol4 out;
-    if (ctl->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_ANIM) {
-        CScnEnvLgtAnimLight* entry = &mAnimLights[ctl->mPoint.mLight.mAnimIndex];
-        view->setType(3);
+    if (row->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_ANIM) {
+        CScnEnvLgtAnimLight* anim = &mAnimLights[row->mPoint.mLight.mAnimIndex];
+        light->setType(CLight::TYPE_POINT);
         ml::CCol4 col;
-        ml::CCol3 scaled = entry->mColor * intensity;
+        ml::CCol3 scaled = anim->mColor * intensity;
         col.set(scaled.r, scaled.g, scaled.b, 1.0f);
-        view->setColor(&col);
-        view->setPos(&entry->mPos);
-        view->initDistAttn(entry->getAttnRef(), entry->getAttnRefBright(), entry->mAttnFn);
-        view->setEnable(1);
+        light->setColor(&col);
+        light->setPos(&anim->mPos);
+        light->initDistAttn(anim->getAttnRef(), anim->getAttnRefBright(), anim->mAttnFn);
+        light->setEnable(1);
         return 1;
     }
-    if (getLightColor(&out, &ctl->mPoint.mLight, intensity)) {
+    if (getLightColor(&out, &row->mPoint.mLight, intensity)) {
         out.a = 1.0f;
-        view->setType(3);
-        view->setColor(&out);
-        view->setPos(&static_cast<const ml::CVec3&>(ctl->mPoint.mPos));
-        view->initDistAttn(ctl->mAttnRef, ctl->mAttnRefBright, ctl->mAttnFn);
-        view->setEnable(1);
+        light->setType(CLight::TYPE_POINT);
+        light->setColor(&out);
+        light->setPos(&static_cast<const ml::CVec3&>(row->mPoint.mPos));
+        light->initDistAttn(row->mAttnRef, row->mAttnRefBright, row->mAttnFn);
+        light->setEnable(1);
         return 1;
     }
     return 0;
 }
 
-// Sets `view` up from a spot light. Returns 0 when the light is off.
-int CScnEnvLgtCtrl::setupSpotLight(CLight* view, const CScnEnvLgtSpotLight* ctl, float intensity) {
-    u16 index = ctl->mPoint.mLight.mId;
-    if (isLightOff(index)) {
+// Sets `light` up from a spot light. Returns 0 when the light is off.
+int CScnEnvLgtCtrl::setupSpotLight(CLight* light, const CScnEnvLgtSpotLight* row, float intensity) {
+    u16 id = row->mPoint.mLight.mId;
+    if (isLightOff(id)) {
         return 0;
     }
-    if (index == mFadeLightId) {
+    if (id == mFadeLightId) {
         intensity *= mFadeWeight;
     }
     ml::CCol4 out;
-    if (ctl->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_ANIM) {
-        CScnEnvLgtAnimLight* entry = &mAnimLights[ctl->mPoint.mLight.mAnimIndex];
-        view->setType(4);
+    if (row->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_ANIM) {
+        CScnEnvLgtAnimLight* anim = &mAnimLights[row->mPoint.mLight.mAnimIndex];
+        light->setType(CLight::TYPE_SPOT);
         ml::CCol4 col;
-        ml::CCol3 scaled = entry->mColor * intensity;
+        ml::CCol3 scaled = anim->mColor * intensity;
         col.set(scaled.r, scaled.g, scaled.b, 1.0f);
-        view->setColor(&col);
-        view->setPos(&entry->mPos);
-        view->setDir(&entry->mDir);
-        view->initDistAttn(entry->getAttnRef(), entry->getAttnRefBright(), entry->mAttnFn);
-        view->initSpot(entry->mCutoff, entry->mSpotFn);
-        view->setEnable(1);
+        light->setColor(&col);
+        light->setPos(&anim->mPos);
+        light->setDir(&anim->mDir);
+        light->initDistAttn(anim->getAttnRef(), anim->getAttnRefBright(), anim->mAttnFn);
+        light->initSpot(anim->mCutoff, anim->mSpotFn);
+        light->setEnable(1);
         return 1;
     }
-    if (getLightColor(&out, &ctl->mPoint.mLight, intensity)) {
+    if (getLightColor(&out, &row->mPoint.mLight, intensity)) {
         out.a = 1.0f;
-        view->setType(4);
-        view->setColor(&out);
-        view->setPos(&static_cast<const ml::CVec3&>(ctl->mPoint.mPos));
-        view->setDir(&static_cast<const ml::CVec3&>(ctl->mDir));
-        view->initDistAttn(ctl->mAttnRef, ctl->mAttnRefBright, ctl->mAttnFn);
-        view->initSpot(ctl->mCutoff, ctl->mSpotFn);
-        view->setEnable(1);
+        light->setType(CLight::TYPE_SPOT);
+        light->setColor(&out);
+        light->setPos(&static_cast<const ml::CVec3&>(row->mPoint.mPos));
+        light->setDir(&static_cast<const ml::CVec3&>(row->mDir));
+        light->initDistAttn(row->mAttnRef, row->mAttnRefBright, row->mAttnFn);
+        light->initSpot(row->mCutoff, row->mSpotFn);
+        light->setEnable(1);
         return 1;
     }
     return 0;
 }
 
-// Adds the two slots of the light group. Point light slots fade over the last tenth of their radius.
-void CScnEnvLgtCtrl::gatherSlotLights(CLight* lights, int flag) {
-    CScnEnvLgtSlot* slot = &mSlots[flag != 0 ? 2 : 0];
+// Adds the two slots for models indoors or outdoors. Point light slots fade over the last tenth of their radius.
+void CScnEnvLgtCtrl::gatherSlotLights(CLight* lights, int indoor) {
+    CScnEnvLgtSlot* slot = &mSlots[indoor != 0 ? 2 : 0];
     for (int i = 0; i < 2; i++, slot++) {
         if (!(slot->mFlags & CScnEnvLgtSlot::FLAG_USED)) continue;
         CLight& light = lights[mLightNum];
-        CLight* view = &light;
+        CLight* lightPtr = &light;
         if ((slot->mFlags & CScnEnvLgtSlot::FLAG_WINDOW) && !(slot->mFlags & CScnEnvLgtSlot::FLAG_IN_WINDOW)) continue;
         if (slot->mFlags & CScnEnvLgtSlot::FLAG_POINT) {
             ml::CVec3 diff;
@@ -498,46 +498,46 @@ void CScnEnvLgtCtrl::gatherSlotLights(CLight* lights, int flag) {
             f32 slotRadius = slot->mRadius;
             f32 radius = mRadius + slotRadius;
             if (!(radius * radius >= d2)) continue;
-            view->setType(3);
-            view->setPos(&slot->mVec);
-            view->initDistAttn(14.0f, 0.4f, GX_DA_OFF);
+            lightPtr->setType(CLight::TYPE_POINT);
+            lightPtr->setPos(&slot->mVec);
+            lightPtr->initDistAttn(14.0f, 0.4f, GX_DA_OFF);
             f32 inner = 0.9f * radius;
             if (inner * inner < d2) {
                 f32 t = (radius - ml::math::sqrt(d2)) / (radius - inner);
-                view->setColor(&ml::CCol4(slot->mColor * t, 1.0f));
+                lightPtr->setColor(&ml::CCol4(slot->mColor * t, 1.0f));
             } else {
-                view->setColor(&ml::CCol4(slot->mColor, 1.0f));
+                lightPtr->setColor(&ml::CCol4(slot->mColor, 1.0f));
             }
         } else {
-            view->setType(1);
-            view->setDir(&slot->mVec);
-            view->setColor(&ml::CCol4(slot->mColor, 1.0f));
+            lightPtr->setType(CLight::TYPE_DIRECTIONAL);
+            lightPtr->setDir(&slot->mVec);
+            lightPtr->setColor(&ml::CCol4(slot->mColor, 1.0f));
         }
         mLightPriority[mLightNum] = 0.0f;
-        view->setEnable(1);
+        lightPtr->setEnable(1);
         mLightNum++;
     }
 }
 
 // Colour of a light times its intensity. Lights with keys take the current state; returns 0 when
 // that is off.
-int CScnEnvLgtCtrl::getLightColor(ml::CCol4* out, const CScnEnvLgtLight* ctl, float intensity) {
-    if (ctl->mFlags & CScnEnvLgtLight::FLAG_KEYS) {
-        CScnEnvLgtLightState* item = &mLightStates[ctl->mStateIndex];
-        if (item->mFlags.test(CScnEnvLgtLightState::FLAG_OFF)) return 0;
-        if (mFlags & FLAG_FLASH_COLOR && item->mFlags.test(CScnEnvLgtLightState::FLAG_FLASH_COLOR)) {
-            ml::CCol3 scaled = mFlashColor * (intensity * item->mIntensity);
+int CScnEnvLgtCtrl::getLightColor(ml::CCol4* out, const CScnEnvLgtLight* light, float intensity) {
+    if (light->mFlags & CScnEnvLgtLight::FLAG_KEYS) {
+        CScnEnvLgtLightState* state = &mLightStates[light->mStateIndex];
+        if (state->mFlags.test(CScnEnvLgtLightState::FLAG_OFF)) return 0;
+        if (mFlags & FLAG_MODEL_COLOR && state->mFlags.test(CScnEnvLgtLightState::FLAG_MODEL_COLOR)) {
+            ml::CCol3 scaled = mModelSunColor * (intensity * state->mIntensity);
             out->set(scaled.r, scaled.g, scaled.b, 1.0f);
-            mFlags |= FLAG_FLASH_COLOR;
+            mFlags |= FLAG_MODEL_COLOR;
         } else {
-            ml::CCol3 scaled = item->mColor * (intensity * item->mIntensity);
+            ml::CCol3 scaled = state->mColor * (intensity * state->mIntensity);
             out->set(scaled.r, scaled.g, scaled.b, 1.0f);
         }
     } else {
-        f32 scale = ctl->mIntensity * intensity;
-        f32 r = ctl->mColor.r * scale;
-        f32 g = ctl->mColor.g * scale;
-        f32 b = ctl->mColor.b * scale;
+        f32 scale = light->mIntensity * intensity;
+        f32 r = light->mColor.r * scale;
+        f32 g = light->mColor.g * scale;
+        f32 b = light->mColor.b * scale;
         out->r = r;
         out->g = g;
         out->b = b;
@@ -546,17 +546,17 @@ int CScnEnvLgtCtrl::getLightColor(ml::CCol4* out, const CScnEnvLgtLight* ctl, fl
 }
 
 inline void CScnEnvLgtCtrl::updateFilters() {
-    int slot = 0;
-    if (mFlags & FLAG_FLASH) {
-        slot = mFlashSlot + 1;
+    int weather = 0;
+    if (mFlags & FLAG_WEATHER) {
+        weather = mWeatherArea + 1;
     }
     for (u32 i = 0; i < mFilterCtl->mFilterNum; i++) {
-        mFilters[i].updateValues(mTime, slot, mFlashWeight);
+        mFilters[i].updateValues(mTime, weather, mWeatherWeight);
     }
 }
 
-// Updates the states of all lights, fogs and filters for the current time, and the flash weight.
-void CScnEnvLgtCtrl::updateStates(float f) {
+// Updates the states of all lights, fogs and filters for the current time and weather.
+void CScnEnvLgtCtrl::updateStates(float step) {
     if (mLightCtl != nullptr) {
         const CScnEnvLgtAmbient* ambient = getData<CScnEnvLgtAmbient>(mLightCtl->mAmbientOffset);
         for (u32 i = 0; i < mLightCtl->mAmbientNum; i++, ambient++) {
@@ -584,18 +584,18 @@ void CScnEnvLgtCtrl::updateStates(float f) {
         }
     }
     if (mFogCtl != nullptr) {
-        const CScnEnvLgtFog* q = getData<CScnEnvLgtFog>(mFogCtl->mFogOffset);
+        const CScnEnvLgtFog* fog = getData<CScnEnvLgtFog>(mFogCtl->mFogOffset);
         int count = mFogCtl->mFogNum;
-        for (int k = 0; k < count; k++, q++) {
-            updateFogState(q);
+        for (int k = 0; k < count; k++, fog++) {
+            updateFogState(fog);
         }
     }
     if (mFilterCtl != nullptr) {
         updateFilters();
     }
-    mFlashWeight += f * mFlashStep;
-    if (mFlashWeight > 1.0f) {
-        mFlashWeight = 1.0f;
+    mWeatherWeight += step * mWeatherStep;
+    if (mWeatherWeight > 1.0f) {
+        mWeatherWeight = 1.0f;
     }
     mFlags |= FLAG_UPDATED;
 }
@@ -627,14 +627,14 @@ void CScnEnvLgtCtrl::updateAnim(float f) {
     }
 }
 
-// State of a light at the current time: blends from the previous key to the current one, then to the
-// colour of the flash slot.
-void CScnEnvLgtCtrl::updateLightState(const CScnEnvLgtLight* item) {
+// State of a light at the current time: blends from the previous key to the current one, then from
+// the state before the weather changed to the one of the new weather.
+void CScnEnvLgtCtrl::updateLightState(const CScnEnvLgtLight* light) {
     const CScnEnvLgtLightKey* cur = nullptr;
     const CScnEnvLgtLightKey* prev = nullptr;
     int row = 0;
-    int count = item->mKeyNum;
-    const CScnEnvLgtLightKey* key = &mLightKeys[item->mKeyStart];
+    int count = light->mKeyNum;
+    const CScnEnvLgtLightKey* key = &mLightKeys[light->mKeyStart];
     for (int i = 0; i < count; i++, key++) {
         if (key->mTime * 60 > mTime) {
             break;
@@ -643,13 +643,13 @@ void CScnEnvLgtCtrl::updateLightState(const CScnEnvLgtLight* item) {
         cur = key;
         row = i + 1;
     }
-    CScnEnvLgtLightState* dst = &mLightStates[item->mStateIndex];
-    dst->mFlags.reset(CScnEnvLgtLightState::FLAG_OFF | CScnEnvLgtLightState::FLAG_FLASH_COLOR);
-    f32 weight;
+    CScnEnvLgtLightState* dst = &mLightStates[light->mStateIndex];
+    dst->mFlags.reset(CScnEnvLgtLightState::FLAG_OFF | CScnEnvLgtLightState::FLAG_MODEL_COLOR);
+    f32 intensity;
     f32 t = 0.0f;
     f32 u = t;
     ml::CCol3 color;
-    ml::CCol3 flash;
+    ml::CCol3 modelColor;
     if (cur != nullptr) {
         int fade = cur->mFade;
         int fadeEnd = (cur->mTime + fade) * 60;
@@ -658,125 +658,125 @@ void CScnEnvLgtCtrl::updateLightState(const CScnEnvLgtLight* item) {
             u = 1.0f - t;
             color.set(cur->mColor.r, cur->mColor.g, cur->mColor.b);
             color *= u;
-            weight = cur->mIntensity * u;
-            if (dst->mFlags.test(CScnEnvLgtLightState::FLAG_CENTER) && row == 1) {
-                // First key while a flash runs: the flash starts from the grey of the colour.
-                dst->mFlags.set(CScnEnvLgtLightState::FLAG_FLASH_COLOR);
-                flash.r = flash.g = flash.b = (1.0f / 3.0f) * (color.r + color.g + color.b);
+            intensity = cur->mIntensity * u;
+            if (dst->mFlags.test(CScnEnvLgtLightState::FLAG_SUN) && row == 1) {
+                // At its first key the sun shines grey on models outdoors.
+                dst->mFlags.set(CScnEnvLgtLightState::FLAG_MODEL_COLOR);
+                modelColor.r = modelColor.g = modelColor.b = (1.0f / 3.0f) * (color.r + color.g + color.b);
                 if (prev != nullptr) {
-                    flash.r += prev->mColor.r * t;
-                    flash.g += prev->mColor.g * t;
-                    flash.b += prev->mColor.b * t;
+                    modelColor.r += prev->mColor.r * t;
+                    modelColor.g += prev->mColor.g * t;
+                    modelColor.b += prev->mColor.b * t;
                 } else {
-                    flash.r += item->mColor.r * t;
-                    flash.g += item->mColor.g * t;
-                    flash.b += item->mColor.b * t;
+                    modelColor.r += light->mColor.r * t;
+                    modelColor.g += light->mColor.g * t;
+                    modelColor.b += light->mColor.b * t;
                 }
             }
             if (prev != nullptr) {
                 color.r += prev->mColor.r * t;
                 color.g += prev->mColor.g * t;
                 color.b += prev->mColor.b * t;
-                weight += prev->mIntensity * t;
+                intensity += prev->mIntensity * t;
             } else {
-                color.r += item->mColor.r * t;
-                color.g += item->mColor.g * t;
-                color.b += item->mColor.b * t;
-                weight += item->mIntensity * t;
+                color.r += light->mColor.r * t;
+                color.g += light->mColor.g * t;
+                color.b += light->mColor.b * t;
+                intensity += light->mIntensity * t;
             }
         } else {
             color.set(cur->mColor.r, cur->mColor.g, cur->mColor.b);
-            weight = cur->mIntensity;
-            if (dst->mFlags.test(CScnEnvLgtLightState::FLAG_CENTER) && row == 1) {
-                dst->mFlags.set(CScnEnvLgtLightState::FLAG_FLASH_COLOR);
-                flash.r = flash.g = flash.b = (1.0f / 3.0f) * (color.r + color.g + color.b);
+            intensity = cur->mIntensity;
+            if (dst->mFlags.test(CScnEnvLgtLightState::FLAG_SUN) && row == 1) {
+                dst->mFlags.set(CScnEnvLgtLightState::FLAG_MODEL_COLOR);
+                modelColor.r = modelColor.g = modelColor.b = (1.0f / 3.0f) * (color.r + color.g + color.b);
             }
-            if (cur->mFlags & CScnEnvLgtSlot::FLAG_USED) {
+            if (cur->mFlags & CScnEnvLgtLightKey::FLAG_OFF) {
                 dst->mFlags.set(CScnEnvLgtLightState::FLAG_OFF);
             }
         }
     } else {
-        color.set(item->mColor.r, item->mColor.g, item->mColor.b);
-        weight = item->mIntensity;
-        if (weight == 0.0f) {
+        color.set(light->mColor.r, light->mColor.g, light->mColor.b);
+        intensity = light->mIntensity;
+        if (intensity == 0.0f) {
             dst->mFlags.set(CScnEnvLgtLightState::FLAG_OFF);
         }
     }
-    if ((mFlags & (FLAG_FLASH | FLAG_FLASH_LIGHT)) && (item->mFlags & CScnEnvLgtLight::FLAG_FLASH)) {
-        int blended = 0;
-        if (mFlags & FLAG_FLASH) {
-            int slot = mFlashSlot;
-            if (item->mFlags & (0x40000 << slot)) {
+    if ((mFlags & (FLAG_WEATHER | FLAG_WEATHER_LIGHT)) && (light->mFlags & CScnEnvLgtLight::FLAG_WEATHER)) {
+        int shown = 0;
+        if (mFlags & FLAG_WEATHER) {
+            int area = mWeatherArea;
+            if (light->mFlags & (0x40000 << area)) {
                 int n = 0;
-                // Column = number of enabled slots below this one, as in updateFogState.
-                for (int k = 0; k < slot; k++) {
-                    if (slot == k) {
+                // The rows of the areas before this one come first.
+                for (int k = 0; k < area; k++) {
+                    if (area == k) {
                         break;
                     }
-                    if (item->mFlags & (0x40000 << k)) {
+                    if (light->mFlags & (0x40000 << k)) {
                         n++;
                     }
                 }
-                n = n * 16u; // words per slot: 4 rows of 4
+                n = n * 16u; // values per area: 4 rows of 4
                 const f32* cell;
-                const f32* rows = &mFlashRows[item->mFlashRow + n];
+                const f32* rows = &mWeatherRows[light->mWeatherRow + n];
                 cell = &rows[row * 4];
                 color.set(cell);
-                weight = cell[3];
+                intensity = cell[3];
                 if (t != 0.0f) {
                     cell = &rows[(row - 1) * 4];
                     color *= u;
-                    weight *= u;
+                    intensity *= u;
                     color.r += cell[0] * t;
                     color.g += cell[1] * t;
                     color.b += cell[2] * t;
-                    weight += cell[3] * t;
+                    intensity += cell[3] * t;
                 }
-                mFlags |= FLAG_FLASH_LIGHT;
-                blended = 1;
+                mFlags |= FLAG_WEATHER_LIGHT;
+                shown = 1;
             }
         }
-        if (mFlashWeight >= 1.0f) {
-            if (!blended) {
-                mFlags &= ~FLAG_FLASH_LIGHT;
+        if (mWeatherWeight >= 1.0f) {
+            if (!shown) {
+                mFlags &= ~FLAG_WEATHER_LIGHT;
             }
-            if (dst->mFlags.test(CScnEnvLgtLightState::FLAG_FLASH_COLOR)) {
-                mFlashColor = color;
-                dst->mFlags.reset(CScnEnvLgtLightState::FLAG_FLASH_COLOR);
+            if (dst->mFlags.test(CScnEnvLgtLightState::FLAG_MODEL_COLOR)) {
+                mModelSunColor = color;
+                dst->mFlags.reset(CScnEnvLgtLightState::FLAG_MODEL_COLOR);
             }
         } else {
-            f32 w = mFlashWeight;
+            f32 w = mWeatherWeight;
             f32 rem = 1.0f - w;
-            const CScnEnvLgtLightState* old = &mPrevLightStates[item->mPrevStateIndex];
-            f32 oldWeight = old->mIntensity;
-            weight *= w;
-            weight += rem * oldWeight;
+            const CScnEnvLgtLightState* old = &mPrevLightStates[light->mPrevStateIndex];
+            f32 oldIntensity = old->mIntensity;
+            intensity *= w;
+            intensity += rem * oldIntensity;
             color *= w;
             color += old->mColor * rem;
-            if (dst->mFlags.test(CScnEnvLgtLightState::FLAG_FLASH_COLOR)) {
-                if (mFlags & FLAG_FLASH) {
-                    flash = color * w;
+            if (dst->mFlags.test(CScnEnvLgtLightState::FLAG_MODEL_COLOR)) {
+                if (mFlags & FLAG_WEATHER) {
+                    modelColor = color * w;
                 } else {
-                    flash *= w;
+                    modelColor *= w;
                 }
-                flash += mPrevFlashColor * rem;
+                modelColor += mPrevModelSunColor * rem;
             }
         }
     }
     dst->mColor = color;
-    dst->mIntensity = weight;
-    if (dst->mFlags.test(CScnEnvLgtLightState::FLAG_FLASH_COLOR)) {
-        mFlashColor = flash;
+    dst->mIntensity = intensity;
+    if (dst->mFlags.test(CScnEnvLgtLightState::FLAG_MODEL_COLOR)) {
+        mModelSunColor = modelColor;
     }
 }
 
 // State of a fog at the current time, as in updateLightState.
-void CScnEnvLgtCtrl::updateFogState(const CScnEnvLgtFog* ent) {
+void CScnEnvLgtCtrl::updateFogState(const CScnEnvLgtFog* fog) {
     const CScnEnvLgtFogKey* cur = nullptr;
     const CScnEnvLgtFogKey* prev = nullptr;
     int row = 0;
-    const CScnEnvLgtFogKey* key = &mFogKeys[ent->mKeyStart];
-    int count = ent->mKeyNum;
+    const CScnEnvLgtFogKey* key = &mFogKeys[fog->mKeyStart];
+    int count = fog->mKeyNum;
     int i;
     for (i = 0; i < count; i++, key++) {
         if (key->mTime * 60 > mTime) {
@@ -786,7 +786,7 @@ void CScnEnvLgtCtrl::updateFogState(const CScnEnvLgtFog* ent) {
         cur = key;
         row = i + 1;
     }
-    CScnEnvLgtFogState* dst = &mFogStates[ent->mStateIndex];
+    CScnEnvLgtFogState* dst = &mFogStates[fog->mStateIndex];
     f32 t = 0.0f;
     f32 u = t;
     ml::CCol3 color;
@@ -809,11 +809,11 @@ void CScnEnvLgtCtrl::updateFogState(const CScnEnvLgtFog* ent) {
                 start += prev->mStart * t;
                 end += prev->mEnd * t;
             } else {
-                color.r += ent->mColor.r * t;
-                color.g += ent->mColor.g * t;
-                color.b += ent->mColor.b * t;
-                start += ent->mStart * t;
-                end += ent->mEnd * t;
+                color.r += fog->mColor.r * t;
+                color.g += fog->mColor.g * t;
+                color.b += fog->mColor.b * t;
+                start += fog->mStart * t;
+                end += fog->mEnd * t;
             }
         } else {
             color.set(cur->mColor.r, cur->mColor.g, cur->mColor.b);
@@ -821,41 +821,41 @@ void CScnEnvLgtCtrl::updateFogState(const CScnEnvLgtFog* ent) {
             end = cur->mEnd;
         }
     } else {
-        color.set(ent->mColor.r, ent->mColor.g, ent->mColor.b);
-        start = ent->mStart;
-        end = ent->mEnd;
+        color.set(fog->mColor.r, fog->mColor.g, fog->mColor.b);
+        start = fog->mStart;
+        end = fog->mEnd;
     }
     u32 flags = mFlags;
-    if ((flags & (FLAG_FLASH | FLAG_FLASH_FOG)) && (ent->mFlags & CScnEnvLgtFog::FLAG_FLASH)) {
-        int slot;
-        int blended = 0;
-        if (flags & FLAG_FLASH) {
-            slot = mFlashSlot;
-            if (ent->mFlags & (2 << slot)) {
+    if ((flags & (FLAG_WEATHER | FLAG_WEATHER_FOG)) && (fog->mFlags & CScnEnvLgtFog::FLAG_WEATHER)) {
+        int area;
+        int shown = 0;
+        if (flags & FLAG_WEATHER) {
+            area = mWeatherArea;
+            if (fog->mFlags & (2 << area)) {
                 int n = 0;
-                // Column = number of enabled slots below this one.
-                for (int k = 0; k < slot; k++) {
-                    if (slot == k) {
+                // The rows of the areas before this one come first.
+                for (int k = 0; k < area; k++) {
+                    if (area == k) {
                         break;
                     }
-                    if (ent->mFlags & (2 << k)) {
+                    if (fog->mFlags & (2 << k)) {
                         n++;
                     }
                 }
-                n = n * 20u; // words per slot: 4 rows of 5
-                blendFlashFog(&color.r, &start, &end, t, u, ent->mFlashRow + n, row);
-                mFlags |= FLAG_FLASH_FOG;
-                blended = 1;
+                n = n * 20u; // values per area: 4 rows of 5
+                blendWeatherFog(&color.r, &start, &end, t, u, fog->mWeatherRow + n, row);
+                mFlags |= FLAG_WEATHER_FOG;
+                shown = 1;
             }
         }
-        f32 w = mFlashWeight;
+        f32 w = mWeatherWeight;
         if (w >= 1.0f) {
-            if (!blended) {
-                mFlags &= ~FLAG_FLASH_FOG;
+            if (!shown) {
+                mFlags &= ~FLAG_WEATHER_FOG;
             }
         } else {
             f32 rem = 1.0f - w;
-            CScnEnvLgtFogState* old = &mPrevFogStates[ent->mPrevStateIndex];
+            CScnEnvLgtFogState* old = &mPrevFogStates[fog->mPrevStateIndex];
             color.r *= w;
             color.g *= w;
             color.b *= w;
@@ -874,170 +874,172 @@ void CScnEnvLgtCtrl::updateFogState(const CScnEnvLgtFog* ent) {
     dst->mEnd = end;
 }
 
-// Values of a fog for a flash slot, blended with the row before it.
-void CScnEnvLgtCtrl::blendFlashFog(f32* out4, f32* out5, f32* out6,
-                   f32 prevWeight, f32 scale, u32 col, u32 rowIdx) {
-    f32 v = 0.0f;
-    const f32* row = mFlashRows + col + rowIdx * 5;
+// Values of a fog for the weather of an area, blended with the row before.
+void CScnEnvLgtCtrl::blendWeatherFog(f32* color, f32* start, f32* end,
+                   f32 prevWeight, f32 weight, u32 firstRow, u32 rowIdx) {
+    f32 zero = 0.0f;
+    const f32* row = mWeatherRows + firstRow + rowIdx * 5;
     f32 x = row[0];
     f32 y;
     f32 z;
     z = row[2];
     y = row[1];
-    out4[1] = y;
-    out4[0] = x;
-    out4[2] = z;
-    out5[0] = row[3];
-    out6[0] = row[4];
-    if (v == prevWeight) return;
-    const f32* prev = mFlashRows + col + (rowIdx - 1) * 5;
-    out5[0] *= scale;
-    out6[0] *= scale;
-    out4[0] *= scale;
-    out4[1] *= scale;
-    out4[2] *= scale;
-    out4[0] += prev[0] * prevWeight;
-    out4[1] += prev[1] * prevWeight;
-    out4[2] += prev[2] * prevWeight;
-    out5[0] += prev[3] * prevWeight;
-    out6[0] += prev[4] * prevWeight;
+    color[1] = y;
+    color[0] = x;
+    color[2] = z;
+    start[0] = row[3];
+    end[0] = row[4];
+    if (zero == prevWeight) return;
+    const f32* prev = mWeatherRows + firstRow + (rowIdx - 1) * 5;
+    start[0] *= weight;
+    end[0] *= weight;
+    color[0] *= weight;
+    color[1] *= weight;
+    color[2] *= weight;
+    color[0] += prev[0] * prevWeight;
+    color[1] += prev[1] * prevWeight;
+    color[2] += prev[2] * prevWeight;
+    start[0] += prev[3] * prevWeight;
+    end[0] += prev[4] * prevWeight;
 }
 
-// Gives the fog states to the scene fogs and reads back the fogs of the two views, in grey when
-// `flag` is set.
-void CScnEnvLgtCtrl::importFogs(nw4r::g3d::ScnRoot* root, u32 flag) {
+// Gives the fog states to the scene fogs and reads back the fogs indoors and outdoors, in grey when
+// `monochrome` is set.
+void CScnEnvLgtCtrl::importFogs(nw4r::g3d::ScnRoot* root, u32 monochrome) {
     if (mFogCtl == nullptr) return;
     const CScnEnvLgtFog* ent = getData<CScnEnvLgtFog>(mFogCtl->mFogOffset);
     int count = mFogCtl->mFogNum;
     for (int i = 0; i < count; i++, ent++) {
         nw4r::g3d::Fog fog = root->GetFog(ent->mFogId);
-        CScnEnvLgtFogState* row = &mFogStates[ent->mStateIndex];
-        fog.SetFogColor(row->mColor);
-        f32 end = row->mEnd;
-        f32 start = row->mStart;
+        CScnEnvLgtFogState* state = &mFogStates[ent->mStateIndex];
+        fog.SetFogColor(state->mColor);
+        f32 end = state->mEnd;
+        f32 start = state->mStart;
         fog.SetZ(start, end);
-        if (!(row->mFlags & 1)) {
+        if (!(state->mFlags & CScnEnvLgtFogState::FLAG_TYPE_SAVED)) {
             GXFogType type;
             fog.GetFog(&type, nullptr, nullptr, nullptr, nullptr, nullptr);
-            row->mFogType = type;
-            row->mFlags |= 1;
+            state->mFogType = type;
+            state->mFlags |= CScnEnvLgtFogState::FLAG_TYPE_SAVED;
         } else {
-            fog.SetFogType(row->mFogType);
+            fog.SetFogType(state->mFogType);
         }
     }
-    if (mFogCtl->mFlags & 1) {
-        nw4r::g3d::Fog fogA = root->GetFog(mFogCtl->mFogId);
-        fogA.GetFog(&mFog.mType[0], &mFog.mStart[0], &mFog.mEnd[0], nullptr, nullptr, &mFog.mColor[0]);
-        nw4r::g3d::Fog fogB = root->GetFog(0);
-        fogB.GetFog(&mFog.mType[1], &mFog.mStart[1], &mFog.mEnd[1], nullptr, nullptr, &mFog.mColor[1]);
-        if (flag != 0) {
-            for (int i = 0; i < 2; i++) {
-                int lum = (int)(0.298912f * mFog.mColor[i].r + 0.586611f * mFog.mColor[i].g +
-                                0.114477f * mFog.mColor[i].b);
+    if (mFogCtl->mFlags & CScnEnvLgtFogCtl::FLAG_FOGS) {
+        nw4r::g3d::Fog indoorFog = root->GetFog(mFogCtl->mFogId);
+        indoorFog.GetFog(&mFogs.mType[FOG_INDOOR], &mFogs.mStart[FOG_INDOOR], &mFogs.mEnd[FOG_INDOOR],
+                         nullptr, nullptr, &mFogs.mColor[FOG_INDOOR]);
+        nw4r::g3d::Fog outdoorFog = root->GetFog(0);
+        outdoorFog.GetFog(&mFogs.mType[FOG_OUTDOOR], &mFogs.mStart[FOG_OUTDOOR], &mFogs.mEnd[FOG_OUTDOOR],
+                          nullptr, nullptr, &mFogs.mColor[FOG_OUTDOOR]);
+        if (monochrome != 0) {
+            for (int i = 0; i < FOG_NUM; i++) {
+                int lum = (int)(0.298912f * mFogs.mColor[i].r + 0.586611f * mFogs.mColor[i].g +
+                                0.114477f * mFogs.mColor[i].b);
                 if (lum > 255) lum = 255;
-                mFog.mColor[i].r = lum;
-                mFog.mColor[i].g = lum;
-                mFog.mColor[i].b = lum;
+                mFogs.mColor[i].r = lum;
+                mFogs.mColor[i].g = lum;
+                mFogs.mColor[i].b = lum;
             }
         }
     }
 }
 
 bool CScnEnvLgtCtrl::getMapAmbient(ml::CCol4* out) const {
-    if (mFlags & FLAG_AMBIENT1) {
-        *out = mAmbient1;
+    if (mFlags & FLAG_MAP_AMBIENT) {
+        *out = mMapAmbient;
         return true;
     }
     return false;
 }
 
 bool CScnEnvLgtCtrl::getIndoorAmbient(ml::CCol4* out) const {
-    if (mFlags & FLAG_AMBIENT3) {
-        *out = mAmbient3;
+    if (mFlags & FLAG_INDOOR_AMBIENT) {
+        *out = mIndoorAmbient;
         return true;
     }
     return false;
 }
 
-// Ambient colour of layer 3 or layer 1, by the group of `data`.
+// Ambient colour for a model, which stands indoors or outdoors.
 void CScnEnvLgtCtrl::exportModelAmbient(CScnEnvLgtData* data) {
-    if (data->isFlag(1)) {
-        if (mFlags & FLAG_AMBIENT3) {
-            data->mAmbient.x = mAmbient3.r;
-            data->mAmbient.y = mAmbient3.g;
-            data->mAmbient.z = mAmbient3.b;
+    if (data->isFlag(CScnEnvLgtData::FLAG_INDOOR)) {
+        if (mFlags & FLAG_INDOOR_AMBIENT) {
+            data->mAmbient.x = mIndoorAmbient.r;
+            data->mAmbient.y = mIndoorAmbient.g;
+            data->mAmbient.z = mIndoorAmbient.b;
         }
-    } else if (mFlags & FLAG_AMBIENT1) {
-        data->mAmbient.x = mAmbient1.r;
-        data->mAmbient.y = mAmbient1.g;
-        data->mAmbient.z = mAmbient1.b;
+    } else if (mFlags & FLAG_MAP_AMBIENT) {
+        data->mAmbient.x = mMapAmbient.r;
+        data->mAmbient.y = mMapAmbient.g;
+        data->mAmbient.z = mMapAmbient.b;
     }
 }
 
 // Adds the lights around `pos` to `data`, starting at light `index`. Returns the new number of lights.
-u32 CScnEnvLgtCtrl::exportModelLights(CScnEnvLgtData* data, const ml::CVec3* pos, u32 index, float radiusBias) {
+u32 CScnEnvLgtCtrl::exportModelLights(CScnEnvLgtData* data, const ml::CVec3* pos, u32 index, float radius) {
     if (mLightCap <= (s32)index) {
         return mLightNum;
     }
-    u32 ret = index;
-    mRadius = radiusBias;
+    u32 count = index;
+    mRadius = radius;
     mLightNum = index;
     mPos = *pos;
-    if (data->isFlag(1)) {
+    if (data->isFlag(CScnEnvLgtData::FLAG_INDOOR)) {
         if (mLightCtl != nullptr) {
-            if (mFlags & FLAG_SLOTS1) {
+            if (mFlags & FLAG_INDOOR_SLOTS) {
                 gatherSlotLights(data->mLights, 1);
             }
-            ret = gatherLights(&data->mLights[mLightNum], 3, 1);
+            count = gatherLights(&data->mLights[mLightNum], CLightEnv::SLOT_INDOOR, 1 << CLightEnv::SLOT_MODEL);
         }
     } else {
         if (mLightCtl != nullptr) {
-            if (mFlags & FLAG_SLOTS0) {
+            if (mFlags & FLAG_OUTDOOR_SLOTS) {
                 gatherSlotLights(data->mLights, 0);
             }
-            mFlags |= FLAG_FLASH_COLOR;
-            ret = gatherLights(&data->mLights[mLightNum], 0, 1);
-            mFlags &= ~FLAG_FLASH_COLOR;
+            mFlags |= FLAG_MODEL_COLOR;
+            count = gatherLights(&data->mLights[mLightNum], CLightEnv::SLOT_MODEL, 1 << CLightEnv::SLOT_MODEL);
+            mFlags &= ~FLAG_MODEL_COLOR;
         }
     }
-    return ret;
+    return count;
 }
 
 void CScnEnvLgtCtrl::loadIndoorFog(nw4r::g3d::ScnRoot* root) {
-    const CScnEnvLgtFogCtl* gate = mFogCtl;
-    if (gate != nullptr && (gate->mFlags & 1)) {
+    const CScnEnvLgtFogCtl* ctl = mFogCtl;
+    if (ctl != nullptr && (ctl->mFlags & CScnEnvLgtFogCtl::FLAG_FOGS)) {
         nw4r::g3d::Fog fog = root->GetFog(0);
-        fog.SetFogType(mFog.mType[0]);
-        fog.SetFogColor(mFog.mColor[0]);
-        fog.SetZ(mFog.mStart[0], mFog.mEnd[0]);
+        fog.SetFogType(mFogs.mType[FOG_INDOOR]);
+        fog.SetFogColor(mFogs.mColor[FOG_INDOOR]);
+        fog.SetZ(mFogs.mStart[FOG_INDOOR], mFogs.mEnd[FOG_INDOOR]);
         nw4r::g3d::G3DState::SetFog(fog, 0);
     }
 }
 
 void CScnEnvLgtCtrl::loadOutdoorFog(nw4r::g3d::ScnRoot* root) {
-    const CScnEnvLgtFogCtl* gate = mFogCtl;
-    if (gate != nullptr && (gate->mFlags & 1)) {
+    const CScnEnvLgtFogCtl* ctl = mFogCtl;
+    if (ctl != nullptr && (ctl->mFlags & CScnEnvLgtFogCtl::FLAG_FOGS)) {
         nw4r::g3d::Fog fog = root->GetFog(0);
-        fog.SetFogType(mFog.mType[1]);
-        fog.SetFogColor(mFog.mColor[1]);
-        fog.SetZ(mFog.mStart[1], mFog.mEnd[1]);
+        fog.SetFogType(mFogs.mType[FOG_OUTDOOR]);
+        fog.SetFogColor(mFogs.mColor[FOG_OUTDOOR]);
+        fog.SetZ(mFogs.mStart[FOG_OUTDOOR], mFogs.mEnd[FOG_OUTDOOR]);
         nw4r::g3d::G3DState::SetFog(fog, 0);
     }
 }
 
-// Blends the fogs of the two views: 1 gives view 0, 0 gives view 1.
-void CScnEnvLgtCtrl::loadBlendedFog(nw4r::g3d::ScnRoot* root, float f) {
-    if (mFogCtl != nullptr && (mFogCtl->mFlags & 1)) {
+// Blends the fogs: 1 gives the one indoors, 0 the one outdoors.
+void CScnEnvLgtCtrl::loadBlendedFog(nw4r::g3d::ScnRoot* root, float indoorRate) {
+    if (mFogCtl != nullptr && (mFogCtl->mFlags & CScnEnvLgtFogCtl::FLAG_FOGS)) {
         nw4r::g3d::Fog fog = root->GetFog(0);
-        if (f <= 0.0f) {
-            fog.SetFogType(mFog.mType[0]);
+        if (indoorRate <= 0.0f) {
+            fog.SetFogType(mFogs.mType[FOG_INDOOR]);
         } else {
-            fog.SetFogType(mFog.mType[1]);
+            fog.SetFogType(mFogs.mType[FOG_OUTDOOR]);
         }
-        f32 t = 1.0f - f;
-        f32 r = mFog.mColor[0].r * f + mFog.mColor[1].r * t;
-        f32 g = mFog.mColor[0].g * f + mFog.mColor[1].g * t;
-        f32 b = mFog.mColor[0].b * f + mFog.mColor[1].b * t;
+        f32 outdoorRate = 1.0f - indoorRate;
+        f32 r = mFogs.mColor[FOG_INDOOR].r * indoorRate + mFogs.mColor[FOG_OUTDOOR].r * outdoorRate;
+        f32 g = mFogs.mColor[FOG_INDOOR].g * indoorRate + mFogs.mColor[FOG_OUTDOOR].g * outdoorRate;
+        f32 b = mFogs.mColor[FOG_INDOOR].b * indoorRate + mFogs.mColor[FOG_OUTDOOR].b * outdoorRate;
         if (r > 255.0f) r = 255.0f;
         if (g > 255.0f) g = 255.0f;
         if (b > 255.0f) b = 255.0f;
@@ -1046,24 +1048,24 @@ void CScnEnvLgtCtrl::loadBlendedFog(nw4r::g3d::ScnRoot* root, float f) {
         col.g = (u8)g;
         col.b = (u8)b;
         fog.SetFogColor(col);
-        f32 start = mFog.mStart[0] * f + mFog.mStart[1] * t;
-        f32 end = mFog.mEnd[0] * f + mFog.mEnd[1] * t;
+        f32 start = mFogs.mStart[FOG_INDOOR] * indoorRate + mFogs.mStart[FOG_OUTDOOR] * outdoorRate;
+        f32 end = mFogs.mEnd[FOG_INDOOR] * indoorRate + mFogs.mEnd[FOG_OUTDOOR] * outdoorRate;
         fog.SetZ(start, end);
         nw4r::g3d::G3DState::SetFog(fog, 0);
     }
 }
 
 // Applies the first blend filter to `blend`. Returns 0 when there is none.
-int CScnEnvLgtCtrl::applyBlend(CScnBlend* blend, int row) {
+int CScnEnvLgtCtrl::applyBlend(CScnBlend* blend, int indoor) {
     const CScnEnvLgtFilterCtl* ctl = mFilterCtl;
     if (ctl != nullptr && (mFlags & FLAG_BLEND)) {
         u32 count = ctl->mFilterNum;
         for (u32 i = 0; i < count; i++) {
             if (mFilters[i].mType == CScnEnvLgtFilter::TYPE_BLEND) {
-                if (mFilters[i].applyBlend(blend, row)) {
-                    blend->mFlags.set(2);
+                if (mFilters[i].applyBlend(blend, indoor)) {
+                    blend->mFlags.set(CScnFilter::FLAG_DRAW);
                 } else {
-                    blend->mFlags.reset(2);
+                    blend->mFlags.reset(CScnFilter::FLAG_DRAW);
                 }
                 return 1;
             }
@@ -1073,16 +1075,16 @@ int CScnEnvLgtCtrl::applyBlend(CScnBlend* blend, int row) {
 }
 
 // Applies the first scene bloom filter to `view`. Returns 0 when there is none.
-int CScnEnvLgtCtrl::applySceneBloom(CScnBloomView* view, int row) {
+int CScnEnvLgtCtrl::applySceneBloom(CScnBloomView* view, int indoor) {
     const CScnEnvLgtFilterCtl* ctl = mFilterCtl;
     if (ctl != nullptr && (mFlags & FLAG_SCENE_BLOOM)) {
         u32 count = ctl->mFilterNum;
         for (u32 i = 0; i < count; i++) {
             if (mFilters[i].mType == CScnEnvLgtFilter::TYPE_SCENE_BLOOM) {
-                if (mFilters[i].applyBloom(view, row)) {
-                    view->mFlags |= 1;
+                if (mFilters[i].applyBloom(view, indoor)) {
+                    view->mFlags |= CScnBloomView::FLAG_ON;
                 } else {
-                    view->mFlags &= ~1;
+                    view->mFlags &= ~CScnBloomView::FLAG_ON;
                 }
                 return 1;
             }
@@ -1092,16 +1094,16 @@ int CScnEnvLgtCtrl::applySceneBloom(CScnBloomView* view, int row) {
 }
 
 // Applies the first bloom filter to `bloom`. Returns 0 when there is none.
-int CScnEnvLgtCtrl::applyBloom(CScnBloom* bloom, int row) {
+int CScnEnvLgtCtrl::applyBloom(CScnBloom* bloom, int indoor) {
     const CScnEnvLgtFilterCtl* ctl = mFilterCtl;
     if (ctl != nullptr && (mFlags & FLAG_BLOOM)) {
         u32 count = ctl->mFilterNum;
         for (u32 i = 0; i < count; i++) {
             if (mFilters[i].mType == CScnEnvLgtFilter::TYPE_BLOOM) {
-                if (mFilters[i].applyBloom(bloom, row)) {
-                    bloom->mFlags.set(2);
+                if (mFilters[i].applyBloom(bloom, indoor)) {
+                    bloom->mFlags.set(CScnFilter::FLAG_DRAW);
                 } else {
-                    bloom->mFlags.reset(2);
+                    bloom->mFlags.reset(CScnFilter::FLAG_DRAW);
                 }
                 return 1;
             }
@@ -1110,72 +1112,71 @@ int CScnEnvLgtCtrl::applyBloom(CScnBloom* bloom, int row) {
     return 0;
 }
 
-// Blends to a flash slot, or back from it, over `duration` frames.
-void CScnEnvLgtCtrl::setFlash(int enable, int slot, float duration) {
+// Changes to the weather of an area (0 or 1), or back to the normal one, over `frames` frames.
+void CScnEnvLgtCtrl::setWeather(int enable, int area, float frames) {
     if (enable != 0) {
-        if (slot >= 2) slot = 1;
+        if (area >= 2) area = 1;
         u32 flags = mFlags;
         if (flags & FLAG_UPDATED) {
-            if (flags & FLAG_FLASH) {
-                if (slot != mFlashSlot) {
+            if (flags & FLAG_WEATHER) {
+                if (area != mWeatherArea) {
                     saveStates();
                 }
             } else {
                 saveStates();
             }
         } else {
-            mFlashWeight = 1.0f;
+            mWeatherWeight = 1.0f;
         }
-        mFlashSlot = slot;
-        mFlags |= FLAG_FLASH;
+        mWeatherArea = area;
+        mFlags |= FLAG_WEATHER;
     } else {
         u32 flags = mFlags;
         if (flags & FLAG_UPDATED) {
-            if (flags & FLAG_FLASH) {
+            if (flags & FLAG_WEATHER) {
                 saveStates();
             }
         } else {
-            mFlashWeight = 1.0f;
+            mWeatherWeight = 1.0f;
         }
-        mFlags &= ~FLAG_FLASH;
+        mFlags &= ~FLAG_WEATHER;
     }
     f32 zero = 0.0f;
-    if (duration != zero) {
-        mFlashStep = 1.0f / duration;
+    if (frames != zero) {
+        mWeatherStep = 1.0f / frames;
     } else {
-        mFlashWeight = 1.0f;
-        mFlashStep = 1.0f;
+        mWeatherWeight = 1.0f;
+        mWeatherStep = 1.0f;
     }
 }
 
-// Switches a light on (`clear`) or off.
-void CScnEnvLgtCtrl::enableLight(int bit, int clear) {
-    u32* arr = mOffBits;
-    if (arr == nullptr) return;
-    if (bit >= 0x140) return;
-    if (clear != 0) {
-        arr[bit >> 5] &= ~(1u << (bit & 31));
+void CScnEnvLgtCtrl::enableLight(int id, int enable) {
+    u32* offBits = mOffBits;
+    if (offBits == nullptr) return;
+    if (id >= LIGHT_ID_NUM) return;
+    if (enable != 0) {
+        offBits[id >> 5] &= ~(1u << (id & 31));
     } else {
-        arr[bit >> 5] |= (1u << (bit & 31));
+        offBits[id >> 5] |= (1u << (id & 31));
     }
 }
 
-// Fades a light in (`dir`) or out over `duration` frames.
-void CScnEnvLgtCtrl::fadeLight(int slot, int dir, float duration) {
+// Fades a light in or out over `frames` frames.
+void CScnEnvLgtCtrl::fadeLight(int id, int fadeIn, float frames) {
     if (mFlags & FLAG_FADE_OUT) {
         enableLight(mFadeLightId, 0);
     }
     mFlags &= ~(FLAG_FADE_IN | FLAG_FADE_OUT);
-    if (duration <= 0.0f) {
-        enableLight(slot, dir);
+    if (frames <= 0.0f) {
+        enableLight(id, fadeIn);
         mFadeLightId = -1;
     } else {
-        mFadeLightId = slot;
-        enableLight((s16)slot, 1);
+        mFadeLightId = id;
+        enableLight((s16)id, 1);
         mFadeTime = 0.0f;
-        mFadeLength = duration;
+        mFadeLength = frames;
         mFadeWeight = 0.0f;
-        if (dir != 0) {
+        if (fadeIn != 0) {
             mFlags |= FLAG_FADE_IN;
         } else {
             mFlags |= FLAG_FADE_OUT;
@@ -1184,89 +1185,89 @@ void CScnEnvLgtCtrl::fadeLight(int slot, int dir, float duration) {
 }
 
 void CScnEnvLgtCtrl::getActiveFog(u32* out) {
-    const CScnEnvLgtFogCtl* gate = mFogCtl;
-    if (gate == nullptr) return;
-    if (!(gate->mFlags & 1)) return;
-    *out = gate->mFogId;
+    const CScnEnvLgtFogCtl* ctl = mFogCtl;
+    if (ctl == nullptr) return;
+    if (!(ctl->mFlags & CScnEnvLgtFogCtl::FLAG_FOGS)) return;
+    *out = ctl->mFogId;
 }
 
-// Switches the light slots of one light group on or off.
-void CScnEnvLgtCtrl::enableSlots(int set, int bit) {
+void CScnEnvLgtCtrl::enableSlots(int enable, int indoor) {
     if (mSlots == nullptr) return;
-    if (bit != 0) {
-        if (set != 0)
-            mFlags |= FLAG_SLOTS1;
+    if (indoor != 0) {
+        if (enable != 0)
+            mFlags |= FLAG_INDOOR_SLOTS;
         else
-            mFlags &= ~FLAG_SLOTS1;
+            mFlags &= ~FLAG_INDOOR_SLOTS;
     } else {
-        if (set != 0)
-            mFlags |= FLAG_SLOTS0;
+        if (enable != 0)
+            mFlags |= FLAG_OUTDOOR_SLOTS;
         else
-            mFlags &= ~FLAG_SLOTS0;
+            mFlags &= ~FLAG_OUTDOOR_SLOTS;
     }
 }
 
 // Makes a slot a directional light.
-void CScnEnvLgtCtrl::setDirectionalSlot(int unit, int sub, const ml::CVec3* pos, const ml::CCol3* color) {
+void CScnEnvLgtCtrl::setDirectionalSlot(int indoor, int index, const ml::CVec3* dir, const ml::CCol3* color) {
     if (mSlots == nullptr) return;
-    if (sub > 1) sub = 0;
-    sub += unit != 0 ? 2 : 0;
-    mSlots[sub].mColor = *color;
-    mSlots[sub].mVec = *pos;
-    mSlots[sub].mFlags |= CScnEnvLgtSlot::FLAG_USED;
-    mSlots[sub].mFlags &= ~CScnEnvLgtSlot::FLAG_POINT;
+    if (index > 1) index = 0;
+    index += indoor != 0 ? 2 : 0;
+    mSlots[index].mColor = *color;
+    mSlots[index].mVec = *dir;
+    mSlots[index].mFlags |= CScnEnvLgtSlot::FLAG_USED;
+    mSlots[index].mFlags &= ~CScnEnvLgtSlot::FLAG_POINT;
 }
 
 // Makes a slot a point light; updateSlots gives it its position.
-void CScnEnvLgtCtrl::setPointSlot(int unit, int sub, const ml::CCol3* color, float radius) {
+void CScnEnvLgtCtrl::setPointSlot(int indoor, int index, const ml::CCol3* color, float radius) {
     if (mSlots == nullptr) return;
-    if (sub > 1) sub = 0;
-    sub += unit != 0 ? 2 : 0;
-    mSlots[sub].mColor = *color;
-    mSlots[sub].mBaseColor = *color;
-    mSlots[sub].mVec = ml::CVec3(0.0f, 0.0f, 0.0f);
-    mSlots[sub].mRadius = radius;
-    mSlots[sub].mFlags |= CScnEnvLgtSlot::FLAG_USED;
-    mSlots[sub].mFlags |= CScnEnvLgtSlot::FLAG_POINT;
+    if (index > 1) index = 0;
+    index += indoor != 0 ? 2 : 0;
+    mSlots[index].mColor = *color;
+    mSlots[index].mBaseColor = *color;
+    mSlots[index].mVec = ml::CVec3(0.0f, 0.0f, 0.0f);
+    mSlots[index].mRadius = radius;
+    mSlots[index].mFlags |= CScnEnvLgtSlot::FLAG_USED;
+    mSlots[index].mFlags |= CScnEnvLgtSlot::FLAG_POINT;
 }
 
-void CScnEnvLgtCtrl::clearSlot(int unit, int sub) {
+void CScnEnvLgtCtrl::clearSlot(int indoor, int index) {
     CScnEnvLgtSlot* slot = mSlots;
     if (slot == nullptr) return;
-    if (sub > 1) sub = 0;
-    sub += unit != 0 ? 2 : 0;
-    slot[sub].mFlags &= ~CScnEnvLgtSlot::FLAG_USED;
+    if (index > 1) index = 0;
+    index += indoor != 0 ? 2 : 0;
+    slot[index].mFlags &= ~CScnEnvLgtSlot::FLAG_USED;
 }
 
 // Limits a slot to a part of the day, given in hours and minutes.
-void CScnEnvLgtCtrl::setSlotWindow(int unit, int sub, int base0, int idx0, int base1, int idx1, int raw) {
+void CScnEnvLgtCtrl::setSlotWindow(int indoor, int index, int startHour, int startMinute, int endHour, int endMinute,
+                                   int fadeMinutes) {
     CScnEnvLgtSlot* slot = mSlots;
     if (slot == nullptr) return;
-    if (sub > 1) sub = 0;
-    sub += unit != 0 ? 2 : 0;
-    CScnEnvLgtSlot* cur = &slot[sub];
+    if (index > 1) index = 0;
+    index += indoor != 0 ? 2 : 0;
+    CScnEnvLgtSlot* cur = &slot[index];
     cur->mFlags |= CScnEnvLgtSlot::FLAG_WINDOW;
-    cur->mStart = (u16)(idx0 + base0 * 0x3C);
-    cur->mEnd = (u16)(idx1 + base1 * 0x3C);
-    cur->mFade = (u16)raw;
+    cur->mStart = (u16)(startMinute + startHour * 60);
+    cur->mEnd = (u16)(endMinute + endHour * 60);
+    cur->mFade = (u16)fadeMinutes;
 }
 
-void CScnEnvLgtCtrl::clearSlotWindow(int unit, int sub) {
+void CScnEnvLgtCtrl::clearSlotWindow(int indoor, int index) {
     CScnEnvLgtSlot* slot = mSlots;
     if (slot == nullptr) return;
-    if (sub > 1) sub = 0;
-    sub += unit != 0 ? 2 : 0;
-    slot[sub].mFlags &= ~CScnEnvLgtSlot::FLAG_WINDOW;
+    if (index > 1) index = 0;
+    index += indoor != 0 ? 2 : 0;
+    slot[index].mFlags &= ~CScnEnvLgtSlot::FLAG_WINDOW;
 }
 
-// Marks the first directional light with keys as the one the flash follows.
-void CScnEnvLgtCtrl::pickFlashLight(int set) {
+// Marks the first directional light with keys as the sun.
+void CScnEnvLgtCtrl::pickSunLight(int enable) {
     if (mLightCtl == nullptr) return;
-    if (set != 0) {
+    if (enable != 0) {
         const CScnEnvLgtDirLight* light = getData<CScnEnvLgtDirLight>(mLightCtl->mDirOffset);
         for (u32 i = 0; i < mLightCtl->mDirNum; i++, light++) {
             if (light->mLight.mFlags & CScnEnvLgtLight::FLAG_KEYS) {
-                mLightStates[light->mLight.mStateIndex].mFlags.set(CScnEnvLgtLightState::FLAG_CENTER);
+                mLightStates[light->mLight.mStateIndex].mFlags.set(CScnEnvLgtLightState::FLAG_SUN);
                 return;
             }
         }
@@ -1274,59 +1275,59 @@ void CScnEnvLgtCtrl::pickFlashLight(int set) {
         const CScnEnvLgtDirLight* light = getData<CScnEnvLgtDirLight>(mLightCtl->mDirOffset);
         for (u32 i = 0; i < mLightCtl->mDirNum; i++, light++) {
             if (light->mLight.mFlags & CScnEnvLgtLight::FLAG_KEYS) {
-                mLightStates[light->mLight.mStateIndex].mFlags.reset(CScnEnvLgtLightState::FLAG_CENTER);
+                mLightStates[light->mLight.mStateIndex].mFlags.reset(CScnEnvLgtLightState::FLAG_SUN);
                 return;
             }
         }
     }
 }
 
-// Saves the current states as the start of a flash blend.
+// Saves the current states as the start of a change of the weather.
 void CScnEnvLgtCtrl::saveStates() {
     const CScnEnvLgtLightState* src;
     CScnEnvLgtLightState* dst;
     if (mLightCtl != nullptr) {
-        const CScnEnvLgtAmbient* eA = getData<CScnEnvLgtAmbient>(mLightCtl->mAmbientOffset);
-        for (u32 i = 0; i < mLightCtl->mAmbientNum; i++, eA++) {
-            if (eA->mLight.mFlags & CScnEnvLgtLight::FLAG_FLASH) {
-                dst = &mPrevLightStates[eA->mLight.mPrevStateIndex];
-                src = &mLightStates[eA->mLight.mStateIndex];
+        const CScnEnvLgtAmbient* ambient = getData<CScnEnvLgtAmbient>(mLightCtl->mAmbientOffset);
+        for (u32 i = 0; i < mLightCtl->mAmbientNum; i++, ambient++) {
+            if (ambient->mLight.mFlags & CScnEnvLgtLight::FLAG_WEATHER) {
+                dst = &mPrevLightStates[ambient->mLight.mPrevStateIndex];
+                src = &mLightStates[ambient->mLight.mStateIndex];
                 *dst = *src;
-                if (src->mFlags.test(CScnEnvLgtLightState::FLAG_CENTER)) {
-                    mPrevFlashColor = mFlashColor;
+                if (src->mFlags.test(CScnEnvLgtLightState::FLAG_SUN)) {
+                    mPrevModelSunColor = mModelSunColor;
                 }
             }
         }
-        const CScnEnvLgtDirLight* eB = getData<CScnEnvLgtDirLight>(mLightCtl->mDirOffset);
-        for (u32 i = 0; i < mLightCtl->mDirNum; i++, eB++) {
-            if (eB->mLight.mFlags & CScnEnvLgtLight::FLAG_FLASH) {
-                dst = &mPrevLightStates[eB->mLight.mPrevStateIndex];
-                src = &mLightStates[eB->mLight.mStateIndex];
+        const CScnEnvLgtDirLight* dirLight = getData<CScnEnvLgtDirLight>(mLightCtl->mDirOffset);
+        for (u32 i = 0; i < mLightCtl->mDirNum; i++, dirLight++) {
+            if (dirLight->mLight.mFlags & CScnEnvLgtLight::FLAG_WEATHER) {
+                dst = &mPrevLightStates[dirLight->mLight.mPrevStateIndex];
+                src = &mLightStates[dirLight->mLight.mStateIndex];
                 *dst = *src;
-                if (src->mFlags.test(CScnEnvLgtLightState::FLAG_CENTER)) {
-                    mPrevFlashColor = mFlashColor;
+                if (src->mFlags.test(CScnEnvLgtLightState::FLAG_SUN)) {
+                    mPrevModelSunColor = mModelSunColor;
                 }
             }
         }
-        const CScnEnvLgtPointLight* eC = getData<CScnEnvLgtPointLight>(mLightCtl->mPointOffset);
-        for (u32 i = 0; i < mLightCtl->mPointNum; i++, eC++) {
-            if (eC->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_FLASH) {
-                dst = &mPrevLightStates[eC->mPoint.mLight.mPrevStateIndex];
-                src = &mLightStates[eC->mPoint.mLight.mStateIndex];
+        const CScnEnvLgtPointLight* pointLight = getData<CScnEnvLgtPointLight>(mLightCtl->mPointOffset);
+        for (u32 i = 0; i < mLightCtl->mPointNum; i++, pointLight++) {
+            if (pointLight->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_WEATHER) {
+                dst = &mPrevLightStates[pointLight->mPoint.mLight.mPrevStateIndex];
+                src = &mLightStates[pointLight->mPoint.mLight.mStateIndex];
                 *dst = *src;
-                if (src->mFlags.test(CScnEnvLgtLightState::FLAG_CENTER)) {
-                    mPrevFlashColor = mFlashColor;
+                if (src->mFlags.test(CScnEnvLgtLightState::FLAG_SUN)) {
+                    mPrevModelSunColor = mModelSunColor;
                 }
             }
         }
-        const CScnEnvLgtSpotLight* eD = getData<CScnEnvLgtSpotLight>(mLightCtl->mSpotOffset);
-        for (u32 i = 0; i < mLightCtl->mSpotNum; i++, eD++) {
-            if (eD->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_FLASH) {
-                dst = &mPrevLightStates[eD->mPoint.mLight.mPrevStateIndex];
-                src = &mLightStates[eD->mPoint.mLight.mStateIndex];
+        const CScnEnvLgtSpotLight* spotLight = getData<CScnEnvLgtSpotLight>(mLightCtl->mSpotOffset);
+        for (u32 i = 0; i < mLightCtl->mSpotNum; i++, spotLight++) {
+            if (spotLight->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_WEATHER) {
+                dst = &mPrevLightStates[spotLight->mPoint.mLight.mPrevStateIndex];
+                src = &mLightStates[spotLight->mPoint.mLight.mStateIndex];
                 *dst = *src;
-                if (src->mFlags.test(CScnEnvLgtLightState::FLAG_CENTER)) {
-                    mPrevFlashColor = mFlashColor;
+                if (src->mFlags.test(CScnEnvLgtLightState::FLAG_SUN)) {
+                    mPrevModelSunColor = mModelSunColor;
                 }
             }
         }
@@ -1335,7 +1336,7 @@ void CScnEnvLgtCtrl::saveStates() {
         const CScnEnvLgtFog* fog = getData<CScnEnvLgtFog>(mFogCtl->mFogOffset);
         int count = mFogCtl->mFogNum;
         for (int i = 0; i < count; i++, fog++) {
-            if (fog->mFlags & CScnEnvLgtFog::FLAG_FLASH) {
+            if (fog->mFlags & CScnEnvLgtFog::FLAG_WEATHER) {
                 CScnEnvLgtFogState* dst = &mPrevFogStates[fog->mPrevStateIndex];
                 CScnEnvLgtFogState* src = &mFogStates[fog->mStateIndex];
                 *dst = *src;
@@ -1347,19 +1348,20 @@ void CScnEnvLgtCtrl::saveStates() {
             mFilters[i].saveValues();
         }
     }
-    mFlashWeight = 0.0f;
+    mWeatherWeight = 0.0f;
 }
 
-// Sets the lights up that belong to a layer or light group, directional lights first.
-u32 CScnEnvLgtCtrl::gatherLights(CLight* light, u32 slot, u32 reset) {
-    mLightGroup = reset;
-    mLayerBit = 1 << slot;
-    const CScnEnvLgtDirLight* ent = getData<CScnEnvLgtDirLight>(mLightCtl->mDirOffset);
-    for (u32 i = 0; i < mLightCtl->mDirNum; i++, ent++) {
-        int idx = ent->mLight.mId;
-        if (mOffBits[idx >> 5] & (1 << (idx & 31))) continue;
-        if (!(ent->mLight.mFlags & mLayerBit)) continue;
-        if (setupDirLight(light, ent)) {
+// Sets the lights of a layer up, directional lights first; point and spot lights also when
+// `otherLayers` are all their layers.
+u32 CScnEnvLgtCtrl::gatherLights(CLight* light, u32 layer, u32 otherLayers) {
+    mOtherLayers = otherLayers;
+    mLayerBit = 1 << layer;
+    const CScnEnvLgtDirLight* dirLight = getData<CScnEnvLgtDirLight>(mLightCtl->mDirOffset);
+    for (u32 i = 0; i < mLightCtl->mDirNum; i++, dirLight++) {
+        int id = dirLight->mLight.mId;
+        if (isLightOff(id)) continue;
+        if (!(dirLight->mLight.mFlags & mLayerBit)) continue;
+        if (setupDirLight(light, dirLight)) {
             mLightPriority[mLightNum] = 0.0f;
             light++;
             mLightNum++;
@@ -1368,10 +1370,10 @@ u32 CScnEnvLgtCtrl::gatherLights(CLight* light, u32 slot, u32 reset) {
             }
         }
     }
-    const CScnEnvLgtSphere* gate = mSpheres;
-    if (gate != nullptr) {
+    const CScnEnvLgtSphere* sphere = mSpheres;
+    if (sphere != nullptr) {
         mFirstSphereLight = mLightNum;
-        gatherSphereLights(gate);
+        gatherSphereLights(sphere);
         const CScnEnvLgtPointLight* points = getPointLights();
         const CScnEnvLgtSpotLight* spots = getSpotLights();
         for (int i = mFirstSphereLight; i < mLightNum; i++) {
@@ -1405,10 +1407,10 @@ u32 CScnEnvLgtCtrl::gatherLights(CLight* light, u32 slot, u32 reset) {
 
 // Records the lights of a sphere that reach mPos, then of its child spheres. When the list is full
 // a nearer light replaces the farthest one.
-void CScnEnvLgtCtrl::gatherSphereLights(const CScnEnvLgtSphere* gate) {
-    if (gate->mLightCount != 0) {
-        const CScnEnvLgtSphereLight* ids = (const CScnEnvLgtSphereLight*)(mSphereIds + gate->mLightStart);
-        for (int i = 0; i < gate->mLightCount; i++, ids++) {
+void CScnEnvLgtCtrl::gatherSphereLights(const CScnEnvLgtSphere* sphere) {
+    if (sphere->mLightCount != 0) {
+        const CScnEnvLgtSphereLight* ids = (const CScnEnvLgtSphereLight*)(mSphereIds + sphere->mLightStart);
+        for (int i = 0; i < sphere->mLightCount; i++, ids++) {
             const CScnEnvLgtPosLight* row;
             if (ids->mIsSpot != 0) {
                 row = &getSpotLights()[ids->mRow].mPoint;
@@ -1419,9 +1421,9 @@ void CScnEnvLgtCtrl::gatherSphereLights(const CScnEnvLgtSphere* gate) {
                 if (mLightStates[row->mLight.mStateIndex].mFlags.test(CScnEnvLgtLightState::FLAG_OFF)) continue;
             }
             if (row->mLight.mFlags & CScnEnvLgtLight::FLAG_ANIM) {
-                if (mAnimLights[row->mLight.mAnimIndex].mFlags & 1) continue;
+                if (mAnimLights[row->mLight.mAnimIndex].mFlags & CScnEnvLgtAnimLight::FLAG_OFF) continue;
             }
-            if (!(row->mLight.mFlags & mLayerBit) && (row->mLight.mFlags & CScnEnvLgtLight::FLAG_LAYERS) != mLightGroup) continue;
+            if (!(row->mLight.mFlags & mLayerBit) && (row->mLight.mFlags & CScnEnvLgtLight::FLAG_LAYERS) != mOtherLayers) continue;
             ml::CVec3 diff;
             diff.sub(mPos, row->mPos);
             f32 d2 = diff.lenSq();
@@ -1455,23 +1457,23 @@ void CScnEnvLgtCtrl::gatherSphereLights(const CScnEnvLgtSphere* gate) {
             }
         }
     }
-    if (gate->mChildCount == 0) return;
-    const u16* child = mSphereIds + gate->mChildStart;
-    for (int i = 0; i < gate->mChildCount; i++, child++) {
-        const CScnEnvLgtSphere* sphere = &mSpheres[*child];
+    if (sphere->mChildCount == 0) return;
+    const u16* childId = mSphereIds + sphere->mChildStart;
+    for (int i = 0; i < sphere->mChildCount; i++, childId++) {
+        const CScnEnvLgtSphere* child = &mSpheres[*childId];
         ml::CVec3 diff;
-        diff.sub(mPos, sphere->mCenter);
+        diff.sub(mPos, child->mCenter);
         f32 d2 = diff.lenSq();
-        f32 radius = mRadius + sphere->mRadius;
+        f32 radius = mRadius + child->mRadius;
         if (radius * radius >= d2) {
-            gatherSphereLights(sphere);
+            gatherSphereLights(child);
         }
     }
 }
 
 CScnEnvLgtCtrl* createEnvLgtCtrl(u32 handle, CScnEnvLgtCtrlHeader* data, s32 lightCap) {
     CScnEnvLgtCtrl* obj;
-    if (data->mMagic == 0x5354474C) {   // 'STGL'
+    if (data->mMagic == 'STGL') {
         obj = new ((mtl::ALLOC_HANDLE)handle) CScnEnvLgtCtrl(data, lightCap);
     } else {
         obj = nullptr;
@@ -1485,16 +1487,16 @@ bool CScnEnvLgtCtrl::isKept() {
     return (mFlags >> 28) & 1;
 }
 
-void CScnEnvLgtCtrl::setSuspended(int flag) {
-    if (flag != 0) {
+void CScnEnvLgtCtrl::setSuspended(int suspended) {
+    if (suspended != 0) {
         mFlags |= FLAG_SUSPENDED;
     } else {
         mFlags &= ~FLAG_SUSPENDED;
     }
 }
 
-void CScnEnvLgtCtrl::setActive(int flag) {
-    if (flag != 0) {
+void CScnEnvLgtCtrl::setActive(int active) {
+    if (active != 0) {
         mFlags |= FLAG_ACTIVE;
     } else {
         mFlags &= ~FLAG_ACTIVE;

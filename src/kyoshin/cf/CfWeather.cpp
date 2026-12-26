@@ -53,7 +53,7 @@ static inline float weatherBgmVolume() {
         }
         int ready = 0;
         if (soundId != 0) {
-            if (CtrlWork::checkEffectTableReady(soundId)) {
+            if (CMapSounds::hasSound(soundId)) {
                 ready = 1;
             }
         }
@@ -343,7 +343,7 @@ void updateWeatherState(const ml::CVec3* pos) {
         sWeather = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, sWeatherArea == WEATHER_AREA_B ? "wb_type" : "wa_type", row).b;
         return;
     }
-    sWeatherTimer -= getPlayClockTime();
+    sWeatherTimer -= getPlayClockStep();
     if (sWeatherTimer > 0.0f) {
         if (sWeatherArea == WEATHER_AREA_NONE) {
             return;

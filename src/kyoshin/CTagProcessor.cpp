@@ -815,10 +815,10 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                         playUISound(0x36);
                     }
                     if (speaker != nullptr) {
-                        CTaskGameEff::bindIndexedEffect(effect, speaker);
+                        CTaskGameEff::createCasterEffect(effect, speaker);
                     }
                     if (player != nullptr) {
-                        CTaskGameEff::bindIndexedEffect(effect, player);
+                        CTaskGameEff::createCasterEffect(effect, player);
                     }
                     switch (kind) {
                     case 1:
@@ -922,7 +922,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                     mSelectResult = 0;
                     mSelectActive = 1;
                     mSelectInputTimer = 10;
-                    if (entry->tag == 7) {
+                    if (entry->tag == TAG_SELECT2) {
                         mSelectInputTimer = 0;
                         mSelectCursor = mSelectCount - 1;
                         nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
@@ -1305,7 +1305,7 @@ nw4r::lyt::Size CTagProcessor::measureText(nw4r::lyt::TextBox* textbox, const wc
 }
 
 // Shows the next page of the message from its start.
-void CTagProcessor::resetPage(nw4r::lyt::Pane* textBox,
+void CTagProcessor::nextPage(nw4r::lyt::Pane* textBox,
                    nw4r::lyt::Pane* window, nw4r::lyt::Pane* namePlate) {
     nw4r::lyt::TextBox* tb = static_cast<nw4r::lyt::TextBox*>(textBox);
     tb->FreeStringBuffer();
@@ -1557,23 +1557,23 @@ int CTagProcessorSE::pumpMessage(nw4r::lyt::TextBox* textBox) {
 }
 
 // Shows the next page of an event message from its start.
-int CTagProcessorSE::startMessage(nw4r::lyt::Pane* pane) {
+int CTagProcessorSE::nextPage(nw4r::lyt::Pane* pane) {
     nw4r::lyt::TextBox* tb = static_cast<nw4r::lyt::TextBox*>(pane);
     tb->FreeStringBuffer();
     tb->AllocStringBuffer(0x400);
     mReadPos++;
-    buildOpenText(pane, nullptr);
+    layoutEventPage(pane, nullptr);
     mShownCount = 0;
 }
 
 // Centres an event message at the lower edge of the screen. The lines stand wider when a ruby follows a line break.
-void CTagProcessorBase::buildOpenText(nw4r::lyt::Pane* pane,
+void CTagProcessorBase::layoutEventPage(nw4r::lyt::Pane* pane,
                    const wchar_t* str) {
-    wchar_t buf2[0x400];
-    int newline = 0;
+    wchar_t text[0x400];
+    int hasRubyBelow = 0;
     u16 ch;
-    memset(buf2, 0, sizeof(buf2));
-    int nl = 0;
+    memset(text, 0, sizeof(text));
+    int lineBreaks = 0;
     if (str == nullptr) {
         u16 j = 0;
         u16 i = mReadPos;
@@ -1581,38 +1581,38 @@ void CTagProcessorBase::buildOpenText(nw4r::lyt::Pane* pane,
             if (i - mReadPos >= 0x3ff)
                 break;
             if (ch == 0xA)
-                nl++;
-            if (ch == TAG_RUBY && nl > 0)
-                newline = 1;
-            buf2[j++] = ch;
+                lineBreaks++;
+            if (ch == TAG_RUBY && lineBreaks > 0)
+                hasRubyBelow = 1;
+            text[j++] = ch;
             i++;
         }
-        buf2[j] = 0;
+        text[j] = 0;
     } else {
-        wcscpy(buf2, str);
+        wcscpy(text, str);
     }
-    nw4r::lyt::TextBox* pv = (nw4r::lyt::TextBox*)pane;
-    pv->SetString(buf2, 0);
-    if (newline)
-        pv->SetLineSpace(15.0f);
+    nw4r::lyt::TextBox* textBox = (nw4r::lyt::TextBox*)pane;
+    textBox->SetString(text, 0);
+    if (hasRubyBelow)
+        textBox->SetLineSpace(15.0f);
     else
-        pv->SetLineSpace(2.0f);
-    nw4r::lyt::Size size = TagProcMeasureText(pv, buf2);
-    if (newline)
+        textBox->SetLineSpace(2.0f);
+    nw4r::lyt::Size size = TagProcMeasureText(textBox, text);
+    if (hasRubyBelow)
         size.height = 16.0f * size.height + 15.0f;
     else
         size.height = 16.0f * size.height;
-    nw4r::math::VEC3 out2 = AccumPaneWorldPos(pane);
-    nw4r::lyt::Size paneSize = pv->GetSize();
+    nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
+    nw4r::lyt::Size paneSize = textBox->GetSize();
     f32 dx = paneSize.width - size.width;
     f32 dy = paneSize.height - size.height;
     paneSize.width = dx / 2.0f;
     paneSize.height = dy / 2.0f;
-    out2.x = paneSize.width;
-    out2.y = -193.0f - paneSize.height;
-    pv->SetTranslate(out2);
-    pv->FreeStringBuffer();
-    pv->AllocStringBuffer(0x400);
+    pos.x = paneSize.width;
+    pos.y = -193.0f - paneSize.height;
+    textBox->SetTranslate(pos);
+    textBox->FreeStringBuffer();
+    textBox->AllocStringBuffer(0x400);
 }
 
 inline wchar_t* CTagCodeMakeCrystal::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
@@ -1642,7 +1642,7 @@ inline wchar_t* CTagCodeTailOff::writeTag(wchar_t* buf, wchar_t* argText, TagPar
     return buf;
 }
 
-// Same as the Shop writer but with tag-param code 4.
+// A present of the quest `number`.
 inline wchar_t* CTagCodePresent::writeTag(wchar_t* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = nullptr;
@@ -1661,7 +1661,7 @@ inline wchar_t* CTagCodeInvisible::writeTag(wchar_t* buf, wchar_t* argText, TagP
     return buf;
 }
 
-// Same as the Shop writer but with tag-param code 2.
+// The offer of the quest `number`.
 inline wchar_t* CTagCodeQuest::writeTag(wchar_t* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = nullptr;

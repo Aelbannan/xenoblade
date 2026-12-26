@@ -19,11 +19,11 @@ public:
     virtual ~CREvtLight();
     virtual void start();  // empty override of the pure slot
     virtual void updateFrame();  // empty override
-    void setResource(void* resource, const EvtSeqLightBind* bind);
+    void setEventData(void* resource, const EvtSeqLightBind* bind);
 
     /* 0x14 */ u32 field_14;  // initialized to 0
     /* 0x18 */ CREvtLightParam* mParam;  // the light's sequence record (constructor arg)
-    /* 0x1C */ const EvtSeqLightBind* mBind;  // the step's bind entry (setResource)
+    /* 0x1C */ const EvtSeqLightBind* mBind;  // the step's bind entry (setEventData)
     /* 0x20 */ IScnEnvCtl* mLightCtrl; // env-light controller (nullptr initially)
 };
 

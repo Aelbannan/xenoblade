@@ -9,7 +9,7 @@ struct MPFDrawSlot;
 struct MpfLayerRun {
     u16 mLayer;  // +0x00
     u16 mCount;  // +0x02
-    u32 mFirst;  // +0x04 number of the first corner
+    u32 mFirst;  // +0x04 number of the first element
 };
 
 // Layer of the map. A layer with levels of detail is followed by them, nearest first. (name-guess)
@@ -32,7 +32,7 @@ struct MpfLayer {
 // draw objects. (name-guess)
 struct MpfLayerDrawer {
     static MpfLayerDrawer* getInstance();
-    void mpfCullMarkLayers(const MpfLayerRun* view, u32 count);
+    void mpfCullMarkLayers(const MpfLayerRun* run, u32 count);
     void mpfDrawLayerOpa(MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
                          nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale);
     void mpfDrawLayerXlu(MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
@@ -47,7 +47,7 @@ struct MpfLayerDrawer {
     MpfFileHeader* mDesc;  // +0x00
     u32* mMarks;             // +0x04 size of a mark list, then the lists
     u16 mLayerCount;         // +0x08
-    ml::CVec3* mCorners;     // +0x0C
+    ml::CVec3* mPositions;     // +0x0C
     MpfLayer* mLayers;   // +0x10
     u8* mTexCoords;          // +0x14
 };

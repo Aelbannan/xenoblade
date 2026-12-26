@@ -8,7 +8,7 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// Number of a quest-journal table (gQuestBdatTables). Known from the code: updateRecord compares
+// Number of a quest-journal table (gQuestBdatTables). Known from the code: reportToQuests compares
 // its counter signed, and the counter is not a plain int as in the three other loops over the
 // tables. Guess: that it is an enum, its ++ and all names.
 enum QuestTableNo {
@@ -20,23 +20,23 @@ inline QuestTableNo& operator++(QuestTableNo& no) {
     return no = (QuestTableNo)(no + 1);
 }
 
-// name-guess: one first quest id per quest-journal table.
-struct CFlagOffsets {
+// name-guess: the first quest id of each quest-journal table.
+struct CQuestIds {
     int v[28];
 };
 
 // First quest id of a quest-journal table.
-static inline int getFirstId(CFlagOffsets ids, int table) {
+static inline int getFirstId(CQuestIds ids, int table) {
     return ids.v[table];
 }
 
-// The first quest ids of the quest-journal tables. Known from the code: updateRecord copies all
+// The first quest ids of the quest-journal tables. Known from the code: reportToQuests copies all
 // ids once per table and does not read them from the table by name, as the other loops do.
 // Guess: the class, its accessor and all names. A pointer to the ids would give the same code.
 struct CQuestFirstIds {
-    CFlagOffsets mIds;
+    CQuestIds mIds;
 
-    const CFlagOffsets& getIds() const { return mIds; }
+    const CQuestIds& getIds() const { return mIds; }
     int getFirstId(int table) const { return ::getFirstId(mIds, table); }
 };
 
@@ -57,25 +57,25 @@ static inline BdatHeader* getQuestTable(int table) {
 }
 
 // The loaded quest.
-CFlagBuffer sWindowFlagBuffer;
+CQuestData sLoadedQuest;
 
 // Forget a quest: clear its state and the progress of its conditions.
-void CFlagBuffer::forget() {
+void CQuestData::forget() {
     int idx = ((s32)mQuestId < 1000) ? mQuestId + FLAG_QUEST : -1;
     if (idx != -1) {
         setGameFlag(idx, QUEST_STATE_NONE);
-        memset(mItemByteTable, 0, 8);
+        memset(mProgress, 0, 8);
     }
 }
 
-// Accept the quest, and close the two of its up_questID columns.
-void CFlagBuffer::reset() {
+// Accepts the quest, and closes the two of its up_questID columns.
+void CQuestData::accept() {
     int id = getQuestFlag(mQuestId);
     if (id == -1) {
         return;
     }
     setGameFlag(id, QUEST_STATE_ACCEPTED);
-    memset(mItemByteTable, 0, 8);
+    memset(mProgress, 0, 8);
 
     if (mNextQuestId1 != 0) {
         id = getQuestFlag(mNextQuestId1);
@@ -95,28 +95,29 @@ void CFlagBuffer::reset() {
 }
 
 // Finish a completed quest that needs no report.
-void CFlagBuffer::commit() {
-    if (sWindowFlagBuffer.mNoReport == 0) {
+void CQuestData::finish() {
+    if (sLoadedQuest.mNoReport == 0) {
         return;
     }
     int id = getQuestFlag(mQuestId);
     if (id == -1) {
         return;
     }
-    if (mFlagMemoryState == QUEST_STATE_FULFILLED_A) {
+    if (mState == QUEST_STATE_FULFILLED_A) {
         setGameFlag(id, QUEST_STATE_FINISHED_A);
-        mFlagMemoryState = QUEST_STATE_FINISHED_A;
-    } else if (mFlagMemoryState == QUEST_STATE_FULFILLED_B) {
+        mState = QUEST_STATE_FINISHED_A;
+    } else if (mState == QUEST_STATE_FULFILLED_B) {
         setGameFlag(id, QUEST_STATE_FINISHED_B);
-        mFlagMemoryState = QUEST_STATE_FINISHED_B;
+        mState = QUEST_STATE_FINISHED_B;
     }
 }
 
-void CFlagBuffer::resetThunk() { reset(); }
+// The answer to a quest in state 2, which nothing sets: accepts it again.
+void CQuestData::restart() { accept(); }
 
 // Whether the quest can be offered now.
-bool CFlagBuffer::canShow() {
-    if ((mActiveFlag & 1) != 0) {
+bool CQuestData::canOffer() {
+    if ((mFlags & FLAG_NOT_LOADED) != 0) {
         return false;
     }
 
@@ -223,32 +224,32 @@ bool CFlagBuffer::canShow() {
 }
 
 // Which completion route the quest is on: route 0 (A) or 1 (B), or -1 while
-// both routes are still open or the buffer is not loaded.
-inline int CFlagBuffer::getActiveRow() const {
+// both routes are still open or no quest is loaded.
+inline int CQuestData::getActiveRoute() const {
     if (!isLoaded()) {
         return -1;
     }
-    if (sWindowFlagBuffer.mItemRows[0].mPopulated != 0 && sWindowFlagBuffer.mItemRows[1].mPopulated != 0) {
-        if (sWindowFlagBuffer.queryItemAvail(0, 0) != 0) {
+    if (sLoadedQuest.mRoutes[0].mExists != 0 && sLoadedQuest.mRoutes[1].mExists != 0) {
+        if (sLoadedQuest.isGoalMet(0, 0) != 0) {
             return 0;
         }
-        if (sWindowFlagBuffer.queryItemAvail(1, 0) != 0) {
+        if (sLoadedQuest.isGoalMet(1, 0) != 0) {
             return 1;
         }
         return -1;
     }
-    if (sWindowFlagBuffer.mItemRows[0].mPopulated != 0) {
+    if (sLoadedQuest.mRoutes[0].mExists != 0) {
         return 0;
     }
-    if (sWindowFlagBuffer.mItemRows[1].mPopulated != 0) {
+    if (sLoadedQuest.mRoutes[1].mExists != 0) {
         return 1;
     }
     return -1;
 }
 
 // Reports an event (goal type, target id, count) to the quest. Marks the conditions it fulfils and returns 1 when
-// the state of the quest changed.
-int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
+// the state of the quest changed. QUEST_GOAL_ITEM without an id hands the items over to the npc that was spoken to.
+int CQuestData::reportEvent(int type, int value, int count, int npcId) {
     // Quest state reached once condition j of an ordered route is done, [j][route].
     static const int sOrderedStates[4][2] = {
         {QUEST_STATE_A1_DONE, QUEST_STATE_B1_DONE},
@@ -259,8 +260,8 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
     if (!isLoaded()) {
         return 0;
     }
-    int oldState = mFlagMemoryState;
-    int active = getActiveRow();
+    int oldState = mState;
+    int active = getActiveRoute();
     int cur;
     int changed = 0;
     for (int route = active; route < 2; route++) {
@@ -268,46 +269,46 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
         if (active == 0 && route != 0) continue;
         if (active == 1 && route != 1) continue;
 
-        CItemQueryRow* row = &mItemRows[route];
-        s8* cells = mItemByteTable[route];
-        if (row->mPopulated == 0) continue;
+        CQuestRoute* row = &mRoutes[route];
+        s8* cells = mProgress[route];
+        if (row->mExists == 0) continue;
 
         u8 maskAll = 0;
         u8 maskDone = 0;
         for (int j = 0; j < 4; j++) {
-            if (row->mEntryTypes[j] == 0) continue;
+            if (row->mGoalTypes[j] == 0) continue;
             cur = cells[j];
             if (type != 0 && value != 0) {
                 if (type == QUEST_GOAL_DEFEAT) {
-                    if (type == row->mEntryTypes[j] && value == row->mEntryValues[j] && row->mEntryLimits[j] > cur) {
+                    if (type == row->mGoalTypes[j] && value == row->mGoalIds[j] && row->mGoalCounts[j] > cur) {
                         bool ok = true;
-                        if (row->mFlagTableEnabled != 0) {
-                            if (j > 0 && sOrderedStates[j - 1][route] > mFlagMemoryState) ok = false;
+                        if (row->mOrdered != 0) {
+                            if (j > 0 && sOrderedStates[j - 1][route] > mState) ok = false;
                         }
                         if (ok) {
                             cells[j]++;
                             int done = cells[j];
-                            if (row->mEntryLimits[j] <= done) {
+                            if (row->mGoalCounts[j] <= done) {
                                 changed = 1;
                             }
-                            if (mQuestLogMode == 0 || mQuestLogMode == 3) {
-                                CUIWindowManager::createQstCnt0(mQuestId, (u16)value, (u8)done, row->mEntryLimits[j]);
+                            if (mGenre == 0 || mGenre == 3) {
+                                CUIWindowManager::createQstCntEnemy(mQuestId, (u16)value, (u8)done, row->mGoalCounts[j]);
                             }
                         }
                     }
                 } else if (type == QUEST_GOAL_TALK || type == QUEST_GOAL_TALK_ENEMY) {
-                    if (type == row->mEntryTypes[j] && value == row->mEntryValues[j] && cur < 1) {
+                    if (type == row->mGoalTypes[j] && value == row->mGoalIds[j] && cur < 1) {
                         bool ok = true;
-                        int slot = row->mEntryLimits[j];
+                        int slot = row->mGoalCounts[j];
                         if (slot != 0 && count != slot) {
                             ok = false;
                         }
-                        if (ok && mCategoryId == value && j == 0 && cells[j] == 0 && row->mFlagTableEnabled != 0) {
+                        if (ok && mNpcId == value && j == 0 && cells[j] == 0 && row->mOrdered != 0) {
                             cells[j] = -1;
                             ok = false;
                         }
-                        if (ok && row->mFlagTableEnabled != 0) {
-                            if (j > 0 && sOrderedStates[j - 1][route] > mFlagMemoryState) ok = false;
+                        if (ok && row->mOrdered != 0) {
+                            if (j > 0 && sOrderedStates[j - 1][route] > mState) ok = false;
                             if (mNoReport == 0) ok = false;
                         }
                         if (ok) {
@@ -316,36 +317,36 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                         }
                     }
                 } else if (type == QUEST_GOAL_ITEM) {
-                    if (type == row->mEntryTypes[j] && value == row->mEntryValues[j] && cur < 1) {
+                    if (type == row->mGoalTypes[j] && value == row->mGoalIds[j] && cur < 1) {
                         bool ok = true;
-                        if (row->mFlagTableEnabled != 0) {
-                            if (j > 0 && sOrderedStates[j - 1][route] > mFlagMemoryState) ok = false;
+                        if (row->mOrdered != 0) {
+                            if (j > 0 && sOrderedStates[j - 1][route] > mState) ok = false;
                         }
                         if (ok) {
-                            if ((int)CItemBlock::getFamilyCount(value) >= row->mEntryLimits[j]) {
+                            if ((int)CItemBlock::countItem(value) >= row->mGoalCounts[j]) {
                                 cells[j] = 1;
                                 cur = 1;
                                 changed = 1;
                             }
-                            if (mQuestLogMode != 2) {
-                                CUIWindowManager::createQstCnt1(mQuestId, (u16)value,
-                                                      (u8)CItemBlock::getFamilyCount(row->mEntryValues[j]),
-                                                      row->mEntryLimits[j]);
+                            if (mGenre != 2) {
+                                CUIWindowManager::createQstCntItem(mQuestId, (u16)value,
+                                                      (u8)CItemBlock::countItem(row->mGoalIds[j]),
+                                                      row->mGoalCounts[j]);
                             }
                             if (cur >= 1) {
                                 int itemType = getBdatStringColumnValue(
                                     ::cf::CfBdat::spItmItemListFileData, "itemType", value).h;
                                 if (itemType == ITEM_KIND_COLLECT || itemType == ITEM_KIND_MATERIAL) {
-                                    CItemBlock::consumeFamily((u16)value, row->mEntryLimits[j]);
+                                    CItemBlock::removeItem((u16)value, row->mGoalCounts[j]);
                                 }
                             }
                         }
                     }
                 } else if (type == QUEST_GOAL_GIMMICK) {
-                    if (type == row->mEntryTypes[j] && value == row->mEntryValues[j] && cur < 1) {
+                    if (type == row->mGoalTypes[j] && value == row->mGoalIds[j] && cur < 1) {
                         bool ok = true;
-                        if (row->mFlagTableEnabled != 0) {
-                            if (j > 0 && sOrderedStates[j - 1][route] > mFlagMemoryState) ok = false;
+                        if (row->mOrdered != 0) {
+                            if (j > 0 && sOrderedStates[j - 1][route] > mState) ok = false;
                         }
                         if (ok) {
                             cells[j]++;
@@ -353,19 +354,19 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                         }
                     }
                 } else if (type == QUEST_GOAL_QUEST) {
-                    if (row->mEntryTypes[j] == QUEST_GOAL_QUEST && value == row->mEntryValues[j] && cur < 1) {
+                    if (row->mGoalTypes[j] == QUEST_GOAL_QUEST && value == row->mGoalIds[j] && cur < 1) {
                         cells[j]++;
                         changed = 1;
                     }
                 }
-            } else if (type == QUEST_GOAL_ITEM && row->mEntryTypes[j] == QUEST_GOAL_ITEM) {
-                if (row->mFlagTableEnabled != 0) {
-                    if ((j == 0 && mFlagMemoryState >= QUEST_STATE_ACCEPTED) ||
-                        (j != 0 && queryItemAvail(route, j - 1) != 0 &&
-                         sOrderedStates[j - 1][route] <= mFlagMemoryState)) {
-                        if (queryItemAvail(route, j) == 0) {
-                            if (row->mEntryTypes[j - 1] == QUEST_GOAL_TALK) {
-                                if (category != row->mEntryValues[j - 1]) {
+            } else if (type == QUEST_GOAL_ITEM && row->mGoalTypes[j] == QUEST_GOAL_ITEM) {
+                if (row->mOrdered != 0) {
+                    if ((j == 0 && mState >= QUEST_STATE_ACCEPTED) ||
+                        (j != 0 && isGoalMet(route, j - 1) != 0 &&
+                         sOrderedStates[j - 1][route] <= mState)) {
+                        if (isGoalMet(route, j) == 0) {
+                            if (row->mGoalTypes[j - 1] == QUEST_GOAL_TALK) {
+                                if (npcId != row->mGoalIds[j - 1]) {
                                     // The original tests this too and then does nothing.
                                     if (cells[j] == 0) {
                                         (void)0;
@@ -376,50 +377,50 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                             if (cells[j] == 0) {
                                 cells[j] = 1;
                                 changed = 1;
-                                if (mQuestLogMode != 2) {
-                                    CUIWindowManager::createQstCnt1(mQuestId, row->mEntryValues[j],
-                                                          (u8)CItemBlock::getFamilyCount(row->mEntryValues[j]),
-                                                          row->mEntryLimits[j]);
+                                if (mGenre != 2) {
+                                    CUIWindowManager::createQstCntItem(mQuestId, row->mGoalIds[j],
+                                                          (u8)CItemBlock::countItem(row->mGoalIds[j]),
+                                                          row->mGoalCounts[j]);
                                 }
                                 int itemType = getBdatStringColumnValue(
-                                    ::cf::CfBdat::spItmItemListFileData, "itemType", row->mEntryValues[j]).h;
+                                    ::cf::CfBdat::spItmItemListFileData, "itemType", row->mGoalIds[j]).h;
                                 if (itemType == ITEM_KIND_COLLECT || itemType == ITEM_KIND_MATERIAL) {
-                                    CItemBlock::consumeFamily(row->mEntryValues[j], row->mEntryLimits[j]);
+                                    CItemBlock::removeItem(row->mGoalIds[j], row->mGoalCounts[j]);
                                 }
                             }
                         }
                     }
-                } else if (mCategoryId == category && queryItemAvail(route, j) != 0) {
+                } else if (mNpcId == npcId && isGoalMet(route, j) != 0) {
                     if (cells[j] == 0) {
                         cells[j] = 1;
                         changed = 1;
-                        if (mQuestLogMode != 2) {
-                            CUIWindowManager::createQstCnt1(mQuestId, row->mEntryValues[j],
-                                                  (u8)CItemBlock::getFamilyCount(row->mEntryValues[j]), row->mEntryLimits[j]);
+                        if (mGenre != 2) {
+                            CUIWindowManager::createQstCntItem(mQuestId, row->mGoalIds[j],
+                                                  (u8)CItemBlock::countItem(row->mGoalIds[j]), row->mGoalCounts[j]);
                         }
                         int itemType = getBdatStringColumnValue(
-                            ::cf::CfBdat::spItmItemListFileData, "itemType", row->mEntryValues[j]).h;
+                            ::cf::CfBdat::spItmItemListFileData, "itemType", row->mGoalIds[j]).h;
                         if (itemType == ITEM_KIND_COLLECT || itemType == ITEM_KIND_MATERIAL) {
-                            CItemBlock::consumeFamily(row->mEntryValues[j], row->mEntryLimits[j]);
+                            CItemBlock::removeItem(row->mGoalIds[j], row->mGoalCounts[j]);
                         }
                     }
                 }
             }
             int bit = 1 << j;
             maskAll |= bit;
-            if (queryItemAvail(route, j) != 0) {
+            if (isGoalMet(route, j) != 0) {
                 maskDone |= bit;
             }
         }
 
-        if (row->mFlagTableEnabled != 0) {
+        if (row->mOrdered != 0) {
             // Ordered route: move the state up to the last condition done in sequence.
             changed = 0;
             for (int j = 0; j < 4; j++) {
                 u8 bit = 1 << j;
                 if ((maskAll & bit) == 0 || (maskDone & bit) == 0) break;
-                if (mFlagMemoryState < sOrderedStates[j][route]) {
-                    mFlagMemoryState = sOrderedStates[j][route];
+                if (mState < sOrderedStates[j][route]) {
+                    mState = sOrderedStates[j][route];
                 }
             }
         }
@@ -427,9 +428,9 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
             // An ordered route ending in a talk is only complete once reported.
             bool complete = true;
             for (int j = 3; j >= 0; j--) {
-                if (row->mEntryTypes[j] != 0) {
-                    if (row->mFlagTableEnabled != 0) {
-                        if (row->mEntryTypes[j] == QUEST_GOAL_TALK || row->mEntryTypes[j] == QUEST_GOAL_TALK_ENEMY) {
+                if (row->mGoalTypes[j] != 0) {
+                    if (row->mOrdered != 0) {
+                        if (row->mGoalTypes[j] == QUEST_GOAL_TALK || row->mGoalTypes[j] == QUEST_GOAL_TALK_ENEMY) {
                             complete = false;
                             break;
                         }
@@ -445,10 +446,10 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                 if (route == 0) {
                     state = QUEST_STATE_FULFILLED_A;
                 }
-                mFlagMemoryState = state;
+                mState = state;
             }
-            if (sWindowFlagBuffer.mNoReport != 0 && complete) {
-                commit();
+            if (sLoadedQuest.mNoReport != 0 && complete) {
+                finish();
                 return 1;
             }
             if (complete) {
@@ -459,24 +460,24 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
         if (changed != 0) {
             CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_QUEST, mQuestId, 0, 0);
         }
-        if (mFlagMemoryState != oldState) {
+        if (mState != oldState) {
             return 1;
         }
     }
     return 0;
 }
 
-// Fill the buffer from quest row `row` of a quest-journal table: the quest's own
-// columns, then the A and B completion routes (up to four conditions each).
-void CFlagBuffer::load(BdatHeader* table, int row) {
+// Loads quest `row` of a quest-journal table: the quest's own columns, then the A and B completion routes (up to four
+// conditions each).
+void CQuestData::load(BdatHeader* table, int row) {
     clear();
     mQuestId = row;
-    mQuestLogMode = getBdatStringColumnValue(table, "qst_genre", row).b;
-    mWindowOpenGuard = getBdatStringColumnValue(table, "non_auto", row).b;
+    mGenre = getBdatStringColumnValue(table, "qst_genre", row).b;
+    mNonAuto = getBdatStringColumnValue(table, "non_auto", row).b;
     BdatValue title = getBdatStringColumnValue(table, "title", row);
     mTitle = title.str;
     mNoMap = getBdatStringColumnValue(table, "no_map", row).b;
-    mCategoryId = getBdatStringColumnValue(table, "npc_id", row).h;
+    mNpcId = getBdatStringColumnValue(table, "npc_id", row).h;
     mRefuseMessage = getBdatStringColumnValue(table, "mes_refuse", row).b;
     mScenarioFlag = getBdatStringColumnValue(table, "flg_s", row).h;
     mReqQuestId = getBdatStringColumnValue(table, "cnd_questID", row).h;
@@ -489,82 +490,82 @@ void CFlagBuffer::load(BdatHeader* table, int row) {
     mNextQuestId1 = getBdatStringColumnValue(table, "up_questID", row).h;
     mNextQuestId2 = getBdatStringColumnValue(table, "up_questID2", row).h;
     mNoReport = getBdatStringColumnValue(table, "no_report", row).b;
-    mItemRows[0].mEntryTypes[0] = getBdatStringColumnValue(table, "type_succ_A1", row).b;
-    if (mItemRows[0].mEntryTypes[0] != 0) {
-        mItemRows[0].mEntryValues[0] = getBdatStringColumnValue(table, "cnd_succ_A1", row).h;
-        mItemRows[0].mEntryLimits[0] = getBdatStringColumnValue(table, "num_succ_A1", row).b;
-        mItemRows[0].mRelateFlags[0] = getBdatStringColumnValue(table, "flg_relate_A1", row).h;
-        mItemRows[0].mRelateGains[0] = getBdatStringColumnValue(table, "up_relate_A1", row).b;
-        mItemRows[0].mFlagTableEnabled = getBdatStringColumnValue(table, "order_succ_A", row).b;
-        mItemRows[0].mFamousGain = getBdatStringColumnValue(table, "up_famous_A", row).h;
-        mItemRows[0].mRewards[0] = getBdatStringColumnValue(table, "reward_A1", row).h;
-        mItemRows[0].mRewards[1] = getBdatStringColumnValue(table, "reward_A2", row).h;
-        mItemRows[0].mRewards[2] = getBdatStringColumnValue(table, "reward_A3", row).h;
-        mItemRows[0].mEntryTypes[1] = getBdatStringColumnValue(table, "type_succ_A2", row).b;
-        if (mItemRows[0].mEntryTypes[1] != 0) {
-            mItemRows[0].mEntryValues[1] = getBdatStringColumnValue(table, "cnd_succ_A2", row).h;
-            mItemRows[0].mEntryLimits[1] = getBdatStringColumnValue(table, "num_succ_A2", row).b;
-            mItemRows[0].mRelateFlags[1] = getBdatStringColumnValue(table, "flg_relate_A2", row).h;
-            mItemRows[0].mRelateGains[1] = getBdatStringColumnValue(table, "up_relate_A2", row).b;
+    mRoutes[0].mGoalTypes[0] = getBdatStringColumnValue(table, "type_succ_A1", row).b;
+    if (mRoutes[0].mGoalTypes[0] != 0) {
+        mRoutes[0].mGoalIds[0] = getBdatStringColumnValue(table, "cnd_succ_A1", row).h;
+        mRoutes[0].mGoalCounts[0] = getBdatStringColumnValue(table, "num_succ_A1", row).b;
+        mRoutes[0].mRelateFlags[0] = getBdatStringColumnValue(table, "flg_relate_A1", row).h;
+        mRoutes[0].mRelateGains[0] = getBdatStringColumnValue(table, "up_relate_A1", row).b;
+        mRoutes[0].mOrdered = getBdatStringColumnValue(table, "order_succ_A", row).b;
+        mRoutes[0].mFamousGain = getBdatStringColumnValue(table, "up_famous_A", row).h;
+        mRoutes[0].mRewards[0] = getBdatStringColumnValue(table, "reward_A1", row).h;
+        mRoutes[0].mRewards[1] = getBdatStringColumnValue(table, "reward_A2", row).h;
+        mRoutes[0].mRewards[2] = getBdatStringColumnValue(table, "reward_A3", row).h;
+        mRoutes[0].mGoalTypes[1] = getBdatStringColumnValue(table, "type_succ_A2", row).b;
+        if (mRoutes[0].mGoalTypes[1] != 0) {
+            mRoutes[0].mGoalIds[1] = getBdatStringColumnValue(table, "cnd_succ_A2", row).h;
+            mRoutes[0].mGoalCounts[1] = getBdatStringColumnValue(table, "num_succ_A2", row).b;
+            mRoutes[0].mRelateFlags[1] = getBdatStringColumnValue(table, "flg_relate_A2", row).h;
+            mRoutes[0].mRelateGains[1] = getBdatStringColumnValue(table, "up_relate_A2", row).b;
         }
-        mItemRows[0].mEntryTypes[2] = getBdatStringColumnValue(table, "type_succ_A3", row).b;
-        if (mItemRows[0].mEntryTypes[2] != 0) {
-            mItemRows[0].mEntryValues[2] = getBdatStringColumnValue(table, "cnd_succ_A3", row).h;
-            mItemRows[0].mEntryLimits[2] = getBdatStringColumnValue(table, "num_succ_A3", row).b;
-            mItemRows[0].mRelateFlags[2] = getBdatStringColumnValue(table, "flg_relate_A3", row).h;
-            mItemRows[0].mRelateGains[2] = getBdatStringColumnValue(table, "up_relate_A3", row).b;
+        mRoutes[0].mGoalTypes[2] = getBdatStringColumnValue(table, "type_succ_A3", row).b;
+        if (mRoutes[0].mGoalTypes[2] != 0) {
+            mRoutes[0].mGoalIds[2] = getBdatStringColumnValue(table, "cnd_succ_A3", row).h;
+            mRoutes[0].mGoalCounts[2] = getBdatStringColumnValue(table, "num_succ_A3", row).b;
+            mRoutes[0].mRelateFlags[2] = getBdatStringColumnValue(table, "flg_relate_A3", row).h;
+            mRoutes[0].mRelateGains[2] = getBdatStringColumnValue(table, "up_relate_A3", row).b;
         }
-        mItemRows[0].mEntryTypes[3] = getBdatStringColumnValue(table, "type_succ_A4", row).b;
-        if (mItemRows[0].mEntryTypes[3] != 0) {
-            mItemRows[0].mEntryValues[3] = getBdatStringColumnValue(table, "cnd_succ_A4", row).h;
-            mItemRows[0].mEntryLimits[3] = getBdatStringColumnValue(table, "num_succ_A4", row).b;
-            mItemRows[0].mRelateFlags[3] = getBdatStringColumnValue(table, "flg_relate_A4", row).h;
-            mItemRows[0].mRelateGains[3] = getBdatStringColumnValue(table, "up_relate_A4", row).b;
+        mRoutes[0].mGoalTypes[3] = getBdatStringColumnValue(table, "type_succ_A4", row).b;
+        if (mRoutes[0].mGoalTypes[3] != 0) {
+            mRoutes[0].mGoalIds[3] = getBdatStringColumnValue(table, "cnd_succ_A4", row).h;
+            mRoutes[0].mGoalCounts[3] = getBdatStringColumnValue(table, "num_succ_A4", row).b;
+            mRoutes[0].mRelateFlags[3] = getBdatStringColumnValue(table, "flg_relate_A4", row).h;
+            mRoutes[0].mRelateGains[3] = getBdatStringColumnValue(table, "up_relate_A4", row).b;
         }
-        mItemRows[0].mPopulated = 1;
+        mRoutes[0].mExists = 1;
     }
-    mItemRows[1].mEntryTypes[0] = getBdatStringColumnValue(table, "type_succ_B1", row).b;
-    if (mItemRows[1].mEntryTypes[0] != 0) {
-        mItemRows[1].mEntryValues[0] = getBdatStringColumnValue(table, "cnd_succ_B1", row).h;
-        mItemRows[1].mEntryLimits[0] = getBdatStringColumnValue(table, "num_succ_B1", row).b;
-        mItemRows[1].mRelateFlags[0] = getBdatStringColumnValue(table, "flg_relate_B1", row).h;
-        mItemRows[1].mRelateGains[0] = getBdatStringColumnValue(table, "up_relate_B1", row).b;
-        mItemRows[1].mFlagTableEnabled = getBdatStringColumnValue(table, "order_succ_B", row).b;
-        mItemRows[1].mFamousGain = getBdatStringColumnValue(table, "up_famous_B", row).h;
-        mItemRows[1].mRewards[0] = getBdatStringColumnValue(table, "reward_B1", row).h;
-        mItemRows[1].mRewards[1] = getBdatStringColumnValue(table, "reward_B2", row).h;
-        mItemRows[1].mRewards[2] = getBdatStringColumnValue(table, "reward_B3", row).h;
-        mItemRows[1].mEntryTypes[1] = getBdatStringColumnValue(table, "type_succ_B2", row).b;
-        if (mItemRows[1].mEntryTypes[1] != 0) {
-            mItemRows[1].mEntryValues[1] = getBdatStringColumnValue(table, "cnd_succ_B2", row).h;
-            mItemRows[1].mEntryLimits[1] = getBdatStringColumnValue(table, "num_succ_B2", row).b;
-            mItemRows[1].mRelateFlags[1] = getBdatStringColumnValue(table, "flg_relate_B2", row).h;
-            mItemRows[1].mRelateGains[1] = getBdatStringColumnValue(table, "up_relate_B2", row).b;
+    mRoutes[1].mGoalTypes[0] = getBdatStringColumnValue(table, "type_succ_B1", row).b;
+    if (mRoutes[1].mGoalTypes[0] != 0) {
+        mRoutes[1].mGoalIds[0] = getBdatStringColumnValue(table, "cnd_succ_B1", row).h;
+        mRoutes[1].mGoalCounts[0] = getBdatStringColumnValue(table, "num_succ_B1", row).b;
+        mRoutes[1].mRelateFlags[0] = getBdatStringColumnValue(table, "flg_relate_B1", row).h;
+        mRoutes[1].mRelateGains[0] = getBdatStringColumnValue(table, "up_relate_B1", row).b;
+        mRoutes[1].mOrdered = getBdatStringColumnValue(table, "order_succ_B", row).b;
+        mRoutes[1].mFamousGain = getBdatStringColumnValue(table, "up_famous_B", row).h;
+        mRoutes[1].mRewards[0] = getBdatStringColumnValue(table, "reward_B1", row).h;
+        mRoutes[1].mRewards[1] = getBdatStringColumnValue(table, "reward_B2", row).h;
+        mRoutes[1].mRewards[2] = getBdatStringColumnValue(table, "reward_B3", row).h;
+        mRoutes[1].mGoalTypes[1] = getBdatStringColumnValue(table, "type_succ_B2", row).b;
+        if (mRoutes[1].mGoalTypes[1] != 0) {
+            mRoutes[1].mGoalIds[1] = getBdatStringColumnValue(table, "cnd_succ_B2", row).h;
+            mRoutes[1].mGoalCounts[1] = getBdatStringColumnValue(table, "num_succ_B2", row).b;
+            mRoutes[1].mRelateFlags[1] = getBdatStringColumnValue(table, "flg_relate_B2", row).h;
+            mRoutes[1].mRelateGains[1] = getBdatStringColumnValue(table, "up_relate_B2", row).b;
         }
-        mItemRows[1].mEntryTypes[2] = getBdatStringColumnValue(table, "type_succ_B3", row).b;
-        if (mItemRows[1].mEntryTypes[2] != 0) {
-            mItemRows[1].mEntryValues[2] = getBdatStringColumnValue(table, "cnd_succ_B3", row).h;
-            mItemRows[1].mEntryLimits[2] = getBdatStringColumnValue(table, "num_succ_B3", row).b;
-            mItemRows[1].mRelateFlags[2] = getBdatStringColumnValue(table, "flg_relate_B3", row).h;
-            mItemRows[1].mRelateGains[2] = getBdatStringColumnValue(table, "up_relate_B3", row).b;
+        mRoutes[1].mGoalTypes[2] = getBdatStringColumnValue(table, "type_succ_B3", row).b;
+        if (mRoutes[1].mGoalTypes[2] != 0) {
+            mRoutes[1].mGoalIds[2] = getBdatStringColumnValue(table, "cnd_succ_B3", row).h;
+            mRoutes[1].mGoalCounts[2] = getBdatStringColumnValue(table, "num_succ_B3", row).b;
+            mRoutes[1].mRelateFlags[2] = getBdatStringColumnValue(table, "flg_relate_B3", row).h;
+            mRoutes[1].mRelateGains[2] = getBdatStringColumnValue(table, "up_relate_B3", row).b;
         }
-        mItemRows[1].mEntryTypes[3] = getBdatStringColumnValue(table, "type_succ_B4", row).b;
-        if (mItemRows[1].mEntryTypes[3] != 0) {
-            mItemRows[1].mEntryValues[3] = getBdatStringColumnValue(table, "cnd_succ_B4", row).h;
-            mItemRows[1].mEntryLimits[3] = getBdatStringColumnValue(table, "num_succ_B4", row).b;
-            mItemRows[1].mRelateFlags[3] = getBdatStringColumnValue(table, "flg_relate_B4", row).h;
-            mItemRows[1].mRelateGains[3] = getBdatStringColumnValue(table, "up_relate_B4", row).b;
+        mRoutes[1].mGoalTypes[3] = getBdatStringColumnValue(table, "type_succ_B4", row).b;
+        if (mRoutes[1].mGoalTypes[3] != 0) {
+            mRoutes[1].mGoalIds[3] = getBdatStringColumnValue(table, "cnd_succ_B4", row).h;
+            mRoutes[1].mGoalCounts[3] = getBdatStringColumnValue(table, "num_succ_B4", row).b;
+            mRoutes[1].mRelateFlags[3] = getBdatStringColumnValue(table, "flg_relate_B4", row).h;
+            mRoutes[1].mRelateGains[3] = getBdatStringColumnValue(table, "up_relate_B4", row).b;
         }
-        mItemRows[1].mPopulated = 1;
+        mRoutes[1].mExists = 1;
     }
 
-    mFlagMemoryState = getGameFlag(row < 0x3E8 ? row + FLAG_QUEST : -1);
-    mItemByteTable = cf::CtrlObjectParamWork::getQuestRoutes(mQuestId);
-    mActiveFlag &= ~1;
+    mState = getGameFlag(row < 0x3E8 ? row + FLAG_QUEST : -1);
+    mProgress = cf::CtrlObjectParamWork::getQuestRoutes(mQuestId);
+    mFlags &= ~FLAG_NOT_LOADED;
 }
 
 // Whether condition `index` of a completion route is met.
-int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
+int CQuestData::isGoalMet(u32 route, u32 index) {
     // Quest state reached once condition j of an ordered route is done, [j][route].
     static const int sOrderedStates[4][2] = {
         {QUEST_STATE_A1_DONE, QUEST_STATE_B1_DONE},
@@ -576,26 +577,26 @@ int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
     if (!isLoaded()) {
         return 0;
     }
-    switch (mFlagMemoryState) {
+    switch (mState) {
     case QUEST_STATE_FULFILLED_A:
     case QUEST_STATE_FULFILLED_B:
     case QUEST_STATE_FINISHED_A:
     case QUEST_STATE_FINISHED_B:
         return 1;
     }
-    CItemQueryRow* row = &mItemRows[route];
-    u16 type = row->mEntryTypes[index];
+    CQuestRoute* row = &mRoutes[route];
+    u16 type = row->mGoalTypes[index];
     if (type == QUEST_GOAL_ITEM) {
-        if (mItemByteTable[route][index] >= 1) {
+        if (mProgress[route][index] >= 1) {
             return 1;
         }
-        if ((int)CItemBlock::getFamilyCount(row->mEntryValues[index]) >= row->mEntryLimits[index]) {
+        if ((int)CItemBlock::countItem(row->mGoalIds[index]) >= row->mGoalCounts[index]) {
             return 1;
         }
-        if (row->mFlagTableEnabled != 0 && sOrderedStates[index][route] <= mFlagMemoryState) {
+        if (row->mOrdered != 0 && sOrderedStates[index][route] <= mState) {
             // The state may belong to the other route.
             for (int i = 0; i < 4; i++) {
-                if (mFlagMemoryState == sOrderedStates[i][!route]) {
+                if (mState == sOrderedStates[i][!route]) {
                     return 0;
                 }
             }
@@ -604,13 +605,13 @@ int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
         return 0;
     }
     if (type == QUEST_GOAL_TALK || type == QUEST_GOAL_TALK_ENEMY || type == QUEST_GOAL_GIMMICK) {
-        if (mItemByteTable[route][index] >= 1) {
+        if (mProgress[route][index] >= 1) {
             return 1;
         }
-        if (row->mFlagTableEnabled != 0 && sOrderedStates[index][route] <= mFlagMemoryState) {
+        if (row->mOrdered != 0 && sOrderedStates[index][route] <= mState) {
             // The state may belong to the other route.
             for (int i = 0; i < 4; i++) {
-                if (mFlagMemoryState == sOrderedStates[i][!route]) {
+                if (mState == sOrderedStates[i][!route]) {
                     return 0;
                 }
             }
@@ -619,19 +620,19 @@ int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
         return 0;
     }
     if (type == QUEST_GOAL_QUEST) {
-        int flagId = getQuestFlag(row->mEntryValues[index]);
+        int flagId = getQuestFlag(row->mGoalIds[index]);
         if (flagId == -1) {
             return 0;
         }
         u32 res = getGameFlag(flagId);
         return res - QUEST_STATE_FINISHED_A <= 1;
     }
-    return mItemByteTable[route][index] >= row->mEntryLimits[index];
+    return mProgress[route][index] >= row->mGoalCounts[index];
 }
 
-// Load the quest given by an npc that is in progress, or null.
-CFlagBuffer* CFlagBuffer::buildBySlot(int target) {
-    sWindowFlagBuffer.clear();
+// Loads the quest of an npc that is accepted or fulfilled, or null.
+CQuestData* CQuestData::loadAcceptedOf(int npcId) {
+    sLoadedQuest.clear();
     CBdat::getInstance();
 
     for (int i = 0; i < 28; i++) {
@@ -640,27 +641,27 @@ CFlagBuffer* CFlagBuffer::buildBySlot(int target) {
         for (int j = 0; j < rowCount; j++) {
             int quest = j + sQuestFirstIds.getFirstId(i);
             BdatValue npc = getBdatStringColumnValue(table, "npc_id", quest);
-            if (npc.h != target) continue;
-            sWindowFlagBuffer.load(table, quest);
-            if (sWindowFlagBuffer.mWindowOpenGuard != 0) continue;
-            int flag = getQuestFlag(sWindowFlagBuffer.mQuestId);
+            if (npc.h != npcId) continue;
+            sLoadedQuest.load(table, quest);
+            if (sLoadedQuest.mNonAuto != 0) continue;
+            int flag = getQuestFlag(sLoadedQuest.mQuestId);
             if (flag == -1) {
                 return nullptr;
             }
             int state = getGameFlag(flag);
-            sWindowFlagBuffer.mFlagMemoryState = state;
-            if (state == QUEST_STATE_ACCEPTED) return &sWindowFlagBuffer;
-            if (state == 2) return &sWindowFlagBuffer;
-            if (state == QUEST_STATE_FULFILLED_A) return &sWindowFlagBuffer;
-            if (state == QUEST_STATE_FULFILLED_B) return &sWindowFlagBuffer;
+            sLoadedQuest.mState = state;
+            if (state == QUEST_STATE_ACCEPTED) return &sLoadedQuest;
+            if (state == 2) return &sLoadedQuest;
+            if (state == QUEST_STATE_FULFILLED_A) return &sLoadedQuest;
+            if (state == QUEST_STATE_FULFILLED_B) return &sLoadedQuest;
         }
     }
     return nullptr;
 }
 
-// Load the quest an npc can offer now, or null.
-CFlagBuffer* CFlagBuffer::buildCanShow(int target) {
-    sWindowFlagBuffer.clear();
+// Loads the quest an npc can offer now, or null.
+CQuestData* CQuestData::loadOfferOf(int npcId) {
+    sLoadedQuest.clear();
     CBdat::getInstance();
 
     for (int i = 0; i < 28; i++) {
@@ -669,11 +670,11 @@ CFlagBuffer* CFlagBuffer::buildCanShow(int target) {
         for (int j = 0; j < rowCount; j++) {
             int quest = j + sQuestFirstIds.getFirstId(i);
             BdatValue npc = getBdatStringColumnValue(table, "npc_id", quest);
-            if (npc.h != target) continue;
-            sWindowFlagBuffer.load(table, quest);
-            if (sWindowFlagBuffer.mWindowOpenGuard == 0 && sWindowFlagBuffer.canShow()) {
-                sWindowFlagBuffer.mFlagMemoryState = QUEST_STATE_NONE;
-                return &sWindowFlagBuffer;
+            if (npc.h != npcId) continue;
+            sLoadedQuest.load(table, quest);
+            if (sLoadedQuest.mNonAuto == 0 && sLoadedQuest.canOffer()) {
+                sLoadedQuest.mState = QUEST_STATE_NONE;
+                return &sLoadedQuest;
             }
         }
     }
@@ -682,14 +683,14 @@ CFlagBuffer* CFlagBuffer::buildCanShow(int target) {
 
 // Report an event to every quest in progress. Quests it completes are reported in
 // turn (goal type 4), and the pass repeats while any quest state changed.
-void CFlagBuffer::updateRecord(int type, int value, int count) {
+void CQuestData::reportToQuests(int type, int value, int count) {
     CBdat::getInstance();
     for (;;) {
         bool changed = false;
         int finished[10] = {0};
         int finishedCount = 0;
         for (QuestTableNo i = QUEST_TABLE_FIRST; i < QUEST_TABLE_MAX; ++i) {
-            CFlagOffsets firstIds = sQuestFirstIds.getIds();
+            CQuestIds firstIds = sQuestFirstIds.getIds();
             if (getFirstId(firstIds, i) == 0) continue;
             BdatHeader* table = getQuestTable(i);
             int rowCount = CBdat::getMaxRow(table);
@@ -709,33 +710,33 @@ void CFlagBuffer::updateRecord(int type, int value, int count) {
                 case QUEST_STATE_B3_DONE:
                 case QUEST_STATE_A4_DONE:
                 case QUEST_STATE_B4_DONE:
-                    sWindowFlagBuffer.load(table, quest);
-                    if (sWindowFlagBuffer.mWindowOpenGuard != 0) break;
-                    if (sWindowFlagBuffer.updateItemAvail(type, value, count, 0) != 0) {
-                        if (sWindowFlagBuffer.mItemRows[sWindowFlagBuffer.getActiveRow()].mFlagTableEnabled == 0 &&
-                            sWindowFlagBuffer.mNoReport == 0) {
-                            setGameFlag(flag, sWindowFlagBuffer.mFlagMemoryState);
+                    sLoadedQuest.load(table, quest);
+                    if (sLoadedQuest.mNonAuto != 0) break;
+                    if (sLoadedQuest.reportEvent(type, value, count, 0) != 0) {
+                        if (sLoadedQuest.mRoutes[sLoadedQuest.getActiveRoute()].mOrdered == 0 &&
+                            sLoadedQuest.mNoReport == 0) {
+                            setGameFlag(flag, sLoadedQuest.mState);
                             changed = true;
                         } else if (type != QUEST_GOAL_TALK && type != QUEST_GOAL_TALK_ENEMY &&
-                                   sWindowFlagBuffer.mItemRows[sWindowFlagBuffer.getActiveRow()].mFlagTableEnabled != 0) {
-                            setGameFlag(flag, sWindowFlagBuffer.mFlagMemoryState);
+                                   sLoadedQuest.mRoutes[sLoadedQuest.getActiveRoute()].mOrdered != 0) {
+                            setGameFlag(flag, sLoadedQuest.mState);
                             changed = true;
                         } else {
-                            sWindowFlagBuffer.mFlagMemoryState = getGameFlag(flag);
+                            sLoadedQuest.mState = getGameFlag(flag);
                         }
                     } else {
-                        sWindowFlagBuffer.mFlagMemoryState = getGameFlag(flag);
+                        sLoadedQuest.mState = getGameFlag(flag);
                     }
                     if (type == QUEST_GOAL_TALK || type == QUEST_GOAL_TALK_ENEMY) {
-                        if (sWindowFlagBuffer.updateItemAvail(QUEST_GOAL_ITEM, 0, 3, value) != 0) {
-                            setGameFlag(flag, sWindowFlagBuffer.mFlagMemoryState);
+                        if (sLoadedQuest.reportEvent(QUEST_GOAL_ITEM, 0, 3, value) != 0) {
+                            setGameFlag(flag, sLoadedQuest.mState);
                             changed = true;
                         } else {
-                            sWindowFlagBuffer.mFlagMemoryState = getGameFlag(flag);
+                            sLoadedQuest.mState = getGameFlag(flag);
                         }
                     }
-                    if (sWindowFlagBuffer.mFlagMemoryState == QUEST_STATE_FINISHED_A ||
-                        sWindowFlagBuffer.mFlagMemoryState == QUEST_STATE_FINISHED_B) {
+                    if (sLoadedQuest.mState == QUEST_STATE_FINISHED_A ||
+                        sLoadedQuest.mState == QUEST_STATE_FINISHED_B) {
                         finished[finishedCount++] = quest;
                     }
                     break;
@@ -743,7 +744,7 @@ void CFlagBuffer::updateRecord(int type, int value, int count) {
             }
         }
         for (int i = 0; i < finishedCount; i++) {
-            updateRecord(QUEST_GOAL_QUEST, finished[i], 0);
+            reportToQuests(QUEST_GOAL_QUEST, finished[i], 0);
         }
         if (!changed) break;
         type = 0;
@@ -752,8 +753,8 @@ void CFlagBuffer::updateRecord(int type, int value, int count) {
 }
 
 // Whether a quest is finished.
-int CFlagBuffer::queryPageFlag(s32 page) {
-    int id = getQuestFlag(page);
+int CQuestData::isFinished(s32 quest) {
+    int id = getQuestFlag(quest);
     if (id == -1) {
         return 0;
     }
@@ -761,9 +762,9 @@ int CFlagBuffer::queryPageFlag(s32 page) {
     return ((res - QUEST_STATE_FINISHED_A) <= 1);
 }
 
-// Load a quest by its id, or null.
-CFlagBuffer* CFlagBuffer::build(int target) {
-    sWindowFlagBuffer.clear();
+// Loads a quest by its id, or null.
+CQuestData* CQuestData::loadById(int id) {
+    sLoadedQuest.clear();
     CBdat::getInstance();
 
     for (int i = 0; i < 28; i++) {
@@ -771,9 +772,9 @@ CFlagBuffer* CFlagBuffer::build(int target) {
         int rowCount = CBdat::getMaxRow(table);
         for (int j = 0; j < rowCount; j++) {
             int quest = j + sQuestFirstIds.getFirstId(i);
-            if (quest == target) {
-                sWindowFlagBuffer.load(table, quest);
-                return &sWindowFlagBuffer;
+            if (quest == id) {
+                sLoadedQuest.load(table, quest);
+                return &sLoadedQuest;
             }
         }
     }

@@ -39,14 +39,15 @@ void CScnBloomBase::initParams() {
 CScnBloomBase::~CScnBloomBase() {}
 
 // ============================================================================
-// extractBright (0x8049D8F4) - bright-pass extraction over halving tiles.
+// extractBright - bright-pass extraction over halving tiles.
 // Renders the screen texture into successively halved tiles, capturing up to
-// 'maxBufs' bright-pass textures. Each tile is sampled with per-axis step
-// sizes mThreshold / (size - 0.5); when mEnabled is set, four diagonal taps
-// are drawn per tile instead of a single offset tap. Returns the count.
+// 'maxBufs' of them; with `cutLevels` only the grey levels from mMinLevel to
+// mMaxLevel are kept. Each tile is sampled mBlurStep pixels away; with mFourTap
+// four diagonal taps are drawn per tile instead of a single offset tap.
+// Returns the count.
 // ============================================================================
 int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, int maxBufs,
-                                 const ml::CRect16* rect, u32 flag) {
+                                 const ml::CRect16* rect, u32 cutLevels) {
     ml::CRect16 rc;
     rc.set(rect->mPos, rect->mSize);
 
@@ -57,20 +58,19 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
     GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
     tex->blitRect(&rc, 0, 0);
 
-    if (flag == 0) {
+    if (cutLevels == 0) {
         GXSetNumTevStages(1);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
         setupLightTevColor(GX_TEVSTAGE0, LIGHT_TEV_COLOR_TEX, GX_TEVPREV);
     } else {
-        // Two constant TEV colors built from the blend/filter mode params.
-        GXColorS10 blendCol = {0, 0, 0, 0};
-        GXColorS10 filterCol = {0, 0, 0, 0};
-        blendCol.r = mMinLevel;
-        blendCol.g = mMinLevel;
-        blendCol.b = mMinLevel;
-        filterCol.r = mMaxLevel;
-        filterCol.g = mMaxLevel;
-        filterCol.b = mMaxLevel;
+        GXColorS10 minLevel = {0, 0, 0, 0};
+        GXColorS10 maxLevel = {0, 0, 0, 0};
+        minLevel.r = mMinLevel;
+        minLevel.g = mMinLevel;
+        minLevel.b = mMinLevel;
+        maxLevel.r = mMaxLevel;
+        maxLevel.g = mMaxLevel;
+        maxLevel.b = mMaxLevel;
         GXSetNumTevStages(3);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
         GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
@@ -79,12 +79,12 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
                         GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
         GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_TEXC, GX_CC_C1,
                         GX_CC_TEXC, GX_CC_ZERO);
-        GXSetTevColorS10(GX_TEVREG1, blendCol);
+        GXSetTevColorS10(GX_TEVREG1, minLevel);
         GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_COMP_RGB8_GT, GX_TB_ZERO,
                         GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
         GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_C2, GX_CC_C0,
                         GX_CC_C0, GX_CC_ZERO);
-        GXSetTevColorS10(GX_TEVREG2, filterCol);
+        GXSetTevColorS10(GX_TEVREG2, maxLevel);
         GXSetTevColorOp(GX_TEVSTAGE2, GX_TEV_COMP_RGB8_GT, GX_TB_ZERO,
                         GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
         GXSetTevColorIn(GX_TEVSTAGE2, GX_CC_C0, GX_CC_ZERO,

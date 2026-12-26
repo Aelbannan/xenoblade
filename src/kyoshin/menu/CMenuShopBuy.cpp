@@ -20,7 +20,7 @@
 CMenuShopBuy::CMenuShopBuy(CScn* scene, u32 pageId)
     : mScene(scene), mPageId(pageId), mBgTex(0), mTitleAHelp(nullptr, 0),
       mItemBoxLine(0, 0) {
-    mState = SHOP_BUY_STATE_BEGIN_OPEN;
+    mState = SHOP_BUY_STATE_LOADING;
     mPartySelectWait = 0.0f;
 }
 
@@ -40,14 +40,14 @@ void CMenuShopBuy::Init() {
 
     mItemBoxLine = CItemBoxLine((u16)mPageId, CItemBoxLine::ITEM_LINE_SHOP);
 
-    mItemBoxLine.ResetTabBytes();
-    mItemBoxLine.PushTabByte(ITEM_KIND_WEAPON);
-    mItemBoxLine.PushTabByte(ITEM_KIND_HEAD);
-    mItemBoxLine.PushTabByte(ITEM_KIND_BODY);
-    mItemBoxLine.PushTabByte(ITEM_KIND_ARM);
-    mItemBoxLine.PushTabByte(ITEM_KIND_WAIST);
-    mItemBoxLine.PushTabByte(ITEM_KIND_LEGG);
-    mItemBoxLine.PushTabByte(ITEM_KIND_ARTS);
+    mItemBoxLine.ClearTabs();
+    mItemBoxLine.AddTab(ITEM_KIND_WEAPON);
+    mItemBoxLine.AddTab(ITEM_KIND_HEAD);
+    mItemBoxLine.AddTab(ITEM_KIND_BODY);
+    mItemBoxLine.AddTab(ITEM_KIND_ARM);
+    mItemBoxLine.AddTab(ITEM_KIND_WAIST);
+    mItemBoxLine.AddTab(ITEM_KIND_LEGG);
+    mItemBoxLine.AddTab(ITEM_KIND_ARTS);
     mItemBoxLine.LoadFiles();
 
     mScene->addRenderCB(this, 0xd, 0);
@@ -72,17 +72,17 @@ void CMenuShopBuy::Move() {
         return;
 
     switch (mState) {
-    case SHOP_BUY_STATE_BEGIN_OPEN:
+    case SHOP_BUY_STATE_LOADING:
         beginOpen();
         break;
-    case SHOP_BUY_STATE_WAIT_OPEN:
+    case SHOP_BUY_STATE_OPENING:
         waitOpen();
         break;
-    case SHOP_BUY_STATE_HANDLE_INPUT:
+    case SHOP_BUY_STATE_INPUT:
         handleInput();
         break;
-    case SHOP_BUY_STATE_MARK_CLOSING:
-        markClosing();
+    case SHOP_BUY_STATE_CLOSING:
+        waitClose();
         break;
     default:
         break;
@@ -118,24 +118,25 @@ CMenuShopBuy* CMenuShopBuy::create(CProcess* parent, CScn* scene, u32 pageId) {
 
 bool CMenuShopBuy::isCreated() { return sInstance != nullptr; }
 
+// Everything has loaded: open.
 void CMenuShopBuy::beginOpen() {
     if (mBgTex.isLoaded()) {
         if (mTitleAHelp.isInitialized()) {
             if (mItemBoxLine.IsReady()) {
                 mTitleAHelp.beginOpen();
-                mItemBoxLine.OpenLine();
-                mState = SHOP_BUY_STATE_WAIT_OPEN;
+                mItemBoxLine.Open();
+                mState = SHOP_BUY_STATE_OPENING;
                 playUISound(0x6d);
             }
         }
     }
 }
 
-// Starts the input once everything is open. name-guess
+// Starts the input once everything is open.
 void CMenuShopBuy::waitOpen() {
     if (mTitleAHelp.isIdle()) {
         if (mItemBoxLine.IsIdle()) {
-            mState = SHOP_BUY_STATE_HANDLE_INPUT;
+            mState = SHOP_BUY_STATE_INPUT;
         }
     }
 }
@@ -144,7 +145,6 @@ void CMenuShopBuy::waitOpen() {
 void CMenuShopBuy::handleInput() {
     if (CMenuTutorial::isCreated()) return;
 
-    // Timer clamped to 10.0f, reset to 0.0f on confirm.
     mPartySelectWait += 1.0f;
     if (mPartySelectWait > 10.0f) mPartySelectWait = 10.0f;
 
@@ -154,11 +154,11 @@ void CMenuShopBuy::handleInput() {
         if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) &&
             !mItemBoxLine.IsBusy() &&
             getPartyCount() > 1) {
-            mItemBoxLine.Info2SelectPrev();
+            mItemBoxLine.PrevMember();
         } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) &&
                    !mItemBoxLine.IsBusy() &&
                    getPartyCount() > 1) {
-            mItemBoxLine.Info2SelectNext();
+            mItemBoxLine.NextMember();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) {
             mItemBoxLine.Confirm();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) {
@@ -167,7 +167,7 @@ void CMenuShopBuy::handleInput() {
             } else {
                 mTitleAHelp.beginClose();
                 mItemBoxLine.Close();
-                mState = SHOP_BUY_STATE_MARK_CLOSING;
+                mState = SHOP_BUY_STATE_CLOSING;
             }
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) {
             mItemBoxLine.CursorUp();
@@ -178,13 +178,11 @@ void CMenuShopBuy::handleInput() {
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) {
             mItemBoxLine.CursorRight();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) {
-            mItemBoxLine.ShowDetailWin();
+            mItemBoxLine.ShowSlotHelp();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) {
             mItemBoxLine.CursorToTabs();
         }
     } else {
-        // Pointer input disabled: pad-held/pressed bits drive the flow, and
-        // the inner A/B chain exits straight to the shared refresh.
         mItemBoxLine.ShowPartyCursor(0);
         if ((pad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) &&
             !mItemBoxLine.IsBusy() &&
@@ -193,9 +191,9 @@ void CMenuShopBuy::handleInput() {
             mPartySelectWait = 0.0f;
             mItemBoxLine.ShowPartyCursor(1);
             if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) {
-                mItemBoxLine.Info2SelectPrev();
+                mItemBoxLine.PrevMember();
             } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) {
-                mItemBoxLine.Info2SelectNext();
+                mItemBoxLine.NextMember();
             }
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) {
             mItemBoxLine.Confirm();
@@ -205,7 +203,7 @@ void CMenuShopBuy::handleInput() {
             } else {
                 mTitleAHelp.beginClose();
                 mItemBoxLine.Close();
-                mState = SHOP_BUY_STATE_MARK_CLOSING;
+                mState = SHOP_BUY_STATE_CLOSING;
             }
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) {
             mItemBoxLine.CursorUp();
@@ -216,7 +214,7 @@ void CMenuShopBuy::handleInput() {
         } else if (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) {
             mItemBoxLine.CursorRight();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) {
-            mItemBoxLine.ShowDetailWin();
+            mItemBoxLine.ShowSlotHelp();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_1) {
             mItemBoxLine.CursorToTabs();
         }
@@ -224,7 +222,8 @@ void CMenuShopBuy::handleInput() {
     mTitleAHelp.layoutHelpRow(mItemBoxLine.GetHelpRow());
 }
 
-void CMenuShopBuy::markClosing() {
+// Closed: the screen goes away.
+void CMenuShopBuy::waitClose() {
     if (mTitleAHelp.isIdle()) {
         if (mItemBoxLine.IsIdle()) {
             mRemoveRequest = true;

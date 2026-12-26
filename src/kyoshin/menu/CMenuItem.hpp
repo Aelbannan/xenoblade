@@ -45,7 +45,7 @@ public:
     CTitleAHelp mTitleAHelp;       // 0x80 - title/help bar
     CItemBoxGrid mItemBoxGrid;     // 0xB8 - item grid
     u8 mState;                     // 0x4AC4
-    u8 mItemCategory;                // 0x4AC5 name-guess: item category/type; 0 = full single-player list (grid mode 0, all categories pushed), nonzero = that category only (grid mode 3, PushToList(mItemCategory))
+    u8 mItemCategory;                // 0x4AC5 name-guess: the only category shown, 0 for all of them
     u8 mLoadBdatFiles;               // 0x4AC6 name-guess: the grid loads bdat_menu_item.bin and bdat_menu_mes.bin
     u8 _pad4AC7[1];                // 0x4AC7
 };

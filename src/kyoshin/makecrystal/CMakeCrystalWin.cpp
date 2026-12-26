@@ -29,7 +29,7 @@ CMakeCrystalWin::~CMakeCrystalWin() {}
 
 // Opens the window's view and scene, then builds the title help, crystal box, model
 // display and loading overlay.
-void CMakeCrystalWin::mkCrystalBuildWin() {
+void CMakeCrystalWin::init() {
     mView = CTaskGame::getInstance()->getThread()->pssCreateView("CMakeCrystalWin", CTaskGame::getInstance()->getView(), 0);
     mView->setRect(cf::CfGameManager::getMainView()->getRect());
     mView->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
@@ -44,9 +44,9 @@ void CMakeCrystalWin::mkCrystalBuildWin() {
     mTitleAHelp = CTitleAHelp(BdatGetStrByTableKey("MNU_crystal", "info", 1), 0x30);
     mTitleAHelp.load();
     mCrystalBox = CMCCrystalBox(0);
-    mCrystalBox.initCrystalBoxResources();
+    mCrystalBox.loadFiles();
     mModelDisp = CModelDispMakeCrystal(mScene);
-    mModelDisp.InitFiles();
+    mModelDisp.LoadFiles();
     mLoad = CLoad(1);
     mLoad.load();
     mScene->addRenderCB(this, 0xd, 0);
@@ -54,7 +54,7 @@ void CMakeCrystalWin::mkCrystalBuildWin() {
 
 // Closes the crystal window: removes the render callback from the scene, releases the
 // four parts, and detaches and clears the child work thread's view.
-void CMakeCrystalWin::mkCrystalTeardown() {
+void CMakeCrystalWin::term() {
     CDeviceVI::waitForDrawDone();
 
     CScn* scene = mScene;
@@ -63,8 +63,8 @@ void CMakeCrystalWin::mkCrystalTeardown() {
     }
 
     mTitleAHelp.teardown();
-    mModelDisp.CleanupFiles();
-    mCrystalBox.teardownCrystalBox();
+    mModelDisp.UnloadFiles();
+    mCrystalBox.term();
     mLoad.term();
 
     CScn* scene2 = mScene;
@@ -86,7 +86,7 @@ void CMakeCrystalWin::mkCrystalTeardown() {
 }
 
 // Runs the current state, then updates the view and the parts.
-void CMakeCrystalWin::mkCrystalTick() {
+void CMakeCrystalWin::update() {
     switch (mState) {
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_LOADING: stepLoading(); break;
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_OPENING: stepOpening(); break;
@@ -105,20 +105,19 @@ void CMakeCrystalWin::mkCrystalTick() {
         mView->setRect(ml::CRect16(ml::CPnt16(0, 0), gmCurrentView->mRectData.mViewSize));
     }
     mTitleAHelp.updateHelp();
-    mModelDisp.TickAll();
-    mCrystalBox.updateCrystalBoxState();
+    mModelDisp.Update();
+    mCrystalBox.update();
     mLoad.update();
 }
 
 bool CMakeCrystalWin::isFinished() { return mFinished; }
 
-// Returns 0 only when the game is not busy, the crystal box is inactive and the window
-// state is between 1 and 6.
-int CMakeCrystalWin::mkCrystalIsBusyState() {
+// The menu can only be closed while the crystals and the characters are chosen, with no message or tutorial open.
+int CMakeCrystalWin::isBusy() {
     if (CMenuTutorial::isCreated()) {
         return 1;
     }
-    if (mCrystalBox.getCrystalBoxSysWin() != 0) {
+    if (mCrystalBox.isSysWinOpen() != 0) {
         return 1;
     }
     u8 state = mState;
@@ -135,10 +134,10 @@ CScn* CMakeCrystalWin::getScene() { return mScene; }
 // Opens the window when everything has loaded.
 void CMakeCrystalWin::stepLoading() {
     if (mTitleAHelp.isInitialized()) {
-        if (mCrystalBox.isCrystalBoxReady()) {
+        if (mCrystalBox.isReady()) {
             if (mLoad.isLoadReady()) {
                 mTitleAHelp.beginOpen();
-                mCrystalBox.openCrystalBox();
+                mCrystalBox.open();
                 mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_OPENING;
                 playUISound(0x6d);
             }
@@ -148,7 +147,7 @@ void CMakeCrystalWin::stepLoading() {
 
 void CMakeCrystalWin::stepOpening() {
     if (mTitleAHelp.isIdle()) {
-        if (mCrystalBox.getCrystalBoxActive() != 0) {
+        if (mCrystalBox.isActive() != 0) {
             mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_SELECT;
         }
     }
@@ -162,7 +161,7 @@ void CMakeCrystalWin::handleBoxInput() {
         int cancel;
         int up;
         int down;
-        int deselect;
+        int toTabs;
         int left;
         int right;
         int sort;
@@ -177,7 +176,7 @@ void CMakeCrystalWin::handleBoxInput() {
             right = (buttons & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
             sort = (pad->mPad.mPressedButtonFlags >> 24) & 1;
             detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
-            deselect = (pad->mPad.mPressedButtonFlags >> 10) & 1;
+            toTabs = (pad->mPad.mPressedButtonFlags >> 10) & 1;
         } else {
             u32 buttons = pad->mTurboPressButtonFlags;
             confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
@@ -188,23 +187,23 @@ void CMakeCrystalWin::handleBoxInput() {
             right = (buttons & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
             sort = (pad->mPad.mPressedButtonFlags >> 11) & 1;
             detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
-            deselect = (pad->mPad.mPressedButtonFlags >> 6) & 1;
+            toTabs = (pad->mPad.mPressedButtonFlags >> 6) & 1;
         }
 
         if (confirm != 0) {
-            mCrystalBox.handleCrystalBoxConfirm();
-            if (mCrystalBox.getCrystalBoxActive() == 0) {
+            mCrystalBox.confirm();
+            if (mCrystalBox.isActive() == 0) {
                 mCrystalBox.openPairSelect();
                 mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_PAIR_OPENING;
             }
         } else if (cancel != 0) {
-            if (mCrystalBox.isCrystalBoxBusy()) {
-                mCrystalBox.cancelCrystalBox(1);
+            if (mCrystalBox.isSubMenuOpen()) {
+                mCrystalBox.cancel(1);
             } else {
-                mCrystalBox.cancelCrystalBox(1);
-                if (mCrystalBox.getCrystalBoxActive() == 0) {
+                mCrystalBox.cancel(1);
+                if (mCrystalBox.isActive() == 0) {
                     mTitleAHelp.beginClose();
-                    mCrystalBox.closeCrystalBox();
+                    mCrystalBox.close();
                     mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CLOSING;
                 }
             }
@@ -217,27 +216,27 @@ void CMakeCrystalWin::handleBoxInput() {
         } else if (right != 0) {
             mCrystalBox.cursorRight();
         } else if (sort != 0) {
-            mCrystalBox.toggleCrystalSortMenu();
+            mCrystalBox.toggleSortMenu();
         } else if (detail != 0) {
-            mCrystalBox.showSkillHelp();
-        } else if (deselect != 0) {
-            mCrystalBox.deselectCrystalBoxItem();
+            mCrystalBox.inspectSkills();
+        } else if (toTabs != 0) {
+            mCrystalBox.goToRankTabs();
         }
-        int action = mCrystalBox.getCrystalBoxAction();
-        mTitleAHelp.layoutHelpRow((u8)action);
+        int helpId = mCrystalBox.getKeyHelpId();
+        mTitleAHelp.layoutHelpRow((u8)helpId);
     }
 }
 
 void CMakeCrystalWin::stepClosing() {
     if (mTitleAHelp.isIdle()) {
-        if (mCrystalBox.getCrystalBoxActive() != 0) {
+        if (mCrystalBox.isActive() != 0) {
             mFinished = 1;
         }
     }
 }
 
 void CMakeCrystalWin::stepPairOpening() {
-    if (mCrystalBox.getCrystalBoxActive() != 0) {
+    if (mCrystalBox.isActive() != 0) {
         mTitleAHelp.layoutHelpRow(0x37);
         mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_PAIR_SELECT;
     }
@@ -273,15 +272,15 @@ void CMakeCrystalWin::handlePairInput() {
     }
 
     if (confirm != 0) {
-        mCrystalBox.handleCrystalBoxConfirm();
-        if (mCrystalBox.getCrystalBoxActive() == 0) {
+        mCrystalBox.confirm();
+        if (mCrystalBox.isActive() == 0) {
             mTitleAHelp.layoutHelpRow(0);
-            mCrystalBox.leaveCrystalBox();
+            mCrystalBox.leave();
             mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_CLOSING;
         }
     } else if (cancel != 0) {
-        mCrystalBox.cancelCrystalBox(1);
-        if (mCrystalBox.getCrystalBoxActive() == 0) {
+        mCrystalBox.cancel(1);
+        if (mCrystalBox.isActive() == 0) {
             mCrystalBox.closePairSelect();
             mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_PAIR_CLOSING;
         }
@@ -298,7 +297,7 @@ void CMakeCrystalWin::handlePairInput() {
 
 // Back in the crystal box.
 void CMakeCrystalWin::stepPairClosing() {
-    if (mCrystalBox.getCrystalBoxActive() != 0) {
+    if (mCrystalBox.isActive() != 0) {
         mTitleAHelp.layoutHelpRow(0x34);
         mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_SELECT;
     }
@@ -307,14 +306,14 @@ void CMakeCrystalWin::stepPairClosing() {
 // The box has closed: loads the crafting scene for the chosen crystals and characters.
 void CMakeCrystalWin::stepBoxClosing() {
     if (mTitleAHelp.isIdle()) {
-        if (mCrystalBox.getCrystalBoxActive() != 0) {
-            mCrystalBox.teardownCrystalBox();
-            mModelDisp.setEntries(mCrystalBox.rebuildCrystalBoxSelTable());
+        if (mCrystalBox.isActive() != 0) {
+            mCrystalBox.term();
+            mModelDisp.setParamTable(mCrystalBox.takePlacedCrystals());
 
-            u8 a = mCrystalBox.getMainMember();
-            u8 b = mCrystalBox.getPartner();
-            mModelDisp.SetMembers(a, b);
-            if ((u32)a >= 3 || (u32)b >= 3) {
+            u8 mainMember = mCrystalBox.getMainMember();
+            u8 partner = mCrystalBox.getPartner();
+            mModelDisp.SetMembers(mainMember, partner);
+            if ((u32)mainMember >= 3 || (u32)partner >= 3) {
                 mLoad.fadeIn();
             }
             mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_MODEL_LOADING;
@@ -344,8 +343,8 @@ void CMakeCrystalWin::stepModel() {
         mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_MODEL_CLOSING;
         mTitleAHelp.beginClose();
     }
-    int mode = mModelDisp.GetKeyHelpId();
-    mTitleAHelp.layoutHelpRow((u8)mode);
+    int helpId = mModelDisp.GetKeyHelpId();
+    mTitleAHelp.layoutHelpRow((u8)helpId);
 }
 
 // The scene is over: starts anew with the crystal box, or closes the window.
@@ -353,12 +352,12 @@ void CMakeCrystalWin::stepModelClosing() {
     if (mTitleAHelp.isIdle()) {
         if (mModelDisp.isAgain()) {
             mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_LOADING;
-            mModelDisp.CleanupFiles();
+            mModelDisp.UnloadFiles();
 
             mCrystalBox = CMCCrystalBox(0);
-            mCrystalBox.initCrystalBoxResources();
+            mCrystalBox.loadFiles();
             mModelDisp = CModelDispMakeCrystal(mScene);
-            mModelDisp.InitFiles();
+            mModelDisp.LoadFiles();
             mTitleAHelp.layoutHelpRow(0x30);
         } else {
             mFinished = 1;
@@ -376,8 +375,8 @@ void CMakeCrystalWin::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mModelDisp.DrawAll(&drawInfo);
-    mCrystalBox.drawCrystalBox(&drawInfo);
+    mModelDisp.Draw(&drawInfo);
+    mCrystalBox.draw(&drawInfo);
     mLoad.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }

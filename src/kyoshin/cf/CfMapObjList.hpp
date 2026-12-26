@@ -11,15 +11,15 @@ class CfMapObjList {
 public:
     CfMapObjList();
     ~CfMapObjList();
-    void freeSlots();
+    void removeAll();
     void spawnRow(int row);
-    int checkAvail(s32 row, const char* questCol, const char* questMinCol, const char* questMaxCol,
+    int isAvailable(s32 row, const char* questCol, const char* questMinCol, const char* questMaxCol,
                    const char* storyMin1Col, const char* storyMax1Col, const char* storyMin2Col,
                        const char* storyMax2Col);
     void updateRow(int row);
     void syncRows();
     static CfObjectObj* getEntry(int id);
-    static void notifyAll(int enable);
+    static void setHideWhenCulled(int enable);
 
     static CfMapObjList* spInstance;
 

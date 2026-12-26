@@ -15,7 +15,7 @@ CMenuTitle::CMenuTitle(CScn* scene, ITitleMenu* action) : mScene(scene) {
     mState = STATE_INIT;
     mInputEnable = 1;
     mInputLock = 1;
-    mProgress = 10.0f;
+    mIdleFrames = 10.0f;
     mTitle.mpAction = action;
 }
 
@@ -61,26 +61,26 @@ CMenuTitle* CMenuTitle::create(CProcess* parent, CScn* scene, ITitleMenu* action
     return sInstance;
 }
 
-void CMenuTitle::stateSetReady() { mState = STATE_LOADING; }
+void CMenuTitle::stepInit() { mState = STATE_LOADING; }
 
-void CMenuTitle::stateOnLoadDone() {
+void CMenuTitle::stepLoading() {
     if (mTitle.isLoadDone()) {
         mState = STATE_OPEN;
     }
 }
 
-void CMenuTitle::stateShowSub() {
+void CMenuTitle::stepOpen() {
     mState = STATE_OPENING;
     mTitle.beginOpen();
 }
 
-void CMenuTitle::stateOnAnimDone4() {
+void CMenuTitle::stepOpening() {
     if (mTitle.isIdle()) {
         mState = STATE_ANY_KEY;
     }
 }
 
-void CMenuTitle::statePollPress() {
+void CMenuTitle::stepAnyKey() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     u32 mask = (cf::CfGameManager::isClassicController(-1))
@@ -89,12 +89,12 @@ void CMenuTitle::statePollPress() {
     if (pad->mPad.mPressedButtonFlags & mask) {
         mState = STATE_OPENING_MENU;
         mTitle.decideAnyKey();
-        mProgress = 10.0f;
+        mIdleFrames = 10.0f;
     }
 }
 
-void CMenuTitle::stateAdvanceProgress() {
-    // Sub-menu still closed: poll input and open it on the activation mask.
+void CMenuTitle::stepOpeningMenu() {
+    // A button skips the rest of the animation.
     if (!mTitle.isIdle()) {
         cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
         u32 mask = (cf::CfGameManager::isClassicController(-1))
@@ -103,19 +103,19 @@ void CMenuTitle::stateAdvanceProgress() {
         if (pad->mPad.mPressedButtonFlags & mask) {
             mTitle.skipIn();
         }
-        mProgress = 0.0f;
+        mIdleFrames = 0.0f;
     } else {
-        // Sub-menu open: advance the progress float toward its threshold.
-        mProgress += 1.0f;
-        if (mProgress < 10.0f) {
+        // The input starts 10 frames after the menu has opened.
+        mIdleFrames += 1.0f;
+        if (mIdleFrames < 10.0f) {
             return;
         }
-        mProgress = 10.0f;
+        mIdleFrames = 10.0f;
         mState = STATE_SELECT;
     }
 }
 
-void CMenuTitle::stateHandleInput() {
+void CMenuTitle::stepSelect() {
     if (mInputEnable == 0 || mInputLock != 0) {
         return;
     }
@@ -123,7 +123,6 @@ void CMenuTitle::stateHandleInput() {
     {
         cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
-        // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
         s32 controllerType = cf::CfGameManager::isClassicController(-1);
         u32 turbo;
         u32 pressed;
@@ -162,29 +161,29 @@ void CMenuTitle::stateHandleInput() {
     }
 }
 
-void CMenuTitle::stateOnAnimDone2() {
+void CMenuTitle::stepClosingMenu() {
     if (mTitle.isIdle()) {
         mState = STATE_OPEN;
     }
 }
 
-void CMenuTitle::stateOnAnimDone9() {
+void CMenuTitle::stepDeciding() {
     if (mTitle.isIdle()) {
         mState = STATE_DECIDED;
     }
 }
 
-void CMenuTitle::stateNoop() {}
+void CMenuTitle::stepDecided() {}
 
 CMenuTitle::StateFunc CMenuTitle::sStateFuncs[10] = {
-    &CMenuTitle::stateSetReady,
-    &CMenuTitle::stateOnLoadDone,
-    &CMenuTitle::stateShowSub,
-    &CMenuTitle::stateOnAnimDone4,
-    &CMenuTitle::statePollPress,
-    &CMenuTitle::stateAdvanceProgress,
-    &CMenuTitle::stateHandleInput,
-    &CMenuTitle::stateOnAnimDone2,
-    &CMenuTitle::stateOnAnimDone9,
-    &CMenuTitle::stateNoop,
+    &CMenuTitle::stepInit,
+    &CMenuTitle::stepLoading,
+    &CMenuTitle::stepOpen,
+    &CMenuTitle::stepOpening,
+    &CMenuTitle::stepAnyKey,
+    &CMenuTitle::stepOpeningMenu,
+    &CMenuTitle::stepSelect,
+    &CMenuTitle::stepClosingMenu,
+    &CMenuTitle::stepDeciding,
+    &CMenuTitle::stepDecided,
 };

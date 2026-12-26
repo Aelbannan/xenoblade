@@ -517,7 +517,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                             releaseResBySerial(id);
                         }
                         if (this->mFlags & ResInfoEntry::RES_SOUND_BOUND) {
-                            cf::CfSoundMan::stopSlotByMode(this->mSubtype + 5, -1, 0);
+                            cf::CfSoundMan::stopSound(this->mSubtype + 5, -1, 0);
                         }
                     } else if (this->mFadeCount <= 0) {
                         // Fade finished: release the sound voice and buffer.

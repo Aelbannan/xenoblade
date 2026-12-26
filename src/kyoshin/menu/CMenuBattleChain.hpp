@@ -75,8 +75,8 @@ public:
 
     // Switches the chain menu (if open) to its cancel animation.
     static void requestCancel();
-    void applyColorScheme();
-    void tickCounter();
+    void applyChainType();
+    void countUp();
     static CMenuBattleChain* sInstance;
 }; // size: 0xA0
 

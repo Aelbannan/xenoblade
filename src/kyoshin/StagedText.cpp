@@ -15,119 +15,120 @@
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
 
-CView* textStateFontLayer;
-const u8* textStateEnabled;       // message table (0 = no messages)
-const u8* textStateMessageCursor; // scan position in the message table
-CTagProcessorBase* textStateTagProcessor;
-wchar_t* textStateTextBuffer;
-int textStateMessageIndex = -1;
-wchar_t* textStateMessageText; // processed text of the current message
+CView* sSubtitleView;
+// Table of the messages, null for none: each has two bytes with the frame it starts at (the high one first) and its
+// text. The frame 0xB818 ends the table.
+const u8* sSubtitles;
+const u8* sSubtitleCursor; // the first message that is still to come
+CTagProcessorBase* sSubtitleTagProcessor;
+wchar_t* sSubtitleBuffer;
+int sSubtitleFrame = -1; // the frame that was looked for last
+wchar_t* sSubtitleText; // processed text of the current message, null for none
 
-void initTextState(CView* view) {
-    textStateEnabled = nullptr;
-    textStateMessageCursor = nullptr;
-    textStateMessageIndex = -1;
-    textStateMessageText = nullptr;
-    textStateFontLayer = view;
+void initSubtitles(CView* view) {
+    sSubtitles = nullptr;
+    sSubtitleCursor = nullptr;
+    sSubtitleFrame = -1;
+    sSubtitleText = nullptr;
+    sSubtitleView = view;
 
-    textStateTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
+    sSubtitleTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
 
-    u32 handle2 = CLibLayout::getAllocHandle();
-    textStateTextBuffer = (wchar_t*)mtl::MemManager::allocate_head(handle2, 0x400, 0x20);
+    u32 handle = CLibLayout::getAllocHandle();
+    sSubtitleBuffer = (wchar_t*)mtl::MemManager::allocate_head(handle, 0x400, 0x20);
 }
 
-void resetTextState(const u8* messages) {
-    textStateEnabled = messages;
-    textStateMessageCursor = messages;
-    textStateMessageIndex = -1;
-    textStateMessageText = nullptr;
+void setSubtitles(const u8* messages) {
+    sSubtitles = messages;
+    sSubtitleCursor = messages;
+    sSubtitleFrame = -1;
+    sSubtitleText = nullptr;
 }
 
 // Puts a text into the buffer and runs it through the tag processor.
 static inline void setMessage(const char* text) {
     if (text == nullptr || *text == '\0') {
-        textStateMessageText = nullptr;
+        sSubtitleText = nullptr;
         return;
     }
-    Utf8ToWcsCopyFix(text, textStateTextBuffer, 0x200);
-    textStateMessageText = textStateTagProcessor->Proc(textStateTextBuffer, 0, 38.0f, 38.0f);
+    Utf8ToWcsCopyFix(text, sSubtitleBuffer, 0x200);
+    sSubtitleText = sSubtitleTagProcessor->Proc(sSubtitleBuffer, 0, 38.0f, 38.0f);
 }
 
-// Looks for the text of `idx` in the table.
-void seekTextIndex(int idx) {
-    if (textStateEnabled == nullptr) {
+// Looks in the table for the text that is shown at this frame of the cutscene.
+void seekSubtitle(int frame) {
+    if (sSubtitles == nullptr) {
         return;
     }
-    if (idx < textStateMessageIndex) {
-        // Restart the cursor when moving backwards.
-        resetTextState(textStateEnabled);
+    if (frame < sSubtitleFrame) {
+        // The cutscene has gone back: start at the first message.
+        setSubtitles(sSubtitles);
     }
-    if (textStateMessageIndex == idx) {
+    if (sSubtitleFrame == frame) {
         return;
     }
 
-    const u8* p = textStateMessageCursor;
+    const u8* p = sSubtitleCursor;
     const u8* found = nullptr;
     while (true) {
-        u8 idHigh = p[0];
-        bool end = idHigh == 0xB8 && p[1] == 0x18;
+        u8 frameHigh = p[0];
+        bool end = frameHigh == 0xB8 && p[1] == 0x18;
         if (end) {
             break;
         }
-        if (p[1] + (idHigh << 8) > idx) {
+        if (p[1] + (frameHigh << 8) > frame) {
             break;
         }
         found = p + 2;
         p = found;
         while (*p++) {}
-        textStateMessageCursor = p;
+        sSubtitleCursor = p;
     }
 
     if (found != nullptr) {
         setMessage((const char*)found);
     }
-    textStateMessageIndex = idx;
+    sSubtitleFrame = frame;
 }
 
 // Draws the text in the middle near the bottom, when subtitles are on.
-void drawStagedText() {
+void drawSubtitle() {
     if (CGameOption::getInstance()->mShowSubtitle == 0) {
         return;
     }
-    if (textStateEnabled == nullptr) {
+    if (sSubtitles == nullptr) {
         return;
     }
-    if (textStateMessageText == nullptr) {
+    if (sSubtitleText == nullptr) {
         return;
     }
-    // Half frame width (arithmetic shift), PAL-safe bottom margin.
     s32 halfWidth = CDeviceVI::getRenderModeObj()->fbWidth >> 1;
     s32 bottomOffset = CDeviceVI::isTvFormatPal() ? 0x44 : 0x38;
     s32 efbHeight = CDeviceVI::getRenderModeObj()->efbHeight;
-    drawTextOrtho(textStateMessageText,
+    drawSubtitleText(sSubtitleText,
                   halfWidth,
                   efbHeight - bottomOffset);
 }
 
-void releaseTextState() {
-    textStateEnabled = nullptr;
-    textStateMessageCursor = nullptr;
-    textStateMessageIndex = -1;
-    textStateMessageText = nullptr;
-    textStateFontLayer = nullptr;
+void releaseSubtitles() {
+    sSubtitles = nullptr;
+    sSubtitleCursor = nullptr;
+    sSubtitleFrame = -1;
+    sSubtitleText = nullptr;
+    sSubtitleView = nullptr;
 
-    if (textStateTagProcessor != nullptr) {
-        delete textStateTagProcessor;
-        textStateTagProcessor = nullptr;
+    if (sSubtitleTagProcessor != nullptr) {
+        delete sSubtitleTagProcessor;
+        sSubtitleTagProcessor = nullptr;
     }
 
-    if (textStateTextBuffer != nullptr) {
-        delete[] textStateTextBuffer;
-        textStateTextBuffer = nullptr;
+    if (sSubtitleBuffer != nullptr) {
+        delete[] sSubtitleBuffer;
+        sSubtitleBuffer = nullptr;
     }
 }
 
-void drawTextOrtho(const wchar_t* text, f32 x, f32 y) {
+void drawSubtitleText(const wchar_t* text, f32 x, f32 y) {
     Mtx44 identity;
 
     PSMTXIdentity(identity);
@@ -184,13 +185,13 @@ void drawTextOrtho(const wchar_t* text, f32 x, f32 y) {
 
     nw4r::ut::WideTextWriter writer;
     writer.SetupGX();
-    writer.SetTagProcessor(textStateTagProcessor);
+    writer.SetTagProcessor(sSubtitleTagProcessor);
     writer.SetDrawFlag(0x110);
     writer.SetScale(1.0f, 1.2658228f);
     writer.SetCharSpace(0.0f);
 
     const nw4r::ut::Font* font =
-        textStateFontLayer->getFont(1);
+        sSubtitleView->getFont(1);
     writer.SetFont(*font);
 
     // Shadow pass: four black copies around the final position.

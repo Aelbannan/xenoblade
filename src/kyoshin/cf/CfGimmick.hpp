@@ -12,25 +12,35 @@
 class CfObjectManager;
 namespace cf { class CfObjectMove; class CActParamAnimGame; }
 
-// Named marker object of a gimmick; it exists while the player is near.
-struct CfGimmickReg {
+// Marker of a gimmick, a point with a name on it; it exists while the player is near. name-guess
+struct CfGimmickMarker {
     cf::CfObjectPoint* mObject;
 
-    void UnregisterSpawnedObject();
-    void UpdateProximity(const ml::CVec3* point, s32 index, f32 radius, s32 mod, s32 other);
+    void remove();
+    // `msgId` and `column` choose the name, as in CfGimmick::lookupName; `kind` is that of the point object.
+    void updateNearPlayer(const ml::CVec3* point, s32 msgId, f32 radius, s32 column, s32 kind);
 };
 
 namespace cf {
 
 class CfGameManager;
 
-// Area of a gimmick (0x48): its inverted matrix (BuildColliderMtx), the extents from the table, and the kind
-// that selects the test in gGimmickCheckers.
+// Area of a gimmick (0x48).
 struct CfGimmickCollider {
-    /* 0x00 */ ml::CMat34 matrix;  // 3x4 placement matrix (inverted)
-    /* 0x30 */ f32 extents[4];  // radius / half-width, vertical high, vertical low, depth
-    /* 0x40 */ f32 distance;    // squared interaction distance
-    /* 0x44 */ u32 kind;        // placement kind (0..4)
+    // name-guess: rows of gGimmickCheckers.
+    enum Kind {
+        KIND_EVERYWHERE = 0, // no size in the table: every point is in it
+        KIND_CYLINDER = 1,
+        KIND_TILTED_CYLINDER = 2,
+        KIND_BOX = 3,
+        KIND_ROTATED_BOX = 4
+    };
+
+    /* 0x00 */ ml::CMat34 matrix;  // from the world into the area
+    /* 0x30 */ f32 extents[4];  // radius or half the width, height above the position, depth below it (negative),
+                                // half the length (0 for a cylinder)
+    /* 0x40 */ f32 distance;    // of the corner from the position, squared; used by the tilted and rotated kinds
+    /* 0x44 */ u32 kind;        // Kind
 
     void BuildColliderMtx(const ml::CVec3* position, const ml::CVec3* rotation);
 };
@@ -104,7 +114,7 @@ public:
     /* 0x70 */ u8 mLod[4];       // LOD model ids (meaning per gimmick type)
     /* 0x74 */ u32 mStateFlags;  // StateFlag of the gimmick type
     /* 0x78 */ CfObjectEff* mEffectObj;  // name-guess: running effect; its mListener points back here
-    /* 0x7C */ CfGimmickReg mMarker;     // name-guess
+    /* 0x7C */ CfGimmickMarker mMarker;     // name-guess
     /* 0x80 */ u16 mSoundHandle;
     /* 0x82 */ u16 mGimmickType;  // GimmickType
 
@@ -112,8 +122,7 @@ public:
     bool isTouched(const CfObjectPoint* obj);
     void StopManagedSound();
     // Bdat area loaders: read this gimmick's row (mRowId) from the file
-    // data in *holder. The second argument is the CBdat::getInstance()
-    // singleton, passed through but unused.
+    // data in *holder. The second argument is not used.
     void LoadBdatAreaPos(f32* out, CBdat* bdat, BdatHeader** holder);
     void LoadBdatAreaExtents(CfGimmickCollider* out, CBdat* bdat, BdatHeader** holder);
     void LoadBdatClAreaExtents(CfGimmickCollider* out, CBdat* bdat, BdatHeader** holder);
@@ -124,7 +133,7 @@ public:
     void LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat* bdat, BdatHeader** holder, int index);
     void LoadBdatAreaRotationIndexed(f32* out, CBdat* bdat, BdatHeader** holder, int index);
     void releaseEffectObj(); // name-guess
-    void PushRefreshValue(float value);
+    void setEffectSpeed(float speed);
 
     // Make the map use the weather of `area` instead of its own while `enable` is set. name-guess
     void setWeatherArea(int enable, u32 area);
@@ -132,17 +141,17 @@ public:
     bool testFlag(u32 mask) const { return (mStateFlags & mask) != 0; }
 
     static u32 playSoundAtPos(u16 id, const ml::CVec3* pos);
-    static u32 playSoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance);
+    static u32 playSoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 range);
     static void updatePartyState(const CfObjectPoint* touched, s32 skipPc1, s32 skipPc2);
     static void initPartyGlobals();
     static void setRowOffset(u32 value);
     static bool isNamedDefeated(u16 flag);
     static bool isFlagSet(u16 flag);
     static void setFlag(u32 id, u32 value);
-    static int checkTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
-                                 const f32* ang, const CfObjectPoint* partyId);
-    static int queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang,
-                            const CfObjectPoint* partyId);
+    static int checkTriggerGated(u32 mask, CfGimmickCollider* collider, const ml::CVec3* point,
+                                 const f32* rot, const CfObjectPoint* marker);
+    static int queryTrigger(u32 mask, CfGimmickCollider* collider, const ml::CVec3* point, const f32* rot,
+                            const CfObjectPoint* marker);
     // Set flags of CGimmickGlobal for this frame. name-guess
     static void freezeActors();      // no control, menu or map jump; enemies and party stand still
     static void forbidControl();     // nor menu or map jump
@@ -158,10 +167,12 @@ public:
     static void fadeInParty(float frames);
     // Whether every enemy of the group is dead (or absent). name-guess, as is updatePartyState.
     static bool isEnemyGroupDead(u32 groupId);
-    static CfObjectPoint* spawnNamedObject(const char* name, int other, const ml::CVec3* point);
-    static int postName(int index);
+    static CfObjectPoint* spawnNamedObject(const char* name, int kind, const ml::CVec3* point);
+    // Opens a window with the text of row `msgId`; returns 0 while another window is open.
+    static int postName(int msgId);
     static bool isMessageSystemBusy();
-    static const char* lookupName(int index, int mod);
+    // Text of row `msgId`, column "name1" + `column`.
+    static const char* lookupName(int msgId, int column);
     static bool checkAlways(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
     static bool checkCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
     static bool checkCylinderLocal(CfGimmickCollider* collider, const ml::CVec3* point,
@@ -182,12 +193,14 @@ class CfObjectManager;
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
 // Marker object the player has touched this frame.
 extern const cf::CfObjectPoint* gGimmickTouchedObject;
-// name-guess: bits of gGimmickPartyFlags; GIMMICK_PARTY_SKIP_PC1 and _PC2 are the arguments of updatePartyState.
+// name-guess: bits of gGimmickPartyFlags; GIMMICK_PARTY_SKIP_PC1 and _PC2 are the arguments of updatePartyState,
+// GIMMICK_PARTY_SKIP_LEADER is never set.
 enum GimmickPartyFlag {
     GIMMICK_PARTY_NOT_IN_BATTLE = 0x1,
     GIMMICK_PARTY_PLAYER_READY = 0x2,
     GIMMICK_PARTY_EVENT = 0x4,
     GIMMICK_PARTY_SCREEN_FADED = 0x8,
+    GIMMICK_PARTY_SKIP_LEADER = 0x10,
     GIMMICK_PARTY_SKIP_PC1 = 0x20, // party member 1 does not count for triggers
     GIMMICK_PARTY_SKIP_PC2 = 0x40
 };
@@ -207,14 +220,12 @@ extern ml::CVec3 gGimmickPlayerPos;
 // How far the screen is faded in (1 minus the alpha of the fade colour).
 extern f32 gGimmickFadeRate;
 
-// Bdat table data used by CfGimmick::lookupName / CfGimmick::LoadBdatAreaPos columns.
+// Column names that several gimmick tables share.
 extern char* gGimmickBdatColumns[];
-// Returned when CfGimmick::lookupName cannot fetch a column row.
+// Shown in place of a text that is not in the table.
 extern const char* gGimmickFallbackName[2];
 
-// Column-capacity helpers (CBdat row begin/count).
-
-// Checker functions dispatched by the collider's placement kind (gGimmickCheckers).
+// Whether `point` is in the area; one function per CfGimmickCollider::Kind.
 typedef bool (*CfGimmickChecker)(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
 extern CfGimmickChecker gGimmickCheckers[];
 // Facing of the leading player.

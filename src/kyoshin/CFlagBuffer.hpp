@@ -21,54 +21,59 @@ enum QuestGoal {
 
 // One completion route of a quest (columns ending in _A or _B): up to four
 // conditions and what finishing the route gives.
-struct CItemQueryRow {
-    CItemQueryRow() { memset(this, 0, sizeof(CItemQueryRow)); }
+struct CQuestRoute {
+    CQuestRoute() { memset(this, 0, sizeof(CQuestRoute)); }
 
-    u8  mPopulated;        // 0x00 the quest has this route
-    u8  mFlagTableEnabled; // 0x01 order_succ: conditions must be met in order
-    u16 mEntryTypes[4];    // 0x02 type_succ (QuestGoal)
-    u16 mEntryValues[4];   // 0x0A cnd_succ
-    u8  mEntryLimits[4];   // 0x12 num_succ
+    u8  mExists;           // 0x00 the quest has this route
+    u8  mOrdered;          // 0x01 order_succ: conditions must be met in order
+    u16 mGoalTypes[4];     // 0x02 type_succ (QuestGoal)
+    u16 mGoalIds[4];       // 0x0A cnd_succ
+    u8  mGoalCounts[4];    // 0x12 num_succ
     u16 mRewards[3];       // 0x16 reward
     u16 mFamousGain;       // 0x1C up_famous
     u16 mRelateFlags[4];   // 0x1E flg_relate
     u8  mRelateGains[4];   // 0x26 up_relate
 }; // size 0x2A
 
-// A quest's row of the quest-journal tables, plus its state in the save data.
-struct CFlagBuffer {
-    CFlagBuffer() : mActiveFlag(0) { clear(); }
+// A quest: its row of the quest-journal tables, and its state and progress in the save data. name-guess: the class and
+// its functions.
+struct CQuestData {
+    enum Flag {
+        FLAG_NOT_LOADED = 0x1 // name-guess
+    };
+
+    CQuestData() : mFlags(0) { clear(); }
     void clear() {
-        memset(this, 0, sizeof(CFlagBuffer));
-        mActiveFlag |= 1;
+        memset(this, 0, sizeof(CQuestData));
+        mFlags |= FLAG_NOT_LOADED;
     }
     bool isLoaded() const {
-        bool empty = mActiveFlag & 1;
+        bool empty = mFlags & FLAG_NOT_LOADED;
         return !empty;
     }
 
-    void reset();
-    void commit();
-    void resetThunk();
-    bool canShow();
-    int updateItemAvail(int type, int value, int count, int category);
+    void accept();
+    void finish();
+    void restart();
+    bool canOffer();
+    int reportEvent(int type, int value, int count, int npcId);
     void load(BdatHeader* table, int row);
-    int queryItemAvail(u32 route, u32 index);
-    int getActiveRow() const;
+    int isGoalMet(u32 route, u32 index);
+    int getActiveRoute() const;
 
     void forget();
-    static CFlagBuffer* buildBySlot(int target);
-    static CFlagBuffer* buildCanShow(int target);
-    static void updateRecord(int type, int value, int count);
-    static int queryPageFlag(s32 page);
-    static CFlagBuffer* build(int target);
+    static CQuestData* loadAcceptedOf(int npcId);
+    static CQuestData* loadOfferOf(int npcId);
+    static void reportToQuests(int type, int value, int count);
+    static int isFinished(s32 quest);
+    static CQuestData* loadById(int id);
 
-    u8 mActiveFlag;              // 0x00 bit 0: nothing loaded
-    int mFlagMemoryState;        // 0x04 quest state from the save flags
-    u8 mQuestLogMode;            // 0x08 qst_genre
-    u8 mWindowOpenGuard;         // 0x09 non_auto
+    u8 mFlags;                   // 0x00 a Flag
+    int mState;                  // 0x04 QuestState, from the save flags
+    u8 mGenre;                   // 0x08 qst_genre
+    u8 mNonAuto;                 // 0x09 non_auto: the functions for all quests leave it out
     ml::FixStr<64> mTitle;       // 0x0C title
-    u16 mCategoryId;             // 0x50 npc_id
+    u16 mNpcId;                  // 0x50 npc_id: who gives it
     u16 mQuestId;                // 0x52
     u16 mNoMap;                  // 0x54 no_map
     u8 pad_56;                   // 0x56
@@ -84,8 +89,8 @@ struct CFlagBuffer {
     u16 mNextQuestId1;           // 0x68 up_questID
     u16 mNextQuestId2;           // 0x6A up_questID2
     u8 mNoReport;                // 0x6C no_report: finishes without reporting back
-    CItemQueryRow mItemRows[2];  // 0x6E routes A and B
-    cf::QuestRouteCells* mItemByteTable; // 0xC4 progress of each condition, [route][index]
+    CQuestRoute mRoutes[2];      // 0x6E routes A and B
+    cf::QuestRouteCells* mProgress;  // 0xC4 progress of each condition, [route][index]
 }; // size 0xC8
 
 int getFlagInRange(unsigned int range, int index);

@@ -51,7 +51,7 @@ void loadErrMesTable() {
     sErrMesBdatData = CBdat::getFP("code_mes");
 }
 
-void touchErrMesEntry() { CBdat::clearEntry(6); }
+void unloadErrMesTable() { CBdat::clearEntry(6); }
 
 // Error-screen message N: the UTF-8 "name" cell of row N of the code_mes table.
 static inline const char* getErrMesText(s32 index) {
@@ -78,11 +78,11 @@ const char* getSaveNandErrorText() { return getErrMesText(9); }
 
 const char* getExtraNandErrorText() { return getErrMesText(10); }
 
-const char* getErrMesText12() { return getErrMesText(12); }
+const char* getDamageLabelText1() { return getErrMesText(12); }
 
-const char* getErrMesText13() { return getErrMesText(13); }
+const char* getDamageLabelText2() { return getErrMesText(13); }
 
-const char* getErrMesText14() { return getErrMesText(14); }
+const char* getDamageLabelText3() { return getErrMesText(14); }
 
 const char* getFixedGemMarkText() { return getErrMesText(15); }
 
@@ -92,45 +92,42 @@ const char* getBannerTitleText() { return getErrMesText(19); }
 
 const char* getBannerSubtitleText() { return getErrMesText(20); }
 
-char* sErrMesLangTable0[8] = { "ime/jp1", "ime/en2", "ime/en3", "ime/en4", "ime/en5", "ime/en6", "ime/en7", nullptr };
+char* sImePaths[8] = { "ime/jp1", "ime/en2", "ime/en3", "ime/en4", "ime/en5", "ime/en6", "ime/en7", nullptr };
 
-char* sErrMesLangTable1[8] = { "ahx/jp1", "ahx/en2", "ahx/en3", "ahx/en4", "ahx/en5", "ahx/en6", "ahx/en7", nullptr };
+char* sAhxPaths[8] = { "ahx/jp1", "ahx/en2", "ahx/en3", "ahx/en4", "ahx/en5", "ahx/en6", "ahx/en7", nullptr };
 
-char* sErrMesLangTable2[8] = { "chr/jp1", "chr/en2", "chr/en3", "chr/en4", "chr/en5", "chr/en6", "chr/en7", nullptr };
+char* sChrPaths[8] = { "chr/jp1", "chr/en2", "chr/en3", "chr/en4", "chr/en5", "chr/en6", "chr/en7", nullptr };
 
-char** getErrMesLangTable0() { return sErrMesLangTable0; }
+char** getImePaths() { return sImePaths; }
 
-char** getErrMesLangTable1() { return sErrMesLangTable1; }
+char** getAhxPaths() { return sAhxPaths; }
 
-char** getErrMesLangTable2() { return sErrMesLangTable2; }
+char** getChrPaths() { return sChrPaths; }
 
 // Points the paths of the voice and character files at the Japanese or English directory. The digit behind the
 // language code only keeps the paths apart and becomes a slash.
-void setErrMesLanguage(s32 lang) {
-    // Reset the '/' separator byte on every entry of all three tables.
+void setVoiceLanguage(s32 lang) {
     int i;
     for (i = 0; i < 7; i++) {
-        sErrMesLangTable0[i][6] = '/';
-        sErrMesLangTable1[i][6] = '/';
-        sErrMesLangTable2[i][6] = '/';
+        sImePaths[i][6] = '/';
+        sAhxPaths[i][6] = '/';
+        sChrPaths[i][6] = '/';
     }
 
-    // Pick the two-char language code ('en' or 'jp') from the argument.
     char firstLetter = 'e';
     char secondLetter = 'n';
     if (lang != 0) { firstLetter = 'j'; secondLetter = 'p'; }
     bool changed = false;
     for (i = 1; i < 7; i++) {
-        sErrMesLangTable0[i][4] = firstLetter;
-        sErrMesLangTable0[i][5] = secondLetter;
-        // Only the middle table reports whether anything actually changed.
-        if (sErrMesLangTable1[i][4] != firstLetter || sErrMesLangTable1[i][5] != secondLetter) {
+        sImePaths[i][4] = firstLetter;
+        sImePaths[i][5] = secondLetter;
+        if (sAhxPaths[i][4] != firstLetter || sAhxPaths[i][5] != secondLetter) {
             changed = true;
         }
-        sErrMesLangTable1[i][4] = firstLetter;
-        sErrMesLangTable1[i][5] = secondLetter;
-        sErrMesLangTable2[i][4] = firstLetter;
-        sErrMesLangTable2[i][5] = secondLetter;
+        sAhxPaths[i][4] = firstLetter;
+        sAhxPaths[i][5] = secondLetter;
+        sChrPaths[i][4] = firstLetter;
+        sChrPaths[i][5] = secondLetter;
     }
 
     if (changed) {

@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan::enqueueGaugePairVoice
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan::enqueueTpVoice
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -420,19 +420,19 @@ void cf::CActorParam::updateStatusEntries(float dt) {
     if (cf::CBattleManager::getInstance()->checkFlag(cf::CBattleManager::BATTLE_FLAG_VOICE_EVENT)) return;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT)) return;
 
-    bool flag = true;
+    bool frozen = true;
     if (cf::CBattleManager::getInstance()->mVisionTell.mState == cf::CVisionTell::STATE_IDLE && !cf::CBattleManager::getInstance()->isChainActive()) {
-        flag = false;
+        frozen = false;
     }
-    latchAwardOneShot(this);
+    noteEnemyDeadBefore(this);
 
     cf::CBattleStateEntry* e = static_cast<cf::CBattleState&>(*this).mStatus.entries;
     for (int i = 0; i < 0x68; i++, e++) {
         if (e->mId == 0) continue;
-        if (flag && !isBattleStatusValid(e->mId)) continue;
+        if (frozen && !isElementAura(e->mId)) continue;
 
         if (!(e->mFlags & cf::CBattleStateEntry::FLAG_NO_TIME_LIMIT)) {
-            if (!flag) {
+            if (!frozen) {
                 if (e->mTimeLeft > 0.0f) {
                     if (e->mId != cf::BATTLE_STATUS_DOWN ||
                         (!testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_FALL_DOWN) &&
@@ -456,38 +456,38 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             case cf::BATTLE_STATUS_NATURAL_RECOVERY: {
                 if (this->isDead()) break;
                 if (this->getHp() == this->getMaxHp()) break;
-                int a = (int)(0.05f * this->getMaxHp());
-                int b = (int)((float)e->mValue2 / 100.0f * this->getMaxHp());
+                int amount = (int)(0.05f * this->getMaxHp());
+                int bonus = (int)((float)e->mValue2 / 100.0f * this->getMaxHp());
                 if (this->isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY_ADD)) {
                     cf::CBattleStateEntry* d = this->findStatusEntry(cf::BATTLE_STATUS_NATURAL_RECOVERY_ADD);
-                    a += (float)d->mValue / 100.0f * this->getMaxHp();
+                    amount += (float)d->mValue / 100.0f * this->getMaxHp();
                 }
-                a += b;
-                int cl = this->countStatusEntries(cf::BATTLE_STATUS_DOT_D);
-                if (cl < 0) cl = 0;
-                else if (cl > 3) cl = 3;
-                a -= a * (0.15 * cl);
+                amount += bonus;
+                int dotCount = this->countStatusEntries(cf::BATTLE_STATUS_DOT_D);
+                if (dotCount < 0) dotCount = 0;
+                else if (dotCount > 3) dotCount = 3;
+                amount -= amount * (0.15 * dotCount);
                 if (this->isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY_UP)) {
                     cf::CBattleStateEntry* d = this->findStatusEntry(cf::BATTLE_STATUS_NATURAL_RECOVERY_UP);
-                    a *= d->mValue / 100 + 1;
+                    amount *= d->mValue / 100 + 1;
                 } else if (this->isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY_DOWN)) {
                     cf::CBattleStateEntry* d = this->findStatusEntry(cf::BATTLE_STATUS_NATURAL_RECOVERY_DOWN);
-                    a *= 1 - d->mValue / 100;
+                    amount *= 1 - d->mValue / 100;
                 }
-                this->setHp((float)a + this->getHp());
+                this->setHp((float)amount + this->getHp());
                 break;
             }
             case cf::BATTLE_STATUS_REGENERATION: {
                 if (this->isDead()) break;
                 if (this->getHp() == this->getMaxHp()) break;
-                int a = e->mValue;
-                a += (int)((float)e->mValue2 / 100.0f * this->getMaxHp());
-                int cl = this->countStatusEntries(cf::BATTLE_STATUS_DOT_D);
-                if (cl < 0) cl = 0;
-                else if (cl > 3) cl = 3;
-                a -= a * (0.15 * cl);
-                a *= cf::CBattleManager::getInstance()->getHealRate(nullptr, this->getOwner(), nullptr);
-                if (a > 0) this->addHp((float)a);
+                int amount = e->mValue;
+                amount += (int)((float)e->mValue2 / 100.0f * this->getMaxHp());
+                int dotCount = this->countStatusEntries(cf::BATTLE_STATUS_DOT_D);
+                if (dotCount < 0) dotCount = 0;
+                else if (dotCount > 3) dotCount = 3;
+                amount -= amount * (0.15 * dotCount);
+                amount *= cf::CBattleManager::getInstance()->getHealRate(nullptr, this->getOwner(), nullptr);
+                if (amount > 0) this->addHp((float)amount);
                 break;
             }
             case cf::BATTLE_STATUS_DOT: {
@@ -496,7 +496,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 if (amount < 1.0f) amount = 1.0f;
                 if (this->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE)) amount = 0.0f;
                 this->applyDamage(-(int)amount, amount < 0.0f ? cf::DAMAGE_TYPE_RECOVERY : cf::DAMAGE_TYPE_DOT, 0, 0);
-                gateAwardDevice(this);
+                countEnemyDeath(this);
                 break;
             }
             case cf::BATTLE_STATUS_DOT_A: case cf::BATTLE_STATUS_DOT_B: case cf::BATTLE_STATUS_DOT_C: case cf::BATTLE_STATUS_DOT_D: {
@@ -534,61 +534,61 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 if (amount <= 0.0f) break;
                 if (this->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE)) amount = 0.0f;
                 if (!this->isStatusActive(cf::BATTLE_STATUS_NO_DEFENCE)) {
-                    int type = getBuffElement(e->mId);
-                    if (resistsElement(this->getCurrentStats(), 2, type, 200)) {
+                    int element = getBuffElement(e->mId);
+                    if (resistsElement(this->getCurrentStats(), TOLERANCE_ABSORBS, element, 200)) {
                         amount *= -1.0f;
                     } else {
-                        type = getBuffElement(e->mId);
-                        if (resistsElement(this->getCurrentStats(), 0, type, 100)) {
+                        element = getBuffElement(e->mId);
+                        if (resistsElement(this->getCurrentStats(), TOLERANCE_HALVES, element, 100)) {
                             amount *= 0.5f;
                             if (amount < 1.0f) amount = 1.0f;
                         }
                     }
                 }
                 this->applyDamage(-(int)amount, amount < 0.0f ? cf::DAMAGE_TYPE_RECOVERY : cf::DAMAGE_TYPE_DOT, 0, 0);
-                gateAwardDevice(this);
+                countEnemyDeath(this);
                 if (this->isStatusActive(cf::BATTLE_STATUS_SLEEP)) this->clearStatusId(cf::BATTLE_STATUS_SLEEP);
                 break;
             }
             case cf::BATTLE_STATUS_AURA_DAMAGE_A: case cf::BATTLE_STATUS_AURA_DAMAGE_B: case cf::BATTLE_STATUS_AURA_DAMAGE_C:
             case cf::BATTLE_STATUS_AURA_DAMAGE_D: {
                 if (this->isDead()) break;
-                int a = e->mValue;
+                int amount = e->mValue;
                 float rate = 1.0f;
                 if (this->isStatusActive(cf::BATTLE_STATUS_SPIKE_CUT)) {
                     cf::CBattleStateEntry* d = this->findStatusEntry(cf::BATTLE_STATUS_SPIKE_CUT);
                     rate -= 0.01f * d->mValue;
                 }
                 if (this->getStatusTable()) {
-                    s32 sv;
-                    if (this->getStatusTable()->GetSum(0x57, &sv)) {
-                        rate -= 0.01f * sv;
+                    s32 cut;
+                    if (this->getStatusTable()->GetSum(cf::SKILL_SPIKE_DAMAGE_CUT, &cut)) {
+                        rate -= 0.01f * cut;
                     }
                 }
                 if (rate < 0.0f) rate = 0.0f;
-                a *= rate;
-                if (a < 1) a = 0;
-                int type = getBuffElement(e->mId);
-                if (resistsElement(this->getCurrentStats(), 2, type, 200)) {
-                    a -= a * 2;
+                amount *= rate;
+                if (amount < 1) amount = 0;
+                int element = getBuffElement(e->mId);
+                if (resistsElement(this->getCurrentStats(), TOLERANCE_ABSORBS, element, 200)) {
+                    amount -= amount * 2;
                 } else {
                     // This rate is clamped and never used.
                     float ratio = this->getCurrentStats()->elemEth / 100.0f;
                     if (ratio < -1.0f) ratio = -1.0f;
                     else if (ratio > 0.9f) ratio = 0.9f;
                     if (!this->isStatusActive(cf::BATTLE_STATUS_NO_DEFENCE)) {
-                        type = getBuffElement(e->mId);
-                        if (resistsElement(this->getCurrentStats(), 0, type, 100)) {
-                            a *= 0.5f;
-                            if (a < 1) a = 1;
+                        element = getBuffElement(e->mId);
+                        if (resistsElement(this->getCurrentStats(), TOLERANCE_HALVES, element, 100)) {
+                            amount *= 0.5f;
+                            if (amount < 1) amount = 1;
                         }
                     }
                 }
-                if (a <= 0) break;
-                if (this->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE)) a = 0;
-                this->applyDamage(-a, a < 0 ? cf::DAMAGE_TYPE_RECOVERY : cf::DAMAGE_TYPE_SPIKE, 0, 0);
-                gateAwardDevice(this);
-                CTaskGameEff::bindIndexedEffect(getElementHitEffect(getBuffElement(e->mId)),
+                if (amount <= 0) break;
+                if (this->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE)) amount = 0;
+                this->applyDamage(-amount, amount < 0 ? cf::DAMAGE_TYPE_RECOVERY : cf::DAMAGE_TYPE_SPIKE, 0, 0);
+                countEnemyDeath(this);
+                CTaskGameEff::createCasterEffect(getElementHitEffect(getBuffElement(e->mId)),
                     static_cast<cf::CfObjectMove*>(this->getOwner()));
                 if (this->isStatusActive(cf::BATTLE_STATUS_SLEEP)) this->clearStatusId(cf::BATTLE_STATUS_SLEEP);
                 break;
@@ -599,7 +599,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 if (amount < 1.0f) amount = 1.0f;
                 if (this->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE)) amount = 0.0f;
                 this->applyDamage((float)(-(int)amount), cf::DAMAGE_TYPE_ADD, 0, 0);
-                scanAwardDeviceOwners(this);
+                countEnemyDeathByAddedDamage(this);
                 if (this->isStatusActive(cf::BATTLE_STATUS_SLEEP)) this->clearStatusId(cf::BATTLE_STATUS_SLEEP);
                 break;
             }
@@ -685,7 +685,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                     st.mSourceKey = 0;
                     switch (e->mId) {
                     case cf::BATTLE_STATUS_AURA_A: case cf::BATTLE_STATUS_AURA_B: case cf::BATTLE_STATUS_AURA_C: case cf::BATTLE_STATUS_AURA_D:
-                        st.mId = e->mId - 9;
+                        st.mId = e->mId - (cf::BATTLE_STATUS_AURA_A - cf::BATTLE_STATUS_AURA_DAMAGE_A);
                         st.mValue = e->mValue;
                         st.mIntervalLeft = 0.1f;
                         if (e->mFlags & cf::CBattleStateEntry::FLAG_SHORT_INTERVAL) {
@@ -697,7 +697,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                         break;
                     case cf::BATTLE_STATUS_SPIKE_AURA_A: case cf::BATTLE_STATUS_SPIKE_AURA_B: case cf::BATTLE_STATUS_SPIKE_AURA_C:
                     case cf::BATTLE_STATUS_SPIKE_AURA_D:
-                        st.mId = e->mId - 0xE;
+                        st.mId = e->mId - (cf::BATTLE_STATUS_SPIKE_AURA_A - cf::BATTLE_STATUS_AURA_DAMAGE_A);
                         st.mValue = e->mValue;
                         st.mIntervalLeft = 0.1f;
                         if (e->mFlags & cf::CBattleStateEntry::FLAG_SHORT_INTERVAL) {
@@ -710,7 +710,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                     }
                     if (e->mId == cf::BATTLE_STATUS_AURA_B || e->mId == cf::BATTLE_STATUS_SPIKE_AURA_B) {
                         s32 sv;
-                        if (this->getStatusTable() && this->getStatusTable()->GetSum(0x5B, &sv)) {
+                        if (this->getStatusTable() && this->getStatusTable()->GetSum(cf::SKILL_SPIKE_UP, &sv)) {
                             st.mValue *= 1.0f + sv / 100.0f;
                         }
                     }
@@ -745,15 +745,15 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                     std::memset(&st, 0, sizeof(st));
                     st.mGiverId = this->getOwner()->mObjectId;
                     st.mTimeLeft = 1.0f;
-                    int slotId = 0;
+                    int element = cf::ELEMENT_NONE;
                     cf::CBattleStateEntry* found;
                     switch (e->mId) {
-                    case cf::BATTLE_STATUS_ELEMENT_AURA_ELECTRIC: st.mId = cf::BATTLE_STATUS_ETH_UP; slotId = 6; st.mValue = e->mValue; break;
-                    case cf::BATTLE_STATUS_ELEMENT_AURA_FIRE: st.mId = cf::BATTLE_STATUS_STR_UP; slotId = 4; st.mValue = e->mValue; break;
-                    case cf::BATTLE_STATUS_ELEMENT_AURA_ICE: st.mId = cf::BATTLE_STATUS_ETHER_RESIST_UP; slotId = 7; st.mValue = e->mValue; break;
-                    case cf::BATTLE_STATUS_ELEMENT_AURA_WIND: st.mId = cf::BATTLE_STATUS_AGI_UP; slotId = 8; st.mValue = e->mValue; break;
-                    case cf::BATTLE_STATUS_ELEMENT_AURA_EARTH: st.mId = cf::BATTLE_STATUS_PHYS_RESIST_UP; slotId = 9; st.mValue = e->mValue; break;
-                    case cf::BATTLE_STATUS_ELEMENT_AURA_WATER: st.mId = cf::BATTLE_STATUS_REGENERATION; slotId = 5; st.mValue = e->mValue; st.mInterval = 4.0f; st.mTimeLeft = 4.0f; break;
+                    case cf::BATTLE_STATUS_ELEMENT_AURA_ELECTRIC: st.mId = cf::BATTLE_STATUS_ETH_UP; element = cf::ELEMENT_ELECTRIC; st.mValue = e->mValue; break;
+                    case cf::BATTLE_STATUS_ELEMENT_AURA_FIRE: st.mId = cf::BATTLE_STATUS_STR_UP; element = cf::ELEMENT_FIRE; st.mValue = e->mValue; break;
+                    case cf::BATTLE_STATUS_ELEMENT_AURA_ICE: st.mId = cf::BATTLE_STATUS_ETHER_RESIST_UP; element = cf::ELEMENT_ICE; st.mValue = e->mValue; break;
+                    case cf::BATTLE_STATUS_ELEMENT_AURA_WIND: st.mId = cf::BATTLE_STATUS_AGI_UP; element = cf::ELEMENT_WIND; st.mValue = e->mValue; break;
+                    case cf::BATTLE_STATUS_ELEMENT_AURA_EARTH: st.mId = cf::BATTLE_STATUS_PHYS_RESIST_UP; element = cf::ELEMENT_EARTH; st.mValue = e->mValue; break;
+                    case cf::BATTLE_STATUS_ELEMENT_AURA_WATER: st.mId = cf::BATTLE_STATUS_REGENERATION; element = cf::ELEMENT_WATER; st.mValue = e->mValue; st.mInterval = 4.0f; st.mTimeLeft = 4.0f; break;
                     default: break;
                     }
                     st.mSourceKey = ((u32)e->mId << 16) | st.mId;
@@ -761,14 +761,14 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                         cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(j));
                         found = actor->matchStatusEntry(st.mId, st.mGiverId, st.mSourceKey, 0);
                         if (found != nullptr) {
-                            int amount = st.mValue * CPcEffect07::countWaitingOf(slotId);
+                            int amount = st.mValue * CPcEffect07::countElement(element);
                             found->mTimeLeft = st.mTimeLeft;
                             if (amount != found->mValue) {
                                 found->mValue = amount;
                                 if (amount == 0) this->removeStatusEntry(found);
                                 updateVision(actor, nullptr);
                             }
-                        } else if (CPcEffect07::countWaitingOf(slotId)) {
+                        } else if (CPcEffect07::countElement(element)) {
                             cf::CBattleManager::getInstance()->runBattleEvent(actor, &st, nullptr);
                         }
                     }
@@ -798,15 +798,15 @@ int roundToInt(float x) {
     return (int)(x + (x > 0.0f ? 0.5 : -0.5));
 }
 
-void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
+void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* chara) {
     bool hasOwner = false;
-    if (arts != nullptr && findPcByDataId(arts->mCharaId)) hasOwner = true;
+    if (chara != nullptr && findPcByDataId(chara->mCharaId)) hasOwner = true;
     if (getOwner()) hasOwner = true;
     if (getStatusTable() != nullptr) {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_NOT_READY);
-        if (getStatusTable()->TestBit(31)) {
-            int sum = getStatusTable()->SumValues(31);
+        if (getStatusTable()->TestBit(cf::SKILL_PARTY_RESIST_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_PARTY_RESIST_ADD);
             if (sum != 0) {
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                     cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
@@ -815,8 +815,8 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
                 }
             }
         }
-        if (getStatusTable()->TestBit(150)) {
-            int sum = getStatusTable()->SumValues(150);
+        if (getStatusTable()->TestBit(cf::SKILL_PARTY_ARMOUR_UP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_PARTY_ARMOUR_UP);
             if (sum != 0 && hasOwner) {
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                     cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
@@ -835,122 +835,122 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     float tp = current->tp;
     float tensionScale = 1.0f;
     *current = this->mTableStats;
-    this->addEquipStats(arts);
+    this->addEquipStats(chara);
     if (getStatusTable() != nullptr) {
         float hpRate = hp / hpMax;
         float inBattle = 0.0f;
-        int slot = cf::CfGameManager::getTimeOfDay();
+        int time = cf::CfGameManager::getTimeOfDay();
         bool lowHp = hpRate <= 0.5f;
         u32 state = *mObjectState->getObjState();
         if (testActorStatus(this, &state, cf::ACTOR_STATE_IN_BATTLE)) inBattle = 1.0f;
-        if (getStatusTable()->TestBit(37)) {
-            int sum = getStatusTable()->SumValues(37);
+        if (getStatusTable()->TestBit(cf::SKILL_MAX_HP_UP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_MAX_HP_UP);
             if (sum != 0) this->mRateBonus1.maxHp += (s16)sum;
         }
-        if (getStatusTable()->TestBit(1)) {
-            int sum = getStatusTable()->SumValues(1);
+        if (getStatusTable()->TestBit(cf::SKILL_STR_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_STR_ADD);
             if (sum != 0) this->mAddedStats.str += (s16)sum;
         }
-        if (getStatusTable()->TestBit(16)) {
-            int sum = getStatusTable()->SumValues(16);
+        if (getStatusTable()->TestBit(cf::SKILL_ETH_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_ETH_ADD);
             if (sum != 0) this->mAddedStats.eth += (s16)sum;
         }
-        if (getStatusTable()->TestBit(20)) {
-            int sum = getStatusTable()->SumValues(20);
+        if (getStatusTable()->TestBit(cf::SKILL_AGI_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_AGI_ADD);
             if (sum != 0) this->mAddedStats.agi += (s16)sum;
         }
-        if (getStatusTable()->TestBit(152)) {
-            int sum = getStatusTable()->SumValues(152);
+        if (getStatusTable()->TestBit(cf::SKILL_AGI_UP_AT_LOW_HP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_AGI_UP_AT_LOW_HP);
             if (sum != 0 && lowHp && inBattle) this->mRateBonus1.agi += (s16)sum;
         }
-        if (getStatusTable()->TestBit(34)) {
-            int sum = getStatusTable()->SumValues(34);
+        if (getStatusTable()->TestBit(cf::SKILL_ARM_PHY_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_ARM_PHY_ADD);
             if (sum != 0) this->mAddedStats.armPhy += (s16)sum;
         }
-        if (getStatusTable()->TestBit(35)) {
-            int sum = getStatusTable()->SumValues(35);
+        if (getStatusTable()->TestBit(cf::SKILL_ARM_ETH_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_ARM_ETH_ADD);
             if (sum != 0) this->mAddedStats.armEth += (s16)sum;
         }
-        if (getStatusTable()->TestBit(44)) {
-            int sum = getStatusTable()->SumValues(44);
+        if (getStatusTable()->TestBit(cf::SKILL_CRIT_RATE_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_CRIT_RATE_ADD);
             if (sum != 0) current->critRate += (s16)sum;
         }
-        if (getStatusTable()->TestBit(2)) {
-            int sum = getStatusTable()->SumValues(2);
-            if (sum != 0 && slot != 4) this->mRateBonus1.str += (s16)sum;
+        if (getStatusTable()->TestBit(cf::SKILL_STR_UP_BY_DAY)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_STR_UP_BY_DAY);
+            if (sum != 0 && time != 4) this->mRateBonus1.str += (s16)sum;
         }
-        if (getStatusTable()->TestBit(3)) {
-            int sum = getStatusTable()->SumValues(3);
-            if (sum != 0 && slot == 4) this->mRateBonus1.str += (s16)sum;
+        if (getStatusTable()->TestBit(cf::SKILL_STR_UP_AT_NIGHT)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_STR_UP_AT_NIGHT);
+            if (sum != 0 && time == 4) this->mRateBonus1.str += (s16)sum;
         }
-        if (getStatusTable()->TestBit(4)) {
-            int sum = getStatusTable()->SumValues(4);
+        if (getStatusTable()->TestBit(cf::SKILL_STR_UP_AT_FULL_HP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_STR_UP_AT_FULL_HP);
             if (sum != 0 && hpRate >= 1.0f && inBattle) this->mRateBonus1.str += (s16)sum;
         }
-        if (getStatusTable()->TestBit(9)) {
-            int sum = getStatusTable()->SumValues(9);
+        if (getStatusTable()->TestBit(cf::SKILL_ARM_PHY_UP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_ARM_PHY_UP);
             if (sum != 0) this->mRateBonus1.armPhy += (s16)sum;
         }
-        if (getStatusTable()->TestBit(10)) {
-            int sum = getStatusTable()->SumValues(10);
+        if (getStatusTable()->TestBit(cf::SKILL_ARM_PHY_UP_AT_LOW_HP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_ARM_PHY_UP_AT_LOW_HP);
             if (sum != 0 && lowHp && inBattle) this->mRateBonus1.armPhy += (s16)sum;
         }
-        if (getStatusTable()->TestBit(149)) {
-            int sum = getStatusTable()->SumValues(149);
+        if (getStatusTable()->TestBit(cf::SKILL_ARMOUR_UP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_ARMOUR_UP);
             if (sum != 0) {
                 this->mRateBonus1.armPhy += (s16)sum;
                 this->mRateBonus1.armEth += (s16)sum;
             }
         }
-        if (getStatusTable()->TestBit(17)) {
-            int sum = getStatusTable()->SumValues(17);
+        if (getStatusTable()->TestBit(cf::SKILL_ETH_UP_AT_LOW_HP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_ETH_UP_AT_LOW_HP);
             if (sum != 0 && lowHp && inBattle) this->mRateBonus1.eth += (s16)sum;
         }
-        if (getStatusTable()->TestBit(21)) {
-            int sum = getStatusTable()->SumValues(21);
+        if (getStatusTable()->TestBit(cf::SKILL_EVASION_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_EVASION_ADD);
             if (sum != 0) this->mAddedStats.evasion += (s16)sum;
         }
-        if (getStatusTable()->TestBit(22)) {
-            int sum = getStatusTable()->SumValues(22);
+        if (getStatusTable()->TestBit(cf::SKILL_EVASION_ADD_AT_LOW_HP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_EVASION_ADD_AT_LOW_HP);
             if (sum != 0 && lowHp && inBattle) this->mAddedStats.evasion += (s16)sum;
         }
         if (getStatusTable()->TestBit(27)) {
             int sum = getStatusTable()->SumValues(27);
             if (sum != 0) this->mAddedStats.field_34 += (s16)sum;
         }
-        if (getStatusTable()->TestBit(30)) {
-            int sum = getStatusTable()->SumValues(30);
+        if (getStatusTable()->TestBit(cf::SKILL_RESIST_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_RESIST_ADD);
             if (sum != 0) {
                 this->mAddedStats.elemPhx += (s16)sum;
                 this->mAddedStats.elemEth += (s16)sum;
             }
         }
-        if (getStatusTable()->TestBit(39)) {
-            int sum = getStatusTable()->SumValues(39);
+        if (getStatusTable()->TestBit(cf::SKILL_GUARD_RATE_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_GUARD_RATE_ADD);
             if (sum != 0) this->mAddedStats.guardRate += (u8)sum;
         }
-        if (getStatusTable()->TestBit(40)) {
-            int sum = getStatusTable()->SumValues(40);
+        if (getStatusTable()->TestBit(cf::SKILL_GUARD_RATE_ADD_AT_LOW_HP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_GUARD_RATE_ADD_AT_LOW_HP);
             if (sum != 0 && lowHp && inBattle) this->mAddedStats.guardRate += (u8)sum;
         }
-        if (getStatusTable()->TestBit(41)) {
-            int sum = getStatusTable()->SumValues(41);
+        if (getStatusTable()->TestBit(cf::SKILL_DOUBLE_ATTACK_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_DOUBLE_ATTACK_ADD);
             if (sum != 0) this->mAddedStats.doubleAttack += (u8)sum;
         }
-        if (getStatusTable()->TestBit(42)) {
-            int sum = getStatusTable()->SumValues(42);
+        if (getStatusTable()->TestBit(cf::SKILL_COUNTER_ADD)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_COUNTER_ADD);
             if (sum != 0) this->mAddedStats.counter += (u8)sum;
         }
-        if (getStatusTable()->TestBit(43)) {
-            int sum = getStatusTable()->SumValues(43);
+        if (getStatusTable()->TestBit(cf::SKILL_COUNTER_ADD_AT_LOW_HP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_COUNTER_ADD_AT_LOW_HP);
             if (sum != 0 && lowHp && inBattle) this->mAddedStats.counter += (u8)sum;
         }
-        if (getStatusTable()->TestBit(114)) {
-            int sum = getStatusTable()->SumValues(114);
+        if (getStatusTable()->TestBit(cf::SKILL_MOVE_SPEED_UP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_MOVE_SPEED_UP);
             if (sum != 0) this->mRateBonus1.moveSpeed += (s16)sum;
         }
-        if (getStatusTable()->TestBit(45)) {
-            int sum = getStatusTable()->SumValues(45);
+        if (getStatusTable()->TestBit(cf::SKILL_WEAPON_DAMAGE_UP)) {
+            int sum = getStatusTable()->SumValues(cf::SKILL_WEAPON_DAMAGE_UP);
             if (sum != 0) {
                 current->dmgLow *= 1.0f + sum / 100.0f;
                 current->dmgHi *= 1.0f + sum / 100.0f;
@@ -970,8 +970,8 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     this->mTotalStats.keepMinimum(this->mTableStats);
     this->mTotalStats.critRate += (s16)this->mTotalStats.getAttLev();
 
-    if (getStatusTable() != nullptr && getStatusTable()->TestBit(48)) {
-        int sum = getStatusTable()->SumValues(48);
+    if (getStatusTable() != nullptr && getStatusTable()->TestBit(cf::SKILL_NO_GEMS)) {
+        int sum = getStatusTable()->SumValues(cf::SKILL_NO_GEMS);
         if (sum != 0 && this->getGemTable()->isEmpty()) {
             this->mRateBonus1.str += (s16)sum;
             this->mRateBonus1.eth += (s16)sum;
@@ -1126,15 +1126,15 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     current->field_08 = gauge08;
     current->tp = tp;
 
-    if (this->isStatusActive(100)) {
-        current->dmgHi *= 1.0f + this->findStatusEntry(100)->mValue / 100.0f;
+    if (this->isStatusActive(cf::BATTLE_STATUS_WEAPON_MAX_UP)) {
+        current->dmgHi *= 1.0f + this->findStatusEntry(cf::BATTLE_STATUS_WEAPON_MAX_UP)->mValue / 100.0f;
     }
-    if (this->isStatusActive(99)) {
-        current->dmgLow *= 1.0f + this->findStatusEntry(99)->mValue / 100.0f;
+    if (this->isStatusActive(cf::BATTLE_STATUS_WEAPON_MIN_UP)) {
+        current->dmgLow *= 1.0f + this->findStatusEntry(cf::BATTLE_STATUS_WEAPON_MIN_UP)->mValue / 100.0f;
         if (current->dmgLow > current->dmgHi) current->dmgLow = current->dmgHi;
     }
-    if (this->isStatusActive(188)) {
-        this->mTension.setScale((100 - this->findStatusEntry(188)->mValue) / 100.0f);
+    if (this->isStatusActive(cf::BATTLE_STATUS_TENSION_STAGES_SHORTER)) {
+        this->mTension.setScale((100 - this->findStatusEntry(cf::BATTLE_STATUS_TENSION_STAGES_SHORTER)->mValue) / 100.0f);
     } else {
         this->mTension.setScale(tensionScale);
     }
@@ -1157,67 +1157,67 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     }
     this->mMoveSpeedAdd = 0.0f;
 }
-// Adds the values of the six worn pieces to the current values. Without an entry it takes that of the character itself.
-void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* entry) {
-    if (entry == nullptr) {
+// Adds the values of the six worn pieces to the current values. Without a character it takes the owner.
+void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* chara) {
+    if (chara == nullptr) {
         if (this->getOwner() == nullptr) return;
         if (!(this->getOwner()->mKindFlags & cf::CfObject::KIND_PC)) return;
-        entry = CtrlObjectParamWork::getCharEntry(this->getOwner()->mDataIndex);
+        chara = CtrlObjectParamWork::getCharEntry(this->getOwner()->mDataIndex);
     }
     this->mEquipEvasion = 0;
     bool unarmored = true;
-    for (int i = 0; i <= 5; i++) {
-        cf::CtrlObjectParamArtsBlock* row = entry->equip.getStats(i);
-        this->mCurrentStats.hitRangeNear += row->hitRangeNear;
-        this->mCurrentStats.hitRangeFar += row->hitRangeFar;
-        this->mCurrentStats.dmgLow += row->dmgLow;
-        this->mCurrentStats.dmgHi += row->dmgHi;
-        this->mCurrentStats.attLev += (u8)row->attLev;
-        this->mCurrentStats.delay += row->speed;
-        this->mEquipEvasion += row->evaRate;
-        this->mCurrentStats.guardRate += (u8)row->grdRate;
-        this->mCurrentStats.armPhy += row->armPhy;
-        this->mCurrentStats.armEth += row->armEth;
+    for (int i = 0; i <= cf::CtrlObjectParamEquipStats::SLOT_WEAPON; i++) {
+        cf::CtrlObjectParamItemStats* item = chara->equip.getStats(i);
+        this->mCurrentStats.hitRangeNear += item->hitRangeNear;
+        this->mCurrentStats.hitRangeFar += item->hitRangeFar;
+        this->mCurrentStats.dmgLow += item->dmgLow;
+        this->mCurrentStats.dmgHi += item->dmgHi;
+        this->mCurrentStats.attLev += (u8)item->attLev;
+        this->mCurrentStats.delay += item->speed;
+        this->mEquipEvasion += item->evaRate;
+        this->mCurrentStats.guardRate += (u8)item->grdRate;
+        this->mCurrentStats.armPhy += item->armPhy;
+        this->mCurrentStats.armEth += item->armEth;
         this->mActorFlags &= ~(cf::CActorParam::ACTOR_FLAG_PIERCE_ARMOUR | cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR);
-        if (row->flag & 1) this->mActorFlags |= cf::CActorParam::ACTOR_FLAG_PIERCE_ARMOUR;
-        if (row->flag & 2) this->mActorFlags |= cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR;
-        if (this->getStatusTable() != nullptr && i != 5) {
+        if (item->flag & cf::CtrlObjectParamItemStats::WEAPON_PIERCES_ARMOUR) this->mActorFlags |= cf::CActorParam::ACTOR_FLAG_PIERCE_ARMOUR;
+        if (item->flag & cf::CtrlObjectParamItemStats::WEAPON_PIERCES_ALL_ARMOUR) this->mActorFlags |= cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR;
+        if (this->getStatusTable() != nullptr && i != cf::CtrlObjectParamEquipStats::SLOT_WEAPON) {
             s32 sum;
-            if (row->armType == ARM_TYPE_HEAVY) {
-                if (this->getStatusTable()->GetSum(0xD, &sum)) {
-                    this->mCurrentStats.armPhy += (u16)row->armPhy * (sum / 100.0f);
-                    this->mCurrentStats.armEth += (u16)row->armEth * (sum / 100.0f);
+            if (item->armType == ARM_TYPE_HEAVY) {
+                if (this->getStatusTable()->GetSum(cf::SKILL_HEAVY_ARMOUR_UP, &sum)) {
+                    this->mCurrentStats.armPhy += (u16)item->armPhy * (sum / 100.0f);
+                    this->mCurrentStats.armEth += (u16)item->armEth * (sum / 100.0f);
                 }
-                if (this->getStatusTable()->GetSum(0x24, &sum)) {
+                if (this->getStatusTable()->GetSum(cf::SKILL_HEAVY_ARMOUR_ARM_ETH_ADD, &sum)) {
                     this->mCurrentStats.armEth += (s16)sum;
                 }
-            } else if (row->armType == ARM_TYPE_MEDIUM) {
-                if (this->getStatusTable()->GetSum(0xC, &sum)) {
-                    this->mCurrentStats.armPhy += (u16)row->armPhy * (sum / 100.0f);
-                    this->mCurrentStats.armEth += (u16)row->armEth * (sum / 100.0f);
+            } else if (item->armType == ARM_TYPE_MEDIUM) {
+                if (this->getStatusTable()->GetSum(cf::SKILL_MEDIUM_ARMOUR_UP, &sum)) {
+                    this->mCurrentStats.armPhy += (u16)item->armPhy * (sum / 100.0f);
+                    this->mCurrentStats.armEth += (u16)item->armEth * (sum / 100.0f);
                 }
-            } else if (row->armType == ARM_TYPE_LIGHT) {
-                if (this->getStatusTable()->GetSum(0xB, &sum)) {
-                    this->mCurrentStats.armPhy += (u16)row->armPhy * (sum / 100.0f);
-                    this->mCurrentStats.armEth += (u16)row->armEth * (sum / 100.0f);
+            } else if (item->armType == ARM_TYPE_LIGHT) {
+                if (this->getStatusTable()->GetSum(cf::SKILL_LIGHT_ARMOUR_UP, &sum)) {
+                    this->mCurrentStats.armPhy += (u16)item->armPhy * (sum / 100.0f);
+                    this->mCurrentStats.armEth += (u16)item->armEth * (sum / 100.0f);
                 }
             }
-            if (row->armType != 0) unarmored = false;
+            if (item->armType != 0) unarmored = false;
         }
     }
     this->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_UNARMOURED;
     if (this->getStatusTable() != nullptr) {
         s32 sum;
         if (unarmored) {
-            if (this->getStatusTable()->GetSum(0x1A, &sum)) {
+            if (this->getStatusTable()->GetSum(cf::SKILL_UNARMOURED_EVASION, &sum)) {
                 this->mCurrentStats.evasion += (s16)sum;
             }
-            if (this->getStatusTable()->GetSum(0x99, &sum)) {
+            if (this->getStatusTable()->GetSum(cf::SKILL_UNARMOURED_AGI_UP, &sum)) {
                 this->mRateBonus1.agi += (s16)sum;
             }
             this->mActorFlags |= cf::CActorParam::ACTOR_FLAG_UNARMOURED;
         }
-        if (this->getStatusTable()->GetSum(0x97, &sum)) {
+        if (this->getStatusTable()->GetSum(cf::SKILL_EQUIP_EVASION_CUT, &sum)) {
             this->mEquipEvasion -= (s16)sum;
             if (this->mEquipEvasion < 0) {
                 this->mEquipEvasion = 0;
@@ -1227,17 +1227,17 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* entry) {
         }
         this->mCurrentStats.evasion += this->mEquipEvasion;
     }
-    cf::CtrlObjectParamArtsBlock* weapon = entry->equip.getStats(5);
+    cf::CtrlObjectParamItemStats* weapon = chara->equip.getStats(cf::CtrlObjectParamEquipStats::SLOT_WEAPON);
     for (int i = 0; i < 6; i++) {
         if (this->getAttackSet()->getArtsId(i) == 0) continue;
         cf::CAttackParam* atk = this->getAttackSet()->getAtkParam(i);
-        int level = weapon->elem;
-        atk->mElem = level;
-        atk->mAtkType = getArtsTier(level);
+        int element = weapon->elem;
+        atk->mElem = element;
+        atk->mAtkType = getArtsTier(element);
         atk->mRange = this->mCurrentStats.hitRangeFar ? this->mCurrentStats.hitRangeFar : this->mCurrentStats.hitRangeNear;
     }
 }
-// Entries of actors that are gone, dead or in status 0xF8 are cleared; the timed parts of the others shrink by their
+// Entries of actors that are gone, dead or play dead are cleared; the timed parts of the others shrink by their
 // loss per second, clamped to [1, 30000].
 void cf::CActorParam::updateHateEntries(float dt) {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return;
@@ -1278,8 +1278,8 @@ void cf::CActorParam::updateHateEntries(float dt) {
         }
     }
 }
-// Lets the cast and recast times of all arts run down. Statuses 0x2A to 0x2D change the two speeds by up to 50 and 100
-// percent, the status table changes them further. The times stand still during a chain attack.
+// Lets the cast and recast times of all arts run down. The statuses CAST_x and RECAST_x change the two speeds by up to
+// 50 and 100 percent, the skills change them further. The times stand still during a chain attack.
 void cf::CActorParam::updateRecasts(float step) {
     if (cf::CBattleManager::getInstance()->isChainActive()) return;
     int castSlow = 0;
@@ -1293,32 +1293,32 @@ void cf::CActorParam::updateRecasts(float step) {
         case cf::BATTLE_STATUS_RECAST_FAST: recastSlow -= e.mValue; break;
         }
     }
-    if (castSlow < -0x32) castSlow = -0x32;
-    else if (castSlow > 0x32) castSlow = 0x32;
-    if (recastSlow < -0x64) recastSlow = -0x64;
-    else if (recastSlow > 0x64) recastSlow = 0x64;
+    if (castSlow < -50) castSlow = -50;
+    else if (castSlow > 50) castSlow = 50;
+    if (recastSlow < -100) recastSlow = -100;
+    else if (recastSlow > 100) recastSlow = 100;
     float castRate = step / ((float)(castSlow + 100) / 100.0f);
     float recastRate = step / ((float)(recastSlow + 100) / 100.0f);
     float healCastRate = castRate;
     float healRecastRate = recastRate;
     if (this->getStatusTable() != nullptr) {
         s32 sv;
-        if (this->getStatusTable()->GetSum(0x5C, &sv)) {
+        if (this->getStatusTable()->GetSum(cf::SKILL_CAST_FASTER, &sv)) {
             castRate /= (float)(100 - sv) / 100.0f;
         }
         healCastRate = castRate;
-        if (this->getStatusTable()->GetSum(0x5D, &sv)) {
+        if (this->getStatusTable()->GetSum(cf::SKILL_HEAL_CAST_FASTER, &sv)) {
             healCastRate = castRate / ((float)(100 - sv) / 100.0f);
         }
-        if (this->getStatusTable()->GetSum(0x9D, &sv)) {
+        if (this->getStatusTable()->GetSum(cf::SKILL_HEAL_RECAST_FASTER, &sv)) {
             healRecastRate = recastRate / ((float)(100 - sv) / 100.0f);
         }
-        if (this->getStatusTable()->GetSum(0x5E, &sv) &&
+        if (this->getStatusTable()->GetSum(cf::SKILL_RECAST_FASTER_BY_DAY, &sv) &&
             (int)cf::CfGameManager::getTimeOfDay() != 4) {
             recastRate /= (float)(100 - sv) / 100.0f;
             step /= (float)(100 - sv) / 100.0f;
         }
-        if (this->getStatusTable()->GetSum(0x5F, &sv) &&
+        if (this->getStatusTable()->GetSum(cf::SKILL_RECAST_FASTER_AT_NIGHT, &sv) &&
             (int)cf::CfGameManager::getTimeOfDay() == 4) {
             recastRate /= (float)(100 - sv) / 100.0f;
             step /= (float)(100 - sv) / 100.0f;
@@ -1376,14 +1376,14 @@ void cf::CActorParam::updateRecasts(float step) {
         }
     }
 }
-// Tension points (TP) for an attack of this actor: mTpArts for an art, mTpAtk for a normal attack, changed by the
-// statuses 0x98, 0xC8 and 0xC9.
+// TP for an attack of this actor: mTpArts for an art, mTpAtk for a normal attack, changed by the statuses TP_GAIN_x and
+// TP_ATTACK. An art with several hits gives them once.
 void cf::CActorParam::addTpForAttack(const CActorMove* move) {
     CAttackParam* arts = move->mArts;
     if (arts == nullptr) return;
     if (!move->testFlag(cf::CActorMove::RESULT_HIT)) return;
-    int kind = arts->mDmgTime;
-    if (kind != 1) {
+    int hitCount = arts->mDmgTime;
+    if (hitCount != 1) {
         if (this->getMoveIndex()) return;
     }
     float rate = 1.0f, bonus = 0.0f;
@@ -1411,22 +1411,21 @@ void cf::CActorParam::addTpForAttack(const CActorMove* move) {
         }
     }
 }
-// Effect 0x45 of the status table: a critical hit gives back a percentage of the full HP.
+// The skill that lets a critical hit heal its owner by a percentage of the full HP.
 void cf::CActorParam::applyStatusHeal(const CActorMove* move) {
     if (this->getStatusTable() == nullptr) return;
     if (this->isDead()) return;
     if (!move->testFlag(cf::CActorMove::RESULT_CRITICAL)) return;
     s32 val;
-    if (!this->getStatusTable()->GetSum(0x45, &val)) return;
-    float a = cf::CBattleManager::getInstance()->getHealRate(this->getOwner(), this->getOwner(), nullptr);
-    float b = this->getMaxHp();
-    float v = a * (0.01f * ((float)val * b));
-    int iv = (int)v;
-    this->addHp((float)iv);
+    if (!this->getStatusTable()->GetSum(cf::SKILL_CRITICAL_HEALS, &val)) return;
+    float rate = cf::CBattleManager::getInstance()->getHealRate(this->getOwner(), this->getOwner(), nullptr);
+    float maxHp = this->getMaxHp();
+    float heal = rate * (0.01f * ((float)val * maxHp));
+    int rounded = (int)heal;
+    this->addHp((float)rounded);
 }
-// An attack on this actor: adds its TP, ends the statuses 6 (one time in four), 9 and 0xF8 when another move set them,
-// and applies the statuses that heal on a hit (0x36, 0x37, 0x11E) and the table effects 0x37 (tension), 0x38 (TP) and
-// 0x46 (heals below 30% HP while character 1 is there).
+// An attack on this actor: adds its TP, ends BIND (one time in four), SLEEP and PLAY_DEAD when another move gave them,
+// and applies the statuses and skills that work when one is hit.
 void cf::CActorParam::addTpForDamage(const CActorMove* move) {
     u32 flags = move->mArts->mFlags;
     if (flags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) {
@@ -1443,7 +1442,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
     }
 
     if (this->isStatusActive(cf::BATTLE_STATUS_BIND)) {
-        if (rand() % 100 < 0x19) {
+        if (rand() % 100 < 25) {
             cf::CBattleStateEntry* e = this->findStatusEntry(cf::BATTLE_STATUS_BIND);
             if (e->mMoveSerial != move->mSerial) {
                 this->clearStatusId(cf::BATTLE_STATUS_BIND);
@@ -1488,10 +1487,10 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
     }
 
     if (this->isStatusActive(cf::BATTLE_STATUS_HEAL_ON_HIT_CHANCE)) {
-        u32 dmgBonus = 0;
+        u32 chanceBonus = 0;
         if (this->isStatusActive(cf::BATTLE_STATUS_GEM_CHANCE_UP)) {
             cf::CBattleStateEntry* ea = this->findStatusEntry(cf::BATTLE_STATUS_GEM_CHANCE_UP);
-            dmgBonus = ea->mValue;
+            chanceBonus = ea->mValue;
         }
         cf::CBattleStateEntry* healOnHit = this->findStatusEntry(cf::BATTLE_STATUS_HEAL_ON_HIT_CHANCE);
         if (healOnHit != nullptr) {
@@ -1500,7 +1499,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
                     u32 source = healOnHit->mSource;
                     int rate = healOnHit->mRate;
                     if (source == cf::CBattleStateEntry::SOURCE_GEM) {
-                        rate += dmgBonus;
+                        rate += chanceBonus;
                     }
                     if ((int)move->mRolls[9] % 100 < rate) {
                         int v = healOnHit->mValue;
@@ -1536,14 +1535,14 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
         if (this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) {
             if (!this->isDead()) {
                 s32 v;
-                if (this->getStatusTable()->GetSum(0x37, &v)) {
+                if (this->getStatusTable()->GetSum(cf::SKILL_TENSION_WHEN_HIT, &v)) {
                     this->addTension(v);
                 }
-                if (this->getStatusTable()->GetSum(0x38, &v)) {
+                if (this->getStatusTable()->GetSum(cf::SKILL_TP_WHEN_HIT, &v)) {
                     this->addTp((float)v);
                 }
                 s32 chance;
-                if (this->getStatusTable()->GetSumMax(0x46, &v, &chance)) {
+                if (this->getStatusTable()->GetSumMax(cf::SKILL_HEAL_WHEN_HIT_NEAR_SHULK, &v, &chance)) {
                     if (ml::math::mtRand(100) < chance) {
                         if (this->getHpRatio() < 0.3f) {
                             CfEnumListHolder holder;
@@ -1572,7 +1571,7 @@ void cf::CActorParam::resetBattleValues() {
     clearAttackTimer();
     clearTimedStatuses();
 }
-// Down (0x10) and faint (0xF) statuses fill their gauges.
+// DOWN and FAINT fill their gauges.
 void cf::CActorParam::notifyEntryUpdated(CBattleStateEntry* entry) {
     switch (entry->mId) {
     case cf::BATTLE_STATUS_DOWN: {
@@ -1618,10 +1617,10 @@ void cf::CActorParam::notifyEntryRemoved(CBattleStateEntry* entry) {
     if (cf::CBattleManager::getInstance() != nullptr) {
         cf::CBattleManager::getInstance();
     }
-    if (isBattleStatusKind3(entry->mId)) {
+    if (isHeldStatus(entry->mId)) {
         if (this->isStatusActive(cf::BATTLE_STATUS_HELD_REGENERATION)) {
             cf::CBattleStateEntry* r = this->matchStatusEntry(cf::BATTLE_STATUS_REGENERATION,
-                getOwner()->mObjectId, 0x90, 0);
+                getOwner()->mObjectId, cf::BATTLE_STATUS_HELD_REGENERATION, 0);
             if (r != nullptr) {
                 removeStatusEntry(r);
             }
@@ -1665,12 +1664,12 @@ void cf::CActorParam::revive(int val) {
         this->addHp((float)val);
     }
 }
-// Removes the held status and all others that have a time left or do not come from one of the sources 0x7000. Character
-// 5 also loses its TP.
+// Removes the held status and all others that have a time left or come neither from a gem nor from the actor itself.
+// Sharla also loses her TP.
 void cf::CActorParam::clearTimedStatuses() {
-    u32 cue = static_cast<cf::CBattleState&>(*this).mHeldStatusId;
-    if (cue != 0) {
-        this->clearStatusId(cue);
+    u32 heldId = static_cast<cf::CBattleState&>(*this).mHeldStatusId;
+    if (heldId != 0) {
+        this->clearStatusId(heldId);
     }
     // Each call goes through the function again: a cached entry changes the code.
     for (int i = 0; i < 0x20; i++) {
@@ -1743,7 +1742,7 @@ void cf::CActorParam::addTp(float delta) {
         this->mCurrentStats.tp = max;
     }
     b = this->getTp();
-    CCharVoiceMan::enqueueGaugePairVoice(this->getOwner(), b, a);
+    CCharVoiceMan::enqueueTpVoice(this->getOwner(), b, a);
 }
 void cf::CActorParam::clearDownGauge() {
     mDownGauge = 0;
@@ -1793,7 +1792,7 @@ void cf::CActorParam::clearCasts() {
         }
     }
 }
-// Whether it has no HP left or is in state 0x1C or 0x1E.
+// Whether it has no HP left or is defeated or gone.
 bool cf::CActorParam::isDead() {
     // Written with an if: `return a || b || c` changes the code.
     if ((this->getHp() <= 0.0f)
@@ -1924,7 +1923,7 @@ void cf::CActorParam::removeHateEntry(u32 id) {
         }
     }
 }
-// The hate entry of the actor with this object id, or NULL.
+// The hate entry of the actor with this object id, or nullptr.
 cf::CActorHate* cf::CActorParam::findHateEntry(unsigned int id) {
     for (int i = 0; i < 8; i++) {
         cf::CActorHate* e = &this->mHateTable.mEntries[i];
@@ -1970,7 +1969,7 @@ void cf::CActorParam::addTension(int amount) {
     if (amount < 0) {
         if (this->getOwner() != nullptr) {
             cf::CActorParam* obj2 = this->getOwner();
-            if (obj2->isStatusActive(0xBF)) {
+            if (obj2->isStatusActive(cf::BATTLE_STATUS_TENSION_KEPT)) {
                 return;
             }
         }
@@ -1981,14 +1980,14 @@ void cf::CActorParam::addTension(int amount) {
         if (this->getStatusTable() != nullptr) {
             cf::CfObjectActor* obj = this->getOwner();
             if (obj->mKindFlags & cf::CfObject::KIND_PC) {
-                if (this->getStatusTable()->TestBit(0x73) != 0) {
+                if (this->getStatusTable()->TestBit(cf::SKILL_TENSION_KEPT_BY_SHULK) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                         cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
                         if (actor->mDataIndex == cf::CHARA_SHULK) {
-                            mTension.setLevel(1);
+                            mTension.setLevel(TENSION_LOW);
                             mTension.mValue = 0;
                             return;
                         }
@@ -2000,15 +1999,15 @@ void cf::CActorParam::addTension(int amount) {
     s16 clamped = mTension.mLevel;
     cf::CfObjectActor* obj = this->getOwner();
     if (obj != nullptr) {
-        CCharVoiceMan::enqueueGaugeClampVoice(obj, clamped, orig);
+        CCharVoiceMan::enqueueTensionVoice(obj, clamped, orig);
     }
 }
-// Status 0xBF keeps the value from falling.
+// The status TENSION_KEPT keeps it from falling.
 void cf::CActorParam::setTensionValue(int val) {
     if (val < (s16)this->mTension.mValue) {
         if (this->getOwner() != nullptr) {
             cf::CActorParam* obj2 = this->getOwner();
-            if (obj2->isStatusActive(0xBF)) {
+            if (obj2->isStatusActive(cf::BATTLE_STATUS_TENSION_KEPT)) {
                 return;
             }
         }
@@ -2021,7 +2020,7 @@ void cf::CActorParam::setTensionLevel(int level) {
     if (level < orig) {
         if (this->getOwner() != nullptr) {
             cf::CActorParam* obj2 = this->getOwner();
-            if (obj2->isStatusActive(0xBF)) {
+            if (obj2->isStatusActive(cf::BATTLE_STATUS_TENSION_KEPT)) {
                 return;
             }
         }
@@ -2030,7 +2029,7 @@ void cf::CActorParam::setTensionLevel(int level) {
         if (this->getStatusTable() != nullptr) {
             cf::CfObjectActor* obj = this->getOwner();
             if (obj->mKindFlags & cf::CfObject::KIND_PC) {
-                if (this->getStatusTable()->TestBit(0x73) != 0) {
+                if (this->getStatusTable()->TestBit(cf::SKILL_TENSION_KEPT_BY_SHULK) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
@@ -2047,16 +2046,16 @@ void cf::CActorParam::setTensionLevel(int level) {
     s16 s = (s16)level;
     this->mTension.mLevel = (u16)level;
     if (s < 0) {
-        this->mTension.mLevel = 0;
-    } else if (s > 4) {
-        this->mTension.mLevel = 4;
+        this->mTension.mLevel = TENSION_LOWEST;
+    } else if (s > TENSION_HIGHEST) {
+        this->mTension.mLevel = TENSION_HIGHEST;
     }
-    tickAwardCounter2C(level);
+    countBigTensionChange(level);
     this->mTension.mValue = 0;
     s16 clamped = this->mTension.mLevel;
     cf::CfObjectActor* obj = this->getOwner();
     if (obj != nullptr) {
-        CCharVoiceMan::enqueueGaugeClampVoice(obj, clamped, orig);
+        CCharVoiceMan::enqueueTensionVoice(obj, clamped, orig);
     }
 }
 int cf::CActorParam::getTensionLevel() { return this->mTension.mLevel; }
@@ -2066,25 +2065,25 @@ void cf::CActorParam::addTensionLevel(int delta) {
     s16 sum = (s16)(cur + (s16)delta);
     this->mTension.mLevel = (u16)sum;
     if (sum < 0) {
-        this->mTension.mLevel = 0;
-    } else if (sum > 4) {
-        this->mTension.mLevel = 4;
+        this->mTension.mLevel = TENSION_LOWEST;
+    } else if (sum > TENSION_HIGHEST) {
+        this->mTension.mLevel = TENSION_HIGHEST;
     }
-    tickAwardCounter2C(delta);
+    countBigTensionChange(delta);
     this->mTension.mValue = 0;
     s16 clamped = this->mTension.mLevel;
     cf::CfObjectActor* obj = this->getOwner();
     if (obj != nullptr) {
-        CCharVoiceMan::enqueueGaugeClampVoice(obj, clamped, orig);
+        CCharVoiceMan::enqueueTensionVoice(obj, clamped, orig);
     }
 }
-// Takes stages away; the value of the new stage starts at its threshold. Not with status 0xBF. With effect 0x73 a
-// character stays at stage 1 while character 1 is there.
+// Takes stages away; the value of the new stage starts at its threshold. Not with the status TENSION_KEPT. With the skill
+// TENSION_KEPT_BY_SHULK a character stays at the second lowest stage while Shulk is there.
 void cf::CActorParam::subTensionLevel(int levels) {
     s16 clamped;
     if (this->getOwner() != nullptr) {
         cf::CActorParam* obj2 = this->getOwner();
-        if (obj2->isStatusActive(0xBF)) {
+        if (obj2->isStatusActive(cf::BATTLE_STATUS_TENSION_KEPT)) {
             return;
         }
     }
@@ -2094,25 +2093,25 @@ void cf::CActorParam::subTensionLevel(int levels) {
     s16 sum = (s16)raw;
     this->mTension.mLevel = (u16)raw;
     if (sum < 0) {
-        this->mTension.mLevel = 0;
-    } else if (sum > 4) {
-        this->mTension.mLevel = 4;
+        this->mTension.mLevel = TENSION_LOWEST;
+    } else if (sum > TENSION_HIGHEST) {
+        this->mTension.mLevel = TENSION_HIGHEST;
     }
-    tickAwardCounter2C(levels);
+    countBigTensionChange(levels);
     s16 idx = this->mTension.getLevel();
     this->mTension.mValue = (u16)(int)(this->mTension.mScale * (float)this->mTension.mThresholds[idx]);
     if (this->mTension.mLevel <= 0) {
         if (this->getStatusTable() != nullptr) {
             cf::CfObjectActor* o = this->getOwner();
             if (o->mKindFlags & cf::CfObject::KIND_PC) {
-                if (this->getStatusTable()->TestBit(0x73) != 0) {
+                if (this->getStatusTable()->TestBit(cf::SKILL_TENSION_KEPT_BY_SHULK) != 0) {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                         cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
                         if (actor->mDataIndex == cf::CHARA_SHULK) {
-                            mTension.setLevel(1);
+                            mTension.setLevel(TENSION_LOW);
                             mTension.mValue = 0;
                             return;
                         }
@@ -2124,11 +2123,11 @@ void cf::CActorParam::subTensionLevel(int levels) {
     clamped = this->mTension.mLevel;
     cf::CfObjectActor* o = this->getOwner();
     if (o != nullptr) {
-        CCharVoiceMan::enqueueGaugeClampVoice(o, clamped, orig);
+        CCharVoiceMan::enqueueTensionVoice(o, clamped, orig);
     }
 }
 void cf::CActorParam::initTension() {
-    this->mTension.mLevel = 2;
+    this->mTension.mLevel = TENSION_NORMAL;
     this->mTension.mValue = (int)(this->mTension.mScale * this->mTension.mThresholds[this->mTension.mLevel]) / 2;
 }
 int cf::CActorParam::getExpToNextLevel() {
@@ -2138,7 +2137,7 @@ int cf::CActorParam::getExpToNextLevel() {
 s32 cf::CActorParam::getLevelExp() {
     BdatHeader* bdat = ::cf::CfBdat::spBtlGrowListFileData;
     u32 row = this->getBaseLevel() + 1;
-    if (row > 0x63) {
+    if (row > 99) {
         return 1;
     }
     return getBdatStringColumnValue(bdat, "level_exp", row).w;
@@ -2198,7 +2197,7 @@ void cf::CActorParam::clearMoves() {
     }
 }
 // Puts a new move on the stack. An entry without a target gets a copy of the previous one with some flags cleared; an
-// entry in use only takes over the targets, the hits and absorption left and, unless flag 0x10 is set, both HP values.
+// entry in use only takes over the targets, the hits and absorption left and, unless MOVE_WORKED_OUT is set, both HP values.
 // A bug of the original: index 9 passes the check, and the new entry is then mMoves[10], which is mMoveSnapshot.
 void cf::CActorParam::pushMove() {
     u8 idx = this->mMoveIndex;
@@ -2214,7 +2213,7 @@ void cf::CActorParam::pushMove() {
         this->mMoves[this->mMoveIndex].mFlags[0].flags &= 0xC0000000;
     } else {
         this->mMoves[n].mTargetId = this->mMoves[n - 1].mTargetId;
-        std::memcpy(this->mMoves[this->mMoveIndex].mTargetIds, this->mMoves[this->mMoveIndex - 1].mTargetIds, 0x40);
+        std::memcpy(this->mMoves[this->mMoveIndex].mTargetIds, this->mMoves[this->mMoveIndex - 1].mTargetIds, sizeof(this->mMoves[this->mMoveIndex].mTargetIds));
         this->mMoves[this->mMoveIndex].mHitsLeft = this->mMoves[this->mMoveIndex - 1].mHitsLeft;
         this->mMoves[this->mMoveIndex].mAbsorbLeft = this->mMoves[this->mMoveIndex - 1].mAbsorbLeft;
         if (!(this->mMoves[this->mMoveIndex].mFlags[1].flags & cf::CActorMove::MOVE_WORKED_OUT)) {
@@ -2222,8 +2221,10 @@ void cf::CActorParam::pushMove() {
             this->mMoves[this->mMoveIndex].mAttackerHp = this->mMoves[this->mMoveIndex - 1].mAttackerHp;
             cf::CActorMove* d = &this->mMoves[this->mMoveIndex];
             // MOVE_SET is kept and then set anyway; leaving it out of the mask changes the code.
-            u32 bits = (this->mMoves[this->mMoveIndex - 1].mFlags[1].flags & (0x40000000 | 0x0000F000)) | 0x40000000;
-            if (bits & 0x80000000) {
+            u32 bits = (this->mMoves[this->mMoveIndex - 1].mFlags[1].flags & (cf::CActorMove::MOVE_SET |
+                cf::CActorMove::MOVE_DEFEATED | cf::CActorMove::MOVE_SURVIVE_USED | cf::CActorMove::MOVE_HEAL_USED |
+                cf::CActorMove::MOVE_BARRIER_USED)) | cf::CActorMove::MOVE_SET;
+            if (bits & cf::CActorMove::RESULT_SET) {
                 d->mFlags[0].flags |= bits;
             } else {
                 d->mFlags[1].flags |= bits;

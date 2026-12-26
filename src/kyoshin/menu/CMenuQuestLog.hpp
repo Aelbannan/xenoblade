@@ -28,16 +28,16 @@ public:
     static CMenuQuestLog* create(CProcess* owner, CScn* scene, u32 questId);
     static bool isCreated();
 
-    void open();
-    void gateList();
+    void beginOpen();
+    void waitOpen();
     void handleInput();
-    void markClosing();
-    void selectEntry();
-    void startInfo();
-    void finishInfo();
-    void closeInfo();
-    void resortList();
-    void reopenList();
+    void waitClose();
+    void loadInfo();
+    void openInfo();
+    void waitInfoOpen();
+    void handleInfoInput();
+    void returnToList();
+    void waitListReopen();
     static CMenuQuestLog* sInstance;
 
     CScn* mScene;  // 0x5C
@@ -48,18 +48,19 @@ public:
     u32 mQuestId;             // 0x2280 quest the list starts at
     u8 mState;                // 0x2284 step of Move
 
+    // Named after what each step does or waits for (name-guess).
     enum State {
         QUEST_LOG_STATE_INIT = 0,
-        QUEST_LOG_STATE_WAIT_LIST = 1,
+        QUEST_LOG_STATE_OPENING = 1,
         QUEST_LOG_STATE_INPUT = 2,
-        QUEST_LOG_STATE_READY = 3,
-        QUEST_LOG_STATE_SELECT_ENTRY = 4,
+        QUEST_LOG_STATE_CLOSING = 3,
+        QUEST_LOG_STATE_LIST_CLOSING = 4,
         QUEST_LOG_STATE_LOAD_INFO = 5,
-        QUEST_LOG_STATE_WAIT_INFO = 6,
-        QUEST_LOG_STATE_CLOSE = 7,
-        QUEST_LOG_STATE_RESORT = 8,
-        QUEST_LOG_STATE_REOPEN = 9,
-        QUEST_LOG_STATE_CLOSE_REQUEST = 10
+        QUEST_LOG_STATE_INFO_OPENING = 6,
+        QUEST_LOG_STATE_INFO_INPUT = 7,
+        QUEST_LOG_STATE_INFO_CLOSING = 8,
+        QUEST_LOG_STATE_LIST_REOPENING = 9,
+        QUEST_LOG_STATE_CLOSED = 10
     };
 };
 

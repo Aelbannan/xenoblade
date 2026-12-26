@@ -1,4 +1,4 @@
-// Drawing of the small models of a map, such as grass: once for every corner in a list. The paired versions
+// Drawing of the small models of a map, such as grass: once for every element in a list. The paired versions
 // draw the first half of the list, faded.
 
 #include "monolib/mpfsys/MPFDrawMdlNoColor.hpp"
@@ -13,17 +13,17 @@ struct MPFDrawMdlData {
     u32 matListOff;  // +0x04: material table
     u16 polyCount;   // +0x08: polygons drawn per group
     u8 gap0A[4];     // +0x0A
-    u8 mtxSelect;    // +0x0E: position-matrix select for the group setup
+    u8 mtxSelect;    // +0x0E: layer records of the swinging models
     u8 gap0F;        // +0x0F
-    u32 flags;       // +0x10: bit1 selects the tev stage, bit0 the alpha mode
-    f32 scale;       // +0x14: group setup scale
+    u32 flags;       // +0x10: bit 1: swings (a matrix for every vertex), bit 0: translucent
+    f32 scale;       // +0x14: how much the size varies, see loadLayerMatrix
 };
 
 // Material table entry (0x10 bytes) at arena + matListOff.
 struct MPFDrawMdlMat {
-    u16 texIdx;    // +0x00: texture coordinate / matrix index
-    u8 texMapId;   // +0x02: texture map id
-    u8 texFlags;   // +0x03: bit3 selects the texture wrap mode
+    u16 texIdx;    // +0x00: texture index
+    u8 fogIndex;   // +0x02: see MpfDrawState::setFogIndex
+    u8 texFlags;   // +0x03: bit 3: second ambient colour
     f32 lodBias;   // +0x04
     u8 gap08[8];   // +0x08
 };
@@ -47,13 +47,13 @@ struct MPFDrawMdlPolyColor {
     u16 dlSize; // +0x12
 };
 
-// Corners to draw at; `count` is one more than their number.
+// Elements to draw; `count` is one more than their number.
 struct MPFDrawMdlGroupList {
     u32 count;     // +0x00
     int slots[1];  // +0x04
 };
 
-// Corner with the alpha to draw with.
+// Element with the alpha to draw with.
 struct MPFDrawMdlGroupPair {
     int slot;   // +0x00
     f32 alpha;  // +0x04
@@ -81,7 +81,7 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
     const MPFDrawMdlPolyNoColor* poly;
     const MPFDrawMdlPolyNoColor* polys;
     const MPFDrawMdlMat* mats;
-    s32 tevStage;
+    s32 layerIdx;
     u32 i;
     s32 j;
 
@@ -92,10 +92,10 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
 
     if (data->flags & 2) {
         mpfsys::MpfDrawState::setupGfxMode3();
-        tevStage = 3;
+        layerIdx = 3;
     } else {
         mpfsys::MpfDrawState::setupGfxMode1();
-        tevStage = 0;
+        layerIdx = 0;
     }
 
     if (data->flags & 1) {
@@ -104,16 +104,16 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
         mpfsys::MpfDrawState::disableAlphaBlend();
     }
 
-    mpfsys::MpfDrawState::disableZMode();
+    mpfsys::MpfDrawState::enableZWrite();
 
     slot = list->slots;
     for (i = 1; i < list->count; slot++, i++) {
-        mpfsys::MpfDrawState::loadLayerMatrix(*slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::MpfDrawState::loadLayerMatrix(*slot, layerIdx, data->scale, data->mtxSelect);
         mpfsys::MpfDrawState::applyMatColor(*slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].texMapId);
+            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].fogIndex);
             if (mats[poly->matIdx].texFlags & 8) {
                 mpfsys::MpfDrawState::applyAmbient();
             } else {
@@ -135,7 +135,7 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     const MPFDrawMdlPolyNoColor* poly;
     const MPFDrawMdlPolyNoColor* polys;
     const MPFDrawMdlMat* mats;
-    s32 tevStage;
+    s32 layerIdx;
     s32 pairCount;
     const MPFDrawMdlGroupPair* pair;
     s32 i;
@@ -148,25 +148,25 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
 
     if (data->flags & 2) {
         mpfsys::MpfDrawState::setupGfxMode3();
-        tevStage = 3;
+        layerIdx = 3;
     } else {
         mpfsys::MpfDrawState::setupGfxMode1();
-        tevStage = 0;
+        layerIdx = 0;
     }
 
-    mpfsys::MpfDrawState::enableZMode();
+    mpfsys::MpfDrawState::disableZWrite();
     mpfsys::MpfDrawState::enableAlphaBlend();
 
     pair = list->pairs;
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
         mpfsys::MpfDrawState::setKeyAlpha(pair->alpha);
-        mpfsys::MpfDrawState::loadLayerMatrix(pair->slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::MpfDrawState::loadLayerMatrix(pair->slot, layerIdx, data->scale, data->mtxSelect);
         mpfsys::MpfDrawState::applyMatColor(pair->slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].texMapId);
+            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].fogIndex);
             if (mats[poly->matIdx].texFlags & 8) {
                 mpfsys::MpfDrawState::applyAmbient();
             } else {
@@ -190,7 +190,7 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
     const MPFDrawMdlPolyColor* poly;
     const MPFDrawMdlPolyColor* polys;
     const MPFDrawMdlMat* mats;
-    s32 tevStage;
+    s32 layerIdx;
     u32 i;
     s32 j;
 
@@ -201,13 +201,13 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
 
     if (data->flags & 2) {
         mpfsys::MpfDrawState::setupGfxMode4();
-        tevStage = 3;
+        layerIdx = 3;
     } else {
         mpfsys::MpfDrawState::setupGfxMode2();
-        tevStage = 0;
+        layerIdx = 0;
     }
 
-    mpfsys::MpfDrawState::disableZMode();
+    mpfsys::MpfDrawState::enableZWrite();
 
     if (data->flags & 1) {
         mpfsys::MpfDrawState::enableAlphaBlend();
@@ -217,12 +217,12 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
 
     slot = list->slots;
     for (i = 1; i < list->count; slot++, i++) {
-        mpfsys::MpfDrawState::loadLayerMatrix(*slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::MpfDrawState::loadLayerMatrix(*slot, layerIdx, data->scale, data->mtxSelect);
         mpfsys::MpfDrawState::applyTevColor(*slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].texMapId);
+            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].fogIndex);
             if (mats[poly->matIdx].texFlags & 8) {
                 mpfsys::MpfDrawState::applyAmbient();
             } else {
@@ -245,7 +245,7 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     const MPFDrawMdlPolyColor* poly;
     const MPFDrawMdlPolyColor* polys;
     const MPFDrawMdlMat* mats;
-    s32 tevStage;
+    s32 layerIdx;
     s32 pairCount;
     const MPFDrawMdlGroupPair* pair;
     s32 i;
@@ -258,25 +258,25 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
 
     if (data->flags & 2) {
         mpfsys::MpfDrawState::setupGfxMode4();
-        tevStage = 3;
+        layerIdx = 3;
     } else {
         mpfsys::MpfDrawState::setupGfxMode2();
-        tevStage = 0;
+        layerIdx = 0;
     }
 
-    mpfsys::MpfDrawState::enableZMode();
+    mpfsys::MpfDrawState::disableZWrite();
     mpfsys::MpfDrawState::enableAlphaBlend();
 
     pair = list->pairs;
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
         mpfsys::MpfDrawState::setKeyAlpha(pair->alpha);
-        mpfsys::MpfDrawState::loadLayerMatrix(pair->slot, tevStage, data->scale, data->mtxSelect);
+        mpfsys::MpfDrawState::loadLayerMatrix(pair->slot, layerIdx, data->scale, data->mtxSelect);
         mpfsys::MpfDrawState::applyTevColor(pair->slot);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
-            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].texMapId);
+            mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].fogIndex);
             if (mats[poly->matIdx].texFlags & 8) {
                 mpfsys::MpfDrawState::applyAmbient();
             } else {

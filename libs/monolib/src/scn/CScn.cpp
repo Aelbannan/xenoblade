@@ -53,7 +53,7 @@ bool CScn::releaseItem(CScnItem* item) {
 }
 
 void CScn::releaseItem(IEffectAct* act) {
-    mItemPool->releaseItemByKey(act);
+    mItemPool->releaseModelByEffectAct(act);
 }
 
 CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data, s32 drawGroup, u32 enable) {
@@ -64,7 +64,7 @@ CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data) {
     return CScnItemModel::create(this, data, -1, 0, 0);
 }
 
-// The caller's third argument is dead: the relay always passes 8.
+// The second argument is not used: the model always goes to draw group 8.
 IEffectAct* CScn::createModel(nw4r::g3d::ResFileData* data, int) {
     return CScnItemModel::createEffectAct(this, data, 8);
 }
@@ -119,12 +119,12 @@ void CScn::removeRenderCB(IScnRender* cb) {
     }
 }
 
-void CScn::addRenderPair(IScnRenderPair* cb, u32 frame) {
-    mRoot->AddPair(cb, frame);
+void CScn::addRenderPair(IScnRenderPair* cb, u32 group) {
+    mRoot->AddPair(cb, group);
 }
 
-void CScn::removeRenderPair(IScnRenderPair* cb, s32 frame) {
-    mRoot->RemovePair(cb, frame);
+void CScn::removeRenderPair(IScnRenderPair* cb, s32 group) {
+    mRoot->RemovePair(cb, group);
 }
 
 u32 CScn::getBaseHandle() {
@@ -160,7 +160,6 @@ bool CScn::isFadeInDone() {
     return result;
 }
 
-// Same shape as isFadeInDone but an ordered >= compare against 1.0f.
 bool CScn::isFadeOutDone() {
     bool result = false;
     if (mFadeMan->isFadeIdle()) {
@@ -183,9 +182,7 @@ void CScn::copyProjMtx(ml::CMat44& out, s32 id) {
     out = getCameraMan()->findItem(id)->mProjMtx2;
 }
 
-// Get the camera item handle, lazily creating id -1 when missing; returns
-// the item's local matrix (+0x9C, getCameraMtxInv returns the
-// inverse at +0xCC).
+// Matrix of camera `id`, or of the current camera when there is no such camera.
 ml::CMat34* CScn::getCameraMtx(s32 id) const {
     CScnItemCamera* r = getCameraMan()->findItem(id);
     if (!r)
@@ -193,7 +190,6 @@ ml::CMat34* CScn::getCameraMtx(s32 id) const {
     return &r->mTransform.mLocalMat;
 }
 
-// Sibling returning the inverse local matrix (+0xCC).
 ml::CMat34* CScn::getCameraMtxInv(s32 id) const {
     CScnItemCamera* r = getCameraMan()->findItem(id);
     if (!r)
@@ -396,8 +392,7 @@ CScnNw4r* CScnNw4r::create(CProcess* parent, const char* name, u32 size, u32 han
     ml::FixStr<32> str(true);
     str.format("%s(%s)", "CScn", name);
 
-    // Default handle sentinel: fall back to the MEM1 region handle.
-    if ((u32)(handle + 0x10000) == 0xffff) {
+    if (handle == mtl::INVALID_HANDLE) {
         handle = mtl::MemManager::getHandleMEM1();
     }
 

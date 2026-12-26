@@ -45,7 +45,7 @@ namespace cf {
         s32 getActionNo() { return getMove()->mActionNo; }
 
         // Character-voice play gate (defined in CCharVoiceMan.cpp).
-        int tryPlayCharVoice();
+        int tryPlayPierceArmourVoice();
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
         virtual const char* getObjectName();       //0x98 (also CBattleState 0x10, CObjectParam 0x40)

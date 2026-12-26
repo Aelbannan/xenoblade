@@ -11,34 +11,33 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CtrlEnemy.hpp"
 
-namespace cf {}
 using namespace cf;
 
 char* sGimmickLockIdColumns[2] = { "popID1", nullptr };
 
-// Unregister the inner region (subA) from the collision manager.
+// Unregister the inner region (mInnerNode) from the collision manager.
 inline void cf::CfGimmickLock::releaseInnerRegion() {
     if (testFlag(FLAG_INNER_ADDED)) {
         if (sColiManager != nullptr) {
-            sColiManager->removeNode(&subA);
+            sColiManager->removeNode(&mInnerNode);
             mStateFlags &= ~(FLAG_INNER_ADDED | FLAG_CAMERA_INSIDE);
         }
     }
 }
 
-// Unregister the outer region (subB) and reset its radius scale.
+// Unregister the outer region (mOuterNode) and reset its radius scale.
 inline void cf::CfGimmickLock::releaseOuterRegion() {
     if (testFlag(FLAG_OUTER_ADDED)) {
         if (sColiManager != nullptr) {
-            sColiManager->removeNode(&subB);
+            sColiManager->removeNode(&mOuterNode);
         }
         mStateFlags &= ~FLAG_OUTER_ADDED;
         mOuterScale = 2.0f;
     }
 }
 
-// Release the effect and the outer region.
-inline void cf::CfGimmickLock::unbind() {
+// The player has left the area: removes the effect and the outer node.
+inline void cf::CfGimmickLock::hideAreaEffect() {
     if (testFlag(FLAG_ACTIVE)) {
         mStateFlags &= ~(FLAG_ACTIVE | FLAG_CAMERA_INSIDE);
         releaseEffectObj();
@@ -46,8 +45,6 @@ inline void cf::CfGimmickLock::unbind() {
     }
 }
 
-// Constructor.  The CfGimmick base and both region nodes are constructed
-// first, then the bdat row is loaded.
 cf::CfGimmickLock::CfGimmickLock(int row) {
     mGimmickType = GIMMICK_LOCK;
 
@@ -59,32 +56,28 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
     LoadBdatAreaExtents(&mCollider, bdat, &holder);
     LoadBdatAreaRotation(&mRot.x, bdat, &holder);
 
-    // Bdat columns: min/max unlock bounds and the resource id (the cells are
-    // string pointers; only the low 16 bits are used).
-    BdatValue vMin = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row);
-    mStoryMin = vMin.h;
-    BdatValue vMax = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row);
-    mStoryMax = vMax.h;
-    BdatValue vRes = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
-    mMsgId = vRes.h;
+    BdatValue storyMin = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row);
+    mStoryMin = storyMin.h;
+    BdatValue storyMax = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row);
+    mStoryMax = storyMax.h;
+    BdatValue msgId = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
+    mMsgId = msgId.h;
 
-    // Four lock-id columns; the shared column-name buffer is patched in place
-    // with the per-slot character (index + 0x31).
     for (int i = 0; i < 4; ++i) {
         char* nameBuf = sGimmickLockIdColumns[0];
-        nameBuf[5] = (u8)(i + 0x31);
+        nameBuf[5] = (u8)(i + '1');
         BdatValue v = getBdatStringColumnValue(holder, nameBuf, row);
         mPopIds[i] = (u8)v.h;
     }
 
-    BdatValue vCfg = getBdatStringColumnValue(holder, "rockTYPE", row);
-    mRectype = vCfg.b;
+    BdatValue rockType = getBdatStringColumnValue(holder, "rockTYPE", row);
+    mRectype = rockType.b;
 
     updateColliderMatrix();
 
     // Without story bounds the area is closed from the start.
-    if (mCollider.kind != 0 && mStoryMax == 0 && mStoryMin == 0) {
-        Refresh();
+    if (mCollider.kind != CfGimmickCollider::KIND_EVERYWHERE && mStoryMax == 0 && mStoryMin == 0) {
+        closeArea();
     }
 
     // Closed only while an enemy group is alive.
@@ -106,30 +99,30 @@ cf::CfGimmickLock::~CfGimmickLock() {
 }
 
 void cf::CfGimmickLock::update() {
-    int flag = 1;
+    int closed = 1;
     if ((gGimmickPartyFlags & GIMMICK_PARTY_EVENT) != 0 && (gmGameFlags & GAME_FLAG_VOICE_EVENT) == 0) {
-        flag = 0;
+        closed = 0;
     } else if (mStoryMax != 0) {
-        u32 count = cf::CfGameManager::getStoryProgress();
-        if (mStoryMin > count || count > mStoryMax) {
-            flag = 0;
+        u32 progress = cf::CfGameManager::getStoryProgress();
+        if (mStoryMin > progress || progress > mStoryMax) {
+            closed = 0;
         } else {
-            flag = 1;
+            closed = 1;
         }
     }
 
-    if (flag != 0) {
+    if (closed != 0) {
         // Is an enemy group alive?
         if ((mStateFlags & FLAG_HAS_GROUPS) != 0) {
-            flag = 0;
+            closed = 0;
             if ((mRectype & RECT_TWO_WAVES) != 0) {
                 if ((mStateFlags & FLAG_WAVE1_SEEN) != 0) {
                     if (mPopIds[1] != 0) {
-                        flag = 1;
+                        closed = 1;
                         if ((mStateFlags & FLAG_WAVE2_SEEN) != 0) {
                             if (CfGimmick::isEnemyGroupDead(mPopIds[1])) {
                                 mStateFlags &= ~(FLAG_WAVE1_SEEN | FLAG_WAVE2_SEEN);
-                                flag = 0;
+                                closed = 0;
                             }
                         } else if (!CfGimmick::isEnemyGroupDead(mPopIds[1])) {
                             mStateFlags |= FLAG_WAVE2_SEEN;
@@ -137,35 +130,35 @@ void cf::CfGimmickLock::update() {
                     }
                 } else if (mPopIds[0] != 0 && !CfGimmick::isEnemyGroupDead(mPopIds[0])) {
                     mStateFlags = (mStateFlags & ~FLAG_WAVE2_SEEN) | FLAG_WAVE1_SEEN;
-                    flag = 1;
+                    closed = 1;
                 }
             } else {
                 for (int i = 0; i < 4; ++i) {
                     if (mPopIds[i] != 0 && !CfGimmick::isEnemyGroupDead(mPopIds[i])) {
-                        flag = 1;
+                        closed = 1;
                         break;
                     }
                 }
             }
         }
 
-        if (flag != 0) {
-            Refresh();
+        if (closed != 0) {
+            closeArea();
             if ((mRectype & RECT_ONCE_INSIDE) != 0) {
-                int hit = gGimmickCheckers[mCollider.kind](
+                int isInside = gGimmickCheckers[mCollider.kind](
                     &mCollider, &gGimmickPlayerPos, &mPos);
-                if (hit != 0) {
-                    Activate();
+                if (isInside != 0) {
+                    showArea();
                     if ((mStateFlags & FLAG_GROUPS_ALL) != 0) {
-                        MarkSlots(0);
+                        markEnemies(0);
                         mStateFlags &= ~FLAG_GROUPS_ALL;
                     }
                 } else {
-                    unbind();
+                    hideAreaEffect();
                     if ((mStateFlags & FLAG_HAS_GROUPS) != 0 &&
                         ((mStateFlags & FLAG_GROUP1_MARKED) == 0 || (mStateFlags & FLAG_GROUP2_MARKED) == 0 ||
                          (mStateFlags & FLAG_GROUP3_MARKED) == 0 || (mStateFlags & FLAG_GROUP4_MARKED) == 0)) {
-                        MarkSlots(1);
+                        markEnemies(1);
                     }
                 }
             }
@@ -182,8 +175,8 @@ void cf::CfGimmickLock::update() {
                         mMsgTimer = 0;
                         player = cf::CfGameManager::getPlayer(0);
                         f32 radius = player->mColi.mBodySize.x;
-                        ml::CVec3* target = player->getPosVector();
-                        if (subA.hitSphere(*target, 0.01f + radius, 1, nullptr)) {
+                        ml::CVec3* pos = player->getPosVector();
+                        if (mInnerNode.hitSphere(*pos, 0.01f + radius, 1, nullptr)) {
                             if ((mStateFlags & FLAG_TOUCHES_BORDER) == 0) {
                                 CfGimmick::postName(mMsgId);
                                 mStateFlags |= FLAG_MESSAGE | FLAG_TOUCHES_BORDER;
@@ -204,68 +197,65 @@ void cf::CfGimmickLock::update() {
     // The area is open.
     releaseInnerRegion();
     releaseOuterRegion();
-    unbind();
+    hideAreaEffect();
     if ((mStateFlags & FLAG_GROUPS_ALL) != 0) {
-        MarkSlots(0);
+        markEnemies(0);
         mStateFlags &= ~FLAG_GROUPS_ALL;
     }
 }
 
-void cf::CfGimmickLock::clearBinding() {
-    unbind();
+void cf::CfGimmickLock::hideArea() {
+    hideAreaEffect();
 }
 
-// Place a region node at the lock area: box kinds (3/4) at the vertical
-// centre with the area rotation, cylinder kinds (1/2) at the base height.
+// Place a node at the area. The position of a box is its centre, that of a cylinder its bottom.
 inline void cf::CfGimmickLock::placeRegion(CColiNode* node) {
-    if (mCollider.kind - 3 <= 1) {
+    if (mCollider.kind == CfGimmickCollider::KIND_BOX || mCollider.kind == CfGimmickCollider::KIND_ROTATED_BOX) {
         ml::CVec3 vec(mPos.x,
                       0.5f * ((mPos.y + mCollider.extents[1]) + (mPos.y + mCollider.extents[2])),
                       mPos.z);
         node->setPosRot(&vec, &mRot);
-    } else if (mCollider.kind - 1 <= 1) {
+    } else if (mCollider.kind == CfGimmickCollider::KIND_CYLINDER || mCollider.kind == CfGimmickCollider::KIND_TILTED_CYLINDER) {
         ml::CVec3 vec(mPos.x, mPos.y + mCollider.extents[2], mPos.z);
         node->setPos(&vec);
     }
 }
 
-// (Re)build the lock geometry: recompute the placement matrix, then place the
-// inner region according to the placement kind (1/2 = door, 3/4 = lift shape)
-// and reset its filter.
+// Gives the inner node the shape of the area.
 void cf::CfGimmickLock::updateColliderMatrix() {
     mCollider.BuildColliderMtx(&mPos, &mRot);
 
     // Written as a branch: `(mRectype & RECT_KEEPS_IN) != 0` changes the code.
-    int flag = 0;
+    int keepsIn = 0;
     if (mRectype & RECT_KEEPS_IN) {
-        flag = 1;
+        keepsIn = 1;
     }
 
-    if (mCollider.kind - 3 <= 1) {
+    if (mCollider.kind == CfGimmickCollider::KIND_BOX || mCollider.kind == CfGimmickCollider::KIND_ROTATED_BOX) {
         ml::CVec3 vec(mCollider.extents[0], 0.5f * (mCollider.extents[1] - mCollider.extents[2]),
                       mCollider.extents[3]);
-        subA.setBodyBox(&vec, flag);
-    } else if (mCollider.kind - 1 <= 1) {
-        subA.setBodyColumn(flag, mCollider.extents[0], mCollider.extents[1] - mCollider.extents[2]);
+        mInnerNode.setBodyBox(&vec, keepsIn);
+    } else if (mCollider.kind == CfGimmickCollider::KIND_CYLINDER || mCollider.kind == CfGimmickCollider::KIND_TILTED_CYLINDER) {
+        mInnerNode.setBodyColumn(keepsIn, mCollider.extents[0], mCollider.extents[1] - mCollider.extents[2]);
     }
 
-    placeRegion(&subA);
+    placeRegion(&mInnerNode);
 
-    subA.mLevel = 0x2710;
+    mInnerNode.mLevel = 0x2710;
     if (mRectype & RECT_ONCE_INSIDE) {
-        subA.mFilter = 6;
+        mInnerNode.mFilter = 6;
     } else {
-        subA.mFilter = 1;
+        mInnerNode.mFilter = 1;
     }
 }
 
 // The area is closed: registers the inner region and, with rectype 1, runs the outer one.
-void cf::CfGimmickLock::Refresh() {
+void cf::CfGimmickLock::closeArea() {
     if ((mStateFlags & FLAG_INNER_ADDED) == 0) {
         if (sColiManager != nullptr) {
-            sColiManager->addNode(&subA);
+            sColiManager->addNode(&mInnerNode);
             mStateFlags |= FLAG_INNER_ADDED;
-            placeRegion(&subA);
+            placeRegion(&mInnerNode);
         }
     }
 
@@ -275,12 +265,12 @@ void cf::CfGimmickLock::Refresh() {
 
     if ((mStateFlags & FLAG_CAMERA_INSIDE) != 0) {
         // The camera has been inside.
-        subA.mFilter = 2;
-        subA.mLevel = 0x2710;
+        mInnerNode.mFilter = 2;
+        mInnerNode.mLevel = 0x2710;
     } else {
-        subA.mFilter = 6;
+        mInnerNode.mFilter = 6;
         if ((mStateFlags & FLAG_ACTIVE) != 0) {
-            subA.mLevel = 0x2710;
+            mInnerNode.mLevel = 0x2710;
 
             CView* view = gmCurrentView;
             CScnItemCamera* camera = gmScene->findViewCamera(view);
@@ -289,7 +279,7 @@ void cf::CfGimmickLock::Refresh() {
                 mStateFlags |= FLAG_CAMERA_INSIDE;
                 if ((mStateFlags & FLAG_OUTER_ADDED) != 0) {
                     if (sColiManager != nullptr) {
-                        sColiManager->removeNode(&subB);
+                        sColiManager->removeNode(&mOuterNode);
                     }
                     mStateFlags &= ~FLAG_OUTER_ADDED;
                     mOuterScale = 2.0f;
@@ -301,51 +291,51 @@ void cf::CfGimmickLock::Refresh() {
                     mOuterScale = 1.0f;
                 }
 
-                int flag = 0;
+                int keepsIn = 0;
                 if (mRectype & RECT_KEEPS_IN) {
-                    flag = 1;
+                    keepsIn = 1;
                 }
-                if (mCollider.kind - 3 <= 1) {
+                if (mCollider.kind == CfGimmickCollider::KIND_BOX || mCollider.kind == CfGimmickCollider::KIND_ROTATED_BOX) {
                     ml::CVec3 vec(mCollider.extents[0],
                                   0.5f * (mCollider.extents[1] - mCollider.extents[2]),
                                   mCollider.extents[3]);
                     nw4r::math::VEC3Scale(vec, vec, mOuterScale);
-                    subB.setBodyBox(&vec, flag);
+                    mOuterNode.setBodyBox(&vec, keepsIn);
 
                     ml::CVec3 pos(mPos.x,
                                   0.5f * ((mPos.y + mCollider.extents[1]) +
                                           (mPos.y + mCollider.extents[2])),
                                   mPos.z);
-                    subB.setPosRot(&pos, &mRot);
-                } else if (mCollider.kind - 1 <= 1) {
-                    subB.setBodyColumn(flag, mCollider.extents[0] * mOuterScale,
+                    mOuterNode.setPosRot(&pos, &mRot);
+                } else if (mCollider.kind == CfGimmickCollider::KIND_CYLINDER || mCollider.kind == CfGimmickCollider::KIND_TILTED_CYLINDER) {
+                    mOuterNode.setBodyColumn(keepsIn, mCollider.extents[0] * mOuterScale,
                                      mOuterScale * (mCollider.extents[1] - mCollider.extents[2]));
 
                     ml::CVec3 pos(mPos.x, mPos.y + mCollider.extents[2], mPos.z);
-                    subB.setPos(&pos);
+                    mOuterNode.setPos(&pos);
                 }
 
-                subB.mLevel = 1;
-                subB.mFilter = 2;
+                mOuterNode.mLevel = 1;
+                mOuterNode.mFilter = 2;
                 if (!testFlag(FLAG_OUTER_ADDED)) {
                     mStateFlags |= FLAG_OUTER_ADDED;
                     if (sColiManager != nullptr) {
-                        sColiManager->addNode(&subB);
+                        sColiManager->addNode(&mOuterNode);
                     }
                 }
             }
         } else {
-            subA.mLevel = 1;
+            mInnerNode.mLevel = 1;
         }
     }
 }
 
 // Shows the effect that marks the area (0x4d box, 0x4c cylinder) and keeps its size up to date.
-void cf::CfGimmickLock::Activate() {
+void cf::CfGimmickLock::showArea() {
     if ((mStateFlags & FLAG_ACTIVE) == 0) {
-        if (mCollider.kind - 3 <= 1) {
+        if (mCollider.kind == CfGimmickCollider::KIND_BOX || mCollider.kind == CfGimmickCollider::KIND_ROTATED_BOX) {
             mEffectObj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(0x4d, 0));
-        } else if (mCollider.kind - 1 <= 1) {
+        } else if (mCollider.kind == CfGimmickCollider::KIND_CYLINDER || mCollider.kind == CfGimmickCollider::KIND_TILTED_CYLINDER) {
             mEffectObj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(0x4c, 0));
         } else {
             return;
@@ -355,7 +345,7 @@ void cf::CfGimmickLock::Activate() {
         if (mEffectObj != nullptr) {
             mEffectObj->mListener = this;
             mEffectObj->setRotY(mRot.y);
-            if (mCollider.kind - 3 <= 1) {
+            if (mCollider.kind == CfGimmickCollider::KIND_BOX || mCollider.kind == CfGimmickCollider::KIND_ROTATED_BOX) {
                 ml::CVec3 vec(
                     mCollider.extents[0] / 30.0f,
                     (0.5f * (mCollider.extents[1] - mCollider.extents[2])) / 30.0f,
@@ -376,16 +366,16 @@ void cf::CfGimmickLock::Activate() {
             }
         }
     } else {
-        cf::CfObjectEff* mgr = mEffectObj;
-        if (mgr != nullptr) {
-            if (mCollider.kind - 3 <= 1) {
+        cf::CfObjectEff* eff = mEffectObj;
+        if (eff != nullptr) {
+            if (mCollider.kind == CfGimmickCollider::KIND_BOX || mCollider.kind == CfGimmickCollider::KIND_ROTATED_BOX) {
                 ml::CVec3 vec(
                     mCollider.extents[0] / 30.0f,
                     (0.5f * (mCollider.extents[1] - mCollider.extents[2])) / 30.0f,
                     mCollider.extents[3] / 30.0f);
-                mgr->setScale(&vec);
+                eff->setScale(&vec);
             } else {
-                mgr->setObjScale(mCollider.extents[0] / 30.0f);
+                eff->setObjScale(mCollider.extents[0] / 30.0f);
             }
         }
     }
@@ -394,13 +384,13 @@ void cf::CfGimmickLock::Activate() {
 
 // Sets (or clears) ACTOR_FLAG_OF_LOCK on the enemies of the groups in mPopIds; FLAG_GROUP1_MARKED << i tells which
 // groups have been marked.
-void cf::CfGimmickLock::MarkSlots(int flag) {
+void cf::CfGimmickLock::markEnemies(int isLocked) {
     u32 id;
     u16 slot;
     u32 mask = FLAG_GROUP1_MARKED;
 
     // Unused slots count as marked.
-    if (flag != 0) {
+    if (isLocked != 0) {
         for (int i = 0; i < 4; ++i) {
             if (mPopIds[i] == 0) {
                 mStateFlags |= FLAG_GROUP1_MARKED << i;
@@ -415,7 +405,7 @@ void cf::CfGimmickLock::MarkSlots(int flag) {
         for (int i = 0; i < 4; ++i) {
             slot = mPopIds[i];
             if (slot != 0 && id == slot) {
-                if (flag != 0) {
+                if (isLocked != 0) {
                     base->mActorFlags |= cf::CActorParam::ACTOR_FLAG_OF_LOCK;
                     mStateFlags |= mask << i;
                 } else {

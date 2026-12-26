@@ -104,15 +104,23 @@ public:
         return mMoveFunc == f;
     }
 
-    void reqMission(u16 titleId, u16 textId, const char* caption, s16 capMode);
+    // Without a script name the mission is a map: number and area.
+    void reqMission(u16 mapId, u16 mapSub, const char* scriptName, s16 scriptNameIndex);
     // FLAG_EXIT. Also true when there is no game.
     static bool isExiting();
     void requestExit(); // CGame ends the game with it
 
+    // name-guess: values of mStartMode.
+    enum StartMode {
+        START_NEW_GAME = 1,
+        START_CONTINUE = 2,
+        START_MISSION = 3
+    };
+
     // Steps of the task (values of mMoveFunc) and results of the NAND jobs (on...). name-guess: the steps of the save data
-    // checks and the results are named after the job that CfNandManager runs for them.
-    void moveWaitReady();
-    void movePrepDual();
+    // checks and the results are named after the job that CfNandManager runs for them, the others after what is shown.
+    void moveWaitStrapA();
+    void moveShowStrapB();
     void moveBannerLoadWait();
     void moveBannerSaveWait();
     void onSpaceChecked(u32 ok, u32 result);
@@ -122,11 +130,11 @@ public:
     void onBannerLoaded(int ok);
     // The order of the overrides is their order in the vtable.
     virtual void onTitleMenuSelect(int sel);
-    void moveFadeOut();
-    void movePrepFade();
-    void moveFadeTick();
-    void moveWaitPad();
-    void moveTeardown();
+    void moveFadeInStrapA();
+    void moveShowStrapA();
+    void moveStrapA();
+    void moveStrapB();
+    void moveRemoveStraps();
     void moveSlotsCheck();
     void moveSlotsCheckWait();
     void moveDamagedWinWait();
@@ -142,31 +150,30 @@ public:
     void moveBannerSave();
     void moveErrWinWait();
     void moveShowTitle();
-    void moveTitleTick();
-    void moveLoadCaption();
-    void moveAfterSave();
-    void moveAfterOpt();
-    void moveExitFade();
+    void moveTitle();
+    void moveTitleSelected();
+    void moveLoadMenu();
+    void moveOptionMenu();
+    void moveEndScene();
     void moveStartMission();
-    void moveReqExit();
+    void moveMission();
     void moveIdle();
-    void moveSetCaption();
-    void moveResetFx();
+    void moveWaitMissionEnd();
+    void moveFinish();
     u32 checkInterrupt();
-    int padConfirm();
-    bool isMoveHook();
+    int isAnyButtonPressed();
+    bool isInTitle();
     void updateStream();
     void onSlotRemoved(u32 ok, u32 result, u32 slot);
     void onSlotsCreated(u32 ok, u32 result, u32 slot);
-    void requestGameExit();
+    void endMission();
     static CTaskGame* create(CView* pView, CProc* pThread, int initFlag);
-    static bool isMoveFuncActive();
+    static bool isTitleRunning();
     // Pooled enum lists (mEnumLists): take a free one / give one back.
     static cf::CfObjEnumList* allocEnumList();
     static void freeEnumList(cf::CfObjEnumList* list);
 
     virtual void Term();
-    void stub_80040A3C();
 
     CScnNw4r* getScene() const {
         return mScene;
@@ -180,15 +187,15 @@ public:
         return mView;
     }
 
-    // Show the loading caption when a save-load load operation is pending.
-    static void offerLoadCap();
+    // From the title screen: starts the game that the load menu has read.
+    static void startLoadedGame();
     static bool hasLoadScreen();
     static void deleteLoad();
     static void setLoadScreen(int isShown, int atHeapEnd);
     static void nandCallback(u32 type, u32 slot, u32 ok, s32 result, void* payload);
-    static void initCGame();
+    static void restartGame();
     static void openStream(u32 fileHandle, const char* path, float volume, u32 heap, u32 priority, u32 noPause, u32 duckFrames);
-    static int playVoice(u32 voiceId, u32 value, float volume, u32 heap, u32 priority, u32 noPause);
+    static int playVoice(u32 voiceId, u32 voiceNo, float volume, u32 heap, u32 priority, u32 noPause);
     static void setStreamVolume(float volume);
     static s32 getStreamPos();
     static bool isStreamPaused();
@@ -231,7 +238,7 @@ public:
     u32 mNandFileNo; /* 0xFC file number of the NAND job; selects the error text */
     u32 mBootFrames; /* 0x100 frames since the start of the game */
     ml::FixStr<32> mMissionName; /* 0x104 name of the running mission */
-    u32 mStartMode; /* 0x128 1 new game, 2 continue, 3 mission */
+    u32 mStartMode; /* 0x128 a StartMode; only START_MISSION is ever set */
     u8 pad_12C[0x130 - 0x12C]; /* 0x12C */
     ml::FixStr<64> mStreamPath; /* 0x130 path of the open stream */
     cf::CfObjEnumList* mEnumLists[4]; /* 0x174 object lists handed out by allocEnumList */

@@ -26,7 +26,7 @@ int MpfMapPart::attach(MpfFileHeader* desc, CScn* cscn, CView* view) {
     if (mDrawState.tryAttach(
             desc, &mResFile, cscn, view)) {
         mDesc = desc;
-        mFlags = FLAG_LOADED | FLAG_VISIBLE | FLAG_PAINT_MODE;
+        mFlags = FLAG_LOADED | FLAG_VISIBLE | FLAG_PLACE;
         allocBuffer(0x96000, 0x64000);
         mDrawState.setLayerScale(4.0);
         u32 size;
@@ -120,7 +120,7 @@ void MpfMapPart::clear() {
     }
     mSlots = nullptr;
     if (mScnProc != nullptr) {
-        nw4r::g3d::ScnGroup* group = getScnGroupChild(mDrawState.mCamera, 8);
+        nw4r::g3d::ScnGroup* group = getScnGroupChild(mDrawState.mScene, 8);
         if (group->Size() != 0) {
             group->Remove(mScnProc);
             mScnProc->Destroy();
@@ -138,14 +138,14 @@ void MpfMapPart::drawCallback(
         (MpfMapPart*)proc->GetUserData();
     if ((part->mFlags & FLAG_LOADED) == 0) return;
     if ((part->mFlags & FLAG_VISIBLE) == 0) return;
-    if (getScnRootPtr(part->mDrawState.mCamera)->mInBloomPass != 0) return;
+    if (getScnRootPtr(part->mDrawState.mScene)->mInBloomPass != 0) return;
     view = CView::getCurrentView();
     cam = CScn::getCurrentScene()->findViewCamera(view);
     sMpfsysDrawState = &part->mDrawState;
     if (opa) {
         part->mDrawState.submitDraw(
             part->mDesc,
-            part->mSlots, part->mDrawCfg, (part->mFlags >> 4) & 1);
+            part->mSlots, part->mDrawCfg, (part->mFlags & FLAG_PLACE) != 0);
         f32 f = cam->mFovY;
         MpfLayerDrawer::getInstance()->mpfDrawLayerOpa(
             part->mDesc, part->mSlots,

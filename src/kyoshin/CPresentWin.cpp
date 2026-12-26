@@ -65,10 +65,10 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
     char* closeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, nullptr);
 
-    const char* msgName1 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
-    char* texName1 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName1, 0x2b));
-    nw4r::lyt::ArcResourceAccessor* mgr1 = CUICfManager::getArcResourceAccessor();
-    TPLPalette* tex1 = (TPLPalette*)mgr1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName1, nullptr);
+    const char* iconColumn1 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
+    char* texName1 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", iconColumn1, 0x2b));
+    nw4r::lyt::ArcResourceAccessor* resAcc1 = CUICfManager::getArcResourceAccessor();
+    TPLPalette* tex1 = (TPLPalette*)resAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName1, nullptr);
     if (tex1) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn00", tex1);
         TPLHeader* header1 = tex1->descriptorArray->textureHeader;
@@ -84,10 +84,10 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
     char* changeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x9b);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", changeText, nullptr);
 
-    const char* msgName2 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
-    char* texName2 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName2, 0x9b));
-    nw4r::lyt::ArcResourceAccessor* mgr2 = CUICfManager::getArcResourceAccessor();
-    TPLPalette* tex2 = (TPLPalette*)mgr2->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName2, nullptr);
+    const char* iconColumn2 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
+    char* texName2 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", iconColumn2, 0x9b));
+    nw4r::lyt::ArcResourceAccessor* resAcc2 = CUICfManager::getArcResourceAccessor();
+    TPLPalette* tex2 = (TPLPalette*)resAcc2->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName2, nullptr);
     if (tex2) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn02", tex2);
         TPLHeader* header2 = tex2->descriptorArray->textureHeader;
@@ -159,12 +159,12 @@ void CPresentWin::open() {
     char* changeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x9b);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", changeText, nullptr);
 
-    const char* msgName = cf::CfGameManager::isClassicController(-1)
+    const char* iconColumn = cf::CfGameManager::isClassicController(-1)
                               ? "fileID_2"
                               : "fileID_1";
-    char* texName = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName, 0x9b));
-    nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
-    TPLPalette* tex2 = (TPLPalette*)mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
+    char* texName = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", iconColumn, 0x9b));
+    nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager::getArcResourceAccessor();
+    TPLPalette* tex2 = (TPLPalette*)resAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
     if (tex2) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn02", tex2);
         TPLHeader* header = tex2->descriptorArray->textureHeader;
@@ -196,22 +196,22 @@ void CPresentWin::give() {
     int pc = getPcId(mReceiver);
     if (pc == cf::CHARA_FIORA_MECHON) pc = cf::CHARA_FIORA; // they share a column
 
-    char buf[0x20];
-    sprintf(buf, "FSplus%d", pc);
+    char column[0x20];
+    sprintf(column, "FSplus%d", pc);
 
-    int res = BdatGetS8Direct(cf::CfBdat::spItmCollectListFileData, buf, itemId);
+    int affinity = BdatGetS8Direct(cf::CfBdat::spItmCollectListFileData, column, itemId);
 
-    if ((s8)res < 0) {
+    if ((s8)affinity < 0) {
         // Disliked
         mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1)->SetVisible(true);
         mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1)->SetVisible(false);
         mpLayout->GetRootPane()->FindPaneByName("pic_kiz_b", 1)->SetVisible(true);
 
         TPLPalette* tex;
-        if ((s8)res <= -0x32) {
+        if ((s8)affinity <= -0x32) {
             tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                 "mf00_com00_kizp04.tpl", nullptr);
-        } else if ((s8)res <= -0x10) {
+        } else if ((s8)affinity <= -0x10) {
             tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                 "mf00_com00_kizp02.tpl", nullptr);
         } else {
@@ -228,16 +228,16 @@ void CPresentWin::give() {
         mpLayout->GetRootPane()->FindPaneByName("pic_kiz_g", 1)->SetVisible(true);
 
         TPLPalette* tex;
-        if ((s8)res >= 0x12c) {
+        if ((s8)affinity >= 0x12c) {
             tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                 "mf00_com00_kizp00.tpl", nullptr);
-        } else if ((s8)res >= 0x32) {
+        } else if ((s8)affinity >= 0x32) {
             tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                 "mf00_com00_kizp04.tpl", nullptr);
-        } else if ((s8)res >= 0x15) {
+        } else if ((s8)affinity >= 0x15) {
             tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                 "mf00_com00_kizp03.tpl", nullptr);
-        } else if ((s8)res >= 0x10) {
+        } else if ((s8)affinity >= 0x10) {
             tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                 "mf00_com00_kizp02.tpl", nullptr);
         } else {
@@ -249,15 +249,15 @@ void CPresentWin::give() {
         }
     }
 
-    if ((s8)res >= 1 || (s8)res != 0) {
-        if ((s8)res >= 1) {
+    if ((s8)affinity >= 1 || (s8)affinity != 0) {
+        if ((s8)affinity >= 1) {
             playUISound(0x34);
         } else {
             playUISound(0x36);
         }
         u32 giver = getPcId(mGiver);
         u32 receiver = getPcId(mReceiver);
-        AdjustRelateValue(giver, receiver, (s8)res);
+        AdjustRelateValue(giver, receiver, (s8)affinity);
     }
     char* closeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2c);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, nullptr);
@@ -382,22 +382,22 @@ void CPresentWin::stepResultAnim() {
 }
 
 void CPresentWin::showGiver() {
-    u8 idx = getPcId(mGiver);
-    char* name = BdatGetStrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
+    u8 pcId = getPcId(mGiver);
+    char* name = BdatGetStrDirect(::cf::CfBdat::spBtlPcListFileData, "name", pcId);
     SetLayoutSelfText(mGiverName, name, nullptr);
-    u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx);
-    TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(msgId), nullptr);
+    u16 iconNo = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", pcId);
+    TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(iconNo), nullptr);
     if (tex != nullptr) {
         PaneSetTexPalette(mGiverPic, tex);
     }
 }
 
 void CPresentWin::showReceiver() {
-    u8 idx = getPcId(mReceiver);
-    char* name = BdatGetStrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
+    u8 pcId = getPcId(mReceiver);
+    char* name = BdatGetStrDirect(::cf::CfBdat::spBtlPcListFileData, "name", pcId);
     SetLayoutSelfText(mReceiverName, name, nullptr);
-    u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx);
-    TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(msgId), nullptr);
+    u16 iconNo = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", pcId);
+    TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(iconNo), nullptr);
     if (tex != nullptr) {
         PaneSetTexPalette(mReceiverPic, tex);
     }
@@ -407,10 +407,10 @@ void CPresentWin::collectParty() {
     mPartyCount = 0;
     u8 count = getPartyCount();
     for (u8 i = 0; i < count; i++) {
-        u8 val = getPartyPcId(i);
-        if (val <= 8) {
+        u8 pcId = getPartyPcId(i);
+        if (pcId <= 8) {
             u8 idx = mPartyCount;
-            mParty[idx] = val;
+            mParty[idx] = pcId;
             mPartyCount = idx + 1;
         }
     }

@@ -1,4 +1,4 @@
-// Chooses the battle voices for the actors that CCharVoiceMan asks for.
+// Chooses the lines of the party members for arts and attacks.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -19,63 +19,63 @@
 
 namespace cf { class CfObjectMove; class CfObjectPc; }
 
-int PickVoiceTarget(cf::CfObjectActor* actor);
-int CheckEquipVoiceTarget(cf::CfObjectActor* actor);
-int SelectBattleVoice(cf::CfObjectActor* actor);
+int selectTargetedArtsVoice(cf::CfObjectActor* actor);
+int selectArtsVoice(cf::CfObjectActor* actor);
+int selectTalentArtsVoice(cf::CfObjectActor* actor);
 
-// ── Battle-voice selection (actor-level helpers) ─────────────────────────────
-
-// Sub-state id of the actor's current voice target, or -1 without one.
-static inline int voiceTargetSubState(cf::CfObjectActor* actor) {
+// The number of the action the actor performs, or -1.
+static inline int getActionNo(cf::CfObjectActor* actor) {
     return actor->mTarget[0] != nullptr ? actor->mTarget[0]->mInput->mActionNo : -1;
 }
 
-// Mode-3 actors only talk while the file-event queue is short.
-static inline bool isQueueVoiceMode(cf::CfObjectActor* actor) {
-    return getVoiceMemberId(actor) == 3 && cf::CfGameManager::getStoryProgress() < 42;
+// Fiora in the first part of the story, whose arts are others than later.
+static inline bool isEarlyFioraMember(cf::CfObjectActor* actor) {
+    return getVoiceMemberId(actor) == cf::CHARA_FIORA && cf::CfGameManager::getStoryProgress() < 42;
 }
 
-static inline bool isRowOneMode(cf::CfObjectActor* actor) {
-    if (getVoiceMemberId(actor) != 4) {
+static inline bool isDunbanWithWeaponType1(cf::CfObjectActor* actor) {
+    if (getVoiceMemberId(actor) != cf::CHARA_DUNBAN) {
         return false;
     }
     return cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_DUNBAN)->getWeaponType() == 1;
 }
 
-static inline cf::CfObjectMove* actorVoice(cf::CfObjectActor* actor) {
+static inline cf::CfObjectMove* asSpeaker(cf::CfObjectActor* actor) {
     return actor;
 }
 
-cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
+// A party member uses an art. Always returns nullptr.
+cf::CVS_THREAD* playArtsVoice(cf::CfObjectActor* actor) {
     if (!(actor->mKindFlags & cf::CfObject::KIND_PC)) {
         return nullptr;
     }
     if (actor->isDead()) {
         return nullptr;
     }
-    int voiceId = PickVoiceTarget(actor);
+    int voiceId = selectTargetedArtsVoice(actor);
     if (voiceId == -1) {
-        voiceId = CheckEquipVoiceTarget(actor);
+        voiceId = selectArtsVoice(actor);
     }
     if (voiceId == -1) {
-        voiceId = SelectBattleVoice(actor);
+        voiceId = selectTalentArtsVoice(actor);
     }
     if (voiceId <= 0) {
         return nullptr;
     }
-    if (!cf::CCharVoiceMan::dispatchById(0xA0, 1)) {
+    if (!cf::CCharVoiceMan::claimChannel(0xA0, 1)) {
         return nullptr;
     }
-    RequestVoicePlayback(actorVoice(actor), voiceId, 0xA0);
+    RequestVoicePlayback(asSpeaker(actor), voiceId, 0xA0);
     return nullptr;
 }
 
-int PickVoiceTarget(cf::CfObjectActor* actor) {
+// Shulk sometimes calls the member that his art is for.
+int selectTargetedArtsVoice(cf::CfObjectActor* actor) {
     cf::CfObjectPc* pc = getCfObjectPc(findObjectById(actor->getSelectedMove()->mTargetId));
     if (pc == nullptr) {
         return -1;
     }
-    if (!actor->getSelectedMove()->isArtsActive()) {
+    if (!actor->getSelectedMove()->isSupportArts()) {
         return -1;
     }
     if (ml::math::mtRand(100) >= 25) {
@@ -83,62 +83,63 @@ int PickVoiceTarget(cf::CfObjectActor* actor) {
     }
     int speaker = getVoiceMemberId(actor);
     int other = getVoiceMemberId(pc);
-    if (speaker == 1 && other == 3) {
+    if (speaker == cf::CHARA_SHULK && other == cf::CHARA_FIORA) {
         return 0x8FD;
     }
-    if (speaker == 1 && other == 2) {
+    if (speaker == cf::CHARA_SHULK && other == cf::CHARA_REYN) {
         return 0x8FE;
     }
-    if (speaker == 1 && other == 4) {
+    if (speaker == cf::CHARA_SHULK && other == cf::CHARA_DUNBAN) {
         return 0x8FF;
     }
     return -1;
 }
 
-int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
-    int sub = voiceTargetSubState(actor);
-    if (!(0x10 <= sub && sub <= 0x1F)) {
+// The line of an art (action 0x10 to 0x1F). The player character uses the second set of lines every other time.
+int selectArtsVoice(cf::CfObjectActor* actor) {
+    int actionNo = getActionNo(actor);
+    if (!(0x10 <= actionNo && actionNo <= 0x1F)) {
         return -1;
     }
-    if (isQueueVoiceMode(actor)) {
-        cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
-        if (equip == nullptr) {
+    if (isEarlyFioraMember(actor)) {
+        cf::CAttackParam* art = actor->getSelectedMove()->mArts;
+        if (art == nullptr) {
             return -1;
         }
-        sub = equip->mIdx + 0x10;
+        actionNo = art->mIdx + 0x10;
     }
     if (getVoiceMemberId(actor) == 10) {
-        cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
-        if (equip == nullptr) {
+        cf::CAttackParam* art = actor->getSelectedMove()->mArts;
+        if (art == nullptr) {
             return -1;
         }
-        sub = equip->mIdx + 0x10;
+        actionNo = art->mIdx + 0x10;
     }
-    bool loud = true;
-    if (actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
-        loud = false;
+    bool firstSet = true;
+    if (asSpeaker(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
+        firstSet = false;
     }
-    if (getVoiceMemberId(actor) == 1) {
-        if (sub == 0x11) {
-            loud = true;
+    if (getVoiceMemberId(actor) == cf::CHARA_SHULK) {
+        if (actionNo == 0x11) {
+            firstSet = true;
         }
-        if (sub == 0x1C) {
-            loud = true;
+        if (actionNo == 0x1C) {
+            firstSet = true;
         }
-        if (sub == 0x1D) {
-            loud = true;
+        if (actionNo == 0x1D) {
+            firstSet = true;
         }
     }
-    if (loud) {
-        int voiceId = sub + 0xDB1;
-        if (isRowOneMode(actor)) {
+    if (firstSet) {
+        int voiceId = actionNo + 0xDB1;
+        if (isDunbanWithWeaponType1(actor)) {
             if (voiceId == 0xDC1) {
                 voiceId = 0xDD5;
             } else if (voiceId == 0xDC2) {
                 voiceId = 0xDD6;
             }
         }
-        if (isQueueVoiceMode(actor)) {
+        if (isEarlyFioraMember(actor)) {
             if (voiceId == 0xDC1) {
                 voiceId = 0xDD5;
             } else if (voiceId == 0xDC2) {
@@ -151,15 +152,15 @@ int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
         }
         return voiceId;
     } else {
-        int voiceId = sub + 0xD9D;
-        if (isRowOneMode(actor)) {
+        int voiceId = actionNo + 0xD9D;
+        if (isDunbanWithWeaponType1(actor)) {
             if (voiceId == 0xDAD) {
                 voiceId = 0xDBC;
             } else if (voiceId == 0xDAE) {
                 voiceId = 0xDB5;
             }
         }
-        if (isQueueVoiceMode(actor)) {
+        if (isEarlyFioraMember(actor)) {
             if (voiceId == 0xDAD) {
                 voiceId = 0xDB5;
             } else if (voiceId == 0xDAE) {
@@ -174,91 +175,93 @@ int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
     }
 }
 
-int SelectBattleVoice(cf::CfObjectActor* actor) {
-    bool loud = true;
-    if (actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
-        loud = false;
+// The line of a talent art (action 7 to 14).
+int selectTalentArtsVoice(cf::CfObjectActor* actor) {
+    bool firstSet = true;
+    if (asSpeaker(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
+        firstSet = false;
     }
-    int mode = getVoiceMemberId(actor);
-    int sub = voiceTargetSubState(actor);
-    if (!(7 <= sub && sub <= 14)) {
+    int memberId = getVoiceMemberId(actor);
+    int actionNo = getActionNo(actor);
+    if (!(7 <= actionNo && actionNo <= 14)) {
         return -1;
     }
-    if (!isVoiceMemberId(mode)) {
+    if (!isVoiceMemberId(memberId)) {
         return -1;
     }
-    switch (mode) {
+    switch (memberId) {
     case cf::CHARA_SHULK:
-        if (sub == 7) {
-            // One-shot latch on the voice manager: reading it clears it.
-            bool latched;
-            if (spCharVoiceMan->mFieldFlag) {
-                spCharVoiceMan->mFieldFlag = 0;
-                latched = true;
+        if (actionNo == 7) {
+            // The special line of the story comes once.
+            bool isStoryLine;
+            if (spCharVoiceMan->mStoryLinePending) {
+                spCharVoiceMan->mStoryLinePending = 0;
+                isStoryLine = true;
             } else {
-                latched = false;
+                isStoryLine = false;
             }
-            if (latched) {
+            if (isStoryLine) {
                 return 0xBBB;
             }
-            return loud ? 0xDBD : 0xDD2;
-        } else if (sub == 8) {
-            return loud ? 0xDD1 : 0xDB3;
+            return firstSet ? 0xDBD : 0xDD2;
+        } else if (actionNo == 8) {
+            return firstSet ? 0xDD1 : 0xDB3;
         }
         break;
     case cf::CHARA_REYN:
-        if (sub == 7) {
+        if (actionNo == 7) {
             if (!actor->isStatusActive(cf::BATTLE_STATUS_HATE_AROUND)) {
-                return loud ? 0xDD1 : 0xDBD;
+                return firstSet ? 0xDD1 : 0xDBD;
             }
-            return loud ? 0xDD2 : 0xDBD;
+            return firstSet ? 0xDD2 : 0xDBD;
         }
         break;
     case cf::CHARA_FIORA: {
-        if (isQueueVoiceMode(actor)) {
-            return loud ? 0xDD9 : 0xDAD;
+        if (isEarlyFioraMember(actor)) {
+            return firstSet ? 0xDD9 : 0xDAD;
         }
-        cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
-        if (equip != nullptr) {
-            switch (equip->mArtsId) {
-            case 0x77: return loud ? 0xDD1 : 0xDBF;
-            case 0x78: return loud ? 0xDD2 : 0xDBD;
-            case 0x79: return loud ? 0xDD3 : 0xDAD;
-            case 0x7A: return loud ? 0xDD4 : 0xDBE;
-            case 0x7B: return loud ? 0xDD1 : 0xDBF;
-            case 0x7C: return loud ? 0xDD2 : 0xDBD;
-            case 0x7D: return loud ? 0xDD3 : 0xDAD;
-            case 0x7E: return loud ? 0xDD4 : 0xDBE;
-            case 0x7F: return loud ? 0xDD3 : 0xDAD;
+        cf::CAttackParam* art = actor->getSelectedMove()->mArts;
+        if (art != nullptr) {
+            switch (art->mArtsId) {
+            case 0x77: return firstSet ? 0xDD1 : 0xDBF;
+            case 0x78: return firstSet ? 0xDD2 : 0xDBD;
+            case 0x79: return firstSet ? 0xDD3 : 0xDAD;
+            case 0x7A: return firstSet ? 0xDD4 : 0xDBE;
+            case 0x7B: return firstSet ? 0xDD1 : 0xDBF;
+            case 0x7C: return firstSet ? 0xDD2 : 0xDBD;
+            case 0x7D: return firstSet ? 0xDD3 : 0xDAD;
+            case 0x7E: return firstSet ? 0xDD4 : 0xDBE;
+            case 0x7F: return firstSet ? 0xDD3 : 0xDAD;
             }
         }
         break;
     }
     case cf::CHARA_DUNBAN:
-        if (7 <= sub && sub <= 10) {
-            return sub + 0xDCA;
+        if (7 <= actionNo && actionNo <= 10) {
+            return actionNo + 0xDCA;
         }
         break;
     case cf::CHARA_SHARLA:
-        if (sub >= 7 && sub <= 8) {
-            return loud ? 0xDD1 : 0xDBD;
+        if (actionNo >= 7 && actionNo <= 8) {
+            return firstSet ? 0xDD1 : 0xDBD;
         }
         break;
     case cf::CHARA_RIKI:
-        if (sub == 7) {
+        if (actionNo == 7) {
             return 0xDD1;
         }
         break;
     case cf::CHARA_MELIA:
-        if (8 <= sub && sub <= 13) {
-            return loud ? sub + 0xDCC : 0xDBE;
+        if (8 <= actionNo && actionNo <= 13) {
+            return firstSet ? actionNo + 0xDCC : 0xDBE;
         }
         break;
     }
     return -1;
 }
 
-cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor) {
+// A party member attacks without an art (action 1 to 6). Always returns nullptr.
+cf::CVS_THREAD* playAttackVoice(cf::CfObjectActor* actor) {
     if (!(actor->mKindFlags & cf::CfObject::KIND_PC)) {
         return nullptr;
     }
@@ -268,13 +271,13 @@ cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor) {
     if (actor->mTarget[0] == nullptr) {
         return nullptr;
     }
-    int sub = actor->mTarget[0]->mInput->mActionNo;
-    if (!(1 <= sub && sub <= 6)) {
+    int actionNo = actor->mTarget[0]->mInput->mActionNo;
+    if (!(1 <= actionNo && actionNo <= 6)) {
         return nullptr;
     }
-    if (!cf::CCharVoiceMan::dispatchById(0x122, 1)) {
+    if (!cf::CCharVoiceMan::claimChannel(0x122, 1)) {
         return nullptr;
     }
-    RequestVoicePlayback(actorVoice(actor), ml::math::mtRand(3) + 0xD49, 0x122);
+    RequestVoicePlayback(asSpeaker(actor), ml::math::mtRand(3) + 0xD49, 0x122);
     return nullptr;
 }

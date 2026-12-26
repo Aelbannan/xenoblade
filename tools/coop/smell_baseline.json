@@ -41,7 +41,7 @@
  ],
  "tus": {
   "(whole tree)": {
-   "dup_tree": 7339
+   "dup_tree": 7472
   },
   "include/build_settings.h": {},
   "include/compat.h": {
@@ -1444,7 +1444,7 @@
   "src/kyoshin/CArtsInfo.hpp": {},
   "src/kyoshin/CArtsList.cpp": {
    "bare_case": 18,
-   "dup_block": 56
+   "dup_block": 108
   },
   "src/kyoshin/CArtsList.hpp": {
    "offset_name": 2
@@ -1540,7 +1540,7 @@
   "src/kyoshin/CItemBoxGrid_Color.hpp": {},
   "src/kyoshin/CItemBoxInfo.cpp": {
    "bare_case": 19,
-   "dup_block": 2060
+   "dup_block": 2074
   },
   "src/kyoshin/CItemBoxInfo.hpp": {
    "dup_block": 84
@@ -1551,7 +1551,6 @@
   },
   "src/kyoshin/CItemBoxLine.hpp": {},
   "src/kyoshin/CKizunaTalkList.cpp": {
-   "bare_case": 4,
    "dup_block": 30
   },
   "src/kyoshin/CKizunaTalkList.hpp": {},
@@ -1624,7 +1623,7 @@
   },
   "src/kyoshin/CPcKizunaChart.cpp": {},
   "src/kyoshin/CPcKizunagram.cpp": {
-   "dup_block": 40
+   "dup_block": 44
   },
   "src/kyoshin/CPcKizunagram.hpp": {
    "offset_name": 1
@@ -1806,7 +1805,7 @@
   "src/kyoshin/action/CActParamData.hpp": {},
   "src/kyoshin/cf/CActParamAnimGame.cpp": {
    "dup_block": 36,
-   "raw_mask": 3
+   "raw_mask": 2
   },
   "src/kyoshin/cf/CActParamAnimGame.hpp": {},
   "src/kyoshin/cf/CArtsComboTimer.cpp": {},
@@ -2002,7 +2001,6 @@
   "src/kyoshin/cf/CfMapObjList.cpp": {},
   "src/kyoshin/cf/CfMapObjList.hpp": {},
   "src/kyoshin/cf/CfNandManager.cpp": {
-   "bare_case": 11,
    "c_style_prim_ptr_cast": 14,
    "c_style_ptr_cast": 3,
    "dup_block": 34,
@@ -2119,8 +2117,7 @@
   "src/kyoshin/cf/CtrlNpc.cpp": {},
   "src/kyoshin/cf/CtrlNpc.hpp": {},
   "src/kyoshin/cf/CtrlObjectParam.cpp": {
-   "dup_block": 28,
-   "raw_mask": 2
+   "dup_block": 28
   },
   "src/kyoshin/cf/CtrlObjectParam.hpp": {
    "offset_name": 6
@@ -2201,7 +2198,7 @@
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
    "memset_this": 1,
-   "raw_mask": 4
+   "raw_mask": 1
   },
   "src/kyoshin/cf/object/CActorParam.hpp": {
    "bare_case": 6,
@@ -2446,7 +2443,7 @@
   "src/kyoshin/makecrystal/CMenuMakeCrystal.cpp": {},
   "src/kyoshin/makecrystal/CMenuMakeCrystal.hpp": {},
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
-   "bare_case": 14,
+   "bare_case": 6,
    "dup_block": 170,
    "reinterpret_cast": 2
   },
@@ -2486,7 +2483,7 @@
   "src/kyoshin/menu/CMenuCollepedia.cpp": {},
   "src/kyoshin/menu/CMenuCollepedia.hpp": {},
   "src/kyoshin/menu/CMenuEnemyState.cpp": {
-   "dup_block": 38
+   "dup_block": 62
   },
   "src/kyoshin/menu/CMenuEnemyState.hpp": {
    "offset_name": 2
@@ -2598,7 +2595,8 @@
   },
   "src/kyoshin/menu/CMenuUpdate.hpp": {},
   "src/kyoshin/menu/CMenuVision.cpp": {
-   "bare_case": 57
+   "bare_case": 57,
+   "dup_block": 24
   },
   "src/kyoshin/menu/CMenuVision.hpp": {},
   "src/kyoshin/menu/CMenuZeal.cpp": {
@@ -7340,6 +7338,54 @@
    "to": 7345,
    "date": "2026-12-26",
    "reason": "the openings of onCancel and onConfirm of CCollepedia.cpp were always copies and are equal text now, one wrote != 0 behind isOpened() and the other did not; the compiler does not inline a common helper"
+  },
+  {
+   "tu": "src/kyoshin/CItemBoxInfo.cpp",
+   "metric": "dup_block",
+   "from": 2060,
+   "to": 2074,
+   "date": "2026-12-26",
+   "reason": "blocks that were always copies are equal text now, their locals had different names before"
+  },
+  {
+   "tu": "src/kyoshin/CPcKizunagram.cpp",
+   "metric": "dup_block",
+   "from": 40,
+   "to": 44,
+   "date": "2026-12-26",
+   "reason": "blocks that were always copies are equal text now, their locals had different names before"
+  },
+  {
+   "tu": "src/kyoshin/CArtsList.cpp",
+   "metric": "dup_block",
+   "from": 56,
+   "to": 108,
+   "date": "2026-12-26",
+   "reason": "two pairs of blocks in the confirm and cancel code were always copies and are equal text now, their locals had different names before"
+  },
+  {
+   "tu": "src/kyoshin/menu/CMenuEnemyState.cpp",
+   "metric": "dup_block",
+   "from": 38,
+   "to": 62,
+   "date": "2026-12-26",
+   "reason": "the ends of the two branches that fill the target panel were always copies and are equal text now, a local had two names before"
+  },
+  {
+   "tu": "src/kyoshin/menu/CMenuVision.cpp",
+   "metric": "dup_block",
+   "from": 0,
+   "to": 24,
+   "date": "2026-12-26",
+   "reason": "the openings of Move and cbRenderBefore were always copies and are equal text now, the yes or no local had two names before"
+  },
+  {
+   "tu": "(whole tree)",
+   "metric": "dup_tree",
+   "from": 7339,
+   "to": 7472,
+   "date": "2026-12-26",
+   "reason": "the blocks of the five files above, and the stick scrolling of CMenuMapSelect and CMenuMapSelectSC, which are equal text now"
   }
  ]
 }

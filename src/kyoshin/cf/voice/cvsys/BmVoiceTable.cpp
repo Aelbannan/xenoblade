@@ -1,29 +1,31 @@
-// Voices of the battle events: the table and the functions that draw from it. The name of the file is a guess. Taken
-// for a file of its own: CVS_THREAD_BATTLE_MAIN.cpp calls even its small functions, and only this part uses the table.
+// The voices of the enemies who have some of their own: the table and the functions that draw from it. The name of the
+// file is a guess. Taken for a file of its own: CVS_THREAD_BATTLE_MAIN.cpp calls even its small functions, and only this
+// part uses the table.
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 #include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
 #include "kyoshin/cf/voice/cvsys/BmVoiceTable.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
 
-// The voices of one battle event. Each pool ends with its size or before a number below 1.
+// The voices of one enemy. Each pool ends with its size or before a number below 1.
 // name-guess
-struct VoiceIdListEntry {
-    s32 id;             // 0x00 event, 0 ends the table
-    s16 start[1];       // 0x04
-    s16 attack[2];      // 0x06
-    s16 special[1];     // 0x0A
-    s16 poolB[1];       // 0x0C
-    s16 weapon[8][2];   // 0x0E by the kind of the current move
-    s16 ratio[4];       // 0x2E below 90, 80, 50 and 20 percent
-    s16 gated[1];       // 0x36
-    s16 poolC[1];       // 0x38
+struct EnemyVoices {
+    s32 enemyId;             // 0x00 character id, 0 ends the table
+    s16 battleBegin[1];       // 0x04
+    s16 hit[2];      // 0x06
+    s16 heavyHit[1];     // 0x0A
+    s16 death[1];       // 0x0C
+    s16 arts[8][2];   // 0x0E by the number of the art
+    s16 hp[4];       // 0x2E below 90, 80, 50 and 20 percent
+    s16 monadoHit[1];       // 0x36
+    s16 visionBreak[1];       // 0x38
     s16 pad_3A;         // 0x3A
 };
 
-// name-guess: 22 events, ended by id 0.
-VoiceIdListEntry bmVoiceIdTable[24] = {
+// 22 enemies, then the end of the table and a further empty entry. name-guess
+EnemyVoices sEnemyVoices[24] = {
     { 268, { 211 }, { 201, 202 }, { 203 }, { -1 },
       { { 205, 206 }, { 205, 206 }, { 205, 206 }, { 205, 206 }, { 205, 206 }, { 205, 206 }, { -1, -1 }, { -1, -1 } },
       { -1, -1, -1, -1 }, { -1 }, { -1 }, 0 },
@@ -98,11 +100,11 @@ VoiceIdListEntry bmVoiceIdTable[24] = {
       { 0, 0, 0, 0 }, { 0 }, { 0 }, 0 },
 };
 
-// The entry for the event of an actor, or null.
-static __inline VoiceIdListEntry* bmFindEntry(cf::CfObjectActor* owner) {
+// The entry of an enemy, or null.
+static __inline EnemyVoices* bmFindEntry(cf::CfObjectActor* owner) {
     int cur;
-    VoiceIdListEntry* p = bmVoiceIdTable;
-    while ((cur = p->id) != 0) {
+    EnemyVoices* p = sEnemyVoices;
+    while ((cur = p->enemyId) != 0) {
         if (cur == (s32)owner->mDataIndex)
             return p;
         p++;
@@ -119,100 +121,95 @@ static inline int bmDrawVoice(const s16* pool, int size) {
     return pool[ml::math::mtRand(n)];
 }
 
-// Draws the opening voice of the current event; -1 when there is none.
-int findBattleVoiceA(cf::CfObjectActor* owner) {
-    VoiceIdListEntry* e = bmFindEntry(owner);
+// The functions return -1 when there is no voice.
+int findEnemyBattleBeginVoice(cf::CfObjectActor* owner) {
+    EnemyVoices* e = bmFindEntry(owner);
     if (e == nullptr)
         return -1;
-    return bmDrawVoice(e->start, 1);
+    return bmDrawVoice(e->battleBegin, 1);
 }
 
-// Draws a voice for the current event. The pool depends on the state of `handle` and
-// on `id`.
-int findGatedBattleVoice(cf::CfObjectActor* thread,
-                             cf::CfObjectActor* handle, int id) {
-    VoiceIdListEntry* e = bmFindEntry(thread);
+int findEnemyHitVoice(cf::CfObjectActor* owner,
+                             cf::CfObjectActor* attacker, int heavy) {
+    EnemyVoices* e = bmFindEntry(owner);
     if (e == nullptr)
         return -1;
 
-    // A party member in state 1 whose current motion is 0x10 to 0x17.
-    int gated;
-    if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) {
-        gated = 0;
-    } else if (getVoiceMemberId(handle) != 1) {
-        gated = 0;
+    // Shulk with one of the arts of the Monado (action 0x10 to 0x17).
+    int isMonadoHit;
+    if (!(attacker->mKindFlags & cf::CfObject::KIND_PC)) {
+        isMonadoHit = 0;
+    } else if (getVoiceMemberId(attacker) != cf::CHARA_SHULK) {
+        isMonadoHit = 0;
     } else {
-        int st = handle->mTarget[0]->mInput->mActionNo;
-        if (st < 0x10 || 0x17 < st)
-            gated = 0;
+        int actionNo = attacker->mTarget[0]->mInput->mActionNo;
+        if (actionNo < 0x10 || 0x17 < actionNo)
+            isMonadoHit = 0;
         else
-            gated = 1;
+            isMonadoHit = 1;
     }
 
-    if (gated != 0) {
-        s16 pick = bmDrawVoice(e->gated, 1);
+    if (isMonadoHit != 0) {
+        s16 pick = bmDrawVoice(e->monadoHit, 1);
         if (pick > 0)
             return pick;
     }
 
-    if (id != 0) {
-        return bmDrawVoice(e->special, 1);
+    if (heavy != 0) {
+        return bmDrawVoice(e->heavyHit, 1);
     }
 
-    return bmDrawVoice(e->attack, 2);
+    return bmDrawVoice(e->hit, 2);
 }
 
-// Draws a voice from pool B of the current event.
-int findBattleVoiceB(cf::CfObjectActor* owner) {
-    VoiceIdListEntry* e = bmFindEntry(owner);
+int findEnemyDeathVoice(cf::CfObjectActor* owner) {
+    EnemyVoices* e = bmFindEntry(owner);
     if (e == nullptr)
         return -1;
-    return bmDrawVoice(e->poolB, 1);
+    return bmDrawVoice(e->death, 1);
 }
 
-// Draws a voice from the pool that belongs to the weapon of the actor's current move;
-// -1 when its target is not in a fitting state (0x10..0x18).
-int findEquipBattleVoice(cf::CfObjectActor* owner) {
-    VoiceIdListEntry* p = bmFindEntry(owner);
+// The voice of the art that the enemy uses (action 0x10 to 0x18).
+int findEnemyArtsVoice(cf::CfObjectActor* owner) {
+    EnemyVoices* p = bmFindEntry(owner);
     if (p == nullptr)
         return -1;
 
     cf::CActParamAnimGame* target = owner->mTarget[0];
     if (target == nullptr)
         return -1;
-    CActInput* inner = target->mInput;
-    int state = inner->mActionNo;
-    if (!(0x10 <= state && state <= 0x18))
+    CActInput* input = target->mInput;
+    int actionNo = input->mActionNo;
+    if (!(0x10 <= actionNo && actionNo <= 0x18))
         return -1;
 
-    cf::CAttackParam* equip = owner->getSelectedMove()->mArts;
-    if (equip == nullptr)
+    cf::CAttackParam* art = owner->getSelectedMove()->mArts;
+    if (art == nullptr)
         return -1;
 
-    return bmDrawVoice(p->weapon[equip->mIdx], 2);
+    return bmDrawVoice(p->arts[art->mIdx], 2);
 }
 
-// The voice for how much of the gauge is left after it changed by `change`: one per
-// threshold that is crossed.
-int findRatioBattleVoice(cf::CfObjectActor* owner, int change) {
-    VoiceIdListEntry* p = bmFindEntry(owner);
+// The voice for the share of HP that the change leaves: one for each threshold that is crossed.
+int findEnemyHpVoice(cf::CfObjectActor* owner, int change) {
+    EnemyVoices* p = bmFindEntry(owner);
     if (p == nullptr)
         return -1;
 
-    float num = owner->getMaxHp();
-    float den = owner->getHp();
-    float ratio = ((float)change + den) / num;
-    // The share before the change: only thresholds between the two count.
-    float c = owner->getHpRatio();
+    float maxHp = owner->getMaxHp();
+    float oldHp = owner->getHp();
+    float ratio = ((float)change + oldHp) / maxHp;
+    // Only thresholds between the two shares count.
+    float oldRatio = owner->getHpRatio();
 
     int idx;
-    if (ratio < 0.2f && 0.2f <= c)
+    if (ratio < 0.2f && 0.2f <= oldRatio)
         idx = 3;
-    else if (ratio < 0.5f && 0.5f <= c)
+    else if (ratio < 0.5f && 0.5f <= oldRatio)
         idx = 2;
-    else if (ratio < 0.8f && 0.8f <= c)
+    else if (ratio < 0.8f && 0.8f <= oldRatio)
         idx = 1;
-    else if (ratio < 0.9f && 0.9f <= c)
+    else if (ratio < 0.9f && 0.9f <= oldRatio)
         idx = 0;
     else
         idx = -1;
@@ -221,19 +218,18 @@ int findRatioBattleVoice(cf::CfObjectActor* owner, int change) {
         return -1;
     if (4 <= idx)
         return -1;
-    return p->ratio[idx];
+    return p->hp[idx];
 }
 
-// Draws a voice from pool C of the current event.
-int findBattleVoiceC(cf::CfObjectActor* owner) {
-    VoiceIdListEntry* e = bmFindEntry(owner);
+int findEnemyVisionBreakVoice(cf::CfObjectActor* owner) {
+    EnemyVoices* e = bmFindEntry(owner);
     if (e == nullptr)
         return -1;
-    return bmDrawVoice(e->poolC, 1);
+    return bmDrawVoice(e->visionBreak, 1);
 }
 
-// Whether the actor may speak and the table has an entry for its event.
-bool hasBattleVoice(cf::CfObjectActor* owner) {
+// Whether the actor is an enemy with voices of its own.
+bool hasEnemyVoices(cf::CfObjectActor* owner) {
     if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return false;
     return bmFindEntry(owner) != nullptr;

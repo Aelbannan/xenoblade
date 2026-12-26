@@ -249,7 +249,7 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
     return slot->id;
 }
 
-// isStreamActive - Check if stream ID is active.
+// Whether the stream still has its slot.
 bool CLibCriStreamingPlay::isStreamActive(u32 id) {
     StreamEntry* entries = spInstance->mEntries;
 
@@ -270,7 +270,6 @@ void CLibCriStreamingPlay::stopStream(int id) {
     }
 }
 
-// stopAllStreams - Stop all streams
 void CLibCriStreamingPlay::stopAllStreams() {
     StreamEntry* entry = spInstance->mEntries;
 
@@ -279,7 +278,7 @@ void CLibCriStreamingPlay::stopAllStreams() {
     }
 }
 
-// setStreamPause - Update stream pause/volume state.
+// Pauses or resumes a stream; its volume is sent again.
 void CLibCriStreamingPlay::setStreamPause(int id, int pause) {
     StreamEntry* entry = findStream(id);
 
@@ -295,14 +294,13 @@ void CLibCriStreamingPlay::setStreamPause(int id, int pause) {
     }
 }
 
-// getStreamPosition - Get playback position.
 int CLibCriStreamingPlay::getStreamPosition(int id) {
     StreamEntry* entry = findStream(id);
 
     return entry != nullptr ? (int)entry->playbackPosition : 0;
 }
 
-// wkUpdate - Main update loop for all streams
+// Runs the fades, drops the streams that have ended and tracks the positions.
 void CLibCriStreamingPlay::wkUpdate() {
     StreamEntry* entry = mEntries;
 
@@ -396,14 +394,12 @@ void CLibCriStreamingPlay::wkUpdate() {
     }
 }
 
-// wkStandbyLogin - Just calls base class (tail call)
 bool CLibCriStreamingPlay::wkStandbyLogin() {
     return CWorkThread::wkStandbyLogin();
 }
 
-// wkStandbyLogout - Cleanup all streams on logout
 bool CLibCriStreamingPlay::wkStandbyLogout() {
-    // Work queue must be empty (self-referencing list head) before logout.
+    // The children have to be gone before the logout.
     if (mChildren.empty()) {
         stopAllStreams();
         return CWorkThread::wkStandbyLogout();
@@ -411,10 +407,7 @@ bool CLibCriStreamingPlay::wkStandbyLogout() {
     return false;
 }
 
-// OnPauseTrigger - Handle pause/unpause.
-// Bumps the global pause counter, then refreshes every active slot's pause
-// state and output volume. The pause counter is read back through the global
-// singleton inside the loop, and the dB-volume table lookup is inlined here.
+// Counts the global pauses and sends the pause state and the volume of every stream again.
 void CLibCriStreamingPlay::OnPauseTrigger(bool paused) {
 
     if (paused) {
@@ -462,7 +455,7 @@ void CLibCriStreamingPlay::setStreamVolumeScale(int id, float volume) {
     }
 }
 
-// fadeStreamVolume - Start a volume fade.
+// Starts a volume fade.
 // `action` is what happens to the stream when the fade ends.
 void CLibCriStreamingPlay::fadeStreamVolume(int id, float volume, float fadeTime, int action) {
     if (fadeTime <= 0.0f) {
@@ -526,7 +519,7 @@ void CLibCriStreamingPlay::onException() {
     stopAllStreams();
 }
 
-// calcStreamBufferSize - Calculate buffer size for stream.
+// Size of the work buffer of a stream.
 int CLibCriStreamingPlay::calcStreamBufferSize(int ch) {
     return (((ch ? 1 : 2) * 25000 * (sStreamSampleRate / 1000) / 44 * 6 + 0x800) & ~0x7FF) + 100 +
            (ch ? 1 : 2) * 24768;
@@ -560,10 +553,6 @@ bool CLibCriStreamingPlay::isStreamPaused(u32 id) {
     return (flow | (bits | bit1)) != 0;
 }
 
-// --- Unit data ---
-// The vtable, RTTI and status strings are compiler-emitted; what is left are the
-// tables and singletons the code reads.
 
-// Streaming singletons
 CLibCriStreamingPlay* CLibCriStreamingPlay::spInstance;
 u8* CLibCriStreamingPlay::spAhxBuffer;

@@ -11,7 +11,7 @@
 #include "monolib/scn/CScnNw4r.hpp"
 #include "monolib/effect/EffectScene.hpp"
 
-// [.bss] 0x8065FCA0-0x8065FD00: fade-start and current fog snapshots.
+// The fog a fade starts from, and the current fog.
 nw4r::g3d::FogData sTrailFogBackup;
 nw4r::g3d::FogData sTrailFogCur;
 
@@ -56,7 +56,7 @@ void CETrailLight::Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color,
         refBright = 0.99f;
     }
 
-    // Clamp the light index through a float round-trip (retail does the same).
+    // Keep the attenuation function in GX_DA_GENTLE .. GX_DA_STEEP; retail goes through a float.
     f32 fm = (f32)mode;
     if (fm < 1.0f) {
         fm = 1.0f;
@@ -76,7 +76,6 @@ void CETrailLight::Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color,
 }
 
 void Trail_SnapFog(CScn* scene) {
-    // -1 stays live in a register across both lookups; 0 is rematerialized.
     s32 invalid = -1;
     sActiveSceneRoot = scene;
     sTrailFogIndex = invalid;
@@ -85,7 +84,6 @@ void Trail_SnapFog(CScn* scene) {
 
     copyFogParams(sTrailFogBackup, getScnG3dRoot(scene)->GetFog(0));
 
-    // Retail re-reads the global for the second lookup.
     copyFogParams(sTrailFogCur, getScnG3dRoot(sActiveSceneRoot)->GetFog(0));
 }
 
@@ -115,6 +113,6 @@ CScn* sActiveSceneRoot; // scene whose fog is being tracked
 s32 sFogFadeFrames;
 GXColor sFogOverrideColor;
 
-// [.sdata] 0x80663B38-0x80663B40: current fog index + fog-active flag.
+// The fog in use (-1 = none yet), and whether the frame draws the scene whose fog is tracked.
 s32 sTrailFogIndex = -1;
 bool sSceneIsActiveRoot = true;

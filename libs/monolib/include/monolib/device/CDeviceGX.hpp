@@ -91,5 +91,5 @@ private:
     static GXPixelFmt pixelFormat;
     static int gxHeapSize;
     static float sCostTime;
-    static const char* someString;
+    static const char* sGpCostName; // name-guess
 };

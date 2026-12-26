@@ -7,12 +7,12 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
-// A row of the table: character, speaker and voice.
-struct OrderConfigEntry {
-    s32 key;           // +0x00
-    s16 subStateIndex; // +0x04
-    s16 voiceId;       // +0x06
+// What a party member says when a battle against an enemy starts. name-guess
+struct EncounterVoice {
+    s32 enemyId;  // +0x00 enemy list row, 0 ends the table
+    s16 memberId; // +0x04 the speaker, see getVoiceMemberId
+    s16 voiceId;  // +0x06
 };
 
-extern OrderConfigEntry sOrderConfigTable[];
+extern EncounterVoice sEncounterVoices[];
 

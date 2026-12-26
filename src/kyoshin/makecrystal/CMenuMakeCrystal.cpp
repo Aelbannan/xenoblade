@@ -48,11 +48,11 @@ void CMenuMakeCrystal::Init() {
 
 void CMenuMakeCrystal::Term() {
     CDeviceVI::waitForDrawDone();
-    CUICfManager::queueMiniMap();
+    CUICfManager::createMiniMap();
     mScene->setDrawEnabled(1);
     mScene->removeRenderCB(this);
     mBgTex.release();
-    mCrystalWin.mkCrystalTeardown();
+    mCrystalWin.term();
     sInstance = nullptr;
     cf::CfGameManager::setTimeStop(0);
 }
@@ -61,7 +61,7 @@ void CMenuMakeCrystal::Move() {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
 
-    if (mCrystalWin.mkCrystalIsBusyState() == 0) {
+    if (mCrystalWin.isBusy() == 0) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 btn;
         // Button bit depends on the controller type (classic vs Wii).
@@ -82,7 +82,7 @@ void CMenuMakeCrystal::Move() {
 
     switch (mState) {
     case MENU_MAKE_CRYSTAL_LOAD:
-        MakeCrystalInitWin();
+        stepLoad();
         break;
     case MENU_MAKE_CRYSTAL_BUILT:
         mState = MENU_MAKE_CRYSTAL_RUN;
@@ -98,7 +98,7 @@ void CMenuMakeCrystal::Move() {
     }
 
     mBgTex.update();
-    mCrystalWin.mkCrystalTick();
+    mCrystalWin.update();
 }
 
 void CMenuMakeCrystal::cbRenderBefore(CScn*) {
@@ -135,9 +135,9 @@ CScn* CMenuMakeCrystal::getScene() {
     return nullptr;
 }
 
-void CMenuMakeCrystal::MakeCrystalInitWin() {
+void CMenuMakeCrystal::stepLoad() {
     if (mBgTex.isLoaded()) {
-        mCrystalWin.mkCrystalBuildWin();
+        mCrystalWin.init();
         mState = MENU_MAKE_CRYSTAL_BUILT;
     }
 }

@@ -115,7 +115,7 @@ int CMdlMouth::applyToNode(u32 nodeId, nw4r::g3d::ChrAnmResult* res) {
     }
     nw4r::math::VEC3 v;
     f32 o = mPhase;
-    f32 s = nw4r::math::SinFIdx(40.743664f * o);
+    f32 s = nw4r::math::SinRad(o);
     mOpen = mAmplitude * s * mScale;
     res->GetRotateDeg(&v);
     v.z = 33.0f * mOpen + v.z;
@@ -145,7 +145,7 @@ void CMdlMouth::applyToMaterial() {
         }
     }
     f32 o = mPhase;
-    f32 s = nw4r::math::SinFIdx(40.743664f * o);
+    f32 s = nw4r::math::SinRad(o);
     mOpen = mAmplitude * s * mScale;
     s32 idx = (s32)(4.0f * mOpen);
     if ((u32)idx >= 3) {

@@ -9,7 +9,7 @@
 class CEventFile;
 class CScn;
 
-// Starts the next event sequence once the field task is idle.
+// Plays the cutscenes behind the title screen, one after the other, while FLAG_ENABLED is set.
 class CTaskGameEvt : public CTTask<CTaskGameEvt>, IWorkEvent, IScnRender {
 public:
     enum {
@@ -20,8 +20,8 @@ public:
     CTaskGameEvt(CScn* scene);
     virtual ~CTaskGameEvt();
 
-    void clearSeqState();
-    void teardownSeq();
+    void releaseSeqStart(); // lets a sequence begin that waits for the title screen
+    void endSeq();
 
     virtual void Init();
     virtual void Term();

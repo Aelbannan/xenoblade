@@ -146,7 +146,7 @@ public:
     void UpdateAnims();
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadFiles();
-    u32 GetState();
+    u32 IsReady();
     // name-guess: copies the filled slots of another page.
     void SetPage(CItemBoxPage& page) {
         for (u32 i = 0; i < 12; i++) {
@@ -156,78 +156,86 @@ public:
     }
     void Open();
     void Close();
-    void HidePanes(u16 category);
+    void ShowPanes(u16 category);
     void SetItem(u16 itemOrTarget, CItemData* data, u32 canEquip);
     void SetNamedText(int index, char* text);
     nw4r::math::VEC3 GetSlotPos(u8 index);
     void SetCounts(u8 count, u8 total);
-    void SetResultPane(bool visible);
-    void OpenPhase1();
-    void OpenPhase2();
-    void ClosePhase1();
-    void ClosePhase2();
-    struct CItemBoxCompRecord BuildCmpRecord(u16 itemId);
-    struct CItemBoxSlotFlags BuildSlotFlags(u16 item);
-    struct CItemBoxNameRecord BuildNameRec(u16 itemId, CItemData* item);
-    struct CItemBoxLabelRec GetLabelRec(u16 item);
-    struct CItemBoxSelRec BuildSelRec(u16 item);
-    struct CItemBoxSlotRecord1 BuildSlotRec(u16 itemId, CItemData* item);
-    void RenderKind2(u16 itemId, CItemData* data, u32 equipTarget);
-    void RenderDetail(u16 itemId, CItemData* record, u32 equipTarget);
-    void RenderTripleRows(u16 itemId, CItemData* record);
-    void RefreshSlotRows(u16 itemId);
-    void RenderKind3(u16 itemId, CItemData* data, u32 equipTarget);
-    void RenderLabels(u16 itemId);
-    void RenderSlotList(u16 itemId, CItemData* data);
-    void SetupSlotPanes();
-    void ResetRowPanes();
-    void ClearTripleRows();
-    void ApplySelColors();
-    void ClearQuadTexts();
-    void ClearPairTexts();
-    void ClearSlotTexts();
-    void StampSlotTex();
-    void Activate();
-    void SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip);
-    s32 CalcBonus1(u16 member, s32 damage, CItemData* data);
-    s32 CalcBonus2(u16 member, s32 damage, CItemData* data);
-    s32 GetEffect(u16 member, u32 category, CItemData* data);
+    void ShowCounts(bool visible);
+    void StepOpening();
+    void StepOpeningInfo();
+    void StepClosingInfo();
+    void StepClosing();
+    struct CItemBoxWeaponRec BuildWeaponRec(u16 itemId);
+    struct CItemBoxArmourRec BuildArmourRec(u16 item);
+    struct CItemBoxGemRec BuildGemRec(u16 itemId, CItemData* item);
+    struct CItemBoxCollectRec BuildCollectRec(u16 item);
+    struct CItemBoxArtsBookRec BuildArtsBookRec(u16 item);
+    struct CItemBoxCrystalRec1 BuildCrystalRec(u16 itemId, CItemData* item);
+    void ShowWeapon(u16 itemId, CItemData* data, u32 equipTarget);
+    void ShowArmour(u16 itemId, CItemData* record, u32 equipTarget);
+    void ShowGemSlots(u16 itemId, CItemData* record);
+    void ShowArtsBook(u16 itemId);
+    void ShowGem(u16 itemId, CItemData* data, u32 equipTarget);
+    void ShowCollectable(u16 itemId);
+    void ShowCrystal(u16 itemId, CItemData* data);
+    void ClearWeapon();
+    void ClearArmour();
+    void ClearGemSlots();
+    void ClearArtsBook();
+    void ClearGem();
+    void ClearCollectable();
+    void ClearCrystal();
+    void ShowMembers();
+    void OnFileLoaded();
+    void ShowMemberStats(u16 equipTarget, CItemData* newItem, u32 canEquip);
+    s32 CalcDamageLow(u16 member, s32 damage, CItemData* data);
+    s32 CalcDamageHigh(u16 member, s32 damage, CItemData* data);
+    s32 GetGemEffect(u16 member, u32 category, CItemData* data);
     s32 SumGemBonus(u16 member, u32 category, CItemData* candidate, s32 slot);
-    s32 GetCondStat(u16 member, u32 stat);
-    u32 TestBdatFlag(u32 member, CItemData* data);
+    s32 GetSkillBonus(u16 member, u32 stat);
+    u32 CanWearArmour(u32 member, CItemData* data);
     u32 SumArmorWeight(u16 member, u16 itemId); // name-guess
-    u32 CheckGemChain(u16 member, CItemData* data);
+    u32 HasNoGem(u16 member, CItemData* data);
 
-    CLayoutRegion mRegion1;                    // 0x04
-    CLayoutRegion mRegion2;                    // 0x14
-    CFileHandle* mFileHandle1;                     // 0x24
-    CFileHandle* mFileHandle2;                     // 0x28
+    CLayoutRegion mMemRegion;                  // 0x04
+    CLayoutRegion mIconMemRegion;              // 0x14
+    CFileHandle* mArcFile;                         // 0x24
+    CFileHandle* mIconFile;                        // 0x28
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;    // 0x2C
     nw4r::lyt::ArcResourceAccessor* mTexArcResAcc; // 0x30
     nw4r::lyt::Layout* mpLayout;                   // 0x34
     nw4r::lyt::AnimTransform* mAnimIn;             // 0x38
     nw4r::lyt::AnimTransform* mAnimInfoIn;         // 0x3C
-    /* 0x40 */ nw4r::lyt::Pane* mSlotPane0;
-    /* 0x44 */ nw4r::lyt::Pane* mSlotPane1;
-    /* 0x48 */ nw4r::lyt::Pane* mSlotPane2;
-    /* 0x4C */ nw4r::lyt::Pane* mSlotPane3;
-    /* 0x50 */ nw4r::lyt::Pane* mSlotPane4;
-    /* 0x54 */ nw4r::lyt::Pane* mSlotPane5;
-    /* 0x58 */ nw4r::lyt::Pane* mSlotPane6;
-    /* 0x5C */ nw4r::lyt::Pane* mSlotPane7;
-    /* 0x60 */ nw4r::lyt::Pane* mSlotPane8;
-    /* 0x64 */ nw4r::lyt::Pane* mSlotPane9;
-    /* 0x68 */ nw4r::lyt::Pane* mSlotPane10;
-    /* 0x6C */ nw4r::lyt::Pane* mSlotPane11;
-    /* 0x70 */ nw4r::lyt::Pane* mSlotPane12;
-    /* 0x74 */ nw4r::lyt::Pane* mSlotPane13;
-    /* 0x78 */ nw4r::lyt::Pane* mSlotPane14;
-    /* 0x7C */ nw4r::lyt::Pane* mSlotPane15;
-    /* 0x80 */ nw4r::lyt::Pane* mSlotPane16;
-    /* 0x84 */ nw4r::lyt::Pane* mSlotPane17;
-    /* 0x88 */ nw4r::lyt::Pane* mSlotPane18;
-    /* 0x8C */ nw4r::lyt::Pane* mSlotPane19;
+    /* 0x40 */ nw4r::lyt::Pane* mHpValue;
+    /* 0x44 */ nw4r::lyt::Pane* mHpLabel;
+    /* 0x48 */ nw4r::lyt::Pane* mMaxHpValue;
+    /* 0x4C */ nw4r::lyt::Pane* mHpSeparator;
+    /* 0x50 */ nw4r::lyt::Pane* mStrengthValue;
+    /* 0x54 */ nw4r::lyt::Pane* mStrengthLabel;
+    /* 0x58 */ nw4r::lyt::Pane* mAgilityValue;
+    /* 0x5C */ nw4r::lyt::Pane* mAgilityLabel;
+    /* 0x60 */ nw4r::lyt::Pane* mEtherValue;
+    /* 0x64 */ nw4r::lyt::Pane* mEtherLabel;
+    /* 0x68 */ nw4r::lyt::Pane* mAttackValue;
+    /* 0x6C */ nw4r::lyt::Pane* mAttackLabel;
+    /* 0x70 */ nw4r::lyt::Pane* mDefenseValue;
+    /* 0x74 */ nw4r::lyt::Pane* mDefenseLabel;
+    /* 0x78 */ nw4r::lyt::Pane* mEtherDefenseValue;
+    /* 0x7C */ nw4r::lyt::Pane* mEtherDefenseLabel;
+    /* 0x80 */ nw4r::lyt::Pane* mCritRateValue;
+    /* 0x84 */ nw4r::lyt::Pane* mCritRateLabel;
+    /* 0x88 */ nw4r::lyt::Pane* mGuardRateValue;
+    /* 0x8C */ nw4r::lyt::Pane* mGuardRateLabel;
     u8 mActive;                                    // 0x90
+    // Which menu the popup belongs to, also of CItemBoxInfo2 (name-guess)
+    enum Kind {
+        KIND_BOX = 0,
+        KIND_SELL = 1,
+        KIND_BUY = 2,
+        KIND_EXCHANGE = 3,
+        KIND_EQUIP = 4
+    };
     // mState, also of CItemBoxInfo2 (name-guess)
     enum State {
         STATE_CLOSED = 0,
@@ -239,13 +247,13 @@ public:
     };
 
     s32 mState;                                    // 0x94
-    u8 mCurrent;                                   // 0x98
-    u8 mVisible;                                   // 0x99
-    u8 mKind;                                      // 0x9A
+    u8 mReady;                                     // 0x98
+    u8 mIdle;                                      // 0x99 no opening or closing animation runs
+    u8 mKind;                                      // 0x9A a Kind
     GXColorS10 mHighlightBlack;                    // 0x9C name-guess
     GXColorS10 mHighlightWhite;                    // 0xA4 name-guess
-    u16 mMode;                                     // 0xAC
-    u8 mFlagAE;                                    // 0xAE
+    u16 mNpcId;                                    // 0xAC row of FLD_NpcList, for the exchange
+    u8 mShowItem;                                  // 0xAE equipment menu: the values of the item, not of the member; never set. name-guess
     CItemBoxPage mPage;                            // 0xB0
     CItemBoxPage* getPage() { return &mPage; } // name-guess
 };
@@ -261,7 +269,7 @@ public:
     void UpdateAnims();
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadFiles();
-    u32 GetState();
+    u32 IsReady();
     // name-guess: copies the filled slots of another page.
     void SetPage(CItemBoxPage& page) {
         for (u32 i = 0; i < 12; i++) {
@@ -274,78 +282,78 @@ public:
     void SetItem(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip);
     void SetNamedText(int index, char* text);
     nw4r::math::VEC3 GetSlotPos(u8 index);
-    void OpenPhase1();
-    void OpenPhase2();
-    void ClosePhase1();
-    void ClosePhase2();
-    struct CItemBoxCompRecord BuildCmpRecord(u16 itemId);
-    struct CItemBoxSlotFlags BuildSlotFlags(u16 item);
-    struct CItemBoxNameRecord BuildNameRec(u16 itemId, CItemData* item);
-    struct CItemBoxLabelRec GetLabelRec(u16 item);
-    struct CItemBoxSelRec BuildSelRec(u16 item);
-    struct CItemBoxSlotRecord BuildSlotRec(u16 itemId, CItemData* item);
-    void RenderKind2(u16 itemId, CItemData* data, u8 partyIndex);
-    void RenderDetail(u16 itemId, CItemData* data, u8 partyIndex);
-    void RefreshSlotRows(u16 itemId);
-    void RenderKind3(u16 itemId, CItemData* data, u8 partyIndex);
-    void RenderLabels(u16 itemId);
-    void RenderSlotList(u16 itemId, CItemData* item);
-    void SetupSlotPanes();
-    void ResetRowPanes();
-    void ClearTripleRows();
-    void ApplySelColors();
-    void ClearQuadTexts();
-    void ClearPairTexts();
-    void ClearSlotTexts();
-    void StampSlotTex();
-    void Activate();
-    void SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip);
-    s32 CalcBonus1(u16 member, s32 damage, u16 itemKey);
-    s32 CalcBonus2(u16 member, s32 damage, u16 itemKey);
-    u32 GetCondStat2D(u32 member);
-    s32 GetEffect(u16 pcId, u32 skillId, u16 itemId);
-    u32 GetCondStatById(u16 member, u32 skillId);
-    u32 TestBdatFlag(u32 member, u16 itemId);
+    void StepOpening();
+    void StepOpeningInfo();
+    void StepClosingInfo();
+    void StepClosing();
+    struct CItemBoxWeaponRec BuildWeaponRec(u16 itemId);
+    struct CItemBoxArmourRec BuildArmourRec(u16 item);
+    struct CItemBoxGemRec BuildGemRec(u16 itemId, CItemData* item);
+    struct CItemBoxCollectRec BuildCollectRec(u16 item);
+    struct CItemBoxArtsBookRec BuildArtsBookRec(u16 item);
+    struct CItemBoxCrystalRec BuildCrystalRec(u16 itemId, CItemData* item);
+    void ShowWeapon(u16 itemId, CItemData* data, u8 partyIndex);
+    void ShowArmour(u16 itemId, CItemData* data, u8 partyIndex);
+    void ShowArtsBook(u16 itemId);
+    void ShowGem(u16 itemId, CItemData* data, u8 partyIndex);
+    void ShowCollectable(u16 itemId);
+    void ShowCrystal(u16 itemId, CItemData* item);
+    void ClearWeapon();
+    void ClearArmour();
+    void ClearGemSlots();
+    void ClearArtsBook();
+    void ClearGem();
+    void ClearCollectable();
+    void ClearCrystal();
+    void ShowMembers();
+    void OnFileLoaded();
+    void ShowMemberStats(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip);
+    s32 CalcDamageLow(u16 member, s32 damage, u16 itemKey);
+    s32 CalcDamageHigh(u16 member, s32 damage, u16 itemKey);
+    u32 GetSkillBonus2D(u32 member);
+    s32 GetGemEffect(u16 pcId, u32 skillId, u16 itemId);
+    u32 GetSkillBonus(u16 member, u32 skillId);
+    u32 CanWearArmour(u32 member, u16 itemId);
     u32 SumArmorWeight(u16 member, u16 itemId); // name-guess
-    bool TestEquip(u16 pcId, u16 itemId);
+    bool HasNoGem(u16 pcId, u16 itemId);
 
-    CLayoutRegion mRegion1;                    // 0x04
-    CLayoutRegion mRegion2;                    // 0x14
-    CFileHandle* mFileHandle1;                     // 0x24
-    CFileHandle* mFileHandle2;                     // 0x28
+    CLayoutRegion mMemRegion;                  // 0x04
+    CLayoutRegion mIconMemRegion;              // 0x14
+    CFileHandle* mArcFile;                         // 0x24
+    CFileHandle* mIconFile;                        // 0x28
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;    // 0x2C
     nw4r::lyt::ArcResourceAccessor* mTexArcResAcc; // 0x30
     nw4r::lyt::Layout* mpLayout;                   // 0x34
     nw4r::lyt::AnimTransform* mAnimIn;             // 0x38
     nw4r::lyt::AnimTransform* mAnimInfoIn;         // 0x3C
-    /* 0x40 */ nw4r::lyt::Pane* mSlotPane0;
-    /* 0x44 */ nw4r::lyt::Pane* mSlotPane1;
-    /* 0x48 */ nw4r::lyt::Pane* mSlotPane2;
-    /* 0x4C */ nw4r::lyt::Pane* mSlotPane3;
-    /* 0x50 */ nw4r::lyt::Pane* mSlotPane4;
-    /* 0x54 */ nw4r::lyt::Pane* mSlotPane5;
-    /* 0x58 */ nw4r::lyt::Pane* mSlotPane6;
-    /* 0x5C */ nw4r::lyt::Pane* mSlotPane7;
-    /* 0x60 */ nw4r::lyt::Pane* mSlotPane8;
-    /* 0x64 */ nw4r::lyt::Pane* mSlotPane9;
-    /* 0x68 */ nw4r::lyt::Pane* mSlotPane10;
-    /* 0x6C */ nw4r::lyt::Pane* mSlotPane11;
-    /* 0x70 */ nw4r::lyt::Pane* mSlotPane12;
-    /* 0x74 */ nw4r::lyt::Pane* mSlotPane13;
-    /* 0x78 */ nw4r::lyt::Pane* mSlotPane14;
-    /* 0x7C */ nw4r::lyt::Pane* mSlotPane15;
-    /* 0x80 */ nw4r::lyt::Pane* mSlotPane16;
-    /* 0x84 */ nw4r::lyt::Pane* mSlotPane17;
-    /* 0x88 */ nw4r::lyt::Pane* mSlotPane18;
-    /* 0x8C */ nw4r::lyt::Pane* mSlotPane19;
+    /* 0x40 */ nw4r::lyt::Pane* mHpValue;
+    /* 0x44 */ nw4r::lyt::Pane* mHpLabel;
+    /* 0x48 */ nw4r::lyt::Pane* mMaxHpValue;
+    /* 0x4C */ nw4r::lyt::Pane* mHpSeparator;
+    /* 0x50 */ nw4r::lyt::Pane* mStrengthValue;
+    /* 0x54 */ nw4r::lyt::Pane* mStrengthLabel;
+    /* 0x58 */ nw4r::lyt::Pane* mAgilityValue;
+    /* 0x5C */ nw4r::lyt::Pane* mAgilityLabel;
+    /* 0x60 */ nw4r::lyt::Pane* mEtherValue;
+    /* 0x64 */ nw4r::lyt::Pane* mEtherLabel;
+    /* 0x68 */ nw4r::lyt::Pane* mAttackValue;
+    /* 0x6C */ nw4r::lyt::Pane* mAttackLabel;
+    /* 0x70 */ nw4r::lyt::Pane* mDefenseValue;
+    /* 0x74 */ nw4r::lyt::Pane* mDefenseLabel;
+    /* 0x78 */ nw4r::lyt::Pane* mEtherDefenseValue;
+    /* 0x7C */ nw4r::lyt::Pane* mEtherDefenseLabel;
+    /* 0x80 */ nw4r::lyt::Pane* mCritRateValue;
+    /* 0x84 */ nw4r::lyt::Pane* mCritRateLabel;
+    /* 0x88 */ nw4r::lyt::Pane* mGuardRateValue;
+    /* 0x8C */ nw4r::lyt::Pane* mGuardRateLabel;
     u8 mActive;                                    // 0x90
     s32 mState;                                    // 0x94
-    u8 mCurrent;                                   // 0x98
-    u8 mVisible;                                   // 0x99
-    u8 mKind;                                      // 0x9A
+    u8 mReady;                                     // 0x98
+    u8 mIdle;                                      // 0x99 no opening or closing animation runs
+    u8 mKind;                                      // 0x9A a Kind
     GXColorS10 mHighlightBlack;                    // 0x9C name-guess
     GXColorS10 mHighlightWhite;                    // 0xA4 name-guess
-    u16 mMode;                                     // 0xAC
+    u16 mNpcId;                                    // 0xAC row of FLD_NpcList, for the exchange
     CItemBoxPage mPage;                            // 0xB0
     CItemBoxPage* getPage() { return &mPage; } // name-guess
 };
@@ -359,19 +367,21 @@ struct CItemBoxInfoEntry {
     u8 rank;
 };
 
-// Armour for the comparison rows: defence, ether defence and agility, and per member whether he can
+// Armour for the comparison rows: defence, ether defence and weight, and per member whether he can
 // wear it and whether its two defences beat what he wears (1 better, 2 worse, 0 equal).
-struct CItemBoxSlotFlags {
-    s16 v[3];        // 0x00
+struct CItemBoxArmourRec {
+    s16 defense;      // 0x00
+    s16 etherDefense; // 0x02
+    s16 weight;       // 0x04 "eva_rate", taken off the agility
     u8 equipable[7]; // 0x06
-    u8 cmp0[7];      // 0x0D
-    u8 cmp1[7];      // 0x14
+    u8 defenseChange[7]; // 0x0D
+    u8 etherDefenseChange[7]; // 0x14
     u8 pad_1B;       // 0x1B
 };
 
 // Weapon for the comparison rows.
-struct CItemBoxCompRecord {
-    f32 blendScore;   // 0x00 damage per second (calcDamageRate)
+struct CItemBoxWeaponRec {
+    f32 damageRate;   // 0x00 damage per second (calcDamageRate)
     s16 damageLow;    // 0x04
     s16 damageHigh;   // 0x06
     s16 defense;      // 0x08
@@ -385,7 +395,7 @@ struct CItemBoxCompRecord {
 };
 
 // A crystal or gem: its rank, the text of its skill and how to show the value.
-struct CItemBoxNameRecord {
+struct CItemBoxGemRec {
     u8 rank;         // 0x00
     char* rankName;  // 0x04
     char value[0x10]; // 0x08
@@ -417,7 +427,7 @@ enum GemSlot {
 };
 
 // An art book: its kind, who can use it, and whether that member knows the art already.
-struct CItemBoxSelRec {
+struct CItemBoxArtsBookRec {
     u8 category;       // 0x00
     bool selected[7];  // 0x01 per member
     bool learned;      // 0x08
@@ -431,7 +441,7 @@ struct CItemBoxSelRec {
 };
 
 // A collectable: its kind and the area it is found in.
-struct CItemBoxLabelRec {
+struct CItemBoxCollectRec {
     u8 type;
     char* typeName;
     u8 mapId;
@@ -439,7 +449,7 @@ struct CItemBoxLabelRec {
 };
 
 // A crystal: its rank and up to four skills with their values.
-struct CItemBoxSlotRecord {
+struct CItemBoxCrystalRec {
     u8 rank;         // 0x00
     char* rankName;  // 0x04
     char* names[4];  // 0x08
@@ -450,7 +460,7 @@ struct CItemBoxSlotRecord {
 };
 
 // The same with the ids of the skills, as CItemBoxInfo keeps it.
-struct CItemBoxSlotRecord1 {
+struct CItemBoxCrystalRec1 {
     u8 rank;         // 0x00
     char* rankName;  // 0x04
     char* names[4];  // 0x08

@@ -30,10 +30,10 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    void showHelp();
+    void beginOpen();
     void waitOpen();
     void handleInput();
-    void markClosing();
+    void waitClose();
 
     static CMenuPlayAward* create(CProcess* parent, CScn* scene);
     static bool isCreated();
@@ -43,17 +43,17 @@ public:
     CBgTex mBgTex;
     CTitleAHelp mTitleAHelp;
     CPlayAwardList mPlayAwardList;
-    f32 mPhaseTimer; // 0x115C frames in the input phase, up to 10
-    // mPhaseState (name-guess): CLOSED when the button for the main menu was pressed
+    f32 mTimer; // 0x115C frames in the input phase, up to 10
+    // mState (name-guess): CLOSED when the button for the main menu was pressed
     enum State {
         STATE_LOADING = 0,
         STATE_OPENING = 1,
-        STATE_SELECT = 2,
+        STATE_INPUT = 2,
         STATE_CLOSING = 3,
         STATE_CLOSED = 4
     };
 
-    u8 mPhaseState; // 0x1160 a State
+    u8 mState; // 0x1160 a State
 };
 
 #include "kyoshin/cf/CfGameManagerData.hpp"

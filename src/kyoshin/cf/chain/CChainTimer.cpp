@@ -76,19 +76,19 @@ void cf::CVisionTell::update() {
     }
 }
 
-// Raises the damage of the art that was chosen in such a turn by the status rates that count for it.
+// Raises the damage of the art that was chosen in such a turn by the skills that count for it.
 void cf::CVisionTell::raiseDamage(cf::CfObjectActor* obj) {
     if ((obj->mCurrentAction.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_VISION_TELL) == 0) return;
 
     cf::CActorMove* action = obj->getMove();
-    bool artsUnusable = (!isArtsUsable(action->mArts->mStType, 1));
-    if (artsUnusable) {
-        addDamageRate(action, obj, 0x4c);
-        if (CtrlObjectParamWork::getSlots()->ids.battle[0] == 1) {
-            addDamageRate(action, obj, 0x4d);
+    bool isAttackArt = !isHealingStatus(action->mArts->mStType, 1);
+    if (isAttackArt) {
+        addDamageRate(action, obj, cf::SKILL_VISION_DAMAGE_UP);
+        if (CtrlObjectParamWork::getSlots()->ids.battle[0] == cf::CHARA_SHULK) {
+            addDamageRate(action, obj, cf::SKILL_VISION_DAMAGE_UP_FOR_SHULK);
         }
     } else {
-        addDamageRate(action, obj, 0x41);
+        addDamageRate(action, obj, cf::SKILL_VISION_HEAL_UP);
     }
 }
 
@@ -211,7 +211,7 @@ void cf::CVisionTell::setActive(int active) {
     if (active != 0) {
         cf::CfGameManager::swapLeader(static_cast<cf::CfObjectMove*>(this->mActor));
         CMenuArtsSelect::setDisabled();
-        CMenuArtsSelect::resetSlotAnims();
+        CMenuArtsSelect::playGlow();
     } else {
         cf::CfGameManager::reorderPlayers();
         CMenuArtsSelect::setDisabled();
@@ -309,7 +309,7 @@ bool cf::CVisionTell::hasUsableArts(cf::CfObjectActor* obj, int needTp) {
         CMenuArtsSelect* menu = CMenuArtsSelect::getInstance();
         if (menu == nullptr) return true;
         for (int i = 0; i <= 8; i++) {
-            if (menu->checkSlotUsable(i) != 0) continue;
+            if (menu->checkSlotBlocked(i) != 0) continue;
             if (isMissingSlot(obj, i)) continue;
             if (isConeReverseArts(obj, i)) continue;
             if (checkSlotArts(obj, i, flags) == 0) return true;

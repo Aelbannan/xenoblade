@@ -31,7 +31,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/util/reslist.hpp"
 
-// Copies the description of a filter from the resource and finds its curves and flash rows.
+// Copies the description of a filter from the resource and finds its curves and weather rows.
 void CScnEnvLgtFilter::init(const CScnEnvLgtFilterDesc* src, const u8* resource) {
     mSrcFlags = (u16)src->mFlags;
     mType = src->mType;
@@ -50,20 +50,20 @@ void CScnEnvLgtFilter::init(const CScnEnvLgtFilterDesc* src, const u8* resource)
             mValues[r][i] = src->mValues[i];
         }
     }
-    const f32* rows = reinterpret_cast<const f32*>(resource + src->mFlashRowOffset);
+    const f32* rows = reinterpret_cast<const f32*>(resource + src->mWeatherRowOffset);
     for (int i = 0; i < 2; i++) {
         if (src->mFlags & (CScnEnvLgtFilterDesc::FLAG_CURVES_1 << i)) {
             mFlags |= (u16)(2u << i);
             mKeyNum[i] = src->mKeyNum[i];
             mCurves[i] = reinterpret_cast<const CScnEnvLgtFilterCurve*>(resource + src->mCurveOffset[i]);
-            if (src->mFlags & CScnEnvLgtFilterDesc::FLAG_FLASH_ROWS_1) {
-                mFlags |= FLAG_FLASH_ROWS;
-                mFlashRows[i][0] = rows;
+            if (src->mFlags & CScnEnvLgtFilterDesc::FLAG_WEATHER_ROWS_1) {
+                mFlags |= FLAG_WEATHER_ROWS;
+                mWeatherRows[i][0] = rows;
                 rows += mValueNum * (mKeyNum[i] + 1);
             }
-            if (src->mFlags & CScnEnvLgtFilterDesc::FLAG_FLASH_ROWS_2) {
-                mFlags |= FLAG_FLASH_ROWS << 1;
-                mFlashRows[i][1] = rows;
+            if (src->mFlags & CScnEnvLgtFilterDesc::FLAG_WEATHER_ROWS_2) {
+                mFlags |= FLAG_WEATHER_ROWS << 1;
+                mWeatherRows[i][1] = rows;
                 rows += mValueNum * (mKeyNum[i] + 1);
             }
         }
@@ -104,9 +104,9 @@ static inline void setLgtFilterBlend(T* out, int mode) { // name-guess
     }
 }
 
-// Gives the values to the blend filter, easing towards the values of curve `row`. Returns 0 when the
+// Gives the values to the blend filter, easing towards those for indoors or outdoors. Returns 0 when the
 // filter has nothing to draw.
-int CScnEnvLgtFilter::applyBlend(CScnBlend* out, int row) {
+int CScnEnvLgtFilter::applyBlend(CScnBlend* out, int indoor) {
     if (mFlags & FLAG_OFF) return 0;
     setLgtFilterBlend(out, mBlendMode);
     out->mTexFormat = sLgtFilterFormats[mBlendFormat];
@@ -114,19 +114,19 @@ int CScnEnvLgtFilter::applyBlend(CScnBlend* out, int row) {
     f32* dst = mValues[ROW_OUT];
     if (mFlags & FLAG_CURVES) {
         for (int i = 0; i < mValueNum; i++) {
-            dst[i] += 0.1f * (mValues[row][i] - dst[i]);
+            dst[i] += 0.1f * (mValues[indoor][i] - dst[i]);
         }
         if (dst[3] <= 0.0f) {
             return 0;
         }
     }
-    out->mRect.color = ml::CCol4(dst[0], dst[1], dst[2], dst[3]);
-    out->mRect.tint = ml::CCol3(dst[4], dst[5], dst[6]);
+    out->mColors.color = ml::CCol4(dst[0], dst[1], dst[2], dst[3]);
+    out->mColors.tint = ml::CCol3(dst[4], dst[5], dst[6]);
     return 1;
 }
 
 // Gives the values to a bloom filter, as applyBlend does.
-int CScnEnvLgtFilter::applyBloom(CScnBloomBase* out, int row) {
+int CScnEnvLgtFilter::applyBloom(CScnBloomBase* out, int indoor) {
     if (mFlags & FLAG_OFF) return 0;
     setLgtFilterBlend(out, mBlendMode);
     f32* dst = mValues[ROW_OUT];
@@ -136,7 +136,7 @@ int CScnEnvLgtFilter::applyBloom(CScnBloomBase* out, int row) {
     out->mFourTap = (u8)mFourTap;
     if (mFlags & FLAG_CURVES) {
         for (int i = 0; i < mValueNum; i++) {
-            dst[i] += 0.1f * (mValues[row][i] - dst[i]);
+            dst[i] += 0.1f * (mValues[indoor][i] - dst[i]);
         }
         if (dst[3] <= 0.0f) {
             return 0;
@@ -152,92 +152,92 @@ int CScnEnvLgtFilter::applyBloom(CScnBloomBase* out, int row) {
     return 1;
 }
 
-// Values of both curves at `time`. `idx` is the flash slot + 1, or 0 without a flash; `val` is the
-// weight of the flash blend.
-void CScnEnvLgtFilter::updateValues(u32 time, int idx, float val) {
-    int changed = 0;
-    if (idx != 0) {
-        if (mFlags & (FLAG_FLASH_ROWS << (idx - 1))) {
-            mFlags |= FLAG_FLASH;
-            changed = 1;
+// Values of both curves at `time`. `weather` is the weather area + 1, or 0 for the normal weather;
+// `weight` is the share of it, while the weather changes.
+void CScnEnvLgtFilter::updateValues(u32 time, int weather, float weight) {
+    int hasRows = 0;
+    if (weather != 0) {
+        if (mFlags & (FLAG_WEATHER_ROWS << (weather - 1))) {
+            mFlags |= FLAG_WEATHER;
+            hasRows = 1;
         }
-    } else if ((mFlags & FLAG_FLASH) && 1.0f == val) {
-        mFlags &= ~FLAG_FLASH;
+    } else if ((mFlags & FLAG_WEATHER) && 1.0f == weight) {
+        mFlags &= ~FLAG_WEATHER;
     }
 
-    for (int layer = 0; layer < 2; layer++) {
-        if (!(mFlags & (2 << layer))) {
+    for (int curve = 0; curve < 2; curve++) {
+        if (!(mFlags & (2 << curve))) {
             continue;
         }
-        const CScnEnvLgtFilterCurve* list = mCurves[layer];
-        // The last curve entry whose start time has passed.
+        const CScnEnvLgtFilterCurve* keys = mCurves[curve];
+        // The last key whose time has come, and the one before.
         const CScnEnvLgtFilterKey* cur = nullptr;
         const CScnEnvLgtFilterKey* prev = nullptr;
         int pos = 0;
-        const CScnEnvLgtFilterKey* entry = list->mKeys;
-        for (int i = 0; i < mKeyNum[layer]; i++) {
-            if (entry->mTime * 60 > (int)time) {
+        const CScnEnvLgtFilterKey* key = keys->mKeys;
+        for (int i = 0; i < mKeyNum[curve]; i++) {
+            if (key->mTime * 60 > (int)time) {
                 break;
             }
             prev = cur;
-            cur = entry;
+            cur = key;
             pos++;
-            entry++;
+            key++;
         }
         if (cur != nullptr) {
             if ((cur->mTime + cur->mFade) * 60 > (int)time) {
-                // Inside the entry: blend from the previous row toward it.
-                f32 rest = (f32)((cur->mTime + cur->mFade) * 60 - (int)time) / (f32)(cur->mFade * 60);
-                f32 done = 1.0f - rest;
+                // Within the fade time: blend from the key before.
+                f32 prevWeight = (f32)((cur->mTime + cur->mFade) * 60 - (int)time) / (f32)(cur->mFade * 60);
+                f32 curWeight = 1.0f - prevWeight;
                 for (int i = 0; i < mValueNum; i++) {
-                    mValues[layer][i] = done * cur->mValues[i];
+                    mValues[curve][i] = curWeight * cur->mValues[i];
                 }
                 if (prev != nullptr) {
                     for (int i = 0; i < mValueNum; i++) {
-                        mValues[layer][i] += rest * prev->mValues[i];
+                        mValues[curve][i] += prevWeight * prev->mValues[i];
                     }
                 } else {
                     for (int i = 0; i < mValueNum; i++) {
-                        mValues[layer][i] += rest * list->mDefaults[i];
+                        mValues[curve][i] += prevWeight * keys->mDefaults[i];
                     }
                 }
-                if (changed) {
+                if (hasRows) {
                     const f32* curRow;
-                    const f32* prevRow = *(mFlashRows[layer] + idx - 1);
+                    const f32* prevRow = *(mWeatherRows[curve] + weather - 1);
                     curRow = prevRow + pos * mValueNum;
                     if (prev != nullptr) {
                         prevRow += (pos - 1) * mValueNum;
                     }
                     for (int i = 0; i < mValueNum; i++) {
-                        mValues[layer][i] = rest * prevRow[i] + done * curRow[i];
+                        mValues[curve][i] = prevWeight * prevRow[i] + curWeight * curRow[i];
                     }
                 }
             } else {
                 for (int i = 0; i < mValueNum; i++) {
-                    mValues[layer][i] = cur->mValues[i];
+                    mValues[curve][i] = cur->mValues[i];
                 }
-                if (changed) {
-                    const f32* row = *(mFlashRows[layer] + idx - 1) + pos * mValueNum;
+                if (hasRows) {
+                    const f32* row = *(mWeatherRows[curve] + weather - 1) + pos * mValueNum;
                     for (int i = 0; i < mValueNum; i++) {
-                        mValues[layer][i] = row[i];
+                        mValues[curve][i] = row[i];
                     }
                 }
             }
         } else {
             for (int i = 0; i < mValueNum; i++) {
-                mValues[layer][i] = list->mDefaults[i];
+                mValues[curve][i] = keys->mDefaults[i];
             }
-            if (changed) {
-                const f32* row = *(mFlashRows[layer] + idx - 1);
+            if (hasRows) {
+                const f32* row = *(mWeatherRows[curve] + weather - 1);
                 for (int i = 0; i < mValueNum; i++) {
-                    mValues[layer][i] = row[i];
+                    mValues[curve][i] = row[i];
                 }
             }
         }
-        if (mFlags & FLAG_FLASH) {
-            // Active fade: cross-blend the row with the saved one.
+        if (mFlags & FLAG_WEATHER) {
+            // Blend from the values of the weather before.
             for (int i = 0; i < mValueNum; i++) {
-                mValues[layer][i] = val * mValues[layer][i] + (1.0f - val) * mValues[layer + 2][i];
+                mValues[curve][i] = weight * mValues[curve][i] + (1.0f - weight) * mValues[ROW_SAVED + curve][i];
             }
         }
     }
@@ -510,11 +510,11 @@ void CScnEnvLgtAnim::animateLight(CScnEnvLgtAnimLight* dst, const CScnEnvLgtLigh
         dst->mDir = dir;
     }
 
-    dst->mFlags &= ~1;
+    dst->mFlags &= ~CScnEnvLgtAnimLight::FLAG_OFF;
     if (item->mFlags & CScnEnvLgtLight::FLAG_KEYS) {
         const CScnEnvLgtLightState* row = &mLightStates[item->mStateIndex];
         if (row->mFlags.test(CScnEnvLgtLightState::FLAG_OFF)) {
-            dst->mFlags |= 1;
+            dst->mFlags |= CScnEnvLgtAnimLight::FLAG_OFF;
             return;
         }
         dst->mIntensity = dst->getWeight() * row->getF();
@@ -522,7 +522,7 @@ void CScnEnvLgtAnim::animateLight(CScnEnvLgtAnimLight* dst, const CScnEnvLgtLigh
 
     f32 weight = dst->mIntensity;
     if (weight == 0.0f || (dst->mColor.r == 0.0f && dst->mColor.g == 0.0f && dst->mColor.b == 0.0f)) {
-        dst->mFlags |= 1;
+        dst->mFlags |= CScnEnvLgtAnimLight::FLAG_OFF;
     } else {
         ml::CCol3 col = dst->mColor * dst->mIntensity;
         if (mStatus & CScnEnvLgtAnim::STATUS_COLOR) {

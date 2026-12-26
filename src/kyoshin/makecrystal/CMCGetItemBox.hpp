@@ -150,6 +150,6 @@ public:
 
 #include "kyoshin/cf/CItem.hpp"
 // Item and message tables of the menu.
-extern BdatHeader* sCrystalItemTable;
-extern BdatHeader* sCrystalMesTable;
-extern BdatHeader* sItemMesTable;
+extern BdatHeader* sItemMesATable;
+extern BdatHeader* sItemMesBTable;
+extern BdatHeader* sSkillMesTable;

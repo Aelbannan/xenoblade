@@ -8,6 +8,7 @@
 
 #include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CfAward.hpp"
+#include "kyoshin/cf/CfResBuffer.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 
 
@@ -67,7 +68,7 @@ int setFlag(VMThread* pThread) {
             // Flags 0x22:0x3E8 and 0x0A:0x12C do more than hold a value.
             if (flags == 0x022003e8) {
                 if ((u32)(value - 0xfe) <= 1) {
-                    CFlagBuffer::updateRecord(QUEST_GOAL_QUEST, idx, 0);
+                    CQuestData::reportToQuests(QUEST_GOAL_QUEST, idx, 0);
                 }
             }
             if (flags == 0x0a20012c) {
@@ -197,10 +198,8 @@ int onTalkEnd(VMThread* pThread) {
 }
 
 int fadeIn(VMThread* pThread) {
-    // Fade command: arg 1 is the fade length in frames, optional arg 2 picks
-    // the color (0, the default: black, otherwise white). Builds a 4-float RGBA fade color and
-    // hands it to CfGameManager twice. When the secondary flag isn't set,
-    // raise the "in narrative fade" bit.
+    // Argument 1 is the length in frames, 2 the colour: 0 (the default) black, otherwise white. Covers the screen at
+    // once and lets it appear. While the field is not ready, PAUSE_FLAG_KEEP_FADE keeps others from touching the fade.
     u32 frames = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     u32 c;
     if (vmArgOmitChk(pThread, 2)) {
@@ -208,7 +207,7 @@ int fadeIn(VMThread* pThread) {
     } else {
         c = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     }
-    cf::CfGameManager::cancelSceneCommand(0x10);
+    cf::CfGameManager::cancelSceneCommand(SCENE_CMD_FADE);
     ml::CCol4 color;
     if (c == 0) {
         color.r = 0.0f;
@@ -231,10 +230,7 @@ int fadeIn(VMThread* pThread) {
 }
 
 int fadeOut(VMThread* pThread) {
-    // Fade command: arg 1 is the fade length in frames, optional arg 2 picks
-    // the color (0, the default: black, otherwise white). Builds a 4-float RGBA fade color and
-    // hands it to CfGameManager, then raises the "in narrative fade" bit
-    // unless the fade already ended cleanly while presenting.
+    // The arguments of fadeIn. PAUSE_FLAG_KEEP_FADE is also set when the map was about to fade in.
     u32 frames = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     u32 c;
     if (vmArgOmitChk(pThread, 2)) {
@@ -242,8 +238,8 @@ int fadeOut(VMThread* pThread) {
     } else {
         c = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     }
-    cf::CfGameManager::cancelSceneCommand(0x10);
-    bool fadeActive = cf::CfGameManager::hasSceneCommand(0x19);
+    cf::CfGameManager::cancelSceneCommand(SCENE_CMD_FADE);
+    bool mapFadesIn = cf::CfGameManager::hasSceneCommand(SCENE_CMD_FADE_IN_MAP);
     ml::CCol4 color;
     if (c == 0) {
         color.r = 0.0f;
@@ -257,14 +253,13 @@ int fadeOut(VMThread* pThread) {
         color.a = 1.0f;
     }
     cf::CfGameManager::startFade(frames & 0xffff, color, 1);
-    if ((gmGameFlags & GAME_FLAG_FIELD_READY) == 0 || fadeActive) {
+    if ((gmGameFlags & GAME_FLAG_FIELD_READY) == 0 || mapFadesIn) {
         gmPauseFlags |= PAUSE_FLAG_KEEP_FADE;
     }
     return 0;
 }
 
-// Query whether a fade/blank is active (/fadeWait command). If the game
-// is not currently presenting, suspend the script until it finishes.
+// The script waits until the fade is over.
 int fadeWait(VMThread* pThread) {
     if (!cf::CfGameManager::isFadeIdle()) {
         vmWaitModeSet(pThread);
@@ -272,7 +267,7 @@ int fadeWait(VMThread* pThread) {
     return 0;
 }
 
-// Report whether an event is running. Normalizes the bool arg to 0/1.
+// Despite its name it checks nothing: it says that an event begins (true) or is over.
 int checkEvent(VMThread* pThread) {
     cf::CfGameManager::setEventRunning(
         vmArgBoolGet(2, vmArgPtrGet(pThread, 1)) != 0);

@@ -49,7 +49,7 @@ void CMenuKeyAssign::Init() {
     IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
-    hideKeyAssignPanes();
+    hidePanes();
 
     mScn->addRenderCB(this, 0xa, 0);
 
@@ -71,42 +71,42 @@ void CMenuKeyAssign::Term() {
     sInstance = nullptr;
 }
 
-// name-guess: CMenuKeyAssign::openKeyAssignPick. The help for the vision that is offered to the character. handled stays 0
+// name-guess: CMenuKeyAssign::showCommandHelp. The help for the party command the character can answer. handled stays 0
 // when there is none.
-inline void CMenuKeyAssign::openKeyAssignPick(cf::CfObjectMove* player, int& handled) {
+inline void CMenuKeyAssign::showCommandHelp(cf::CfObjectMove* player, int& handled) {
     cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mImpl);
     int pick = pc->mPartyCommand.mVisionPick;
     switch (pc->mPartyCommand.mCommand) {
     case cf::PARTY_COMMAND_REVIVE:
-        openKeyAssignColumns(pick + 0x1b, 0, 0);
+        showRows(pick + 0x1b, 0, 0);
         handled = 1;
         break;
     case cf::PARTY_COMMAND_WAKE:
-        openKeyAssignColumns(pick + 0x1c, 0, 0);
+        showRows(pick + 0x1c, 0, 0);
         handled = 1;
         break;
     case cf::PARTY_COMMAND_HELP_UP:
-        openKeyAssignColumns(pick + 0x1d, 0, 0);
+        showRows(pick + 0x1d, 0, 0);
         handled = 1;
         break;
     case cf::PARTY_COMMAND_VISION_TELL:
         if (pick == 1) {
-            openKeyAssignColumns(0x1e, 0, 0);
+            showRows(0x1e, 0, 0);
         } else {
-            openKeyAssignColumns(0x1f, 0, 0);
+            showRows(0x1f, 0, 0);
         }
         handled = 1;
         break;
     case cf::PARTY_COMMAND_ENCOURAGE:
-        openKeyAssignColumns(pick + 0x25, 0, 0);
+        showRows(pick + 0x25, 0, 0);
         handled = 1;
         break;
     case cf::PARTY_COMMAND_8:
-        openKeyAssignColumns(pick + 0x26, 0, 0);
+        showRows(pick + 0x26, 0, 0);
         handled = 1;
         break;
     default:
-        openKeyAssignColumns(0x1a, 1, 0);
+        showRows(0x1a, 1, 0);
         break;
     }
 }
@@ -132,56 +132,56 @@ void CMenuKeyAssign::Move() {
 
     // Pick the help for the current state: chain, arts select, then the target.
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    cf::CfObjectActor* arts = getObjectActor(player);
+    cf::CfObjectActor* actor = getObjectActor(player);
     CPad* pad = cf::CfGameManager::getCurrentPad();
 
     if (cf::CfGameManager::isClassicController(-1)) {
         // ---- classic controller ----
         cf::CVisionTell* visionTell = &cf::CBattleManager::getInstance()->mVisionTell;
-        bool battleMode = visionTell != nullptr && visionTell->mState != 0;
+        bool inVisionTell = visionTell != nullptr && visionTell->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
         if (chain != nullptr && chain->isRunning()) {
             if (CMenuArtsSelect::isAvailable()) {
-                openKeyAssignColumns(0x19, 1, 0);
+                showRows(0x19, 1, 0);
             } else {
-                openKeyAssignColumns(0x18, 1, 0);
+                showRows(0x18, 1, 0);
             }
         } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) != 0 && !CMenuBattleCommu::isActive() &&
             CMenuZeal::getInstance() == nullptr) {
-            openKeyAssignButtons(9, 10, 13, 12, 0, 1);
+            showRowSet(9, 10, 13, 12, 0, 1);
         } else if (CMainMenu::isOpen()) {
-            openKeyAssignColumns(0x16, 2, 0);
+            showRows(0x16, 2, 0);
         } else if (CMenuArtsSelect::isCreated()) {
             int handled = 0;
-            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
-                if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) != 0 && !battleMode &&
+            if (actor != nullptr && actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
+                if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) != 0 && !inVisionTell &&
                     !CMenuBattleCommu::isActive() && CMenuZeal::getInstance() == nullptr) {
                     int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                     if (partyCount > 1) {
-                        openKeyAssignPlayer();
+                        showPartyHelp();
                     } else {
-                        openKeyAssignColumns(3, 1, 0);
+                        showRows(3, 1, 0);
                     }
                     handled = 1;
                 } else {
-                    openKeyAssignPick(player, handled);
+                    showCommandHelp(player, handled);
                 }
             } else {
-                // The original reads arts here even when it is null.
-                if (arts->getHp() <= 0.0f) {
-                    openKeyAssignButtons(0x18, 1, 9, 0, 0, 1);
+                // The original reads actor here even when it is null.
+                if (actor->getHp() <= 0.0f) {
+                    showRowSet(0x18, 1, 9, 0, 0, 1);
                 } else {
-                    openKeyAssignButtons(1, 2, 9, 0, 0, 1);
+                    showRowSet(1, 2, 9, 0, 0, 1);
                 }
                 handled = 1;
             }
             if (handled == 0) {
                 if (CMenuArtsSelect::isAvailable()) {
-                    openKeyAssignColumns(0x19, 1, 0);
-                } else if (battleMode) {
-                    openKeyAssignButtons(0x18, 9, 0, 0, 0, 1);
+                    showRows(0x19, 1, 0);
+                } else if (inVisionTell) {
+                    showRowSet(0x18, 9, 0, 0, 0, 1);
                 } else {
-                    openKeyAssignButtons(0x18, 1, 9, 0, 0, 1);
+                    showRowSet(0x18, 1, 9, 0, 0, 1);
                 }
             }
         } else if (player != nullptr && player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT)) {
@@ -196,109 +196,109 @@ void CMenuKeyAssign::Move() {
                                 static_cast<cf::CfObjectMove*>(target)->getNpc());
                             switch (npc->getIconType()) {
                             case 3:
-                                openKeyAssignColumns(0x10, 1, 0);
+                                showRows(0x10, 1, 0);
                                 break;
                             case 2:
-                                openKeyAssignColumns(0x11, 2, 0);
+                                showRows(0x11, 2, 0);
                                 break;
                             case 9:
-                                openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                showRowSet(0xe, 0, 0, 0, 0, 0);
                                 break;
                             default:
-                                openKeyAssignColumns(0xf, 1, 0);
+                                showRows(0xf, 1, 0);
                                 break;
                             }
                         } else if ((flags & cf::CfObject::KIND_POINT) || (flags & cf::CfObject::KIND_ATTR)) {
                             switch (static_cast<cf::CfObjectPoint*>(target)->mKind) {
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON:
-                                openKeyAssignColumns(0x15, 1, 0);
+                                showRows(0x15, 1, 0);
                                 break;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET:
-                                openKeyAssignColumns(0x14, 1, 0);
+                                showRows(0x14, 1, 0);
                                 break;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_9:
-                                openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                showRowSet(0xe, 0, 0, 0, 0, 0);
                                 break;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_10:
-                                openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                showRowSet(0xe, 0, 0, 0, 0, 0);
                                 break;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_11:
-                                openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                showRowSet(0xe, 0, 0, 0, 0, 0);
                                 break;
                             default:
-                                openKeyAssignColumns(0x13, 1, 0);
+                                showRows(0x13, 1, 0);
                                 break;
                             }
                         } else {
-                            openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                            showRowSet(0xe, 0, 0, 0, 0, 0);
                         }
                     } else {
-                        openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                        showRowSet(0xe, 0, 0, 0, 0, 0);
                     }
                 } else {
-                    openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                    showRowSet(0xe, 0, 0, 0, 0, 0);
                 }
             } else {
-                openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                showRowSet(0xe, 0, 0, 0, 0, 0);
             }
         } else if (player != nullptr && player->getTargetId() != 0) {
             int id = player->getTargetId();
             if (id != 0) {
                 if (findObjectById(id) != nullptr) {
-                    openKeyAssignButtons(1, 2, 9, 0, 0, 1);
+                    showRowSet(1, 2, 9, 0, 0, 1);
                 } else {
-                    openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                    showRowSet(0xe, 0, 0, 0, 0, 0);
                 }
             } else {
-                openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                showRowSet(0xe, 0, 0, 0, 0, 0);
             }
         } else {
-            openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+            showRowSet(0xe, 0, 0, 0, 0, 0);
         }
     } else {
         // ---- Wii remote ----
         cf::CVisionTell* visionTell = &cf::CBattleManager::getInstance()->mVisionTell;
-        bool battleMode = visionTell != nullptr && visionTell->mState != 0;
+        bool inVisionTell = visionTell != nullptr && visionTell->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
         if (chain != nullptr && chain->isRunning()) {
             if (CMenuArtsSelect::isAvailable()) {
-                openKeyAssignColumns(0x19, 1, 0);
+                showRows(0x19, 1, 0);
             } else {
-                openKeyAssignColumns(0x18, 1, 0);
+                showRows(0x18, 1, 0);
             }
         } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_C) != 0 && !CMenuBattleCommu::isActive() &&
             CMenuZeal::getInstance() == nullptr) {
-            openKeyAssignButtons(9, 10, 13, 12, 0, 1);
+            showRowSet(9, 10, 13, 12, 0, 1);
         } else if (CMainMenu::isOpen()) {
-            openKeyAssignColumns(0x16, 2, 0);
-        } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && !battleMode &&
+            showRows(0x16, 2, 0);
+        } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && !inVisionTell &&
                    !CMenuBattleCommu::isActive() && CMenuZeal::getInstance() == nullptr) {
-            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
+            if (actor != nullptr && actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
                 int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                 if (partyCount > 1) {
-                    openKeyAssignPlayer();
+                    showPartyHelp();
                 } else {
-                    openKeyAssignColumns(3, 1, 0);
+                    showRows(3, 1, 0);
                 }
             } else if (player != nullptr && player->getTargetId() != 0) {
-                if (arts->getHp() <= 0.0f) {
-                    openKeyAssignColumns(1, 1, 0);
+                if (actor->getHp() <= 0.0f) {
+                    showRows(1, 1, 0);
                 } else {
-                    openKeyAssignColumns(1, 2, 0);
+                    showRows(1, 2, 0);
                 }
             } else {
-                openKeyAssignColumns(0, 0, 0);
+                showRows(0, 0, 0);
             }
         } else if (CMenuArtsSelect::isCreated()) {
             int handled = 0;
-            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
-                openKeyAssignPick(player, handled);
+            if (actor != nullptr && actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
+                showCommandHelp(player, handled);
             }
             if (handled == 0) {
                 if (CMenuArtsSelect::isAvailable()) {
-                    openKeyAssignColumns(0x19, 1, 0);
+                    showRows(0x19, 1, 0);
                 } else {
-                    openKeyAssignColumns(0x18, 1, 0);
+                    showRows(0x18, 1, 0);
                 }
             }
         } else if (player != nullptr && player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT)) {
@@ -313,53 +313,53 @@ void CMenuKeyAssign::Move() {
                                 static_cast<cf::CfObjectMove*>(target)->getNpc());
                             switch (npc->getIconType()) {
                             case 3:
-                                openKeyAssignColumns(0x10, 1, 0);
+                                showRows(0x10, 1, 0);
                                 break;
                             case 2:
-                                openKeyAssignColumns(0x11, 2, 0);
+                                showRows(0x11, 2, 0);
                                 break;
                             case 9:
-                                openKeyAssignColumns(0xe, 1, 0);
+                                showRows(0xe, 1, 0);
                                 break;
                             default:
-                                openKeyAssignColumns(0xf, 1, 0);
+                                showRows(0xf, 1, 0);
                                 break;
                             }
                         } else if ((flags & cf::CfObject::KIND_POINT) || (flags & cf::CfObject::KIND_ATTR)) {
                             switch (static_cast<cf::CfObjectPoint*>(target)->mKind) {
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON:
-                                openKeyAssignColumns(0x15, 1, 0);
+                                showRows(0x15, 1, 0);
                                 break;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET:
-                                openKeyAssignColumns(0x14, 1, 0);
+                                showRows(0x14, 1, 0);
                                 break;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_9:
-                                openKeyAssignColumns(0xe, 1, 0);
+                                showRows(0xe, 1, 0);
                                 break;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_10:
-                                openKeyAssignColumns(0xe, 1, 0);
+                                showRows(0xe, 1, 0);
                                 break;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_11:
-                                openKeyAssignColumns(0xe, 1, 0);
+                                showRows(0xe, 1, 0);
                                 break;
                             default:
-                                openKeyAssignColumns(0x13, 1, 0);
+                                showRows(0x13, 1, 0);
                                 break;
                             }
                         } else {
-                            openKeyAssignColumns(0xe, 1, 0);
+                            showRows(0xe, 1, 0);
                         }
                     } else {
-                        openKeyAssignColumns(0xe, 1, 0);
+                        showRows(0xe, 1, 0);
                     }
                 } else {
-                    openKeyAssignColumns(0xe, 1, 0);
+                    showRows(0xe, 1, 0);
                 }
             } else {
-                openKeyAssignColumns(0xe, 1, 0);
+                showRows(0xe, 1, 0);
             }
         } else {
-            openKeyAssignColumns(0xe, 1, 0);
+            showRows(0xe, 1, 0);
         }
     }
 
@@ -410,14 +410,15 @@ CMenuKeyAssign* CMenuKeyAssign::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-// Shows count rows of the help table from state on, or rows 26 and state when count is 0.
-void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
-    if (mShown == state) {
+// Shows count rows of the help table from row on, or rows 26 and row when count is 0. wide puts the last of three pictures in
+// the fifth place.
+void CMenuKeyAssign::showRows(int row, int count, int wide) {
+    if (mShown == row) {
         return;
     }
-    mShown = state;
-    hideKeyAssignPanes();
-    if (state == 0) {
+    mShown = row;
+    hidePanes();
+    if (row == 0) {
         return;
     }
 
@@ -428,21 +429,21 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
 
     if (count > 0) {
         for (int i = 0; i < count; i++) {
-            showRowPicture(name, state + i, (count == 3 && mode != 0 && i == 2) ? 4 : i);
+            showRowPicture(name, row + i, (count == 3 && wide != 0 && i == 2) ? 4 : i);
             if (i < 4) {
-                showRowText(state + i, i);
+                showRowText(row + i, i);
             }
         }
     } else {
         showRowPicture(name, 26, 0);
         showRowText(26, 0);
-        showRowPicture(name, state, 1);
-        showRowText(state, 1);
+        showRowPicture(name, row, 1);
+        showRowText(row, 1);
     }
 }
 
 // Shows up to five rows of the help table. mShown remembers their sum times 100.
-void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int mode) {
+void CMenuKeyAssign::showRowSet(int a, int b, int c, int d, int e, int wide) {
     int state = a + b + c + d + e;
     state *= 100;
 
@@ -450,7 +451,7 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
         return;
     }
     mShown = state;
-    hideKeyAssignPanes();
+    hidePanes();
     if (state == 0) {
         return;
     }
@@ -471,7 +472,7 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
 
     if (count > 0) {
         for (int i = 0; i < count; i++) {
-            showRowPicture(name, args[i], (count >= 3 && mode != 0 && i == 2) ? 4 : i);
+            showRowPicture(name, args[i], (count >= 3 && wide != 0 && i == 2) ? 4 : i);
             if (i < 4) {
                 showRowText(args[i], i);
             }
@@ -485,32 +486,32 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
 }
 
 // Shows rows 3 to 6 of the help table.
-void CMenuKeyAssign::openKeyAssignPlayer() {
+void CMenuKeyAssign::showPartyHelp() {
     if (mShown == 3) {
         return;
     }
     mShown = 3;
-    hideKeyAssignPanes();
+    hidePanes();
 
-    int idx;
+    int row;
     const char* name = "fileID_1";
     if (cf::CfGameManager::isClassicController(-1)) {
         name = "fileID_2";
     }
 
     for (u8 i = 0; i < 4; i++) {
-        u8 mapped = i;
+        u8 place = i;
         if (i == 2) {
-            mapped = 4;
+            place = 4;
         } else if (i == 3) {
-            mapped = 5;
+            place = 5;
         }
-        idx = i + 3;
-        showRowPicture(name, idx, mapped);
-        if (mapped == 4) {
-            mapped = 2;
+        row = i + 3;
+        showRowPicture(name, row, place);
+        if (place == 4) {
+            place = 2;
         }
-        showRowText(idx, mapped);
+        showRowText(row, place);
     }
 }
 
@@ -536,11 +537,11 @@ void CMenuKeyAssign::showRowPicture(const char* column, int row, int place) {
 // name-guess: CMenuKeyAssign::showRowText. The text of a row of the help table.
 void CMenuKeyAssign::showRowText(int row, int place) {
     char* text = BdatGetStrByTableKey("MNU_kyeassign", "help", row);
-    setKeyAssignLabels(text, place);
+    setText(text, place);
 }
 
 // The fifth place has a picture only.
-void CMenuKeyAssign::hideKeyAssignPanes() {
+void CMenuKeyAssign::hidePanes() {
     for (int i = 1; i <= 6; i++) {
         char buf[0x20];
         sprintf(buf, "pic_pos%02d", i);
@@ -567,27 +568,27 @@ void CMenuKeyAssign::hideKeyAssignPanes() {
 }
 
 // Shows the text of a place.
-void CMenuKeyAssign::setKeyAssignLabels(char* str, int idx) {
-    int v = idx + 1;
+void CMenuKeyAssign::setText(char* text, int place) {
+    int number = place + 1;
     char buf[0x20];
-    sprintf(buf, "txt_pos%02d", v);
-    LayoutSetTextBoxFmtValue(mLayout, buf, str, nullptr);
-    nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(buf, true);
-    p->SetVisible(true);
-    sprintf(buf, "txt_pos%02d_l", v);
-    LayoutSetTextBoxFmtValue(mLayout, buf, str, nullptr);
-    p = mLayout->GetRootPane()->FindPaneByName(buf, true);
-    p->SetVisible(true);
-    sprintf(buf, "txt_pos%02d_r", v);
-    LayoutSetTextBoxFmtValue(mLayout, buf, str, nullptr);
-    p = mLayout->GetRootPane()->FindPaneByName(buf, true);
-    p->SetVisible(true);
-    sprintf(buf, "txt_pos%02d_o", v);
-    LayoutSetTextBoxFmtValue(mLayout, buf, str, nullptr);
-    p = mLayout->GetRootPane()->FindPaneByName(buf, true);
-    p->SetVisible(true);
-    sprintf(buf, "txt_pos%02d_u", v);
-    LayoutSetTextBoxFmtValue(mLayout, buf, str, nullptr);
-    p = mLayout->GetRootPane()->FindPaneByName(buf, true);
-    p->SetVisible(true);
+    sprintf(buf, "txt_pos%02d", number);
+    LayoutSetTextBoxFmtValue(mLayout, buf, text, nullptr);
+    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    pane->SetVisible(true);
+    sprintf(buf, "txt_pos%02d_l", number);
+    LayoutSetTextBoxFmtValue(mLayout, buf, text, nullptr);
+    pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    pane->SetVisible(true);
+    sprintf(buf, "txt_pos%02d_r", number);
+    LayoutSetTextBoxFmtValue(mLayout, buf, text, nullptr);
+    pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    pane->SetVisible(true);
+    sprintf(buf, "txt_pos%02d_o", number);
+    LayoutSetTextBoxFmtValue(mLayout, buf, text, nullptr);
+    pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    pane->SetVisible(true);
+    sprintf(buf, "txt_pos%02d_u", number);
+    LayoutSetTextBoxFmtValue(mLayout, buf, text, nullptr);
+    pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    pane->SetVisible(true);
 }

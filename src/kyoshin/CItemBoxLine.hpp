@@ -24,8 +24,8 @@ class CItemBoxPage;
 struct CIBLTabEntry {
     u16 itemId;   // +0x0
     u32 price;    // +0x4
-    bool locked;  // +0x8 locked (price above the party money)
-    bool isReady; // +0x9 ready (an unready entry is greyed out)
+    bool tooExpensive; // +0x8 it costs more than the party has
+    bool isUsable; // +0x9 the chosen party member can use it; the others are greyed out
 
     CIBLTabEntry(u16 item = 0, u32 value = 0, bool lock = false, bool ready = false);
     void Set(const CIBLTabEntry& other);
@@ -36,24 +36,24 @@ struct CIBLTab {
     CIBLTab();
     ~CIBLTab();
 
-    void buildTabEntries(u8 kind, u16 row, u8 pc);
-    bool getTabEntryLock(unsigned int index) const;
-    u32 getTabEntryValue(unsigned int index) const;
-    u8 probePageSlot(u32 index);
-    u16 getTabEntryItem(unsigned int index) const;
-    bool getTabEntryReady(unsigned int index) const;
-    char* formatTabEntryName(unsigned int index);
-    char* formatDisplayName(u16 index);
-    u32 calcCountKey(u16 item); // item price in shop units (x10)
-    void allocEntryStock(u32 index, u32 count);
-    int probeNameSlot(u32 index);
+    void buildEntries(u8 kind, u16 row, u8 pc);
+    bool isTooExpensive(unsigned int index) const;
+    u32 getEntryPrice(unsigned int index) const;
+    u8 getMaxCount(u32 index);
+    u16 getEntryItem(unsigned int index) const;
+    bool isEntryUsable(unsigned int index) const;
+    char* formatEntryName(unsigned int index);
+    char* formatEntryComment(u16 index);
+    u32 calcPrice(u16 item);
+    void buyEntry(u32 index, u32 count);
+    int getEntryMark(u32 index);
 
     CIBLTabEntry entries[12]; // +0x00..0x8F
     u16 count;                // +0x90
     u8 mCategory;                                       // +0x92 an ItemKind
     u8 mIsExchange;                                     // +0x93 entries come from the exchange columns, not from "shoplist"
-    ml::FixStr<32> mEntryName;                          // +0x94 result of formatTabEntryName
-    ml::FixStr<128> mEntryComment;                      // +0xB8 result of formatDisplayName
+    ml::FixStr<32> mEntryName;                          // +0x94 result of formatEntryName
+    ml::FixStr<128> mEntryComment;                      // +0xB8 result of formatEntryComment
 };
 
 // The cursor on the tabs.
@@ -75,56 +75,56 @@ public:
     void Close();
     void CursorToTabs();
     bool IsIdle();
-    void ResetTabBytes();
+    void ClearTabs();
     void LoadFiles();
     void UpdateStates();
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadFiles();
     bool IsBusy();
-    void OpenLine();
-    void TabNext();
-    void TabPrev();
+    void Open();
+    void NextTab();
+    void PrevTab();
     void CursorUp();
     void CursorDown();
     void CursorLeft();
     void CursorRight();
     void Cancel();
     void Confirm();
-    void RefreshTabPanes();
+    void RefreshRows();
     bool IsItemChosen(); // name-guess
     void ShowPartyCursor(bool show);
-    void Info2SelectPrev();
-    void Info2SelectNext();
-    void ShowDetailWin();
+    void PrevMember();
+    void NextMember();
+    void ShowSlotHelp();
     u8 GetHelpRow();
     void StepOpening();
     void StepOpeningInfo();
     void StepClosingInfo();
     void StepClosing();
-    void PushSyswinCursor();
-    void CommitOverlayState();
-    void CompactTabList();
-    void DrawTabRowText(u32 itemId, u32 row);
-    void DrawTabRowIcon(u32 itemId, u32 row);
-    void FormatName(u16 itemId, s8 count, u32 row);
-    void SetPaneVisible(u32 index, bool visible);
-    void RebuildTabList();
-    void BindSlotTexture(u8 kind, u32 index);
-    void RefreshLineState();
-    void RefreshPageList();
-    void RefreshTabLabels(unsigned int dir);
-    void RefreshLineRows();
-    void ResetPageTables();
-    void ShowSlotCounts(u16 itemData);
-    void ShowSlotCounters(u16 itemData);
-    void SetInfo2Item(u16 itemData);
-    void ShowPageTabs(u16 itemData);
-    void FormatGemName(u16 itemData);
-    void FormatKindDName(u16 itemData);
-    void BuildPageData(u16 itemData);
-    void PushTabByte(unsigned char val);
-    u16 TouchTabEntryItem();
-    int ProbeAvailability(u16 key);
+    void ShowConfirmCur();
+    void FinishConfirm();
+    void OnFileLoaded();
+    void SetRowBase(u32 itemId, u32 row);
+    void SetRowIcon(u32 itemId, u32 row);
+    void SetRowText(u16 itemId, s8 mark, u32 row);
+    void SetRowUsable(u32 row, bool isUsable);
+    void RefreshTabs();
+    void SetTabPicture(u8 kind, u32 index);
+    void RebuildRows();
+    void RefreshDetails();
+    void LightTab(unsigned int isBack);
+    void RefreshCursor();
+    void ClearItemInfo();
+    void ShowWeapon(u16 itemData);
+    void ShowArmour(u16 itemData);
+    void ShowItemInfo(u16 itemData);
+    void ShowCollectable(u16 itemData);
+    void ShowGem(u16 itemData);
+    void ShowArtsBook(u16 itemData);
+    void ShowGemSlots(u16 itemData);
+    void AddTab(unsigned char val);
+    u16 GetSelectedItem();
+    int IsBookUsed(u16 itemId);
 
     CLayoutRegion mMemRegion;                           // +0x04 layout objects
     CLayoutRegion mIconMemRegion;                       // +0x14 objects of the icon archive
@@ -147,8 +147,8 @@ public:
     u8 mTabCount;                                       // +0x63
     u8 mTabFilled[9];                                   // 0x64..0x6C whether the tab has entries
     s8 mTabIndex;                                       // +0x6D
-    CCur18 mSelectCur;                                  // +0x70 in the count and yes/no windows
-    CCur18 mRowCur;                                     // +0x88 on the list
+    CCur18 mSelectCur;                                  // +0x70 on the rows and in the yes/no window
+    CCur18 mSlotCur;                                    // +0x88 on the gem slots of mInfo2
     CIBLTabCur mTabCur;                                 // +0xA0 on the tabs
     CSubCur mPartyCur;                                  // +0xB8 on the party member the item is compared with
     CItemBoxInfo2 mInfo2;               // +0xD0
@@ -163,7 +163,7 @@ public:
     GXColorS10 mTabColor;                               // +0x396..0x39D
     bool mItemChosen;                                   // +0x39E name-guess
     s8 mPartyIndex;                                     // +0x39F member mPartyCur is on
-    bool mInSlotSelect;                                 // +0x3A0 the cursor is on the crystal slots of mInfo2
+    bool mInSlotSelect;                                 // +0x3A0 the cursor is on the gem slots of mInfo2
     s8 mSlotCol;                                        // +0x3A1
     s8 mSlotRow;                                        // +0x3A2
     s8 mSysWinChoice;                                   // +0x3A3 0 yes, 1 no
@@ -195,21 +195,21 @@ public:
 
 void sinit_801F32EC();
 
-// Text tables and the colours of the tab and page texts.
+// Text tables and the colours of the texts.
 extern BdatHeader* gItemBoxLineMnuItemMesATable;
 extern BdatHeader* gItemBoxLineMnuItemMesBTable;
 extern BdatHeader* gItemBoxLineMnuSkillTable;
-extern CColorS10 itemBoxLine_tabLabelNeutralBlack;
-extern CColorS10 itemBoxLine_tabLabelNeutralWhite;
-extern CColorS10 itemBoxLine_tabLabelSelectedBlack;
-extern CColorS10 itemBoxLine_tabLabelSelectedWhite;
-extern CColorS10 itemBoxLine_tabValueNeutralBlack;
-extern CColorS10 itemBoxLine_tabValueNeutralWhite;
-extern CColorS10 itemBoxLine_tabValueSelectedBlack;
-extern CColorS10 itemBoxLine_tabValueSelectedWhite;
-extern CColorS10 itemBoxLine_pageLabelNeutralBlack;
-extern CColorS10 itemBoxLine_pageLabelNeutralWhite;
-extern CColorS10 itemBoxLine_pageLabelSelectedBlack;
-extern CColorS10 itemBoxLine_pageLabelSelectedWhite;
-extern CColorS10 itemBoxLine_pageValueSelectedBlack;
-extern CColorS10 itemBoxLine_pageValueSelectedWhite;
+extern CColorS10 itemBoxLine_labelNeutralBlack;
+extern CColorS10 itemBoxLine_labelNeutralWhite;
+extern CColorS10 itemBoxLine_labelMutedBlack;
+extern CColorS10 itemBoxLine_labelMutedWhite;
+extern CColorS10 itemBoxLine_valueNeutralBlack;
+extern CColorS10 itemBoxLine_valueNeutralWhite;
+extern CColorS10 itemBoxLine_valueMutedBlack;
+extern CColorS10 itemBoxLine_valueMutedWhite;
+extern CColorS10 itemBoxLine_rowTextBlack;
+extern CColorS10 itemBoxLine_rowTextWhite;
+extern CColorS10 itemBoxLine_gemSlotMarkBlack;
+extern CColorS10 itemBoxLine_gemSlotMarkWhite;
+extern CColorS10 itemBoxLine_fixedGemMarkBlack;
+extern CColorS10 itemBoxLine_fixedGemMarkWhite;

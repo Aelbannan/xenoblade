@@ -15,12 +15,7 @@
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"  // CScn::mLgtCtrl owner
 #include "libs/monolib/src/scn/IScnEnvCtl.hpp"             // env-light controller interface
 
-
-
-// Resource globals / imports (C ABI from external TUs).
-
-// Constructor: base CREvtObj(2) (light kind), then the light fields.
-cf::CREvtLight::CREvtLight(CREvtLightParam* param) : CREvtObj(2) {
+cf::CREvtLight::CREvtLight(CREvtLightParam* param) : CREvtObj(TYPE_LIGHT) {
     field_14 = 0;
     mParam = param;
     mLightCtrl = nullptr;
@@ -40,31 +35,30 @@ cf::CREvtLight::~CREvtLight() {
     }
 }
 
-// Replaces the light file; null takes it away.
-void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
-    // Release old resource
+// Takes the light file of a step; null for none. While there is one with "envLGT" of the camera set, the light of the
+// map is off.
+void cf::CREvtLight::setEventData(void* resource, const EvtSeqLightBind* bind) {
     if (mLightCtrl != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
         mgr->removeController(mLightCtrl);
         mLightCtrl = nullptr;
 
         if (cf::CfGameManager::getMap() != nullptr) {
-                if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
-                    IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
-                    fx->setActive(1);
-                }
+            if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
+                IScnEnvCtl* mapLight = cf::CfGameManager::getMap()->mEnvLgtCtrl;
+                mapLight->setActive(1);
             }
+        }
     }
 
-    // Load new resource
     if (resource != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
         mLightCtrl = mgr->createController(resource, 7);
 
         if (cf::CfGameManager::getMap() != nullptr) {
             if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
-                IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
-                fx->setActive(CREvtCamera::hasNoEnvLight());
+                IScnEnvCtl* mapLight = cf::CfGameManager::getMap()->mEnvLgtCtrl;
+                mapLight->setActive(CREvtCamera::hasNoEnvLight());
             }
         }
     }
@@ -72,7 +66,6 @@ void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
     mBind = bind;
 }
 
-// updateFrame / start: empty overrides
 void cf::CREvtLight::updateFrame() {}
 
 void cf::CREvtLight::start() {}
@@ -89,7 +82,7 @@ f32 cf::CfObject::getDistTo(cf::CfObject* target) {
     return PSVECMag(pMag);
 }
 
-// Where the other object is, by the angle from this one: 1, 2 or 4.
+// Where the other object is, by the angle from the way this one faces: front, side or back.
 int cf::CfObject::getAngleState(cf::CfObject* target) {
     ml::CVec3* rawPos = target->getPosVector();
     nw4r::math::VEC3* pos = *rawPos;
@@ -101,7 +94,6 @@ int cf::CfObject::getAngleState(cf::CfObject* target) {
     diff.y = toTarget.y;
     diff.z = toTarget.z;
 
-    // Compute angle using Atan2FIdx
     f32 angle = nw4r::math::Atan2FIdx(diff.x, diff.z);
 
     f32 scaled = 0.024543693f * angle;
@@ -115,20 +107,19 @@ int cf::CfObject::getAngleState(cf::CfObject* target) {
         result += ml::tau;
     }
 
-    // Check thresholds
-    f32 threshold = 60.0f * ml::deg2rad;
-    f32 halfThreshold = 2.0f * threshold;
+    f32 sideThreshold = 60.0f * ml::deg2rad;
+    f32 backThreshold = 2.0f * sideThreshold;
 
-    if (result > halfThreshold) {
+    if (result > backThreshold) {
         return ANGLE_BACK;
     }
-    if (result > threshold) {
+    if (result > sideThreshold) {
         return ANGLE_SIDE;
     }
-    if (result < -halfThreshold) {
+    if (result < -backThreshold) {
         return ANGLE_BACK;
     }
-    if (result < -threshold) {
+    if (result < -sideThreshold) {
         return ANGLE_SIDE;
     }
     return ANGLE_FRONT;

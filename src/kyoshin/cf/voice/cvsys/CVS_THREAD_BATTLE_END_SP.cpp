@@ -1,4 +1,4 @@
-// The voices for a special end of a battle.
+// Voice thread for the special conversations after a battle.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -11,9 +11,9 @@
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 // The special conversations. The first entry of every set lists the members that must
-// be there (count, then sub states), the others are conversations to choose from:
+// be there (their number, then the members), the others are conversations to choose from:
 // pairs of a speaker and a line number, ended by 0. create() does not use
-// BattleEndSpVoiceShutdownCmd before the story has reached a certain point.
+// sBattleEndSpSet33_Cmd1 before point 0x94 of the story.
 static const char sSet00_Ids[] = { 2, 1, 2 };
 static const char sSet00_Cmd1[] = { 1, 1, 2, 1, 0 };
 static const char sSet00_Cmd2[] = { 1, 2, 2, 2, 1, 3, 0 };
@@ -83,7 +83,7 @@ static const char sSet31_Cmd1[] = { 7, 13, 6, 18, 3, 20, 0 };
 static const char sSet32_Ids[] = { 3, 4, 5, 6 };
 static const char sSet32_Cmd1[] = { 6, 19, 4, 13, 5, 14, 6, 20, 0 };
 static const char sSet33_Ids[] = { 3, 4, 5, 7 };
-const char BattleEndSpVoiceShutdownCmd[8] = "\x05\x0F\x04\x0E\x07\x0E";
+const char sBattleEndSpSet33_Cmd1[8] = "\x05\x0F\x04\x0E\x07\x0E";
 static const char sSet34_Ids[] = { 3, 4, 6, 7 };
 static const char sSet34_Cmd1[] = { 7, 15, 4, 15, 6, 21, 0 };
 static const char sSet35_Ids[] = { 3, 5, 6, 7 };
@@ -122,11 +122,11 @@ const char* BattleEndSpVoiceSet29[] = { sSet29_Ids, sSet29_Cmd1, nullptr };
 const char* BattleEndSpVoiceSet30[] = { sSet30_Ids, sSet30_Cmd1, nullptr };
 const char* BattleEndSpVoiceSet31[] = { sSet31_Ids, sSet31_Cmd1, nullptr };
 const char* BattleEndSpVoiceSet32[] = { sSet32_Ids, sSet32_Cmd1, nullptr };
-const char* BattleEndSpVoiceSet33[] = { sSet33_Ids, BattleEndSpVoiceShutdownCmd, nullptr };
+const char* BattleEndSpVoiceSet33[] = { sSet33_Ids, sBattleEndSpSet33_Cmd1, nullptr };
 const char* BattleEndSpVoiceSet34[] = { sSet34_Ids, sSet34_Cmd1, nullptr };
 const char* BattleEndSpVoiceSet35[] = { sSet35_Ids, sSet35_Cmd1, nullptr };
 
-const char** BattleEndSpVoiceCommandList[] = {
+const char** sBattleEndSpSets[] = {
     BattleEndSpVoiceSet00, BattleEndSpVoiceSet01, BattleEndSpVoiceSet02,
     BattleEndSpVoiceSet03, BattleEndSpVoiceSet04, BattleEndSpVoiceSet05,
     BattleEndSpVoiceSet06, BattleEndSpVoiceSet07, BattleEndSpVoiceSet08,
@@ -144,60 +144,54 @@ const char** BattleEndSpVoiceCommandList[] = {
 
 namespace cf {
 
-// Constructor / factory for the special battle-end voice thread. Scans the
-// global voice-manager circular node list for handles whose voice is
-// currently INACTIVE, then selects a command string from the command-list
-// table whose trigger matches the active count and whose expected voice IDs
-// all appear among the inactive handles. Allocates a 0x46-byte handle buffer
-// (discarded) and a 0x34-byte object, initialises it, and returns it.
+// Chooses a conversation of exactly the members who are alive.
 CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
     // Collect the members that can speak.
     reslist<cf::CfObject*>* list = getPcObjList();
-    cf::CfObjectActor* active[4];
-    int count = 0;
+    cf::CfObjectActor* members[4];
+    int memberCount = 0;
 
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(*it);
         if (!handle->isDead()) {
-            active[count++] = handle;
+            members[memberCount++] = handle;
         }
     }
 
-    if (count <= 0) {
+    if (memberCount <= 0) {
         return nullptr;
     }
 
     // Find the set that fits the members.
-    const char* cmdString = nullptr;
+    const char* conversation = nullptr;
     const char*** work;
     const char** entry;
-    for (work = BattleEndSpVoiceCommandList;
+    for (work = sBattleEndSpSets;
          (entry = *work) != nullptr;
          work++) {
         const char* ids = entry[0];
-        if ((s8)ids[0] != count) {
+        if ((s8)ids[0] != memberCount) {
             continue;
         }
-        // Verify each expected voice ID (bytes 1..count) is present.
-        int allMatch = 1;
+        int allThere = 1;
         int idx = 1;
-        while (idx < count + 1) {
+        while (idx < memberCount + 1) {
             int found = 0;
             int j = 0;
-            while (j < count) {
-                if ((s8)ids[idx] == getVoiceMemberId(active[j])) {
+            while (j < memberCount) {
+                if ((s8)ids[idx] == getVoiceMemberId(members[j])) {
                     found = 1;
                     break;
                 }
                 j++;
             }
             if (found == 0) {
-                allMatch = 0;
+                allThere = 0;
                 break;
             }
             idx++;
         }
-        if (allMatch == 0) {
+        if (allThere == 0) {
             continue;
         }
 
@@ -209,23 +203,19 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
             w++;
             len++;
         }
-        // Pick a random command string from the entry.
         const char** pick = base + ml::math::mtRand(len);
-        cmdString = pick[1];
+        conversation = pick[1];
         break;
     }
 
-    if (cmdString == nullptr) {
+    if (conversation == nullptr) {
         return nullptr;
     }
-    // The shutdown sentinel forces a NULL result when the factory gate is up.
-    if (isScenarioBelow94() && cmdString == BattleEndSpVoiceShutdownCmd) {
+    if (isBeforeStory94() && conversation == sBattleEndSpSet33_Cmd1) {
         return nullptr;
     }
 
-    // Reserve the priority slot, then placement-construct the object in the
-    // voice arena and install the first voice-event handler.
-    if (CCharVoiceMan::dispatchById(0x46, 1) == 0) {
+    if (CCharVoiceMan::claimChannel(0x46, 1) == 0) {
         return nullptr;
     }
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_END_SP));
@@ -234,53 +224,49 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
     }
 
     CVS_THREAD_BATTLE_END_SP* thread =
-        new (mem) CVS_THREAD_BATTLE_END_SP(count, cmdString, active);
+        new (mem) CVS_THREAD_BATTLE_END_SP(memberCount, conversation, members);
     thread->mState = static_cast<State>(
-        &CVS_THREAD_BATTLE_END_SP::resetAndSweep);
+        &CVS_THREAD_BATTLE_END_SP::speak);
     return thread;
 }
 
-// Plays the next line of the sequence. The command string holds pairs of a speaker
-// (sub state) and a line number; a negative number means that the line may start
-// together with the one before. The sequence ends when a speaker is missing or a
-// request is refused.
-void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
+// Plays the next line. A negative number means that the line may start together with the one before. The conversation
+// ends when a speaker is missing or a request is refused.
+void CVS_THREAD_BATTLE_END_SP::speak() {
     mState = static_cast<State>(
-        &CVS_THREAD_BATTLE_END_SP::resetState);
+        &CVS_THREAD_BATTLE_END_SP::waitLine);
 
     do {
-        cf::CfObjectActor* found = findSpeaker(cmdString[0]);
+        cf::CfObjectActor* found = findSpeaker(mConversation[0]);
         if (found == nullptr) {
             this->EndThread();
             return;
         }
         if (!found->isDead()) {
-            int voiceId = labs(cmdString[1]);
-            if (tryRequestVoice(found, voiceId + VOICE_ID_BIAS) == 0) {
+            int voiceId = labs(mConversation[1]);
+            if (tryRequestVoice(found, voiceId + VOICE_ID_BASE) == 0) {
                 this->EndThread();
                 return;
             }
         }
-        cmdString += 2;
-    } while (cmdString[0] != 0 && cmdString[1] <= 0);
+        mConversation += 2;
+    } while (mConversation[0] != 0 && mConversation[1] <= 0);
 }
 
-// If no voice is active, reset the base state triple in the object header
-// (offsets 0x00..0x08) to resetAndSweep.
-void CVS_THREAD_BATTLE_END_SP::resetState() {
+// Goes on when the line is over.
+void CVS_THREAD_BATTLE_END_SP::waitLine() {
     if (!isThreadVoiceActive()) {
         mState = static_cast<State>(
-            &CVS_THREAD_BATTLE_END_SP::resetAndSweep);
+            &CVS_THREAD_BATTLE_END_SP::speak);
     }
 }
 
-// Removes a voice that goes away from the slots.
 void CVS_THREAD_BATTLE_END_SP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    for (int i = 0; i < count; i++) {
-        if (slots[i] == voicePtr) {
-            slots[i] = nullptr;
+    for (int i = 0; i < mSpeakerCount; i++) {
+        if (mSpeakers[i] == voicePtr) {
+            mSpeakers[i] = nullptr;
         }
     }
 }

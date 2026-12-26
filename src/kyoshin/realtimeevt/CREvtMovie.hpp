@@ -7,11 +7,10 @@
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "kyoshin/cf/EvtSeq.hpp"
 
-// Script data structure referenced by CREvtMovie::mScriptData.
-// Layout: [0x08] = event counter, [0x0C] = SFD script name (no extension).
+// Movie record.
 struct CREvtMovieScript : CREvtRecord {
-    /* 0x08 */ u32 mCounter;               // trigger/iteration counter
-    /* 0x0C */ char mScriptName[1];        // script name (flexible array)
+    /* 0x08 */ u32 mStep;               // step in which the movie plays
+    /* 0x0C */ char mScriptName[1];        // name of the .sfd file, without the extension
 };
 
 namespace cf {
@@ -19,17 +18,17 @@ namespace cf {
 // A movie in a realtime event.
 class CREvtMovie : public CREvtObj {
 public:
-    CREvtMovie(CREvtMovieScript* scriptData);
+    CREvtMovie(CREvtMovieScript* script);
     virtual ~CREvtMovie();
     virtual void start();  // empty override
-    virtual void releasePrevAnim();  // stop playback one tick before the trigger
-    virtual void updateFrame();  // preload the SFD ahead of its trigger tick
+    virtual void releasePrevAnim();  // ends the movie of the step before
+    virtual void updateFrame();  // loads the movie near the end of the step before
 
     void playMovie(bool paused);  // name-guess
-    void startPlayback();   // start the SFD on its trigger tick
-    void togglePlayback();  // resume a paused SFD, else start it
+    void preload();   // loads it for the current step, paused
+    void play();  // its step begins: the loaded movie runs
 
-    /* 0x14 */ CREvtMovieScript* mScriptData;
+    /* 0x14 */ CREvtMovieScript* mScript;
     /* 0x18 */ u8 mFlag18;         // only cleared
     /* 0x19 */ u8 mPlaying;  // name-guess: runs, not only loaded and paused
 };
@@ -37,5 +36,4 @@ public:
 } // namespace cf
 
 using cf::CREvtMovie;
-
 

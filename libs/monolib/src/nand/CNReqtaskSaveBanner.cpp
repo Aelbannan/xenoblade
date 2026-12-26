@@ -83,7 +83,7 @@ int CNReqtaskSaveBanner::update(void* block) {
         return RESULT_DONE;
     case STATE_CREATE: {
         s32 result = create(getTempPath(param), NAND_PERM_RUSR | NAND_PERM_WUSR | NAND_PERM_RGRP, 0);
-        if (result != 0 && result != NAND_RESULT_EXISTS) {
+        if (result != NAND_RESULT_OK && result != NAND_RESULT_EXISTS) {
             return RESULT_FAILED;
         }
         param->state = STATE_LOAD_BANNER;

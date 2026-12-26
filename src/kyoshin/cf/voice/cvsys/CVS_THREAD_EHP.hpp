@@ -7,42 +7,42 @@
 
 namespace cf {
 
-// Voice thread for the lines about the HP of an enemy.
+// Voice thread for the lines when an enemy is nearly defeated or defeated.
 class CVS_THREAD_EHP : public CVS_THREAD {
 public:
-    CVS_THREAD_EHP(cf::CfObjectActor* handle, cf::CfObjectActor* owner2, s32 hp)
-        : mGaugeActor(handle), mOwnerActor(owner2), mHp(hp) {
-        memset(mRotatingVoiceHandles, 0, sizeof mRotatingVoiceHandles);
-        mSlotCount = 0;
-        mCurrentRotatingIndex = 0;
-        mStopSlotIndex = 0;
+    CVS_THREAD_EHP(cf::CfObjectActor* enemy, cf::CfObjectActor* attacker, s32 hpChange)
+        : mEnemy(enemy), mAttacker(attacker), mHpChange(hpChange) {
+        memset(mSpeakers, 0, sizeof mSpeakers);
+        mSpeakerCount = 0;
+        mCurrent = 0;
+        mFirst = 0;
         mReverseDirection = ml::math::mtRand(2) != 0;
     }
 
-    static CVS_THREAD_EHP* create(cf::CfObjectActor* handle, cf::CfObjectActor* owner2, s32 hp);
+    static CVS_THREAD_EHP* create(cf::CfObjectActor* enemy, cf::CfObjectActor* attacker, s32 hpChange);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
-    // Voice-event state handlers installed into the inherited state member.
-    void selectEhpVoiceByHp();
-    void startEhpVoice();
-    void advanceEhpSlotIndex();
-    void playEhpSlot2();
-    void EhpVxOnComplete();
+    // The steps, values of mState. name-guess
+    void begin();
+    void speak();
+    void next();
+    void answer();
+    void waitEnd();
 
-    cf::CfObjectActor* mGaugeActor;              // 0x20: gauge owner actor (HP-gauge reads)
-    cf::CfObjectActor* mOwnerActor;              // 0x24: owner actor (battle-lock / sub-state reads)
-    s32 mHp;                                     // 0x28: HP value passed to create() (third parameter)
-    cf::CfObjectActor* mRotatingVoiceHandles[3]; // 0x2C: rotating voice handle slots
-    s32 mCurrentRotatingIndex;                   // 0x38: current rotating slot index
-    s32 mSlotCount;                              // 0x3C: collected slot count / wrap bound
-    s32 mStopSlotIndex;                          // 0x40: stop/target rotating index
-    u8 mReverseDirection;                        // 0x44: direction flag (0 = forward, nonzero = backward)
+    cf::CfObjectActor* mEnemy;  // 0x20
+    cf::CfObjectActor* mAttacker;  // 0x24
+    s32 mHpChange;  // 0x28 negative
+    cf::CfObjectActor* mSpeakers[3];  // 0x2C the members other than the attacker
+    s32 mCurrent;  // 0x38 index of the one who speaks
+    s32 mSpeakerCount;  // 0x3C
+    s32 mFirst;  // 0x40 index of the one who began
+    u8 mReverseDirection;  // 0x44 they speak in reverse order
 };
 
 } // namespace cf
 
-// Plays a line without creating a thread, so it always returns NULL.
-cf::CVS_THREAD* selectEhpVoicePair(int a, int b);
-cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle);
+// Plays a line without a thread, always returns nullptr. name-guess
+cf::CVS_THREAD* playEnemyCountVoice(int count, int oldCount);
+cf::CVS_THREAD* playEscapeVoice(cf::CfObjectActor* actor);

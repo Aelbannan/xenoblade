@@ -7,36 +7,37 @@
 
 namespace cf { class CfObject; }
 
-struct CArtsSelectSlot {
+struct CScriptObjectSlot {
     u32 mObjectId;            // +0x00, 0 when free
     cf::CfObject* mObject;  // +0x04
 };
 
 // One hash bucket: 46 entries x 8 bytes = 0x170 stride.
-class CArtsSelectBucket {
+class CScriptObjectBucket {
 public:
-    CArtsSelectSlot slots[46];
+    CScriptObjectSlot slots[46];
 };
 
-// Objects by their id: 16 buckets of 46, and the one found last.
-class CArtsSelectContainer {
+// The objects that the scripts hold, by their id: 16 buckets of 46, and one more that is held without a place in them.
+// name-guess
+class CScriptObjectTable {
 public:
 
-    static CArtsSelectContainer* getInstance();
+    static CScriptObjectTable* getInstance();
     void clear();
     u32 insert(cf::CfObject* obj);
     u32 cacheEntry(cf::CfObject* obj);
     void remove(cf::CfObject* obj);
-    cf::CfObject* lookup(int slot);
-    CArtsSelectBucket buckets[16]; // 0x000..0x16FF
-    u32 mCachedId;                // cached id
-    cf::CfObject* mCachedObject;      // cached object
+    cf::CfObject* lookup(int id);
+    CScriptObjectBucket buckets[16]; // 0x000..0x16FF
+    u32 mCachedId;
+    cf::CfObject* mCachedObject;
 };
 
 #include "kyoshin/cf/CfMapObjList.hpp"
 #include <cstring>
 
-extern s8 sArtsContainerInitFlag;
+extern s8 sScriptObjectTableInit;
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 

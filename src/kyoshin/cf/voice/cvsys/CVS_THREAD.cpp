@@ -12,18 +12,18 @@
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp"
 
-// Clears the node link and the voice target and draws a new voice event id.
 cf::CVS_THREAD::CVS_THREAD() {
     mNext = nullptr;
-    mTarget = nullptr;
+    mPlayingActor = nullptr;
     mId = CCharVoiceMan::makeVoiceEventId((unsigned int)this);
 }
 
-// Volume of the voices and the two distances at which they are heard; the long one is for the characters of the party.
+// Volume of the voices, and how far one hears those of the party and those of the enemies.
 float sVoiceVolumeScale = 1.0f;
 float sVoiceRange = 30.0f;
 float sVoiceRangeFar = 1000.0f;
 
+// Plays a voice unless the scene stands still; the fade of the screen makes it quieter. name-guess
 static inline int requestSceneVoice(cf::CfObjectMove* voice, int voiceId, int priority) {
     if (voiceId < 0) {
         return 0;
@@ -53,13 +53,13 @@ void cf::CVS_THREAD::runHandler() {
 void cf::CVS_THREAD::EndThread() {
     mState = &CVS_THREAD::voiceNoop;
     if (isThreadVoiceActive()) {
-        mTarget = nullptr;
-        mTargetSub = -1;
+        mPlayingActor = nullptr;
+        mPlayingVoiceId = -1;
     }
 }
 
 void cf::CVS_THREAD::DetachThreadVoice(cf::CfObjectMove* voice) {
-    if (mTarget != nullptr && mTarget == voice) {
+    if (mPlayingActor != nullptr && mPlayingActor == voice) {
         stopThreadVoice();
     }
 }
@@ -71,8 +71,8 @@ int cf::CVS_THREAD::tryRequestVoice(cf::CfObjectMove* voice, int voiceId) {
     int priority = GetPriority();
     int result = requestSceneVoice(voice, voiceId, priority);
     if (result) {
-        mTarget = voice;
-        mTargetSub = voiceId;
+        mPlayingActor = voice;
+        mPlayingVoiceId = voiceId;
     }
     return result;
 }
@@ -82,26 +82,26 @@ int RequestVoicePlayback(cf::CfObjectMove* voice, int voiceId, int priority) {
 }
 
 void cf::CVS_THREAD::stopThreadVoice() {
-    if (mTarget != nullptr) {
-        mTarget->stopVoice();
+    if (mPlayingActor != nullptr) {
+        mPlayingActor->stopVoice();
     }
-    mTarget = nullptr;
-    mTargetSub = -1;
+    mPlayingActor = nullptr;
+    mPlayingVoiceId = -1;
 }
 
-// Stops the voice of a thread.
+// Stops the voice, but the thread still waits for it.
 void cf::CVS_THREAD::releaseThreadVoice() {
-    if (mTarget != nullptr) {
-        mTarget->stopVoice();
+    if (mPlayingActor != nullptr) {
+        mPlayingActor->stopVoice();
     }
 }
 
 bool cf::CVS_THREAD::isThreadVoiceActive() {
-    if (mTarget != nullptr && mTargetSub >= 0) {
-        bool active = mTarget->isVoicePlaying(mTargetSub);
+    if (mPlayingActor != nullptr && mPlayingVoiceId >= 0) {
+        bool active = mPlayingActor->isVoicePlaying(mPlayingVoiceId);
         if (!active) {
-            mTarget = nullptr;
-            mTargetSub = -1;
+            mPlayingActor = nullptr;
+            mPlayingVoiceId = -1;
         }
         return active;
     }

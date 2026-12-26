@@ -18,11 +18,11 @@ void CBattleChainMenuState::trackChainPlayer() {
 void CBattleChainMenuState::consumeChainToggles() {
     if (CMenuArtsSelect::isInteractable()) {
         if (mFlag4 != 0) {
-            CMenuArtsSelect::createArtsRef();
+            CMenuArtsSelect::createGaugeEffect();
             mFlag4 = 0;
         }
         if (mFlag5 != 0) {
-            CMenuArtsSelect::resetSlotAnims();
+            CMenuArtsSelect::playGlow();
             mFlag5 = 0;
         }
     }
@@ -66,7 +66,7 @@ void CBattleChainMenuState::requestArtsRef() { mFlag4 = 1; }
 
 // Whether the chain menu is busy (pending flag or arts-select not ready).
 bool CBattleChainMenuState::isChainMenuBusy() {
-    return mFlag4 != 0 || CMenuArtsSelect::isNotReady();
+    return mFlag4 != 0 || CMenuArtsSelect::isGaugeEffectGone();
 }
 
 void CBattleChainMenuState::requestAnimReset() { mFlag5 = 1; }

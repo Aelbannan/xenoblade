@@ -6,13 +6,6 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/core/CViewRoot.hpp"
 
-
-// --- Scene sink: owned CScn (IScnRender callback) -------------------------
-
-
-
-// --- Constructor ----------------------------------------------------------
-
 CScnFadeMan::CScnFadeMan(CScn* scene) {
     mScene = scene;
     mCurrentColor.r = 0.0f;
@@ -27,42 +20,34 @@ CScnFadeMan::CScnFadeMan(CScn* scene) {
     mDestColor.g = 0.0f;
     mDestColor.b = 0.0f;
     mDestColor.a = 0.0f;
-    mCurrentFrame = 0;
-    mFrameCount = 0;
+    mTimeLeft = 0;
+    mLength = 0;
     mScene->addRenderCB(this, 0xc, 0x1);
 }
-
-// --- Destructor -----------------------------------------------------------
 
 CScnFadeMan::~CScnFadeMan() {
     mScene->removeRenderCB(this);
 }
 
-// --- Update ----------------------------------------------------------------
-
 void CScnFadeMan::update() {
-    if (mCurrentFrame == 0) {
+    if (mTimeLeft == 0) {
         return;
     }
-    mCurrentFrame -= 0x100;
-    if (mCurrentFrame <= 0) {
+    mTimeLeft -= 256;
+    if (mTimeLeft <= 0) {
         mCurrentColor = mDestColor;
-        mCurrentFrame = 0;
+        mTimeLeft = 0;
         return;
     }
-    // The timers are 8.8 fixed-point (1 frame = 0x100), so convert each to a
-    // real-valued float (integer part + fraction byte) before dividing.
-    f32 prog =
-        ((f32)(mCurrentFrame % 256) / 256.0f + (f32)(mCurrentFrame / 256)) /
-        ((f32)(mFrameCount % 256) / 256.0f + (f32)(mFrameCount / 256));
-    // Interpolate from mStartColor toward mDestColor, writing mCurrentColor.
-    mCurrentColor.r = mStartColor.r * prog + mDestColor.r * (1.0f - prog);
-    mCurrentColor.g = mStartColor.g * prog + mDestColor.g * (1.0f - prog);
-    mCurrentColor.b = mStartColor.b * prog + mDestColor.b * (1.0f - prog);
-    mCurrentColor.a = mStartColor.a * prog + mDestColor.a * (1.0f - prog);
+    // Share of the time that is left; both times are in 1/256 frames.
+    f32 left =
+        ((f32)(mTimeLeft % 256) / 256.0f + (f32)(mTimeLeft / 256)) /
+        ((f32)(mLength % 256) / 256.0f + (f32)(mLength / 256));
+    mCurrentColor.r = mStartColor.r * left + mDestColor.r * (1.0f - left);
+    mCurrentColor.g = mStartColor.g * left + mDestColor.g * (1.0f - left);
+    mCurrentColor.b = mStartColor.b * left + mDestColor.b * (1.0f - left);
+    mCurrentColor.a = mStartColor.a * left + mDestColor.a * (1.0f - left);
 }
-
-// --- cbRenderBefore ---------------------------------------------------------
 
 void CScnFadeMan::cbRenderBefore(CScn*) {
     const CScnFadeMan* self = this;
@@ -84,29 +69,25 @@ void CScnFadeMan::cbRenderBefore(CScn*) {
     }
 }
 
-// --- startFade -----------------------------------------------------------
-
 void CScnFadeMan::startFade(u32 frames, const ml::CCol4& color) {
     if (CDeviceVI::isTvFormatPal() && frames > 1) {
         frames = (u32)((f32)frames / 1.2f);
     }
     mStartColor = mCurrentColor;
     mDestColor = color;
-    u32 shift = frames << 8;
-    mCurrentFrame = shift;
-    mFrameCount = shift;
+    u32 length = frames << 8;
+    mTimeLeft = length;
+    mLength = length;
     if (frames == 0) {
         mCurrentColor = color;
     }
 }
 
-bool CScnFadeMan::isFadeIdle() { return mCurrentFrame <= 0; }
+bool CScnFadeMan::isFadeIdle() { return mTimeLeft <= 0; }
 
 ml::CCol4* CScnFadeMan::getFadeColor() { return &mCurrentColor; }
 
-// --- isFadeSettled ------------------------------------------------------------
-
 bool CScnFadeMan::isFadeSettled() {
-    return (1.0f == mCurrentColor.a && mCurrentFrame == 0) ||
-           (1.0f == mDestColor.a && mCurrentFrame != 0);
+    return (1.0f == mCurrentColor.a && mTimeLeft == 0) ||
+           (1.0f == mDestColor.a && mTimeLeft != 0);
 }

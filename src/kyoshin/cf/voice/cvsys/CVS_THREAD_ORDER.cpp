@@ -8,8 +8,8 @@
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 namespace cf {
-CVS_THREAD_ORDER* CVS_THREAD_ORDER::create(int slot) {
-    if (CCharVoiceMan::dispatchById(0x78, 0) == 0) {
+CVS_THREAD_ORDER* CVS_THREAD_ORDER::create(int order) {
+    if (CCharVoiceMan::claimChannel(0x78, 0) == 0) {
         return nullptr;
     }
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_ORDER));
@@ -17,25 +17,24 @@ CVS_THREAD_ORDER* CVS_THREAD_ORDER::create(int slot) {
         return nullptr;
     }
 
-    CVS_THREAD_ORDER* thread = new (mem) CVS_THREAD_ORDER(slot);
+    CVS_THREAD_ORDER* thread = new (mem) CVS_THREAD_ORDER(order);
     thread->mState = static_cast<State>(
-        &CVS_THREAD_ORDER::startOrderThreadPlayback);
+        &CVS_THREAD_ORDER::speak);
     return thread;
 }
 
 } // namespace cf
 
-// name-guess
-s32 OrderThreadVoiceIds[3] = { 0x9C5, 0x9C6, -1 };
+// By CVS_THREAD_ORDER::Order; the order to return has no line. name-guess
+s32 sOrderVoiceIds[3] = { 0x9C5, 0x9C6, -1 };
 
 namespace cf {
-// The player character speaks first, unless a chain attack runs.
-void CVS_THREAD_ORDER::startOrderThreadPlayback() {
+// The player character gives the order, unless a vision is being told.
+void CVS_THREAD_ORDER::speak() {
     mState = static_cast<State>(
-        &CVS_THREAD_ORDER::dispatchOrderThreadPlayback);
+        &CVS_THREAD_ORDER::answer);
 
     if (cf::CBattleManager::getInstance()->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) {
-        // Battle is active: jump straight to playback.
         EndThread();
         return;
     }
@@ -48,18 +47,18 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
         return;
     }
 
-    s32 tableVal = OrderThreadVoiceIds[mSlot];
-    if (tableVal <= 0) {
+    s32 voiceId = sOrderVoiceIds[mOrder];
+    if (voiceId <= 0) {
         return;
     }
 
-    if (tryRequestVoice(player, tableVal) == 0) {
+    if (tryRequestVoice(player, voiceId) == 0) {
         EndThread();
     }
 }
 
-// Then up to three party members answer.
-void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
+// The other members answer.
+void CVS_THREAD_ORDER::answer() {
     if (isThreadVoiceActive()) {
         return;
     }
@@ -69,7 +68,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     }
 
     mState = static_cast<State>(
-        &CVS_THREAD_ORDER::completeOrderThreadVoice);
+        &CVS_THREAD_ORDER::waitEnd);
 
     cf::CfObjectActor* actors[3];
     int count = collectLivingMembers(actors, 3, getObjectActor(cf::CfGameManager::getPlayer(0)));
@@ -81,8 +80,8 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     }
 }
 
-// Completion callback: if no active voice is playing, finish the thread.
-void CVS_THREAD_ORDER::completeOrderThreadVoice() {
+// Ends the thread when the last line is over.
+void CVS_THREAD_ORDER::waitEnd() {
     if (!isThreadVoiceActive()) {
         EndThread();
     }

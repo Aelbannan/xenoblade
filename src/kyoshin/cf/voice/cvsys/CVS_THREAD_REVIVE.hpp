@@ -6,29 +6,29 @@
 
 namespace cf {
 
-// Voice thread for the lines when a member is revived: the owner speaks first, then
-// the other one.
+// Voice thread for the lines when a member is revived: the one who revives speaks, then the
+// revived one answers.
 class CVS_THREAD_REVIVE : public CVS_THREAD {
 public:
-    CVS_THREAD_REVIVE(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2)
-        : mActor(owner1), mTarget(owner2) {}
+    CVS_THREAD_REVIVE(cf::CfObjectActor* speaker, cf::CfObjectActor* answerer)
+        : mSpeaker(speaker), mAnswerer(answerer) {}
 
-    static CVS_THREAD_REVIVE* create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2);
+    static CVS_THREAD_REVIVE* create(cf::CfObjectActor* speaker, cf::CfObjectActor* answerer);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
-    // Voice-event state handlers installed into the inherited state member.
-    void playSlot1();
-    void playSlot2();
-    void onComplete();
+    // The steps, values of mState. name-guess
+    void speak();
+    void answer();
+    void waitEnd();
 
-    cf::CfObjectActor* mActor; // 0x20 speaks first
-    cf::CfObjectActor* mTarget; // 0x24 speaks second
+    cf::CfObjectActor* mSpeaker;  // 0x20
+    cf::CfObjectActor* mAnswerer;  // 0x24
 };
 
 } // namespace cf
 
-// Plays a line without creating a thread, so it always returns NULL.
-cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int line);
-cf::CVS_THREAD* ReviveVxInitVoice3C(cf::CfObjectActor* handle);
+// Plays a line without a thread, always returns nullptr. name-guess
+cf::CVS_THREAD* playRandomArtsVoice(cf::CfObjectActor* handle, int result);
+cf::CVS_THREAD* playItemVoice(cf::CfObjectActor* handle);

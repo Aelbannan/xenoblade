@@ -22,7 +22,7 @@ public:
     s32 getSelectNum();
 
     nw4r::lyt::Layout* mLayout; // 0x54 built in Init
-    void* mField58;             // 0x58
+    void* mField58;             // 0x58 nothing reads it
     CTagProcessor* mTagProc;    // 0x5C message tags, only in talk windows
     s32 mSelectNum;             // 0x60 picked choice, -1 until there is one
     bool mRemoveRequest;        // 0x64

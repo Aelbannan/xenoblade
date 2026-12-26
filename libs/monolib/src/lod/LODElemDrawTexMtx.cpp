@@ -9,42 +9,42 @@
 
 using namespace LOD;
 
-LODRecordFn sLodRecordLookupFn;  // linear or Hermite, by the file version
+LODCurveFn sLodEvalCurve;  // linear or Hermite, by the file version
 
-// Applies one looked-up value to the matrix, by the record's kind.
-void (*sLodRecordDispatchTable[4])(Mtx, f32) = {
+// Applies the value of a curve to the matrix, by LODCurve::mKind.
+void (*sLodTexMtxCurveTable[4])(Mtx, f32) = {
     &LODElemDraw::addMtxTransX,
     &LODElemDraw::addMtxTransY,
-    &LODElemDraw::setLodRotation,
+    &LODElemDraw::setMtxRotation,
     nullptr,
 };
 
-void LODElemDraw::selectCubicLookup()
+void LODElemDraw::selectHermiteCurves()
 {
-    sLodRecordLookupFn = LODCurve::evalHermite;
+    sLodEvalCurve = LODCurve::evalHermite;
 }
 
-void LODElemDraw::selectLinearLookup()
+void LODElemDraw::selectLinearCurves()
 {
-    sLodRecordLookupFn = LODCurve::evalLinear;
+    sLodEvalCurve = LODCurve::evalLinear;
 }
 
-void LODElemDraw::dispatchLodPair(Mtx mtx, s32 index)
+void LODElemDraw::buildTexMtx(Mtx mtx, s32 index)
 {
-    u16* pair = sLodCurveLists;
-    u32 entry = sLodCurveListOffsets[index];
-    u16* cursor = &pair[entry];
-    u16 n = pair[entry];
+    u16* lists = sLodCurveLists;
+    u32 start = sLodCurveListOffsets[index];
+    u16* cursor = &lists[start];
+    u16 n = lists[start];
 
     PSMTXIdentity(mtx);
 
     for (s32 i = 0; i < n; i++) {
-        u16 kind = cursor[1];
+        u16 curve = cursor[1];
         LODCurve* rec =
-            &sLodCurves[kind];
-        f32 value = sLodRecordLookupFn(rec);
-        u16 id = rec->mKind;
-        sLodRecordDispatchTable[id](mtx, value);
+            &sLodCurves[curve];
+        f32 value = sLodEvalCurve(rec);
+        u16 kind = rec->mKind;
+        sLodTexMtxCurveTable[kind](mtx, value);
         cursor++;
     }
 }
@@ -59,17 +59,17 @@ void LODElemDraw::addMtxTransY(Mtx mtx, f32 value)
     mtx[1][3] += value;
 }
 
-void LOD::LODElemDraw::setLodRotation(Mtx mtx, f32 angle) {
-    f32 s = nw4r::math::SinFIdx(40.743664f * angle);
-    f32 c = nw4r::math::CosFIdx(40.743664f * angle);
+void LOD::LODElemDraw::setMtxRotation(Mtx mtx, f32 angle) {
+    f32 s = nw4r::math::SinRad(angle);
+    f32 c = nw4r::math::CosRad(angle);
     mtx[0][0] = c;
     mtx[0][1] = -s;
     mtx[1][0] = s;
     mtx[1][1] = c;
 }
 
-f32 LOD::LODElemDraw::getLodCacheObject(s32 index) {
-    u32 entry = sLodCurveListOffsets[index];
-    u16 kind = sLodCurveLists[entry + 1];
-    return LOD::LODCurve::evalHermite(&sLodCurves[kind]);
+f32 LOD::LODElemDraw::getCurveValue(s32 index) {
+    u32 start = sLodCurveListOffsets[index];
+    u16 curve = sLodCurveLists[start + 1];
+    return LOD::LODCurve::evalHermite(&sLodCurves[curve]);
 }

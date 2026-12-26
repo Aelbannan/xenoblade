@@ -53,13 +53,19 @@ namespace cf {
     // CfNandSaveImage::build). The groups are arrays of their own: updatePartyList tests `i < 3` in front of the same address,
     // which one array would drop. Menus copy the whole block of 0x30 bytes by value.
     union CtrlObjectParamPartyIds {
+        // name-guess: the groups a character can be in, as findTypeIndex gives them; 0 = none.
+        enum Group {
+            PARTY_BATTLE = 1,
+            PARTY_RESERVE = 2
+        };
+
         // Row id `index`, counted through the groups. The index is unsigned, an int changes the loops.
         int getId(u32 index) const { return all[index]; } // name-guess
 
         struct {
-            int battle[3];  // +0x00, slot type 1
-            int reserve[6]; // +0x0C, slot type 2
-            int guests[3];  // +0x24, people who come along for a while
+            int battle[3];  // +0x00..0x0B: the battle members (PARTY_BATTLE)
+            int reserve[6]; // +0x0C..0x23: the reserve members (PARTY_RESERVE)
+            int guests[3];  // +0x24..0x2F: the guests (script command makeGuestParty)
         };
         int all[12];
     };  // 0x30
@@ -70,15 +76,15 @@ namespace cf {
             clear();
         }
         int clear();
-        bool hasValue(int value);
+        bool hasMember(int value);
         bool findTypeIndex(int value, int* type, int* index);
         int validate();
-        int swapValues(u8 a, u8 b);
+        int swapMembers(u8 a, u8 b);
         int swapEntries(int firstType, int firstIndex, int secondType, int secondIndex);
         int moveToHead(unsigned int value);
-        int insertEntry(int value, int type, int index);
-        int insertValue(int value, int type);
-        int clearValue(int value);
+        int insertMember(int value, int type, int index);
+        int addMember(int value, int type);
+        int removeMember(int value);
         void compact();
         // The party row ids; callers walk them as one array. name-guess
         int* getIds() { return ids.all; }
@@ -89,7 +95,14 @@ namespace cf {
     };  // 0x64
 
     // Stats of an equipped item, read from the bdat columns named behind them.
-    struct CtrlObjectParamArtsBlock {
+    struct CtrlObjectParamItemStats {
+        // name-guess: bits of flag, for weapons.
+        enum Flag {
+            WEAPON_PIERCES_ARMOUR = 0x1, // ACTOR_FLAG_PIERCE_ARMOUR
+            WEAPON_PIERCES_ALL_ARMOUR = 0x2,
+            WEAPON_GROWS = 0x4 // its damage goes by the level of the character
+        };
+
         f32  hitRangeNear;    // 0x00 hit_range_near
         f32  hitRangeFar;     // 0x04 hit_range_far
         f32  speed;           // 0x08 speed
@@ -109,20 +122,21 @@ namespace cf {
     // Equipped items (index in the item box, -1 = none) and their stats: five armour slots, then
     // the weapon.
     struct CtrlObjectParamEquipStats {
+        enum { SLOT_WEAPON = 5 };
+
         // Is an item equipped in slot `idx`?
         bool hasItem(int idx) const { return items[idx] > -1; } // name-guess
-        // Item instance of slot `idx` (category idx+4, or 2 for the weapon slot 5);
-        // NULL when the slot is empty.
+        // Item of slot `idx`, nullptr when the slot is empty.
         CItemData* getItem(int idx);
         // Stats block of slot `index`.
-        CtrlObjectParamArtsBlock* getStats(u32 index);
-        // Re-derive stats[index] from the slot's item (or the entry's row ids).
+        CtrlObjectParamItemStats* getStats(u32 index);
+        // Reads the stats of the slot again from its item.
         void refresh(int index, CtrlObjectParamEntry* entry);
         // Empty every slot (items -1) and zero the stats blocks.
         void init();
 
         s16 items[6];                        // +0x00 (entry +0x1C)
-        CtrlObjectParamArtsBlock stats[6];   // +0x0C (entry +0x28)
+        CtrlObjectParamItemStats stats[6];   // +0x0C (entry +0x28)
     };
 
     // Packed: the size of a row is odd (0x49), and writeEquipSlot copies a pair of states as one u16.
@@ -144,15 +158,14 @@ namespace cf {
         };
     };
 
-    // One 0x49-byte arts row: per-art learn state indexed by pc_arts idx, a
-    // dirty byte, and the art palette slots claimArtsSlotRow
-    // stamps (eight per palette; type 1 uses the second palette for cols > 7).
+    // The arts of a character with one type of weapon, 0x49 bytes: the state of each art (index: column idx of pc_arts)
+    // and the three palettes of eight. The second is for the Monado arts of Shulk, the third for the talent arts.
     struct CtrlObjectParamArtsRow {
-        // name-guess; an access without the function changes learnArtsSlots.
+        // name-guess; an access without the function changes learnLevelArts.
         CtrlObjectParamArtsState* getArts(u32 index) { return &arts[index]; }
 
         CtrlObjectParamArtsState arts[24];  // +0x00 // name-guess
-        u8 dirty;                           // +0x30 // name-guess
+        u8 dirty;                           // +0x30 a palette was filled // name-guess
         u8 palette[3][8];                   // +0x31 // name-guess
     };
 
@@ -222,12 +235,12 @@ namespace cf {
         // Skill trees and links.
         CActorParamStatusTable mStatusTable;  // 0x3534
 
-        // name-guess: item of an equipment slot. An access without the function changes CItemBlock::rebuildTables and
+        // name-guess: item of an equipment slot. An access without the function changes CItemBlock::compactAllKinds and
         // equipItem.
         CItemData* getEquipItem(int slot) { return equip.getItem(slot); }
         // name-guess; an access without the function changes CArtsSlots::getSelectedLevel.
         CtrlObjectParamArtsTable* getArtsTable() { return &artsTable; }
-        // name-guess (as in CActorParam); an access without the function changes CPassiveSkillLine::updateSkillTabs.
+        // name-guess (as in CActorParam); an access without the function changes CPassiveSkillLine::updateOwnTree.
         CActorParamStatusTable* getStatusTable() { return &mStatusTable; }
 
         // Resolved bdat resource for an equip slot (equipped row, else the
@@ -258,16 +271,16 @@ namespace cf {
         // Rebuild the arts set from the weapon type's arts row and pc_arts.
         void rebuildArtsSet(); // name-guess
         void raiseLevelBy(int amount);
-        // Copy the live actor's param back into mParam (arg2: reset arts status).
-        void syncParamFromActorEx(u32 saveState);
-        // Learn every arts slot whose level requirement is met; non-zero when any was learned.
-        int learnArtsSlots();
-        // Claim one arts slot row (pc_arts id `arg2`).
-        void claimArtsSlotRow(int artsId);
+        // Brings mParam up to date: takes it over from the live actor, or works its stats out.
+        void updateParam(u32 saveState);
+        // Learns every art whose level is reached; non-zero when any was learned.
+        int learnLevelArts();
+        // Learns one art (row of pc_arts).
+        void learnArts(int artsId);
         // Adds to the points for skill links (0 to 999).
         void addLinkPoints(int points);
-        // Re-apply the arts set after learning; non-zero when anything changed.
-        int reapplyArtsSet();
+        // Learns the skills that the SP suffice for; non-zero when any was learned.
+        int learnSkills();
         // Copy the skill chart into character `type`'s entry.
         void mirrorChart(int type); // name-guess
         // Run the actor/param init chain for the character row.
@@ -276,8 +289,8 @@ namespace cf {
         // Stats of level `val`, from the bdat columns.
         void setTableLevel(u16 val);
         void growStatsTo(u16 value);
-        // Copy the live actor's param back into mParam.
-        void syncParamFromActor();
+        // Copies mParam to the live actor, if there is one.
+        void copyParamToActor();
         void gainExpApSp(u32 exp, u32 ap, u32 sp);
         void setLinkPoints(u32 points);
         // Row of artsTable for the current weapon.
@@ -295,10 +308,9 @@ namespace cf {
         void setEquipSlot5(s32 item);
         // Equip-slot bdat row id write (mItemIds[index]).
         void setSlotRowId(u16 index, u16 value);
-        // Rebuild the arts rows from the equipped items (recollectArtsRows)
-        // and reset/commit the param's arts status.
-        void refreshArtsStatus();
-        void recollectArtsRows();
+        // Collects the statuses of the gems in the equipped items; the first one also works out the stats and fills up the HP.
+        void refreshGemsAndHeal();
+        void collectGems();
         // Rewards for a defeated enemy (exp, AP and the SP they bring).
         void giveRewards(int exp, int ap, int enemyLevel, int bonus, int noSp, int expOnly);
         // Arts row selector of the arts item (wpn_list column, byte).
@@ -344,9 +356,9 @@ namespace cf {
         static unsigned long getActiveQuest();
         static void setActiveQuest(unsigned short value);
         static void copyCharRow(u32 rowA, u32 rowB);
-        static void getExpApRates(u32 rowIndex, int* outA, int* outB, int level, int enemyLevel, int flag);
-        static void getSpRates(int charId, int* outShare, int* outSp, int targetLevel, int flag);
-        static void refreshAllEquipImpls();
+        static void getExpApRates(u32 charaId, int* expRate, int* apRate, int level, int enemyLevel, int bonus);
+        static void getSpRates(int charId, int* outShare, int* outSp, int targetLevel, int bonus);
+        static void clearAllEquipGems();
         static u32 findCharByItem(CItemData* item);
         CtrlObjectParamMap mMap;         // 0x0000 current map
         CtrlObjectParamMap mPrevMap;     // 0x0024 the one before

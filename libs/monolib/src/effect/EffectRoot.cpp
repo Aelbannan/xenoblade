@@ -49,8 +49,7 @@ void EffectRoot::startup(void* memAlloc, u32 size) {
     this->allocHandle = mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), 0x60000, "CEffectHeap");
 }
 
-// initScene: when the 0x8000 flag is set, fold clz(noScene) into flag bit 10,
-// set bit 13, then (re)initialize the schedule lists and scene snapshot.
+// Binds a scene: allocates the draw list, creates the main schedule list and takes over the fog.
 void EffectRoot::initScene(CScn* scene, u32 noScene) {
     if (this->mFlags.mEnabled) {
         this->mFlags.mHasScene = 1;
@@ -63,8 +62,7 @@ void EffectRoot::initScene(CScn* scene, u32 noScene) {
     }
 }
 
-// When a scene or resource bank is bound (0x2000 / 0x1000), run the shared
-// randomizer execute (CERand::execute) and the anim driver with the frame time.
+// Advances the random numbers and all schedules by the frame time.
 void EffectRoot::driveRandom(f32 time) {
     if (this->mFlags.mHasScene || this->mFlags.mResBank) {
         CERand::execute(time);
@@ -72,17 +70,14 @@ void EffectRoot::driveRandom(f32 time) {
     }
 }
 
-// Advances all schedules, then restores the fog.
+// Updates the nodes of all schedules, then takes over a change of the fog.
 void EffectRoot::stepSchedules() {
-    SchedList_AdvanceBoth();
+    SchedList_UpdateNodesBoth();
     Trail_RestoreFog();
 }
 
-// prepareFrame: on the 0x800 flag (with 0x2000 or 0x1000 also set), rebind
-// the active scene: hand it to both schedule lists, refresh the fog-enable
-// byte from the current scene pointer, refresh the ortho projection (0x48)
-// from the render mode, and set the 0x4000 flag. Always ends with the
-// fog-state refresh.
+// Prepares the drawing of one frame of `scene`: fills the draw list with its effects and builds the
+// two projections for the render passes.
 void EffectRoot::prepareFrame(CScn* scene) {
     if (this->mFlags.mActive) {
         if (this->mFlags.mHasScene || this->mFlags.mResBank) {
@@ -90,7 +85,7 @@ void EffectRoot::prepareFrame(CScn* scene) {
             u32 b = SchedFx_CountActive();
             if (a != 0 && b != 0) {
                 EffDrawList_Clear();
-                SchedList_FindBoth(scene);
+                SchedList_AddToDrawListBoth(scene);
                 sSceneIsActiveRoot = (scene == sActiveSceneRoot);
                 DbgCopyCamProj(this->mProjMtx, scene);
                 f32 h = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
@@ -103,7 +98,7 @@ void EffectRoot::prepareFrame(CScn* scene) {
     }
 }
 
-// Draws every registered effect in the perspective view.
+// Draws the nodes that are in the scene, in the perspective view.
 void EffectRoot::renderFirst() {
     if (!this->mFlags.mReady) return;
     if (sEffectDrawList == nullptr) return;
@@ -136,7 +131,8 @@ void EffectRoot::renderFilteredA() {
     DbgPushPerspective(this->mProjMtx.mtx);
 }
 
-// Draws every registered effect in the orthographic view, then goes back to the perspective one.
+// Draws the effects that draw the view again (TYPE_VIEW_ kinds and the like) in the orthographic view,
+// then goes back to the perspective one.
 void EffectRoot::renderSecond() {
     if (!this->mFlags.mReady) return;
     if (sEffectDrawList == nullptr) return;
@@ -174,8 +170,7 @@ void EffectRoot::onRenderEnd() { EffCtl_OnRenderEnd(); }
 // name-guess
 const GXColor sEffectAmbientColor = { 0x60, 0x60, 0x60, 0xff };
 
-// EffRender_SetupGX: set up the GX vertex formats, TEV stage 1, channel/alpha
-// state and ambient color used by the effect render passes.
+// The GX state all effect render passes start from.
 void EffRender_SetupGX() {
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S8, 1);
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
@@ -205,16 +200,14 @@ void EffRender_SetupGX() {
     SchedTex_ClearCache();
 }
 
-// resetAlpha: reset the global alpha-compare state (GREATER/AND) and clear
-// the 0x4000 flag on the effect singleton.
+// Ends the frame: empties the draw list and sets the alpha compare back.
 void EffectRoot::resetAlpha() {
     EffDrawList_Reset();
     this->mFlags.mReady = 0;
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
 }
 
-// teardown: tear down the schedule lists and mem region when the 0x2000
-// flag is set, then mark the alloc handle invalid.
+// Unbinds the scene: frees the lists, the resources and the effect heap.
 void EffectRoot::teardown() {
     if (this->mFlags.mHasScene) {
         EffDrawList_Free();
@@ -242,9 +235,7 @@ s32 EffectRoot::releaseRes(SchedResData* res) {
     return 0;
 }
 
-// addSchedReq: add a schedule request. When either the 0x2000 or 0x1000
-// flag is set, resolve an entry range via SchedRes_FindEntryValue and forward it to the
-// schedule lists; returns 0 when no flag is set or the entry carries no data.
+// Starts effect `index` of a resource file. Null when no scene is bound or the entry has no data.
 CSchedule* EffectRoot::addSchedReq(SchedResData* res, CScn* scene, u32 index, u32 autoDelete, u32 flag) {
     if (!this->mFlags.mHasScene && !this->mFlags.mResBank) return nullptr;
     CResEntry* entry;

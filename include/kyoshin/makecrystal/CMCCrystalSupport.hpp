@@ -12,11 +12,11 @@ public:
     virtual ~CMCCrystalSupport();
 
     void BuildLayout();
-    void TickAnim();
+    void Update();
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
-    void UnloadLayout();
-    void StartState();
-    void SetTexByIndex(u16 index);
+    void Unload();
+    void Play();
+    void SetFace(u16 index);
     void AdvanceAnim();
 
     /* 0x04 */ nw4r::lyt::ArcResourceAccessor* mAccessor;

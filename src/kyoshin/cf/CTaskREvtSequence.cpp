@@ -93,7 +93,7 @@ cf::CTaskREvtSequence::CTaskREvtSequence(const char* name)
     mStepData = nullptr;
     mStepSource = nullptr;
     mChunkSize = 0;
-    mOldShadowValue = 0.0f;
+    mOldShadowLift = 0.0f;
     mChunkIndex = 1;
     mOldWeatherArea = 0;
     mWaitFrames = 0;
@@ -196,7 +196,7 @@ void cf::CTaskREvtSequence::BootSequence() {
     if (CUIBattleManager::hasPendingLoads()) {
         return;
     }
-    if (!CfRes::isGridLoadIdle()) {
+    if (!CfRes::arePcFilesRead()) {
         return;
     }
     cf::CfGameManager::beginEventSequence();
@@ -340,13 +340,13 @@ void cf::CTaskREvtSequence::CreateObjects() {
             CMenuEnemyState::getInstance()->requestRemove();
         }
     }
-    // The movies are the last objects.
+    // The movies are the last objects. Those of the first step are loaded now.
     u32 firstMovie = (mData->mLightCount + mData->mEffectCount) + (mData->mCameraCount + mData->mModelCount);
     for (u32 i = firstMovie; i < firstMovie + mData->mMovieCount; i++) {
-        static_cast<CREvtMovie*>(mObjects[i])->startPlayback();
+        static_cast<CREvtMovie*>(mObjects[i])->preload();
     }
-    if (0.0f != mInfo->mShadowValue) {
-        setMaruShadowLift(mInfo->mShadowValue);
+    if (0.0f != mInfo->mShadowLift) {
+        setMaruShadowLift(mInfo->mShadowLift);
     }
 }
 
@@ -406,8 +406,8 @@ void cf::CTaskREvtSequence::WaitForStep() {
                 }
                 stopsBgm = 1;
                 break;
-            case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_6:
-                gEventWindowFlags.set(MenuSndFlags::EVENT_BGM);
+            case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_HOLD_FIELD_BGM:
+                gMenuSndFlags.set(MenuSndFlags::EVENT_BGM);
                 break;
             }
         }
@@ -419,8 +419,8 @@ void cf::CTaskREvtSequence::WaitForStep() {
     }
     if (isEventPending()) {
         gmPauseFlags |= PAUSE_FLAG_FIELD_BGM_OFF;
-        cf::CfGameManager::stubEmptyD(0x1000, 1);
-        CtrlWork::setDisabled(1);
+        cf::CfGameManager::setDebugFlag(0x1000, 1);
+        CMapSounds::setDisabled(1);
     }
 }
 
@@ -520,7 +520,8 @@ void cf::CTaskREvtSequence::StartSequence() {
 
 bool cf::CREvtObj::isBusy() { return false; }
 
-// Moves the sequence on by a frame, unless the sound stream has to catch up or the scene stands still. True at the end of the step.
+// Moves the sequence on by a frame, unless the sound stream has to catch up or the scene stands still. True at the end
+// of the step.
 inline u32 cf::CTaskREvtSequence::advanceFrame() {
     u32 isWaitingForStream;
     if (spEvtSeqState == nullptr) {
@@ -712,7 +713,7 @@ void cf::CTaskREvtSequence::StartStep() {
     // Cameras: a step without a length lasts as long as the camera animation.
     for (u32 i = 0; i < mData->mCameraCount; i++, n++) {
         nw4r::g3d::ResFileData* data = getStepResource<nw4r::g3d::ResFileData>(walk, mCameraBinds[i].mDataIdx);
-        static_cast<CREvtCamera*>(mObjects[n])->setupEvent(data, &mCameraBinds[i]);
+        static_cast<CREvtCamera*>(mObjects[n])->setEventData(data, &mCameraBinds[i]);
         if (entry->mLength == 0xFFFFFFFF) {
             entry->mLength = static_cast<CREvtCamera*>(mObjects[n])->mAnimLength;
         }
@@ -725,19 +726,18 @@ void cf::CTaskREvtSequence::StartStep() {
     // Effects.
     for (u32 i = 0; i < mData->mEffectCount; i++) {
         nw4r::g3d::ResFileData* data = getStepResource<nw4r::g3d::ResFileData>(walk, mEffectBinds[i].mDataIdx);
-        static_cast<CREvtEffect*>(mObjects[n++])->initModel(data, &mEffectBinds[i]);
+        static_cast<CREvtEffect*>(mObjects[n++])->setEventData(data, &mEffectBinds[i]);
     }
     // Lights (only when the sequence has a light table).
     if (mLightParams != nullptr) {
         for (u32 i = 0; i < mData->mLightCount; i++) {
             void* data = getStepResource<void>(walk, mLightBinds[i].mDataIdx);
-            static_cast<CREvtLight*>(mObjects[n++])->setResource(
-                data, &mLightBinds[i]);
+            static_cast<CREvtLight*>(mObjects[n++])->setEventData(data, &mLightBinds[i]);
         }
     }
     // Movies.
     for (u32 i = 0; i < mData->mMovieCount; i++) {
-        static_cast<CREvtMovie*>(mObjects[n++])->togglePlayback();
+        static_cast<CREvtMovie*>(mObjects[n++])->play();
     }
 
     if (entry->mFlags & EvtSeqStep::FLAG_ROOF_ON) {
@@ -746,8 +746,8 @@ void cf::CTaskREvtSequence::StartStep() {
     if (entry->mFlags & EvtSeqStep::FLAG_ROOF_OFF) {
         gmScene->mLgtCtrl->mFlags.reset(4);
     }
-    if (0.0f != entry->mShadowValue) {
-        setMaruShadowLift(entry->mShadowValue);
+    if (0.0f != entry->mShadowLift) {
+        setMaruShadowLift(entry->mShadowLift);
     }
     cf::CTaskCulling::setOccDisabled((entry->mFlags >> 3) & 1);
     mSeqFlags &= ~FLAG_STEP_MASK;
@@ -760,8 +760,8 @@ void* cf::CTaskREvtSequence::getResource(int idx) {
     return EvtSeqOffsetPtr<void>(spEvtSeqState->mData, spEvtSeqState->mResources[idx].mDataOffset);
 }
 
-// The effect actor of the first model with this name id.
-IEffectAct* cf::CTaskREvtSequence::findEventByName(u32 nameId) {
+// What an effect can be bound to in the first model with this name id.
+IEffectAct* cf::CTaskREvtSequence::findEffectAct(u32 nameId) {
     for (u32 i = spEvtSeqState->mData->mCameraCount;
          i < spEvtSeqState->mData->mModelCount + spEvtSeqState->mData->mCameraCount; i++) {
         cf::CREvtModel* entry = static_cast<cf::CREvtModel*>(spEvtSeqState->mObjects[i]);
@@ -805,7 +805,7 @@ int cf::CTaskREvtSequence::getStepIndex() {
 }
 
 void cf::CTaskREvtSequence::Init() {
-    mOldShadowValue = getMaruShadowLift();
+    mOldShadowLift = getMaruShadowLift();
     mMoveFunc = &CTaskREvtSequence::BootSequence;
 }
 
@@ -816,7 +816,7 @@ void cf::CTaskREvtSequence::Term() {
     }
     CTaskCulling::setOccDisabled(0);
     gmManagerFlags.reset(MANAGER_FLAG_EVENT_SEQUENCE);
-    setMaruShadowLift(mOldShadowValue);
+    setMaruShadowLift(mOldShadowLift);
 }
 
 // name-guess, stripped. Evidence: .data holds a pointer to FinishSequence that nothing uses, behind the one that Init
@@ -831,7 +831,7 @@ void cf::CTaskREvtSequence::StopSequence() {
     mStopped = 1;
     if (isEventPending()) {
         gmPauseFlags &= ~PAUSE_FLAG_FIELD_BGM_OFF;
-        cf::CfGameManager::stubEmptyD(0x1000, 0);
+        cf::CfGameManager::setDebugFlag(0x1000, 0);
     }
     cf::CREvtModelMap::showFieldMap();
     if (mSortedModels != nullptr) {
@@ -889,7 +889,7 @@ void cf::CTaskREvtSequence::StopSequence() {
             busy = false;
             for (u32 i = 0; i < mObjects.size(); i++) {
                 model = static_cast<cf::CREvtModel*>(mObjects[i]);
-                if (model != nullptr && model->mType == 3) {
+                if (model != nullptr && model->mType == cf::CREvtObj::TYPE_MODEL) {
                     model->reset();
                     if ((model->mFlags & cf::CREvtModel::FLAG_RESET) != 0) {
                         if (mObjects[i] != nullptr) {
@@ -922,10 +922,10 @@ void cf::CTaskREvtSequence::StopSequence() {
                     EvtSeqSoundEvent* e = EVT_SEQ_RECORD(EvtSeqSoundEvent, mSoundEvents, i);
                     if (e->mFrame != 0 && e->mFrame >= (s32)mFrame) {
                         switch (e->mKind) {
-                        case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_SET:
+                        case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_SUB_BGM_PLAY:
                             MenuSndManager::playSubBgm(e->mBgmName, 1, e->GetFadeSec(), 1.0f);
                             break;
-                        case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_RESTART:
+                        case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_PLAY:
                             // 0 always plays, 1 not at night, 2 only at night.
                             if (e->mCondition == 0 || (e->mCondition == 1 && !isNight()) ||
                                 (e->mCondition == 2 && isNight())) {
@@ -940,11 +940,11 @@ void cf::CTaskREvtSequence::StopSequence() {
                 for (u32 i = 0; i < mData->mSoundEventCount; i++) {
                     EvtSeqSoundEvent* e = EVT_SEQ_RECORD(EvtSeqSoundEvent, mSoundEvents, i);
                     switch (e->mKind) {
-                    case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_SET:
-                        gEventWindowFlags.set(MenuSndFlags::EVENT_BGM);
+                    case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_KEEP_EVENT_BGM:
+                        gMenuSndFlags.set(MenuSndFlags::EVENT_BGM);
                         break;
-                    case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_6:
-                        gEventWindowFlags.clear(MenuSndFlags::EVENT_BGM);
+                    case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_HOLD_FIELD_BGM:
+                        gMenuSndFlags.clear(MenuSndFlags::EVENT_BGM);
                         break;
                     }
                 }
@@ -972,7 +972,7 @@ void cf::CTaskREvtSequence::StopSequence() {
     }
     if (isFlag(FLAG_HAS_TEXT)) {
         gmScene->removeRenderCB(this);
-        releaseTextState();
+        releaseSubtitles();
     }
     CREvtMem::freeChunks();
     cf::CfGameManager::endEventSequence();
@@ -980,9 +980,9 @@ void cf::CTaskREvtSequence::StopSequence() {
         cf::CfGameManager::getMap()->mEnvLgtCtrl->setActive(1);
     }
     if (isEventPending()) {
-        CtrlWork::setDisabled(0);
+        CMapSounds::setDisabled(0);
     }
-    CtrlWork::setRestrict(0);
+    CMapSounds::setKeepWeather(0);
     CGame::setTaskManagerUpdateCount(1);
     mData = nullptr;
     if (isFlag(FLAG_SCENE_HEAP)) {
@@ -991,7 +991,7 @@ void cf::CTaskREvtSequence::StopSequence() {
     if (!CMenuMiniMap2::isCreated()) {
         if (isEventPending() ||
             strstr(mPath.c_str(), "vs17210100") == nullptr) {
-            CUICfManager::queueMiniMap();
+            CUICfManager::createMiniMap();
         }
     }
     if (isFlag(FLAG_RESTORE_MENUS)) {
@@ -999,7 +999,7 @@ void cf::CTaskREvtSequence::StopSequence() {
             CUIBattleManager::createVisionMenu();
         }
         if (CMenuEnemyState::getInstance() == nullptr) {
-            CUICfManager::queueEnemyStateMenu();
+            CUICfManager::createEnemyStateMenu();
         }
     }
 }
@@ -1030,8 +1030,8 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
             if (lang <= 5 && v < ev->mLength) {
                 mSeqFlags |= FLAG_HAS_TEXT;
                 gmScene->addRenderCB(this, 0x12, 0);
-                initTextState(gmScene->getView(-1));
-                resetTextState(EvtSeqOffsetPtr<u8>(mData, v));
+                initSubtitles(gmScene->getView(-1));
+                setSubtitles(EvtSeqOffsetPtr<u8>(mData, v));
             }
         }
         mDataFile = nullptr;
@@ -1104,9 +1104,9 @@ cf::CTaskREvtSequence* cf::CTaskREvtSequence::create(CProcess* parent, const cha
     return task;
 }
 
-// The next functions look `name` up in the user data of the character animations. Only the
-// first animation that has user data counts.
-int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out) {
+// The next functions look `name` up in the user data of the character animations and return 0 when it is not there.
+// Only the first animation that has user data counts.
+int EvtSeqGetUserInt(CScnItemAnim* anim, const char* name, s32* out) {
     int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
@@ -1125,7 +1125,7 @@ int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out) {
     return 0;
 }
 
-int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, const s32** out, s32* count) {
+int EvtSeqGetUserInts(CScnItemAnim* anim, const char* name, const s32** out, s32* count) {
     int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
@@ -1144,7 +1144,7 @@ int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, const s32** out, 
     return 0;
 }
 
-int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out) {
+int EvtSeqGetUserFloat(CScnItemAnim* anim, const char* name, f32* out) {
     int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
@@ -1163,7 +1163,7 @@ int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out) {
     return 0;
 }
 
-int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, const char** out) {
+int EvtSeqGetUserString(CScnItemAnim* anim, const char* name, const char** out) {
     int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
@@ -1193,13 +1193,14 @@ void EvtSeqMakeTimeText(char* text, int minute, int second) {
     strcat(text, number);
 }
 
-// Reads the "timevis" value of the animation and compares it with the part of the day.
-int EvtSeqCheckRegionStatus(CScnItemAnim* anim) {
+// Whether the model is hidden at this time. "timevis" of the animation: 1 it is there only by day, 2 only in the
+// evening, 3 only at night, 4 not at night.
+int EvtSeqIsHiddenNow(CScnItemAnim* anim) {
     if (CTaskEnvironment::getInstance() == nullptr) {
         return 0;
     }
     s32 out = 0;
-    EvtSeqResolveAnmChr(anim, "timevis", &out);
+    EvtSeqGetUserInt(anim, "timevis", &out);
     CTaskEnvironment::getInstance();
     int v = (int)CTaskEnvironment::getDayPart();
     switch (out) {
@@ -1221,7 +1222,7 @@ void cf::CTaskREvtSequence::UpdateSoundEvents() {
         CMenuMiniMap2::requestClose();
     }
     if (isEventPending()) {
-        cf::CfGameManager::stubEmptyD(0x1000, 1);
+        cf::CfGameManager::setDebugFlag(0x1000, 1);
     }
     if (isFlag(FLAG_UNCOMPRESSING)) {
         if (CXReadUncompLH(&mCxBuffer, mStepSource, 0x2000) <= 0) {
@@ -1231,7 +1232,7 @@ void cf::CTaskREvtSequence::UpdateSoundEvents() {
             mStepSource += 0x2000;
         }
     }
-    seekTextIndex(mFrame);
+    seekSubtitle(mFrame);
     if (mSoundEvents == nullptr) {
         return;
     }
@@ -1243,11 +1244,11 @@ void cf::CTaskREvtSequence::UpdateSoundEvents() {
         if (e->mFrame != 0 && e->mFrame == (s32)mFrame) {
             f32 fadeSec = e->GetFadeSec();
             switch (e->mKind) {
-            case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_SET:
+            case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_SUB_BGM_PLAY:
                 MenuSndManager::playSubBgm(e->mBgmName, 1, fadeSec, 1.0f);
                 mBgmChanged = 1;
                 break;
-            case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_RESTART:
+            case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_PLAY:
                 // 0 always plays, 1 not at night, 2 only at night.
                 if (e->mCondition == 0 || (e->mCondition == 1 && !isNight()) ||
                     (e->mCondition == 2 && isNight())) {
@@ -1259,12 +1260,12 @@ void cf::CTaskREvtSequence::UpdateSoundEvents() {
             case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_STOP:
                 MenuSndManager::stopBgm(0, fadeSec);
                 break;
-            case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_SLOT_VOLUME:
+            case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_VOLUME:
                 MenuSndManager::setVolume(0, 0, 0.01f * e->mVolume, fadeSec);
                 MenuSndManager::setVolume(1, 0, 0.01f * e->mVolume, fadeSec);
                 break;
             case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_RESTRICT:
-                CtrlWork::setRestrict(1);
+                CMapSounds::setKeepWeather(1);
                 break;
             }
         }
@@ -1295,7 +1296,7 @@ void cf::CTaskREvtSequence::HideLodParts() {
     }
 }
 
-// Sorts the sequence's model list by the step the models are for (mMonoRgb).
+// Sorts the sequence's model list by the step the models are for (mLoadStep).
 static inline void sortModels() {
     bool swapped;
     do {
@@ -1311,8 +1312,8 @@ static inline void sortModels() {
     } while (swapped);
 }
 
-// Adds this model to the sequence's sorted list. It takes the place of a model with the same
-// name and a higher priority word.
+// Adds this model to the sequence's sorted list. It takes the place of a model with the same name that is for a later
+// step.
 void cf::CREvtModel::insertIntoModelList() {
     s32 count;
     CREvtModelParam* other;
@@ -1440,7 +1441,7 @@ void cf::CTaskREvtSequence::cbRenderBefore(CScn*) {
     if (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) {
         return;
     }
-    drawStagedText();
+    drawSubtitle();
 }
 
 void cf::CTaskREvtSequence::holdStart() {

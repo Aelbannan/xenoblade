@@ -87,7 +87,7 @@ void cf::CfObjectImplWalker::update() {
                     mActor->lookAtNode(nullptr, "JUhead");
                     mActor->setActorStatus(cf::ACTOR_STATE_IDLE);
                     gmGameFlags &= ~GAME_FLAG_PARTY_TALK;
-                    CFlagBuffer::updateRecord(QUEST_GOAL_ITEM, 0, 0);
+                    CQuestData::reportToQuests(QUEST_GOAL_ITEM, 0, 0);
                 }
             }
             updateBattle();
@@ -290,8 +290,8 @@ void cf::CfObjectImplWalker::updateTargetSelection() {
     }
 }
 
-// name-guess: the flag buffer is fulfilled and waits for the report.
-static inline bool isFlagBufDone(int state) {
+// name-guess: the quest is fulfilled and waits for the report.
+static inline bool isQuestFulfilled(int state) {
     bool done = true;
     if (state != QUEST_STATE_FULFILLED_A && state != QUEST_STATE_FULFILLED_B) done = false;
     return done;
@@ -357,7 +357,7 @@ void cf::CfObjectImplWalker::updateTalkWindow() {
             if (stepExchangeTalk(0, 0) != 0) return;
         }
     }
-    if (getQuestWindow() != 0) return;
+    if (getQuestWindowCount() != 0) return;
 
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC | cf::CfObjEnumList::ENUM_NPC |
@@ -382,25 +382,25 @@ void cf::CfObjectImplWalker::updateTalkWindow() {
         cf::CfObject* actor = findObjectById((int)mActor->getTargetId());
         if (actor != nullptr) {
             if (!hasAnyFlags(cf::CfObjectImpl::FLAG_QUEST_REPORTED) && !(gmGameFlags & GAME_FLAG_PARTY_TALK)) {
-                CFlagBuffer* buf = CFlagBuffer::buildBySlot(actor->mDataIndex);
-                if (buf != nullptr) {
-                    if (isFlagBufDone(buf->mFlagMemoryState)) {
-                        buf->commit();
+                CQuestData* quest = CQuestData::loadAcceptedOf(actor->mDataIndex);
+                if (quest != nullptr) {
+                    if (isQuestFulfilled(quest->mState)) {
+                        quest->finish();
                         setFlags(cf::CfObjectImpl::FLAG_QUEST_REPORTED, true);
                         return;
                     }
-                    if ((int)buf->mFlagMemoryState == 2) {
+                    if ((int)quest->mState == 2) {
                         if (CUIWindowManager::getSelectNum() == 0) {
-                            buf->commit();
+                            quest->finish();
                         } else {
-                            buf->resetThunk();
+                            quest->restart();
                         }
                     }
                 } else {
-                    CFlagBuffer* buf2 = CFlagBuffer::buildCanShow(actor->mDataIndex);
-                    if (buf2 != nullptr) {
+                    CQuestData* offer = CQuestData::loadOfferOf(actor->mDataIndex);
+                    if (offer != nullptr) {
                         if ((int)CUIWindowManager::getSelectNum() == 1) {
-                            buf2->reset();
+                            offer->accept();
                         } else {
                             CUIWindowManager::getSelectNum();
                         }
@@ -419,11 +419,11 @@ void cf::CfObjectImplWalker::updateTalkWindow() {
                 if (!(gmGameFlags & GAME_FLAG_PARTY_TALK)) {
                     int memberId = mActor->mDataIndex;
                     if (memberId == 8) memberId = 3;
-                    CFlagBuffer::updateRecord(QUEST_GOAL_TALK, actor->mDataIndex, memberId);
+                    CQuestData::reportToQuests(QUEST_GOAL_TALK, actor->mDataIndex, memberId);
                 }
                 CtrlObjectParamWork::setLastTalkNpc(npc->mDataIndex);
             } else if ((actor->mKindFlags & cf::CfObject::KIND_POINT) || (actor->mKindFlags & cf::CfObject::KIND_ATTR)) {
-                CFlagBuffer::updateRecord(QUEST_GOAL_TALK_ENEMY, actor->mDataIndex, 0);
+                CQuestData::reportToQuests(QUEST_GOAL_TALK_ENEMY, actor->mDataIndex, 0);
             }
         }
         mActor->lookAtNode(nullptr, "JUhead");
@@ -507,8 +507,8 @@ void cf::CfObjectImplWalker::onJoinBattle() {
             {
                 bool off = getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0;
                 if (!off) {
-                    CUICfManager::queueZealMenu(1, 1.0f);
-                    CTaskGameEff::bindIndexedEffect(0xC3, nullptr);
+                    CUICfManager::createZealMenu(1, 1.0f);
+                    CTaskGameEff::createCasterEffect(0xC3, nullptr);
                 }
             }
         }
@@ -880,7 +880,7 @@ void cf::CfObjectImplWalker::startExchangeTalk() {
             }
         }
         if (found != 0) {
-            CMenuBattleDamage::filterNotifyDamage(mActor->mObjectId, 0x8f, 9);
+            CMenuBattleDamage::showLabel(mActor->mObjectId, 0x8f, CMenuBattleDamage::LABEL_BUFF | CMenuBattleDamage::LABEL_SKILL);
         }
     }
     mTalkStep = EXCHANGE_TALK_START;
@@ -945,7 +945,7 @@ int cf::CfObjectImplWalker::stepExchangeTalk(int, int) {
         break;
     }
     case EXCHANGE_TALK_WINDOW_CLOSED:
-        if (CMenuItemExchange::getTabMode() != 0) {
+        if (CMenuItemExchange::gotPresent() != 0) {
             CUIWindowManager::createTalk(mTalkPartnerId,
                           getBdatStringColumnValue(
                               ::cf::CfBdat::spCurExTalkListFileData, "exc_talk2",
@@ -1088,8 +1088,8 @@ void cf::CfObjectImplWalker::updateTboxOpening() {
         cf::CActParamAnimGame* sub = obj->mTarget[0];
         if (sub != nullptr) {
             if (sub->getAttachedAnimTime() == sub->getAttachedAnimLength() - 1.0f) {
-                CItemFour::openAreaEventBox(obj->mTbox.mTag, obj->mTbox.mRow);
-                CUIWindowManager::createGetItemMulti(&sItemFourBlock, 0);
+                CItemFour::rollEnemyBox(obj->mTbox.mTag, obj->mTbox.mRow);
+                CUIWindowManager::createGetItemMulti(&sBoxItems, 0);
                 gmGameFlags &= ~GAME_FLAG_TBOX_OPENING;
                 mIsOpeningTbox = 0;
                 // Awards for the number of chests opened.

@@ -22,12 +22,12 @@ public:
     void resetSlots();
     int checkRowProgress(int index);
     void update();
-    void updateSceneEffect();
+    void updateTimeBanner();
     void updateRow(int index, BdatHeader* bdat);
     void updateRows();
-    bool isPlayTime(int b, int c, int d);
-    void setMono(int flag);
-    static void setVisible(int enable);
+    bool isPlayTime(int timeOfDay, int hour, int playTime);
+    void setMono(int isMono);
+    static void setVisible(int isVisible);
     static void setStepIntervals(float first, float second);
     static void setStepInterval(float val);
 
@@ -42,10 +42,10 @@ public:
     CfObjectEff* mEffects[0x24];  // 0x0C
     u16 mPlayed[0x24];            // 0x9C name-guess: an effect that does not loop was started
     u16 mSignals[0x24];           // 0xE4 name-guess: the signal the effect was given last
-    s16 mSceneTimeOfDay;          // 0x12C
-    s16 mSceneHour;               // 0x12E time of the last updateSceneEffect
-    s16 mSceneMinute;             // 0x130
-    CfObjectEff* mSceneEffect;    // 0x134 effect of the whole scene (released via gmRemoveObject)
+    s16 mBannerTimeOfDay;          // 0x12C
+    s16 mBannerHour;               // 0x12E time of the last updateTimeBanner
+    s16 mBannerMinute;             // 0x130
+    CfObjectEff* mBanner;    // 0x134 the banner for the new day or the night
     u8 mVisible;                  // 0x138
 };
 

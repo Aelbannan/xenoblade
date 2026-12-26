@@ -34,7 +34,7 @@ u32 sExceptionDrawCount; // name-guess: counts the messages drawn, for the blink
 
 CException::CException(const char* pName, CWorkThread* pParent)
     : CProc(pName, pParent, 8) {
-    mExceptionCode = -1;
+    mRaisedByID = -1;
     mMessage = nullptr;
     mAlphaStep = 0.0f;
     mAlpha = 0.0f;
@@ -44,7 +44,7 @@ CException::CException(const char* pName, CWorkThread* pParent)
     mStartState = 0;
     mFrameCounter = 0;
     mIsReplaced = 0;
-    mMaxExceptions = 5;
+    mPriority = 5;
     mType = CWorkThread::THREAD_CEXCEPTION;
     spExceptionInstance = this;
 }
@@ -55,14 +55,13 @@ CException::~CException() {
     }
 }
 
-// Type check function
 bool CException::isFadedIn() {
     return 0.8f == mAlpha;
 }
 
-// Static factory function
+// Shows a message for a thread. A message that is up already gives way only to a more important one.
 CException* CException::createException(CWorkThread* pThread, const char* message,
-                                      s32 value) {
+                                      s32 priority) {
     CException* exception;
     if (CLibHbm::isHbmActive()) {
         return nullptr;
@@ -70,7 +69,7 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
 
     exception = spExceptionInstance;
     if (exception != nullptr) {
-        if (exception->mMaxExceptions <= value) {
+        if (exception->mPriority <= priority) {
             return nullptr;
         }
         exception->mIsReplaced = 1;
@@ -86,15 +85,14 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
     }
 
     if (exception != nullptr) {
-        exception->mMaxExceptions = value;
-        exception->mExceptionCode = pThread->mWorkID;
+        exception->mPriority = priority;
+        exception->mRaisedByID = pThread->mWorkID;
         exception->mMessage = message;
         pThread->mMsgQueue.enqueue(CWorkThread::EVT_EXCEPTION, exception->mWorkID);
     }
     return exception;
 }
 
-// Render function
 void CException::wkRender() {
     s32 state = mAnimState;
     if (state == 0) {
@@ -163,9 +161,9 @@ void CException::drawExceptionText(const char* message) {
     }
     sExceptionDrawCount++;
 
-    bool smallFont = CDeviceFont::findFontByDevice(0) != nullptr;
+    bool smallFont = CDeviceFont::findFontInfo(0) != nullptr;
     bool largeFont = false;
-    if (CDeviceFont::findFontByDevice(1) != nullptr && CDeviceFont::findFontByDevice(1)->getFont() != nullptr) {
+    if (CDeviceFont::findFontInfo(1) != nullptr && CDeviceFont::findFontInfo(1)->getFont() != nullptr) {
         largeFont = true;
     }
     if (largeFont && smallFont) {
@@ -320,7 +318,6 @@ void CException::drawExceptionText(const char* message) {
     }
 }
 
-// Login setup
 bool CException::wkStandbyLogin() {
     if (CDesktop::getView() != nullptr) {
         CView* view = this->pssCreateView(mName.c_str(), CDesktop::getView(), 0);
@@ -348,7 +345,6 @@ bool CException::wkStandbyLogin() {
     return this->CProc::wkStandbyLogin();
 }
 
-// Logout teardown
 bool CException::wkStandbyLogout() {
     // Proceed only when fully faded out or one of the override conditions holds.
     if (mChildren.empty() &&
@@ -365,7 +361,6 @@ bool CException::wkStandbyLogout() {
     return false;
 }
 
-// Infinite render loop
 void CException::logExceptionMessage(const char* message) {
     int index = 0;
     while (index < (int)sExceptionCount) {
@@ -385,12 +380,10 @@ void CException::logExceptionMessage(const char* message) {
     }
 }
 
-// Add to global array
 void CException::AddToGlobalArray(IException* pException) {
     sRegisteredExceptions[sExceptionCount++] = pException;
 }
 
-// Remove from global array
 void CException::RemoveFromGlobalArray(IException* pException) {
     int count = sExceptionCount;
     for (int index = 0; index < count; ++index) {

@@ -191,9 +191,9 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
         }
 
         // The guests.
-        u8 affinityCount = getPartyNpcCount();
+        u8 guestCount = getPartyNpcCount();
         for (u8 i = 0; i < 3; i++) {
-            if (i >= affinityCount) {
+            if (i >= guestCount) {
                 sprintf(paneName, "pic_gs%02d_bs", i + 1);
                 nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
                 if (pane != nullptr) {
@@ -241,15 +241,14 @@ CMenuPTChangeNotice* CMenuPTChangeNotice::create(CProcess* parent, CScn* scene) 
 
 bool CMenuPTChangeNotice::isCreated() { return sInstance != nullptr; }
 
-// Play the in animation; once it has run, wait for input.
+// Plays the in animation, then waits for input.
 void CMenuPTChangeNotice::moveOpen() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mState = PT_NOTICE_STATE_WAITING;
     }
 }
 
-// Wait for input: confirm just closes the notice; the second button closes
-// it and opens the party menu, when the party menu is available.
+// B closes the notice; the second button also opens the party menu, once that is unlocked.
 void CMenuPTChangeNotice::moveWait() {
     if (CMenuTutorial::isCreated()) {
         return;
@@ -274,13 +273,12 @@ void CMenuPTChangeNotice::moveWait() {
             playUISound(14);
             mOpenPTMenu = 1;
             mRemoveRequest = true;
-            CUICfManager::queuePTStateMenu();
+            CUICfManager::createPTStateMenu();
         }
     }
 }
 
-// Play the in animation backwards; once it is back at the start, ask the
-// window manager to close the notice.
+// Plays the in animation backwards; then the notice is removed.
 void CMenuPTChangeNotice::moveClose() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mRemoveRequest = true;

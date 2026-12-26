@@ -8,10 +8,6 @@
 
 namespace cf { class CfObjectActor; class CfObjectEne; class CfPopManager; }
 
-// Free functions of the enemy spawn points (CfPopManager.cpp). A spawn point is named by its row in the "pop" sheet of
-// the current map.
-
-// Spawns the enemies of the points the row names as its children: all of them, or only link `link` (1-8).
 struct BdatHeader;
 
 // Spawn point: a row of the map's "pop" sheet that names up to five enemy groups, and how many enemies of each group are
@@ -215,7 +211,7 @@ public:
     static void tryResetPoint(u32 row);
     // The same for the spawn point of the enemy, which gets its HP back.
     static void resetPointOf(CfObjectEne* ene);
-    // The same for the maps and map marks, which walk mPoints.
+    // The manager as the maps and map marks get it, which walk mPoints.
     static CfPopManager* getInstanceForMap();
     static int pushOutOfEnemies(ml::CVec3* out, const ml::CVec3* pos, f32 range);
     static int pickSpawnPos(ml::CVec3* out, const ml::CVec3* base, bool onGround, f32 radius, f32 ownRadius);
@@ -236,7 +232,8 @@ public:
     static bool canSpawnAgain(u16 eneId, u16 row, u16 group, CfPopPoint* point);
     // Spawns the enemies of the point now, wherever the player is. Whether there is such a point.
     static int spawnById(u32 row);
-    // Spawns the enemies of the points the row names as its children: all of them, or only link `link` (1-8).
+    // Every row names one child point, so the children are a chain. Spawns the enemies of the whole chain after the row, or
+    // only of its point number `link` (1-8).
     static s32 spawnChildren(u32 row, u16 link);
     // Takes an enemy that was not beaten out of its spawn point and group (flags is not used, callers pass 1).
     static void removeEnemy(CfObjectEne* ene, int flags);

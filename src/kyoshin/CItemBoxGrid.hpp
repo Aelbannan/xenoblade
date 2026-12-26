@@ -32,8 +32,8 @@ public:
     virtual ~CQuestItem();     // +0x08
     virtual void Rebuild();    // +0x0C items that open quests need
 
-    bool HasSlotIdMatch(u16 id);
-    void PushUniqueItemId(u16 id);
+    bool HasItem(u16 id);
+    void AddItem(u16 id);
 
     u16 mIds[0x400]; // +0x004
     u16 mCount;      // +0x804
@@ -50,28 +50,23 @@ class CArtsBookItem : public CQuestItem {
 public:
     CArtsBookItem();
     virtual ~CArtsBookItem();  // +0x08
-    virtual void Rebuild();    // +0x0C arts books whose arts are already learned
+    virtual void Rebuild();    // +0x0C rows of the arts books that teach nothing more
 };
 
-// Table keys for the tag $2 of a crystal's text.
-struct CItemBoxLangWordTable {
-    u32 w[7];
-};
-
-// The categories of weapons and armour, copied as a whole.
+// The kinds of weapons and armour, copied as a whole.
 struct GridFilter24 {
     u32 w[6];
 };
 
 // A cell of the grid.
 struct CItemBoxGridEntry {
-    s16 id;        // +0x00 item id (or -1 for an empty cell)
-    u8 mEquipped;                                       // +0x02 0 no, 1 worn by a party member, 2 a crystal set in equipment
+    s16 id;        // +0x00 index in the list of its kind, -1 for an empty cell
+    u8 mEquipped;                                       // +0x02 0 no, 1 worn by a party member, 2 a gem set in equipment
     u8 mKeep;                                           // +0x03 column "item_keep", or worn by a character with an id above 8
     u8 mQuest;                                          // +0x04 a quest still needs it (mQuestItems)
     u8 mVision;                                         // +0x05 a vision needs it (mVisionItems)
-    u8 mArtsBook;                                       // +0x06 an arts book (mArtsBookItems)
-    u8 mOverLimit;                                      // +0x07 one of the last CItemBlock::getSlotCount slots of its kind
+    u8 mBookUsed;                                       // +0x06 an arts book that teaches nothing more (mUsedBooks)
+    u8 mOverLimit;                                      // +0x07 one of the last CItemBlock::countHeld slots of its kind
     bool mMarked;  // +0x08 cell marked (toggled by ToggleCellMark)
 
     CItemBoxGridEntry(s16 a = -1, u8 f0 = 0, u8 f1 = 0, u8 f2 = 0, u8 f3 = 0, u8 f4 = 0, u8 f5 = 0, bool marked = false) {
@@ -80,7 +75,7 @@ struct CItemBoxGridEntry {
         mKeep = f1;
         mQuest = f2;
         mVision = f3;
-        mArtsBook = f4;
+        mBookUsed = f4;
         mOverLimit = f5;
         mMarked = marked;
     }
@@ -90,7 +85,7 @@ struct CItemBoxGridEntry {
         mKeep = other.mKeep;
         mQuest = other.mQuest;
         mVision = other.mVision;
-        mArtsBook = other.mArtsBook;
+        mBookUsed = other.mBookUsed;
         mOverLimit = other.mOverLimit;
         mMarked = other.mMarked;
     }
@@ -111,16 +106,16 @@ public:
 
     static CItemBoxGridFull* spInstance;
 
-    void PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, int valueMode);
+    void PopulateGridEntries(u8 cat, int pcId, u16 wantedItemNo, int npcId);
     u8 CalcPageCount();
-    void IncGridPageIndex();
-    void DecGridPageIndex();
+    void NextPage();
+    void PrevPage();
     s16 GetCellItemId(u16 idx);
     u32 GetCellSellPrice(u16 idx);
-    u32 GetScaledItemValue(u16 id, CItemData* item, int reserved);
-    u16 GetCellKind(u16 idx);
+    u32 GetExchangeValue(u16 id, CItemData* item, int npcId);
+    u16 GetCellItemNo(u16 idx);
     CItemData* GetCellItemPtr(u16 idx);
-    s8 CheckCellState(u16 idx);
+    s8 GetCellMark(u16 idx);
     u8 GetCellEquipped(u16 idx);
     int GetCellQuest(u16 idx);
     int GetCellVision(u16 idx);
@@ -131,40 +126,40 @@ public:
     u8 CountMarkedCells();
     u8 GetCategoryCap();
     u8 GetPageRows();
-    void InitGridItems();
+    void ClearUnmarkedItems();
     char* FormatCellName(u32 idx);
-    char* FormatCellItemName(u16 idx);
-    void ResortGridEntries();
-    void CompactGridEntries();
-    u32 GetItemBasePrice(CItemData* item);
+    char* FormatCellComment(u16 idx);
+    void Sort();
+    void RemoveMarkedCells();
+    u32 GetItemPrice(CItemData* item);
     s32 GetShopItemValue(u16 id, CItemData* item);
-    void SortGridEntries(u32 mode);
-    void GroupBySlotStat(u32 target);
-    void GroupBySlotAlt(u32 target);
-    void SortGridByValue();
-    void SortGridBySlotStatus();
-    void SortGridByAttLev();
-    void SortGridByGrdRate();
-    void GroupByCapKey(u32 target);
-    void SortGridByMsgKeyDesc();
-    void GroupByKindName(u32 target);
-    float GetItemValueFloat(CItemData* item);
-    bool HasEquippedSlot(CItemData* item);
-    u8 FindKindPoolIdx(CItemData* item);
-    void SortByItemU16();
+    void SortByKind(u32 kind);
+    void GroupBySkillCategory(u32 target);
+    void GroupBySkillAttach(u32 target);
+    void SortByMaxDamage();
+    void SortByWeaponUser();
+    void SortByAttLev();
+    void SortByGrdRate();
+    void GroupByArmType(u32 target);
+    void SortByPcType();
+    void GroupByMemoryType(u32 target);
+    float GetMaxDamage(CItemData* item);
+    bool HasFixedGem(CItemData* item);
+    u8 FindWeaponUser(CItemData* item);
+    void SortByAge();
     void SortByPriceDesc();
-    void SortByKindNameD();
-    void SortByItemByte6();
-    void SortByCellFlags();
-    void SortByArtsBookDesc();
-    void SortByArtsBookAsc();
+    void SortByCollectType();
+    void SortByNumber();
+    void SortByNeeded();
+    void SortLearnableFirst();
+    void SortLearnableLast();
     void SortByRankDesc();
     void SortBySlotNumDesc();
-    void SortByEquipAsc();
-    void SortByEquipDesc();
-    void SortByCapKeyAsc();
-    void SortByCapKey2Asc();
-    void SortByCapKeyDesc();
+    void SortFixedGemFirst();
+    void SortFixedGemLast();
+    void SortByArmPhy();
+    void SortByArmEth();
+    void SortByEvaRate();
     void SortBySkillValueDesc();
 
     CItemBoxGridEntry entries[0x400]; // +0x0000
@@ -172,12 +167,12 @@ public:
     u8 mCategory;                                       // +0x2802 a Category
     u8 mPageCount;                                      // +0x2803 pages of 30 entries ("txt_pg")
     s8 mPageIndex;                                      // +0x2804 page shown ("txt_pg00", counted from 1 there)
-    char mCellName[0x20];                               // +0x2805 result of FormatCellItemName
-    char mCellComment[0x80];                            // +0x2825 result of FormatCellName ("txt_comment")
+    char mCellName[0x20];                               // +0x2805 result of FormatCellName
+    char mCellComment[0x80];                            // +0x2825 result of FormatCellComment ("txt_comment")
     u8 mPageRows[0x400];                                // +0x28A5 rows with entries, by page
     CQuestItem mQuestItems;           // +0x2CA8
     CVisionItem mVisionItems;         // +0x34B0
-    CArtsBookItem mArtsBookItems;     // +0x3CB8
+    CArtsBookItem mUsedBooks;         // +0x3CB8
 };
 
 // Screen with the items of the party; also used to sell, to exchange and to give presents.
@@ -190,49 +185,49 @@ public:
     bool IsIdle();
     bool IsConfirmed(); // name-guess
     int GetsPresent();
-    void PushToList(unsigned char val);
+    void AddTab(unsigned char kind);
     // name-guess: lists the items of every category.
-    void PushAllToList() {
-        PushToList(ITEM_KIND_WEAPON);
-        PushToList(ITEM_KIND_HEAD);
-        PushToList(ITEM_KIND_BODY);
-        PushToList(ITEM_KIND_ARM);
-        PushToList(ITEM_KIND_WAIST);
-        PushToList(ITEM_KIND_LEGG);
-        PushToList(ITEM_KIND_MATERIAL);
-        PushToList(ITEM_KIND_ARTS);
-        PushToList(ITEM_KIND_VALUABLE);
-        PushToList(ITEM_KIND_GEM);
-        PushToList(ITEM_KIND_CRYSTAL);
-        PushToList(ITEM_KIND_COLLECT);
+    void AddAllTabs() {
+        AddTab(ITEM_KIND_WEAPON);
+        AddTab(ITEM_KIND_HEAD);
+        AddTab(ITEM_KIND_BODY);
+        AddTab(ITEM_KIND_ARM);
+        AddTab(ITEM_KIND_WAIST);
+        AddTab(ITEM_KIND_LEGG);
+        AddTab(ITEM_KIND_MATERIAL);
+        AddTab(ITEM_KIND_ARTS);
+        AddTab(ITEM_KIND_VALUABLE);
+        AddTab(ITEM_KIND_GEM);
+        AddTab(ITEM_KIND_CRYSTAL);
+        AddTab(ITEM_KIND_COLLECT);
     }
     void LoadItemBoxFiles();
     void UpdateItemBox();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadItemBox();
     bool IsItemBoxReady();
-    bool IsItemBoxActive();
+    bool IsCovered();
     bool HasNothingToExchange(); // name-guess
-    bool IsSubWinActive();
-    void InitItemDisplay();
+    bool IsWindowOpen();
+    void Open();
     void Close();
-    void ClearListSlots();
-    void IncListIndex();
-    void DecListIndex();
+    void ClearTabs();
+    void NextTab();
+    void PrevTab();
     void GridMoveCursorUp();
     void GridMoveCursorDown();
     void GridMoveCursorLeft();
     void GridMoveCursorRight();
     void NextGridPage();
     void PrevGridPage();
-    void OpenSortMenu();
-    void HandleCancelBtn(int confirmed);
+    void ToggleSortMenu();
+    void HandleCancelBtn(int isSilent);
     void HandleConfirmBtn(); // name-guess
-    void SetExchangeItem(u16 val); // name-guess
+    void SetExchangeItem(u16 itemNo); // name-guess
     bool IsExchanged(); // name-guess
     void ShowSlotHelp();
     void CursorToTabs();
-    u8 GetPromptState();
+    u8 GetHelpRow();
     void AdvanceOpenAnim();
     void FinishOpenAnim();
     void animateGameClear();
@@ -240,32 +235,32 @@ public:
     void FinishCloseAnim();
     void FinishNumSelect();
     void ShowSubMenuCur();
-    void DispatchSubmenuConfirm();
+    void FinishSubMenu();
     void ShowExchangeCur();
     void FinishExchange();
     void ShowPresentCur();
     void FinishPresent();
-    void OnSysWinOpen();
-    void HandleSysWinOK();
-    void FinishSysWin();
-    void SetGridReady();
-    void SetCellCaption(s8 kind, CItemData* item, u16 idx);
-    void ShowCellCount(u8 kind, int flag2, int flag3, u32 idx);
-    void SetTabHeader(int cat, int idx);
-    void SetCellMarkVis(bool val, u32 idx);
+    void ShowConfirmCur();
+    void FinishConfirm();
+    void FinishMessage();
+    void OnFileLoaded();
+    void SetCellText(s8 mark, CItemData* item, u16 idx);
+    void SetCellMark(u8 equipped, int isQuest, int isVision, u32 idx);
+    void SetTabPicture(int cat, int idx);
+    void SetCellSelected(bool isSelected, u32 idx);
     void RefreshCategoryTabs();
-    void RebuildGridCat();
-    void RebuildGridUI();
+    void RebuildGrid();
+    void RefreshPage();
     void RefreshSelectedCellText();
-    void MoveTabPage(int val);
+    void LightTab(int isBack);
     void UpdateCursors();
     void RefreshSortMenu();
-    void UnequipPartyItem(int kind, int id);
-    void DispatchItemEvt(CItemData* item, int count);
-    char* GetCatLabelMsg();
-    bool IsItemTeachable(u16 kind);
-    void ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt);
-    void ShowCellBadge(u32 kind, CItemData* item, u16 idx);
+    void TakeOffItem(int kind, int id);
+    void SetItemCount(CItemData* item, int count);
+    char* GetTabName();
+    bool IsBookUseful(u16 itemNo);
+    void SetCellBase(u32 itemNo, CItemData* item, u16 idx, u32 isOverLimit);
+    void SetCellIcon(u32 itemNo, CItemData* item, u16 idx);
 
     CScn* mMenuScene;                     // +0x04
     CLayoutRegion mMemRegion;                           // +0x08 layout objects
@@ -315,10 +310,10 @@ public:
     u8 field_530;                         // +0x530
     nw4r::math::VEC3 mPageHoleBasePos;    // +0x534 'pic_pghole10' initial translate
     s8 mSysWinChoice;                                   // +0x540 cursor of mConfirmWin: 0 yes, 1 no
-    u8 mGemsReturned;                                   // +0x541 name-guess: crystals of a sold item went back, tell the player
+    u8 mGemsReturned;                                   // +0x541 name-guess: gems came out of an item that was sold or thrown away, tell the player
     bool mNothingToExchange;                            // +0x542 name-guess: no tab has an entry
     u8 mLoadsBdat;                                      // +0x543 name-guess: load the two menu tables here (no caller has them yet)
-    u8 mInSlotSelect;                                   // +0x544 the cursor is on the crystal slots of mInfo
+    u8 mInSlotSelect;                                   // +0x544 the cursor is on the gem slots of mInfo
     s8 mSlotCol;                                        // +0x545
     s8 mSlotRow;                                        // +0x546
     u8 mSortCursor;                                     // +0x547

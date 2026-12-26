@@ -224,7 +224,7 @@ void CMenuLvUp::showNextMark(CMenuLvUpEntry* entry) {
         case CMenuLvUpState::MARK_LEVEL_UP:
             entry->mState = CMenuLvUpEntry::STATE_LEVEL_UP;
             playUISound(0x4a);
-            cf::CCharVoiceMan::playLevelUpVoice((int)entry->mActorId);
+            cf::CCharVoiceMan::enqueueLevelUpVoice((int)entry->mActorId);
             break;
         case CMenuLvUpState::MARK_LINK_POINT:
             entry->mState = CMenuLvUpEntry::STATE_MARK;

@@ -9,13 +9,13 @@
 
 const char sNoGlyphGroups[4] = {0, 0, 0, 0};
 
-CDeviceFontInfoExt::CDeviceFontInfoExt(u32 flags, void* pData)
-    : mFlags(flags),
+CDeviceFontInfoExt::CDeviceFontInfoExt(u32 fontId, void* pData)
+    : mFontId(fontId),
       mFontData(nullptr),
       mFontInfo(nullptr),
       mFontBuffer(pData),
       mPackedFont(),
-      mState(0) {
+      mDeleteStep(0) {
     u32 bufSize = nw4r::ut::PackedFont::GetRequireBufferSize(mFontBuffer, sNoGlyphGroups, 1.0f);
     void* buf = mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), bufSize, 0x20);
     mPackedFont.Construct(buf, bufSize, mFontBuffer, sNoGlyphGroups);
@@ -132,24 +132,24 @@ const char* CDeviceFontInfoExt::getCharGlyph(const char* pStr, void** ppTexture,
     return pStr;
 }
 
-CDeviceFontInfoExt* CDeviceFontInfoExt::create(u32 flags, void* pData) {
+CDeviceFontInfoExt* CDeviceFontInfoExt::create(u32 fontId, void* pData) {
     CDeviceFont* font = CDeviceFont::getInstance();
-    return new (font->mAllocHandle) CDeviceFontInfoExt(flags, pData);
+    return new (font->mAllocHandle) CDeviceFontInfoExt(fontId, pData);
 }
 
-void CDeviceFontInfoExt::advanceState() {
-    u32 v = mState;
-    if (v - 1 <= 1) mState = v + 1;
+void CDeviceFontInfoExt::stepDelete() {
+    u32 v = mDeleteStep;
+    if (v - 1 <= 1) mDeleteStep = v + 1;
 }
-void CDeviceFontInfoExt::initState() {
-    u32 v = mState;
-    if (v == 0) mState = v + 1;
+void CDeviceFontInfoExt::requestDelete() {
+    u32 v = mDeleteStep;
+    if (v == 0) mDeleteStep = v + 1;
 }
-bool CDeviceFontInfoExt::isStateNonZero() {
-    return mState != 0;
+bool CDeviceFontInfoExt::isDeleteRequested() {
+    return mDeleteStep != 0;
 }
-bool CDeviceFontInfoExt::isStateReady() {
-    s32 v = (s32)mState;
+bool CDeviceFontInfoExt::isDeleteReady() {
+    s32 v = (s32)mDeleteStep;
     return v >= 3;
 }
 
@@ -159,4 +159,4 @@ u16 CDeviceFontInfoExt::getLineHeight() { return mLineHeight; }
 u32 CDeviceFontInfoExt::getTexFormat() { return mTexFormat; }
 u32 CDeviceFontInfoExt::getTexHeight() { return mTexHeight; }
 u32 CDeviceFontInfoExt::getTexWidth() { return mTexWidth; }
-s32 CDeviceFontInfoExt::getFlags() { return mFlags; }
+s32 CDeviceFontInfoExt::getFontId() { return mFontId; }

@@ -85,8 +85,8 @@ public:
     CMdlDynList(mtl::ALLOC_HANDLE handle) : resvector<CMdlDynElem>(handle) {}
 };
 
-
-const char* sMdlAnchorTagNames[3] = { "DCbal", "DCpla", "DCcyl" };
+// Names of the user data that list the balls, planes and cylinders of a chain.
+const char* sMdlDynShapeListNames[3] = { "DCbal", "DCpla", "DCcyl" };
 
 static inline bool isDynamicsNode(const nw4r::g3d::ResNode& node) {
     nw4r::g3d::ResName name = node.GetResName();
@@ -122,9 +122,6 @@ static inline bool isShapeNode(const nw4r::g3d::ResNode& node) {
     return false;
 }
 
-// Looks the node's element up in every chain. The test assigns the id instead
-// of comparing it (retail does the same), so any non-zero id picks the first
-// element.
 CMdlDynamics::CMdlDynamics() : mModel(nullptr), mChains(), mShapes() {}
 
 CMdlDynamics::~CMdlDynamics() {}
@@ -195,6 +192,9 @@ void CMdlDynamics::bindModel(CScnItemModelNw4r* model) {
     reset();
 }
 
+// Looks the node's element up in every chain. The test assigns the id instead
+// of comparing it (retail does the same), so any non-zero id picks the first
+// element.
 inline CMdlDynElem* CMdlDynamics::findElem(u32 nodeId) {
     for (CMdlDynList** it = mChains.begin(); it != mChains.end(); it++) {
         for (CMdlDynElem* elem = (*it)->begin(); elem != (*it)->end(); elem++) {
@@ -350,7 +350,7 @@ void CMdlDynamics::buildElem(CMdlDynList* chain, u32 nodeId) {
 
     // Collision shapes, listed by node id.
     for (u32 i = 0; i < 3; i++) {
-        item = data.GetResUserDataItem(sMdlAnchorTagNames[i]);
+        item = data.GetResUserDataItem(sMdlDynShapeListNames[i]);
         if (!item.IsValid()) {
             continue;
         }

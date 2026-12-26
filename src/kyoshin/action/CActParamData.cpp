@@ -212,8 +212,8 @@ void CActParamData::advanceFrames(float mainFrame, float overlayFrame) {
     } else {
         this->mOverlay.mStillFrames = 0;
     }
-    if (this->mMain.mFlags.test(ACT_FLAG_SET_GATE)) {
-        CActParamAnim::setAnimGate();
+    if (this->mMain.mFlags.test(ACT_FLAG_FORBID_VISION)) {
+        CActParamAnim::forbidVision();
     }
 }
 
@@ -332,7 +332,7 @@ int CActParamData::checkConditions(const CActParamRec* opening, int isOverlay, u
         if (gate != 0 && type != ACT_REC_START_CONDITION && type != ACT_REC_NAME) {
             break;
         }
-        if (type == ACT_REC_START_CONDITION && sActParamRecFns[type](2, this, track, rec) != 0) {
+        if (type == ACT_REC_START_CONDITION && sActParamRecFns[type](ACT_WHEN_BEFORE_START, this, track, rec) != 0) {
             logRecord(rec);
             logRecord(&opening->mHead);
             return 1;
@@ -425,7 +425,7 @@ int CActParamData::openRecord(CActParamTrack* track, const CActParamRec* opening
     mAnimKmh = 22.0f;
 
     for (const ActParamRecHead* rec = track->mRec->mHead.next(); rec->mType > ACT_REC_END; rec = rec->next()) {
-        sActParamRecFns[rec->mType](4, this, track, rec);
+        sActParamRecFns[rec->mType](ACT_WHEN_START, this, track, rec);
     }
     track->mAnim = findRecAnim(opening);
     int anim = opening->mAnimIndex;
@@ -483,7 +483,7 @@ int CActParamData::updateTrack(CActParamTrack* track) {
         return 1;
     }
     for (const ActParamRecHead* rec = track->mRec->mHead.next(); rec->mType > ACT_REC_END; rec = rec->next()) {
-        if (sActParamRecFns[rec->mType](9, this, track, rec) != 0) {
+        if (sActParamRecFns[rec->mType](ACT_WHEN_CONDITION | ACT_WHEN_UPDATE, this, track, rec) != 0) {
             logRecord(rec);
             logRecord(&head->mHead);
             return 1;
@@ -500,7 +500,7 @@ int CActParamData::updateTrack(CActParamTrack* track) {
         }
     }
     if (track->mActionWindow != nullptr) {
-        if (mCallbackAnim->checkDelayedAnim() != 0) {
+        if (mCallbackAnim->startLatchedAction() != 0) {
             return 1;
         }
     }
@@ -625,7 +625,7 @@ int CActParamData::fireColiOffEvent(CActParamTrack* track, const ActParamEventRe
         return 0;
     }
     if (rec->mFrame == 0 && rec->mEndFrame == 0) {
-        if (mOwner->checkAnimDist(0)) {
+        if (mOwner->isAttachedAnimAtStart(0)) {
             mEvent->onSetColi(mOwner, 0);
             return 1;
         }
@@ -1117,7 +1117,7 @@ int actParamZero0(CActParamAnim*, u32, u32) {
 
 // Start conditions (sActParamConditions), called with the action to start. name-guess: each is named after the
 // condition of CActParamAnim that it asks.
-int actAnimVt34(CActParamAnim* anim, u32 action, u32) { return anim->fireBlendGate(action); }
+int actAnimVt34(CActParamAnim* anim, u32 action, u32) { return anim->startIfRunResumed(action); }
 
 int actStartAlways(CActParamAnim* anim, u32 action, u32) { return anim->startAlways(action); }
 
@@ -1207,7 +1207,7 @@ int actStartIfAction16(CActParamAnim* anim, u32 action, u32) { return anim->star
 
 int actStartIfAction17(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 17); }
 
-int actStartIfAction18(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x12); }
+int actStartIfAction18(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 18); }
 
 int actStartIfAction19(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 19); }
 
@@ -1235,37 +1235,37 @@ int actStartIfAction30(CActParamAnim* anim, u32 action, u32) { return anim->star
 
 int actStartIfAction31(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 31); }
 
-int actStartIfAction32(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x20); }
+int actStartIfAction32(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 32); }
 
-int actStartIfAction33(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x21); }
+int actStartIfAction33(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 33); }
 
-int actStartIfAction34(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x22); }
+int actStartIfAction34(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 34); }
 
-int actStartIfAction35(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x23); }
+int actStartIfAction35(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 35); }
 
-int actStartIfAction36(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x24); }
+int actStartIfAction36(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 36); }
 
-int actStartIfAction37(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x25); }
+int actStartIfAction37(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 37); }
 
-int actStartIfAction38(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x26); }
+int actStartIfAction38(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 38); }
 
-int actStartIfAction39(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x27); }
+int actStartIfAction39(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 39); }
 
-int actStartIfAction40(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x28); }
+int actStartIfAction40(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 40); }
 
-int actStartIfAction41(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x29); }
+int actStartIfAction41(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 41); }
 
-int actStartIfAction42(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x2a); }
+int actStartIfAction42(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 42); }
 
-int actStartIfAction43(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x2b); }
+int actStartIfAction43(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 43); }
 
-int actStartIfAction44(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x2c); }
+int actStartIfAction44(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 44); }
 
-int actStartIfAction45(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x2d); }
+int actStartIfAction45(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 45); }
 
-int actStartIfAction46(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x2e); }
+int actStartIfAction46(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 46); }
 
-int actStartIfAction47(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 0x2f); }
+int actStartIfAction47(CActParamAnim* anim, u32 action, u32) { return anim->startIfActionNo(action, 47); }
 
 int actStartIfActBranch(CActParamAnim* anim, u32 action, u32 branch) { return anim->startIfActBranch(action, branch); }
 
@@ -1336,13 +1336,13 @@ int actParamZero3(u32, CActParamData*, CActParamTrack*, const ActParamRecHead*) 
 }
 
 int actParamSetAnimKmh(u32 when, CActParamData* data, CActParamTrack* track, const ActParamFloatRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     data->mAnimKmh = rec->mValue;
     return 0;
 }
 
 int actParamSetNextAction(u32 when, CActParamData* data, CActParamTrack* track, const ActParamWordRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     u32 actionId = rec->mValue;
     track->mNextAction = actionId;
     CActParamRec* next = data->mActions[actionId];
@@ -1359,25 +1359,25 @@ int actParamSetNextAction(u32 when, CActParamData* data, CActParamTrack* track, 
 }
 
 int actParamSetNextRecord(u32 when, CActParamData* data, CActParamTrack* track, const ActParamNextRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     track->mNextRecord = rec->mRecord;
     return 0;
 }
 
 int actParamSetBlendFrames(u32 when, CActParamData* data, CActParamTrack* track, const ActParamFloatRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     track->mBlendFrames = rec->mValue;
     return 0;
 }
 
 int actParamSetStartMoveState(u32 when, CActParamData* data, CActParamTrack* track, const ActParamWordRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     data->mStartMoveState = rec->mValue;
     return 0;
 }
 
 int actParamItemMountEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
-    if ((when & 8) == 0) {
+    if ((when & ACT_WHEN_UPDATE) == 0) {
         return 0;
     }
     float t = rec->mFrame;
@@ -1393,7 +1393,7 @@ int actParamItemMountEvent(u32 when, CActParamData* data, CActParamTrack* track,
 }
 
 int actParamHitEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
-    if ((when & 8) == 0) {
+    if ((when & ACT_WHEN_UPDATE) == 0) {
         return 0;
     }
     float t = rec->mFrame;
@@ -1409,20 +1409,20 @@ int actParamHitEvent(u32 when, CActParamData* data, CActParamTrack* track, ActPa
 }
 
 int actParamSetEndFrame(u32 when, CActParamData* data, CActParamTrack* track, const ActParamByteRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     track->mEndFrame = rec->mValue;
     return 0;
 }
 
 int actParamSetBlendOut(u32 when, CActParamData* data, CActParamTrack* track, const ActParamBlendOutRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     track->mBlendOutFrames = rec->mFrames;
     track->mForceBlendOut = rec->mIsForced;
     return 0;
 }
 
 u32 actParamSetTurnAngle(u32 when, CActParamData* data, CActParamTrack* track, const ActParamShortRec* rec) {
-    if ((when & 4) == 0) {
+    if ((when & ACT_WHEN_START) == 0) {
         return 0;
     }
     track->mTurnAngle = (f32)rec->mValue * ml::deg2rad;
@@ -1430,19 +1430,19 @@ u32 actParamSetTurnAngle(u32 when, CActParamData* data, CActParamTrack* track, c
 }
 
 int actParamSetFaceOffset(u32 when, CActParamData* data, CActParamTrack* track, const ActParamFaceOffsetRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     track->mFaceOffset = rec;
     return 0;
 }
 
 int actParamSetItemVisibility(u32 when, CActParamData* data, CActParamTrack* track, u8* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     data->mItemVisibility = rec;
     return 0;
 }
 
 int actParamEffectEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEffectRec* rec) {
-    if ((when & 8) == 0) {
+    if ((when & ACT_WHEN_UPDATE) == 0) {
         return 0;
     }
     float t = rec->mFrame;
@@ -1458,13 +1458,13 @@ int actParamEffectEvent(u32 when, CActParamData* data, CActParamTrack* track, Ac
 }
 
 int actParamSetWater(u32 when, CActParamData* data, CActParamTrack* track, ActParamWaterRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     data->mWater = rec;
     return 0;
 }
 
 int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamRequestRec* rec) {
-    if ((when & 8) == 0) {
+    if ((when & ACT_WHEN_UPDATE) == 0) {
         return 0;
     }
     data->fireRequest(track, rec, 0);
@@ -1472,7 +1472,7 @@ int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, A
 }
 
 int actParamChangeFlags(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
-    if ((when & 8) == 0) {
+    if ((when & ACT_WHEN_UPDATE) == 0) {
         return 0;
     }
     if (track->mRec != nullptr) {
@@ -1494,19 +1494,19 @@ int actParamChangeFlags(u32 when, CActParamData* data, CActParamTrack* track, Ac
 }
 
 int actParamSetEndMoveState(u32 when, CActParamData* data, CActParamTrack* track, const ActParamWordRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     data->mEndMoveState = rec->mValue;
     return 0;
 }
 
 int actParamSetActionWindow(u32 when, CActParamData* data, CActParamTrack* track, ActParamActionWindowRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     track->mActionWindow = rec;
     return 0;
 }
 
 int actParamSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamSoundRec* rec) {
-    if ((when & 8) == 0) {
+    if ((when & ACT_WHEN_UPDATE) == 0) {
         return 0;
     }
     float t = rec->mFrame;
@@ -1522,7 +1522,7 @@ int actParamSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, Act
 }
 
 int actParamColiOffEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
-    if ((when & 8) == 0) {
+    if ((when & ACT_WHEN_UPDATE) == 0) {
         return 0;
     }
     data->fireColiOffEvent(track, rec, 0);
@@ -1530,13 +1530,13 @@ int actParamColiOffEvent(u32 when, CActParamData* data, CActParamTrack* track, A
 }
 
 int actParamSetStartFrame(u32 when, CActParamData* data, CActParamTrack* track, const ActParamShortRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     track->mStartFrame = rec->mValue;
     return 0;
 }
 
 int actParamTransitionEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
-    if ((when & 8) == 0) {
+    if ((when & ACT_WHEN_UPDATE) == 0) {
         return 0;
     }
     if (track->mRec != nullptr) {
@@ -1553,13 +1553,13 @@ int actParamTransitionEvent(u32 when, CActParamData* data, CActParamTrack* track
 }
 
 int actParamSetHitEffect(u32 when, CActParamData* data, CActParamTrack* track, ActParamHitEffectRec* rec) {
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     track->mHitEffect = rec;
     return 0;
 }
 
 int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamCamShakeRec* rec) {
-    if ((when & 8) == 0) {
+    if ((when & ACT_WHEN_UPDATE) == 0) {
         return 0;
     }
     if (track->mRec != nullptr) {
@@ -1578,7 +1578,7 @@ int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, 
 
 int actParamFixEffectScale(u32 when, CActParamData* data, CActParamTrack* track, const ActParamByteRec* rec) {
     int count;
-    if ((when & 4) == 0) return 0;
+    if ((when & ACT_WHEN_START) == 0) return 0;
     if (data->mFixedEffectCount >= 1) {
         return 0;
     }
@@ -1595,7 +1595,7 @@ int actParamFixEffectScale(u32 when, CActParamData* data, CActParamTrack* track,
 }
 
 int actParamNodeVisibilityEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
-    if ((when & 8) == 0) {
+    if ((when & ACT_WHEN_UPDATE) == 0) {
         return 0;
     }
     if (track->mRec != nullptr) {
@@ -1614,7 +1614,7 @@ int actParamNodeVisibilityEvent(u32 when, CActParamData* data, CActParamTrack* t
 }
 
 int actParamCheckCondition(u32 when, CActParamData* data, CActParamTrack* track, ActParamConditionRec* rec) {
-    if ((when & 1) == 0) {
+    if ((when & ACT_WHEN_CONDITION) == 0) {
         return 0;
     }
     if ((rec->mFromFrame == 0 && rec->mToFrame == 0) ||
@@ -1631,7 +1631,7 @@ int actParamCheckCondition(u32 when, CActParamData* data, CActParamTrack* track,
 }
 
 int actParamCheckStart(u32 when, CActParamData* data, CActParamTrack* track, ActParamStartRec* rec) {
-    if ((when & 2) == 0) {
+    if ((when & ACT_WHEN_BEFORE_START) == 0) {
         return 0;
     }
     if ((rec->mFromFrame == 0 && rec->mToFrame == 0) ||

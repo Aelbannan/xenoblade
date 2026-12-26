@@ -163,7 +163,7 @@ namespace cf {
         virtual void stopEffect(u32 flag); //0x20C
         virtual bool hasEffect(u32 flag); //0x210
         virtual void setEffectsVisible(u32 visible); //0x214
-        virtual void clearStatusEffects(); //0x218
+        virtual void clearWeaponEffects(); //0x218
         virtual void killAllEffects(); //0x21C
         virtual CfObjectEff* createEffect(u32 id); //0x220 (loader result; 0 when mEffectResEntry/mEffectResToken NULL)
 

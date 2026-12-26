@@ -60,14 +60,13 @@ void CTaskGameEff::Move() {
     }
 }
 
-// Despite the name a value other than 0 stops the clock of the effects.
-void CTaskGameEff::setEnabled(u32 enable) {
+void CTaskGameEff::setStopped(u32 stopped) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask == nullptr) return;
-    f32 time = (enable != 0) ? 0.0f : gTask->mSpeed;
+    f32 time = (stopped != 0) ? 0.0f : gTask->mSpeed;
     gEffectSystem.driveRandom(time);
     gTask = spGameEffTask;
-    if (enable != 0) {
+    if (stopped != 0) {
         gTask->mFlags |= FLAG_STOPPED;
     } else {
         gTask->mFlags &= ~FLAG_STOPPED;
@@ -100,37 +99,37 @@ CTaskGameEff* CTaskGameEff::create(CProcess* parent, CScn* scene) {
     return task;
 }
 
-// `mode` 1 is an effect of the caster itself, 2 one of the map, anything else a common one.
-cf::CfObjectEff* CTaskGameEff::attachEffect(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode) {
+// Creates an effect of the attacker, of the map or a common one, with `caster` as its caster.
+cf::CfObjectEff* CTaskGameEff::createHitEffect(cf::CfObjectActor* caster, cf::CfObjectActor* attacker, u32 id, u32 source) {
     cf::CfObjectEff* obj;
-    if (mode == 1) {
-        obj = host->createEffect(id);
-    } else if (mode == 2) {
+    if (source == EFFECT_OF_ATTACKER) {
+        obj = attacker->createEffect(id);
+    } else if (source == EFFECT_OF_MAP) {
         obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(id, 0));
     } else {
         obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(id));
     }
     if (obj != nullptr) {
-        obj->setCaster(target, nullptr);
+        obj->setCaster(caster, nullptr);
     }
     return obj;
 }
 
-// Creates the effect `index` and attaches it to the caster.
-cf::CfObjectEff* CTaskGameEff::bindIndexedEffect(int index, cf::CfObjectMove* caster) {
+// Creates a common effect for the caster (or null), in the size of its model.
+cf::CfObjectEff* CTaskGameEff::createCasterEffect(int id, cf::CfObjectMove* caster) {
     if (cf::CfGameManager::getInstance() == nullptr) {
         return nullptr;
     }
     if (spGameEffTask == nullptr) {
         return nullptr;
     }
-    cf::CfObject* eff = cf::CfGameManager::createCommonEffect(index);
+    cf::CfObject* eff = cf::CfGameManager::createCommonEffect(id);
     cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(eff);
     if (obj != nullptr && caster != nullptr) {
         obj->setCaster(caster, nullptr);
-        CScnItemModelNw4r* data = caster->mModel;
-        if (data != nullptr) {
-            obj->setScale(&data->mScale);
+        CScnItemModelNw4r* model = caster->mModel;
+        if (model != nullptr) {
+            obj->setScale(&model->mScale);
         }
     }
     return obj;

@@ -36,7 +36,7 @@ cf::CfObjectPc::~CfObjectPc() {
 // or 12 of the table, as set by getWeaponType. All callers pass 0 or the second argument of setupPcFrame.
 void cf::CfObjectPc::setupFrame(u32 keepPartIds) {
     static_cast<cf::CfResPcImpl*>(this->mRes)->loadPcState(keepPartIds);
-    this->learnArtsSlots();
+    this->learnLevelArts();
     this->loadAttackSet();
     this->refreshActionTable();
     if (this == cf::CfGameManager::getPlayer(0)) {
@@ -56,7 +56,7 @@ void cf::CfObjectPc::setupFrame(u32 keepPartIds) {
         this->mTpArts = getBdatStringColumnValue(file, "tp_arts", col).b;
         this->mTpAtkDmg = getBdatStringColumnValue(file, "tp_atkdmg", col).b;
         this->mTpArtsDmg = getBdatStringColumnValue(file, "tp_artsdmg", col).b;
-        data->syncParamFromActorEx(1);
+        data->updateParam(1);
     }
 }
 
@@ -116,12 +116,12 @@ void cf::CfObjectPc::scanArtsEntries() {
     }
 }
 
-// Takes the stats and the parameters of the character itemId over, when that is the character of this object.
-void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
-    if ((u32)itemId == (u32)mDataIndex) {
-        CtrlObjectParamWork::copyCharRow(destRow, itemId);
+// Copies the parameters of the character fromId to toId, which has to be the character of this object.
+void cf::CfObjectPc::copyParamFrom(u32 fromId, s32 toId) {
+    if ((u32)toId == (u32)mDataIndex) {
+        CtrlObjectParamWork::copyCharRow(fromId, toId);
         cf::CtrlObjectParamEntry* data =
-            CtrlObjectParamWork::getCharEntry(itemId & 0xFFFF);
+            CtrlObjectParamWork::getCharEntry(toId & 0xFFFF);
         this->setCurrentStats(
             data->mParam.getTableStats());
         *this->getActorParam() = data->mParam;
@@ -136,13 +136,13 @@ void cf::CfObjectPc::loadAttackSet() {
     (CtrlObjectParamWork::getCharEntry(mDataIndex))->initArtsSlotSet();
 }
 
-int cf::CfObjectPc::learnArtsSlots() {
-    return (CtrlObjectParamWork::getCharEntry(mDataIndex))->learnArtsSlots();
+int cf::CfObjectPc::learnLevelArts() {
+    return (CtrlObjectParamWork::getCharEntry(mDataIndex))->learnLevelArts();
 }
 
-void cf::CfObjectPc::applyArtsParam(int artsId) {
+void cf::CfObjectPc::learnArts(int artsId) {
     if (artsId == 0) return;
-    (CtrlObjectParamWork::getCharEntry(mDataIndex))->claimArtsSlotRow(artsId);
+    (CtrlObjectParamWork::getCharEntry(mDataIndex))->learnArts(artsId);
 }
 
 void cf::CfObjectPc::refreshActionTable() {
@@ -169,16 +169,16 @@ void cf::CfObjectPc::resetActionTable() {
 void cf::CfObjectPc::setupActionTable() {
     resetEntries();
     if (mDataIndex == cf::CHARA_DUNBAN) {
-        // Dunban has entries of his own for a weapon of type 1.
-        cf::CtrlObjectParamEntry* artsData = CtrlObjectParamWork::getCharEntry(
+        // With a weapon of type 1 Dunban takes the actions of character 13.
+        cf::CtrlObjectParamEntry* chara = CtrlObjectParamWork::getCharEntry(
             mDataIndex);
         if (getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
-            "wpn_type", artsData->mItemIds[5]).sb == 1) {
-            installArts(0x70, 0xd);
+            "wpn_type", chara->mItemIds[cf::CtrlObjectParamEquipStats::SLOT_WEAPON]).sb == 1) {
+            installTable('p', 13);
             return;
         }
     }
-    installArts(0, 0);
+    installTable(0, 0);
 }
 
 void cf::CfObjectPc::onBecomeLeader() { this->refreshActionTable(); }
@@ -243,8 +243,8 @@ void cf::CfObjectPc::update() {
     this->cf::CfObjectMove::update();
 }
 
-void cf::CfObjectPc::updateStats(cf::CtrlObjectParamEntry* arts) {
-    this->cf::CActorParam::updateStats(arts);
+void cf::CfObjectPc::updateStats(cf::CtrlObjectParamEntry* chara) {
+    this->cf::CActorParam::updateStats(chara);
     s16 scale[5] = {20, 10, 0, 10, 20};
     if (this->getTensionLevel() <= TENSION_LOW) {
         int idx = this->getTensionLevel();
@@ -300,11 +300,11 @@ void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
         arts->addLinkPoints(1);
     }
     CMenuBattlePlayerState::queueReward(mObjectId, exp, ap, sp);
-    if (sp != 0 && arts->reapplyArtsSet() != 0) {
+    if (sp != 0 && arts->learnSkills() != 0) {
         CMenuLvUp::showSkillLearned(mObjectId);
     }
     if (acted != 0) {
-        CMenuLvUp::showLevelUp(mObjectId, this->learnArtsSlots());
+        CMenuLvUp::showLevelUp(mObjectId, this->learnLevelArts());
         if (!cf::CBattleManager::getInstance()->isChainActive() &&
             cf::CBattleManager::getInstance()->mVisionTell.mState == cf::CVisionTell::STATE_IDLE) {
             if (hasActorStatus(cf::ACTOR_STATE_BATTLE) ||
@@ -313,7 +313,7 @@ void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
             }
         }
     }
-    arts->syncParamFromActorEx(0);
+    arts->updateParam(0);
     updateVision(this, nullptr);
 }
 
@@ -394,7 +394,7 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
                 }
                 if (dv) {
                     this->addHp(-dv);
-                    cf::CfSoundMan::playActorSound(0, 0x1AE, 0, 0, 1.0f);
+                    cf::CfSoundMan::playSound(0, 0x1AE, 0, 0, 1.0f);
                 }
                 this->mDamageTimer = 0.0f;
                 }

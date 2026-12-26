@@ -124,7 +124,7 @@ struct EffectScene {
 
     // Per-frame scene helpers (EffectScene).
     void updateSceneAim();
-    void accumToneVec();
+    void accumToneVec(); // name-guess
     void accumSubObjDir(const ml::CVec3& prev);
     void testSegmentRegionA(const ml::CVec3& from, const ml::CVec3& to);
     void testSegmentRegionB(const ml::CVec3& from, const ml::CVec3& to);

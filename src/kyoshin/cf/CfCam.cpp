@@ -118,8 +118,8 @@ void cf::CfCam::reloadDefaults(int heightType, int resetAngles) {
     cfCamHeightType = heightType;
     int charaId = 1; // name-guess: the row
     // The getter is called twice.
-    if (cf::CfGameManager::getActiveCameraObject() != nullptr) {
-        cf::CfCam* cam = cf::CfGameManager::getActiveCameraObject();
+    if (cf::CfGameManager::getFollowCamera() != nullptr) {
+        cf::CfCam* cam = cf::CfGameManager::getFollowCamera();
         cf::CfObject* target = cam->getTarget();
         if (target != nullptr) {
             charaId = target->mDataIndex;
@@ -805,10 +805,10 @@ void cf::CfCamFollow::updateFollowFlags(cf::CfObjectMove* object) {
         setFollowFlag(FOLLOW_JUMP_GIMMICK, anim->isOnJumpGimmick());
         setFollowFlag(FOLLOW_FALLING, anim->hasMoveFlag(CActParamAnimGame::MOVE_FALLING));
         setFollowFlag(FOLLOW_GROUNDED, anim->hasMoveFlag(CActParamAnimGame::MOVE_GROUNDED));
-        setFollowFlag(FOLLOW_ON_GROUND, anim->testAnimMoveBit());
+        setFollowFlag(FOLLOW_ON_GROUND, anim->isOnGround());
         setFollowFlag(FOLLOW_IN_WATER, anim->isInWater());
         setFollowFlag(FOLLOW_HIT_WALL, anim->hasHitWall());
-        setFollowFlag(FOLLOW_FLAGGED_FLOOR, anim->isOnFlaggedFloor());
+        setFollowFlag(FOLLOW_OUTDOORS, anim->isOutdoors());
         setFollowFlag(FOLLOW_ENTERED_WATER, anim->hasMoveFlag(CActParamAnimGame::MOVE_ENTERED_WATER));
         setFollowFlag(FOLLOW_SUBMERGED, anim->hasMoveFlag(CActParamAnimGame::MOVE_SUBMERGED));
         standsStill = mSourceMove.length() < 0.01f;
@@ -1178,7 +1178,7 @@ void cf::CfCamFollow::update() {
     }
     if (object != nullptr && object->getAnimTarget() != nullptr) {
         cf::CActParamAnimGame* anim = object->getAnimTarget();
-        normalY = anim->testAnimMoveBit() != 0 ? ml::math::abs(anim->getFloorNormal()->y) : mGroundNormalY;
+        normalY = anim->isOnGround() != 0 ? ml::math::abs(anim->getFloorNormal()->y) : mGroundNormalY;
     }
 
     blendLookat(normalY, &lookat, &source, this->testFollowFlag(FOLLOW_JUMPING));

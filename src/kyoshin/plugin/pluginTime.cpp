@@ -13,7 +13,7 @@ int range(VMThread* pThread) {
 }
 
 // pluginTime getter: returns the value from CfGameManager::getClockHour() masked to u16 as an int.
-int PlugTime_GetControllerWord(VMThread* pThread) {
+int timeHour(VMThread* pThread) {
     VMArg result;
     u16 val = (u16)cf::CfGameManager::getClockHour();
     result.type = VM_TYPE_INT;
@@ -25,7 +25,7 @@ int PlugTime_GetControllerWord(VMThread* pThread) {
 // name-guess, after the names in the JP version (sPlugin<X>Funcs).
 PluginFuncData sPluginTimeFuncs[] = {
     { "range", range },
-    { "hour", PlugTime_GetControllerWord },
+    { "hour", timeHour },
     { nullptr, nullptr },
 };
 

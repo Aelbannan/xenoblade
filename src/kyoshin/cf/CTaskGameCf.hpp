@@ -13,7 +13,7 @@ namespace cf{
         static CTaskGameCf* spInstance;
 
     public:
-        CTaskGameCf(CProcess* taskGame, BOOL setFlag8);
+        CTaskGameCf(CProcess* taskGame, BOOL pauseMode);
         virtual ~CTaskGameCf();
 
         static CTaskGameCf* getInstance();
@@ -25,7 +25,7 @@ namespace cf{
             FLAG_PAUSE_MODE = 0x8 // sets PAUSE_FLAG_PAUSE_MODE
         };
 
-        static CTaskGameCf* create(CProcess* pParent, int setFlag8);
+        static CTaskGameCf* create(CProcess* pParent, int pauseMode);
 
         virtual void Init() override;
         virtual void Term() override;
@@ -44,18 +44,18 @@ namespace cf{
         }
 
         void reqExit();
-        void startMode1New();
-        void startMode2Con();
+        void beginNewGame();
+        void beginContinue();
         void startMission(u16 mapId, u16 mapSub, const char* scriptName, s16 scriptNameIndex);
 
         void startNewGame();
         void initNewGame();
         void startContinue();
         void initContinue();
-        void chainNextMove();
-        void setPooledMove();
+        void beginMission();
+        void initMission();
         void bootGameWorld();
-        void tickExitCheck();
+        void runMission();
         void beginExit();
         void waitExit();
         void finishExit();

@@ -36,21 +36,22 @@ CIBLTab::CIBLTab() : count(0), mCategory(ITEM_KIND_NONE), mIsExchange(0) {
 CIBLTabEntry::CIBLTabEntry(u16 item, u32 value, bool lock, bool ready) {
     itemId = item;
     price = value;
-    locked = lock;
-    isReady = ready;
+    tooExpensive = lock;
+    isUsable = ready;
 }
 
 void CIBLTabEntry::Set(const CIBLTabEntry& other) {
     itemId = other.itemId;
     price = other.price;
-    locked = other.locked;
-    isReady = other.isReady;
+    tooExpensive = other.tooExpensive;
+    isUsable = other.isUsable;
 }
 
 CIBLTab::~CIBLTab() {}
 
-// Fills the list with the items of a category, from a row of the shop list or of the exchange lists.
-void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
+// Fills the list with the items of a kind, from a row of the shop list or of the exchange lists. pc is the character for
+// which the entries are marked as usable, 0 for none.
+void CIBLTab::buildEntries(u8 kind, u16 row, u8 pc) {
     ml::FixStr<32> str;
     count = 0;
     mCategory = kind;
@@ -59,7 +60,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
     }
     BdatHeader* table;
     if (mIsExchange != 1) {
-        // Shop path: the shoplist row names up to 12 items per tab kind.
+        // A row of the shop list names up to 12 items of each kind.
         const char* prefixes[14] = {
             nullptr, nullptr, "wpn", nullptr, "head", "body", "arm", "waist", "legg", nullptr, nullptr, nullptr, nullptr, "arts",
         };
@@ -73,12 +74,12 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
             LookupItemTypeTable(item);
             BdatGetItemType(item);
             BdatGetItemId(item);
-            entry->price = calcCountKey(item);
-            if (entry->price > money) entry->locked = true;
+            entry->price = calcPrice(item);
+            if (entry->price > money) entry->tooExpensive = true;
             if (pc != 0) {
                 if (mCategory == ITEM_KIND_ARTS) {
                     if (BdatGetU8Direct(::cf::CfBdat::getItmArtsList(), "pc_type", BdatGetItemId(item)) != 0) {
-                        entry->isReady = true;
+                        entry->isUsable = true;
                     }
                 } else {
                     table = nullptr;
@@ -96,22 +97,22 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                         str.format("pc%d", pc);
                     }
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
-                        entry->isReady = true;
+                        entry->isUsable = true;
                     }
                     if (mCategory != ITEM_KIND_WEAPON) {
                         u8 armType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &cf::CtrlObjectParamWork::getCharEntry(pc)->mStatusTable;
                         if (armType == ARM_TYPE_HEAVY) {
-                            if (skills->TestBit(0x85) == 0) entry->isReady = false;
+                            if (skills->TestBit(0x85) == 0) entry->isUsable = false;
                         } else if (armType == ARM_TYPE_MEDIUM) {
-                            if (skills->TestBit(0x84) == 0) entry->isReady = false;
+                            if (skills->TestBit(0x84) == 0) entry->isUsable = false;
                         }
                     }
                 }
             }
         }
     } else {
-        // The row of the exchange list depends on the affinity with the trader and names up to two items of each kind.
+        // The row of the exchange list depends on the affinity with the town and names up to two items of each kind.
         const char* lists[27] = {
             "exchangelist0000", "exchangelist0101", "exchangelist0201", "exchangelist0301",
             "exchangelist0401", "exchangelist0402", "exchangelist0501", "exchangelist0601",
@@ -151,10 +152,10 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
             LookupItemTypeTable(item);
             BdatGetItemType(item);
             BdatGetItemId(item);
-            entry->price = calcCountKey(item);
+            entry->price = calcPrice(item);
             if (pc != 0) {
                 if (mCategory == ITEM_KIND_GEM) {
-                    entry->isReady = true;
+                    entry->isUsable = true;
                 } else if (mCategory <= ITEM_KIND_LEGG) {
                     table = nullptr;
                     switch (mCategory) {
@@ -171,33 +172,33 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                         str.format("pc%d", pc);
                     }
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
-                        entry->isReady = true;
+                        entry->isUsable = true;
                     }
                     if (mCategory != ITEM_KIND_WEAPON) {
                         u8 armType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &cf::CtrlObjectParamWork::getCharEntry(pc)->mStatusTable;
                         if (armType == ARM_TYPE_HEAVY) {
-                            if (skills->TestBit(0x85) == 0) entry->isReady = false;
+                            if (skills->TestBit(0x85) == 0) entry->isUsable = false;
                         } else if (armType == ARM_TYPE_MEDIUM) {
-                            if (skills->TestBit(0x84) == 0) entry->isReady = false;
+                            if (skills->TestBit(0x84) == 0) entry->isUsable = false;
                         }
                     }
                 } else {
-                    entry->isReady = true;
+                    entry->isUsable = true;
                 }
             }
         }
     }
 }
 
-bool CIBLTab::getTabEntryLock(unsigned int index) const {
+bool CIBLTab::isTooExpensive(unsigned int index) const {
     if (index < count) {
-        return entries[index].locked;
+        return entries[index].tooExpensive;
     }
     return false;
 }
 
-u32 CIBLTab::getTabEntryValue(unsigned int index) const {
+u32 CIBLTab::getEntryPrice(unsigned int index) const {
     if (index < count) {
         return entries[index].price;
     }
@@ -205,7 +206,7 @@ u32 CIBLTab::getTabEntryValue(unsigned int index) const {
 }
 
 // How many of the item can be bought: limited by the money, by the empty places in the bag and by 99.
-u8 CIBLTab::probePageSlot(u32 index) {
+u8 CIBLTab::getMaxCount(u32 index) {
     CIBLTab* tab = this;
     int result = 0x63;
     if (index < tab->count) {
@@ -228,21 +229,21 @@ u8 CIBLTab::probePageSlot(u32 index) {
             int v = CItemBlock::countEmpty(tab->mCategory);
             if (v < result) result = v;
         } else {
-            int v = 0x63 - CItemBlock::getFamilyCount(itemId);
+            int v = 0x63 - CItemBlock::countItem(itemId);
             if (v < result) result = v;
         }
     }
     return (u8)result;
 }
 
-u16 CIBLTab::getTabEntryItem(unsigned int index) const {
+u16 CIBLTab::getEntryItem(unsigned int index) const {
     if (index < count) {
         return entries[index].itemId;
     }
     return 0;
 }
 
-char* CIBLTab::formatTabEntryName(unsigned int index) {
+char* CIBLTab::formatEntryName(unsigned int index) {
     if (index < count) {
         mEntryName.format("%s", BuildItemNameStr(entries[index].itemId));
         return mEntryName.mString;
@@ -251,7 +252,7 @@ char* CIBLTab::formatTabEntryName(unsigned int index) {
 }
 
 // The comment of the entry; $1 and $2 in it are replaced by names or values.
-char* CIBLTab::formatDisplayName(u16 index) {
+char* CIBLTab::formatEntryComment(u16 index) {
     if (index < count) {
         u16 itemId = entries[index].itemId;
         if (itemId == 0) return nullptr;
@@ -279,20 +280,20 @@ char* CIBLTab::formatDisplayName(u16 index) {
                         p++;
                         // Retail passes the string object itself, not c_str(). Undefined, but the object starts with the text.
                         switch (valueType) {
-                        case CItemBoxNameRecord::VALUE_NUMBER:
+                        case CItemBoxGemRec::VALUE_NUMBER:
                             sprintf(part, "<col=red>%s<col=def2>", value);
                             break;
-                        case CItemBoxNameRecord::VALUE_NUMBER_2:
+                        case CItemBoxGemRec::VALUE_NUMBER_2:
                             sprintf(part, "<col=red>%s<col=def2>", value);
                             break;
-                        case CItemBoxNameRecord::VALUE_PERCENT:
+                        case CItemBoxGemRec::VALUE_PERCENT:
                             if (spacedPercent) {
                                 sprintf(part, "<col=red>%s %%<col=def2>", value);
                             } else {
                                 sprintf(part, "<col=red>%s%%<col=def2>", value);
                             }
                             break;
-                        case CItemBoxNameRecord::VALUE_PERCENT_2:
+                        case CItemBoxGemRec::VALUE_PERCENT_2:
                             if (spacedPercent) {
                                 sprintf(part, "<col=red>%s %%<col=def2>", value);
                             } else {
@@ -343,7 +344,8 @@ char* CIBLTab::formatDisplayName(u16 index) {
     return nullptr;
 }
 
-void CIBLTab::allocEntryStock(u32 index, u32 count) {
+// Puts the items into the box and pays for them.
+void CIBLTab::buyEntry(u32 index, u32 count) {
     CIBLTab* tab = this;
     if (index >= tab->count) return;
     CIBLTabEntry* entry = &tab->entries[index];
@@ -360,16 +362,16 @@ void CIBLTab::allocEntryStock(u32 index, u32 count) {
     CItemBlock::setMoney(CItemBlock::getMoney() - entry->price * count);
 }
 
-bool CIBLTab::getTabEntryReady(unsigned int index) const {
+bool CIBLTab::isEntryUsable(unsigned int index) const {
     if (index < count) {
-        return entries[index].isReady;
+        return entries[index].isUsable;
     }
     return true;
 }
 
-// 0xFD (-3 in FormatName) when the equipment has slots and one of them holds a crystal, 0xFE (-2) when all are
-// empty, 0 without slots.
-int CIBLTab::probeNameSlot(u32 index) {
+// What the row shows for equipment: 0xFD (-3 in SetRowText) when one of its gems is fixed, 0xFE (-2) when it has gem
+// slots, 0 without slots.
+int CIBLTab::getEntryMark(u32 index) {
     if (index < count) {
         u16 itemId = entries[index].itemId;
         if (itemId != 0) {
@@ -408,8 +410,8 @@ int CIBLTab::probeNameSlot(u32 index) {
     return 0;
 }
 
-// Price of an item. A crystal's depends on its rank, and each slot of a piece of equipment adds a fifth.
-u32 CIBLTab::calcCountKey(u16 item) {
+// Price of an item. A gem's depends on its rank, and each slot of a piece of equipment adds a fifth.
+u32 CIBLTab::calcPrice(u16 item) {
     BdatHeader* table = LookupItemTypeTable(item);
     u16 kind = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
@@ -451,17 +453,17 @@ void CIBLTabCur::initLayout() {
 CItemBoxLine::CItemBoxLine(u16 pageId, u8 mode)
     : mArcFile(nullptr), mIconFile(nullptr), mItemBdatFile(nullptr), mMesBdatFile(nullptr), mMesBdat(nullptr), mArcResAcc(nullptr), mIconArcResAcc(nullptr),
       mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr), mOpen(0), mState(ITEM_LINE_STATE_CLOSED), mTagProcessor(nullptr), mReady(false),
-      mIdle(true), mTabCount(0), mTabIndex(0), mSelectCur(nullptr), mRowCur(nullptr), mTabCur(nullptr), mPartyCur(nullptr),
+      mIdle(true), mTabCount(0), mTabIndex(0), mSelectCur(nullptr), mSlotCur(nullptr), mTabCur(nullptr), mPartyCur(nullptr),
       mInfo2(0, 0), mNumSel(1), mScrollBar(0), mSysWin(0), mCursorRow(0), mTopRow(0), mMode(mode),
       mBuyCount(1), mPageId(pageId), mItemChosen(false), mPartyIndex(0), mInSlotSelect(false), mSlotCol(0),
       mSlotRow(0), mSysWinChoice(1) {
     memset(mTabCategories, 0, 9);
     memset(mTabFilled, 0, 9);
-    u8 kind = 0;
+    u8 kind = CItemBoxInfo::KIND_BOX;
     if (mode == ITEM_LINE_SHOP) {
-        kind = 2;
+        kind = CItemBoxInfo::KIND_BUY;
     } else if (mode == ITEM_LINE_EXCHANGE) {
-        kind = 3;
+        kind = CItemBoxInfo::KIND_EXCHANGE;
     }
     mInfo2 = CItemBoxInfo2(kind, mPageId);
     mNumSel = CNumSelect(0);
@@ -507,12 +509,12 @@ void CItemBoxLine::UpdateStates() {
             mState = ITEM_LINE_STATE_OPEN;
         }
         break;
-    case ITEM_LINE_STATE_CONFIRM_OPENING: PushSyswinCursor(); break;
-    case ITEM_LINE_STATE_CONFIRM_CLOSING: CommitOverlayState(); break;
+    case ITEM_LINE_STATE_CONFIRM_OPENING: ShowConfirmCur(); break;
+    case ITEM_LINE_STATE_CONFIRM_CLOSING: FinishConfirm(); break;
     }
     mpLayout->Animate(0);
     mSelectCur.Update();
-    mRowCur.Update();
+    mSlotCur.Update();
     mTabCur.Update();
     mPartyCur.Update();
     mInfo2.UpdateAnims();
@@ -524,12 +526,13 @@ void CItemBoxLine::UpdateStates() {
 void CItemBoxLine::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     if (mOpen == 0) return;
     mInfo2.DrawLayout(drawInfo);
-    drawLayout(mpLayout, drawInfo, 0, 1);    // "line not busy" flag: both the tab-name cursor and the num-select idle.
-    int noBusy = 0;
-    if (!mPartyCur.BothSubPanesOn() && !mNumSel.IsOpen()) noBusy = 1;
-    if (noBusy != 0) {
+    drawLayout(mpLayout, drawInfo, 0, 1);
+    // The cursors go while the party member is picked or the number is set.
+    int showsCursor = 0;
+    if (!mPartyCur.BothSubPanesOn() && !mNumSel.IsOpen()) showsCursor = 1;
+    if (showsCursor != 0) {
         if (!mSysWin.isOpened()) {
-            mRowCur.DrawLayout(drawInfo);
+            mSlotCur.DrawLayout(drawInfo);
             mTabCur.DrawLayout(drawInfo);
         }
     }
@@ -537,10 +540,10 @@ void CItemBoxLine::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     mScrollBar.draw(drawInfo);
     mNumSel.DrawLayout(drawInfo);
     mSysWin.drawLayout(drawInfo);
-    // "syswin overlay armed" flag: overlay busy and nav state before 9.
-    int syswinArmed = 0;
-    if (mSysWin.isOpened() && mState < ITEM_LINE_STATE_CONFIRM_OPENING) syswinArmed = 1;
-    if (noBusy != 0 && syswinArmed == 0) {
+    // A question needs mSelectCur, a message does not.
+    int isMessageOpen = 0;
+    if (mSysWin.isOpened() && mState < ITEM_LINE_STATE_CONFIRM_OPENING) isMessageOpen = 1;
+    if (showsCursor != 0 && isMessageOpen == 0) {
         mSelectCur.DrawLayout(drawInfo);
     }
 }
@@ -571,7 +574,7 @@ void CItemBoxLine::UnloadFiles() {
     mMemRegion.deleteRegion();
     mIconMemRegion.deleteRegion();
     mSelectCur.cleanup();
-    mRowCur.cleanup();
+    mSlotCur.cleanup();
     mTabCur.cleanup();
     mPartyCur.cleanup();
     mInfo2.UnloadFiles();
@@ -581,7 +584,7 @@ void CItemBoxLine::UnloadFiles() {
 }
 
 bool CItemBoxLine::IsReady() {
-    if (mInfo2.GetState() == 0) return false;
+    if (mInfo2.IsReady() == 0) return false;
     if (!mNumSel.IsLoaded()) return false;
     if (!mScrollBar.isReady()) return false;
     if (mSysWin.isReady()) return mReady;
@@ -600,7 +603,7 @@ bool CItemBoxLine::IsBusy() {
     return mInSlotSelect;
 }
 
-void CItemBoxLine::OpenLine() {
+void CItemBoxLine::Open() {
     if (mState != ITEM_LINE_STATE_CLOSED) return;
     mState = ITEM_LINE_STATE_OPENING;
     mOpen = 1;
@@ -611,11 +614,11 @@ void CItemBoxLine::OpenLine() {
     u8 idx;
     CIBLTab* tabs = &mTab;
     idx = (u8)(mCursorRow + mTopRow);
-    ready = tabs->getTabEntryReady(idx);
-    mInfo2.SetItem(tabs->getTabEntryItem(idx), nullptr, mPartyIndex, ready);
-    mInfo2.SetNamedText(0, tabs->formatTabEntryName(idx));
-    u16 item = tabs->getTabEntryItem(idx);
-    SetInfo2Item(item);
+    ready = tabs->isEntryUsable(idx);
+    mInfo2.SetItem(tabs->getEntryItem(idx), nullptr, mPartyIndex, ready);
+    mInfo2.SetNamedText(0, tabs->formatEntryName(idx));
+    u16 item = tabs->getEntryItem(idx);
+    ShowItemInfo(item);
     mScrollBar.setRootPaneTranslate(&nw4r::math::VEC3(276.0f, 53.0f, 0.0f));
     mScrollBar.UpdateThumb(7, tabs->count);
     mScrollBar.requestScrollIn();
@@ -634,13 +637,13 @@ void CItemBoxLine::Close() {
     if (!mItemChosen) playUISound(6);
 }
 
-void CItemBoxLine::ResetTabBytes() {
+void CItemBoxLine::ClearTabs() {
     memset(mTabCategories, 0, 9);
     mTabCount = 0;
     mTabIndex = 0;
 }
 
-void CItemBoxLine::PushTabByte(unsigned char val) {
+void CItemBoxLine::AddTab(unsigned char val) {
     unsigned char n = mTabCount;
     if (n >= 9) {
         return;
@@ -649,7 +652,7 @@ void CItemBoxLine::PushTabByte(unsigned char val) {
     mTabCount = n + 1;
 }
 
-void CItemBoxLine::TabNext() {
+void CItemBoxLine::NextTab() {
     if (mNumSel.IsOpen()) return;
     mTabIndex++;
     if (mTabIndex >= mTabCount) {
@@ -668,14 +671,14 @@ void CItemBoxLine::TabNext() {
         }
     }
     mTopRow = 0;
-    RefreshTabLabels(0);
-    RefreshLineState();
-    RefreshLineRows();
+    LightTab(0);
+    RebuildRows();
+    RefreshCursor();
     playUISound(0x70);
     mScrollBar.UpdateThumb(7, mTab.count);
 }
 
-void CItemBoxLine::TabPrev() {
+void CItemBoxLine::PrevTab() {
     if (mNumSel.IsOpen()) return;
     mTabIndex--;
     if (mTabIndex < 0) {
@@ -695,14 +698,14 @@ void CItemBoxLine::TabPrev() {
         }
     }
     mTopRow = 0;
-    RefreshTabLabels(1);
-    RefreshLineState();
-    RefreshLineRows();
+    LightTab(1);
+    RebuildRows();
+    RefreshCursor();
     playUISound(0x70);
     mScrollBar.UpdateThumb(7, mTab.count);
 }
 
-// Up: moves the cursor of the yes/no window or of the crystal slots, counts one up in the number window, or goes
+// Up: moves the cursor of the yes/no window or of the gem slots, counts one up in the number window, or goes
 // one row back in the list. Above the first row the cursor goes to the tabs.
 void CItemBoxLine::CursorUp() {
     if (mSysWin.isOpened()) {
@@ -731,17 +734,17 @@ void CItemBoxLine::CursorUp() {
             a--;
         }
         nw4r::math::VEC3 vec = page->GetPos(mSlotCol * 4 + mSlotRow);
-        mRowCur.setRootPaneTranslate(&vec);
+        mSlotCur.setRootPaneTranslate(&vec);
     } else if (mNumSel.IsOpen()) {
         if (!mNumSel.IsIdle()) return;
         u8 idx = mCursorRow + mTopRow;
         CIBLTab* tabs = &mTab;
-        u32 lim = tabs->probePageSlot(idx);
+        u32 lim = tabs->getMaxCount(idx);
         mBuyCount += 1;
         if ((u32)mBuyCount > lim) mBuyCount = 1;
         mNumSel.CountUp();
         mNumSel.SetCount(mBuyCount);
-        mNumSel.SetTotal(mBuyCount * tabs->getTabEntryValue(idx));
+        mNumSel.SetTotal(mBuyCount * tabs->getEntryPrice(idx));
     } else {
         if (mCursorRow == 0 && mTopRow == 0) {
             mCursorRow = -1;
@@ -765,9 +768,9 @@ void CItemBoxLine::CursorUp() {
                 }
             }
         }
-        RefreshLineRows();
-        RefreshTabPanes();
-        RefreshPageList();
+        RefreshCursor();
+        RefreshRows();
+        RefreshDetails();
         mScrollBar.PlaceThumb(mTopRow);
     }
     playUISound(1);
@@ -801,17 +804,17 @@ void CItemBoxLine::CursorDown() {
             a++;
         }
         nw4r::math::VEC3 vec = page->GetPos(mSlotCol * 4 + mSlotRow);
-        mRowCur.setRootPaneTranslate(&vec);
+        mSlotCur.setRootPaneTranslate(&vec);
     } else if (mNumSel.IsOpen()) {
         if (!mNumSel.IsIdle()) return;
         u8 idx = mCursorRow + mTopRow;
         CIBLTab* tabs = &mTab;
-        s16 lim = tabs->probePageSlot(idx);
+        s16 lim = tabs->getMaxCount(idx);
         mBuyCount -= 1;
         if (mBuyCount < 1) mBuyCount = lim;
         mNumSel.CountDown();
         mNumSel.SetCount(mBuyCount);
-        mNumSel.SetTotal(mBuyCount * tabs->getTabEntryValue(idx));
+        mNumSel.SetTotal(mBuyCount * tabs->getEntryPrice(idx));
     } else {
         u16 count = mTab.count;
         if (count >= 7) {
@@ -839,15 +842,15 @@ void CItemBoxLine::CursorDown() {
                 }
             }
         }
-        RefreshLineRows();
-        RefreshTabPanes();
-        RefreshPageList();
+        RefreshCursor();
+        RefreshRows();
+        RefreshDetails();
         mScrollBar.PlaceThumb(mTopRow);
     }
     playUISound(1);
 }
 
-// Left: moves in the crystal slots, takes ten off the number, goes a page back or to the previous tab.
+// Left: moves in the gem slots, takes ten off the number, goes a page back or to the previous tab.
 void CItemBoxLine::CursorLeft() {
     if (mSysWin.isOpened()) return;
     if (mInSlotSelect) {
@@ -862,7 +865,7 @@ void CItemBoxLine::CursorLeft() {
             a--;
         }
         nw4r::math::VEC3 vec = page->GetPos(mSlotRow + mSlotCol * 4);
-        mRowCur.setRootPaneTranslate(&vec);
+        mSlotCur.setRootPaneTranslate(&vec);
         playUISound(1);
         return;
     }
@@ -870,16 +873,16 @@ void CItemBoxLine::CursorLeft() {
         if (!mNumSel.IsIdle()) return;
         u8 idx = mCursorRow + mTopRow;
         CIBLTab* tabs = &mTab;
-        if (tabs->probePageSlot(idx) != 0) {
+        if (tabs->getMaxCount(idx) != 0) {
             mBuyCount -= 10;
             if (mBuyCount < 1) mBuyCount = 1;
         }
         mNumSel.SetCount(mBuyCount);
-        mNumSel.SetTotal(mBuyCount * tabs->getTabEntryValue(idx));
+        mNumSel.SetTotal(mBuyCount * tabs->getEntryPrice(idx));
         playUISound(1);
     } else {
         if (mCursorRow == -1) {
-            TabPrev();
+            PrevTab();
             return;
         }
         if (mTab.count >= 7) {
@@ -893,9 +896,9 @@ void CItemBoxLine::CursorLeft() {
             mCursorRow = 0;
             mTopRow = 0;
         }
-        RefreshLineRows();
-        RefreshTabPanes();
-        RefreshPageList();
+        RefreshCursor();
+        RefreshRows();
+        RefreshDetails();
         mScrollBar.PlaceThumb(mTopRow);
         playUISound(1);
     }
@@ -916,7 +919,7 @@ void CItemBoxLine::CursorRight() {
             a++;
         }
         nw4r::math::VEC3 vec = page->GetPos(mSlotRow + mSlotCol * 4);
-        mRowCur.setRootPaneTranslate(&vec);
+        mSlotCur.setRootPaneTranslate(&vec);
         playUISound(1);
         return;
     }
@@ -924,18 +927,18 @@ void CItemBoxLine::CursorRight() {
         if (!mNumSel.IsIdle()) return;
         u8 idx = mCursorRow + mTopRow;
         CIBLTab* tabs = &mTab;
-        u8 lim = tabs->probePageSlot(idx);
+        u8 lim = tabs->getMaxCount(idx);
         if (lim != 0) {
             mBuyCount += 10;
             if ((u32)mBuyCount > (u32)lim) mBuyCount = lim;
         }
         mNumSel.SetCount(mBuyCount);
-        mNumSel.SetTotal(mBuyCount * tabs->getTabEntryValue(idx));
+        mNumSel.SetTotal(mBuyCount * tabs->getEntryPrice(idx));
         playUISound(1);
         return;
     }
     if (mCursorRow == -1) {
-        TabNext();
+        NextTab();
         return;
     }
     u16 count = mTab.count;
@@ -952,14 +955,14 @@ void CItemBoxLine::CursorRight() {
         mTopRow = 0;
         if (mCursorRow < 0) mCursorRow = 0;
     }
-    RefreshLineRows();
-    RefreshTabPanes();
-    RefreshPageList();
+    RefreshCursor();
+    RefreshRows();
+    RefreshDetails();
     mScrollBar.PlaceThumb(mTopRow);
     playUISound(1);
 }
 
-// Back button: closes the message or the number window, or leaves the crystal slots.
+// Back button: closes the message or the number window, or leaves the gem slots.
 void CItemBoxLine::Cancel() {
     if (mSysWin.isOpened()) {
         if (mSysWin.isIdle()) {
@@ -967,7 +970,7 @@ void CItemBoxLine::Cancel() {
             if (mState >= ITEM_LINE_STATE_CONFIRM_OPENING) {
                 mState = ITEM_LINE_STATE_CONFIRM_CLOSING;
                 mSysWinChoice = 1;
-                RefreshLineRows();
+                RefreshCursor();
             }
         }
     } else {
@@ -978,7 +981,7 @@ void CItemBoxLine::Cancel() {
             } else {
                 mSelectCur.SetVisible(1);
             }
-            mRowCur.SetVisible(0);
+            mSlotCur.SetVisible(0);
             playUISound(6);
         } else {
             if (!mNumSel.IsOpen()) return;
@@ -998,7 +1001,7 @@ void CItemBoxLine::Confirm() {
             mSysWin.close();
             if (mState < ITEM_LINE_STATE_CONFIRM_OPENING) return;
             mState = ITEM_LINE_STATE_CONFIRM_CLOSING;
-            RefreshLineRows();
+            RefreshCursor();
         }
         return;
     }
@@ -1006,17 +1009,17 @@ void CItemBoxLine::Confirm() {
     if (mInSlotSelect) return;
     if (mMode == ITEM_LINE_SHOP) {
         if (mNumSel.IsOpen()) {
-            // Num-select confirm: stock the confirmed count and rebuild the tab.
+            // The number is set: buy that many.
             if (!mNumSel.IsIdle()) return;
             if (mState != ITEM_LINE_STATE_NUM_SELECT) return;
             CIBLTab* tabs = &mTab;
-            tabs->allocEntryStock((u8)(mCursorRow + mTopRow), (u8)mBuyCount);
+            tabs->buyEntry((u8)(mCursorRow + mTopRow), (u8)mBuyCount);
             u8 v = getPartyPcId(mPartyIndex);
-            tabs->buildTabEntries(mTabCategories[mTabIndex], mPageId, v);
-            RefreshLineState();
-            RebuildTabList();
-            RefreshTabPanes();
-            RefreshPageList();
+            tabs->buildEntries(mTabCategories[mTabIndex], mPageId, v);
+            RebuildRows();
+            RefreshTabs();
+            RefreshRows();
+            RefreshDetails();
             mNumSel.Close();
             mState = ITEM_LINE_STATE_NUM_SELECT_CLOSING;
             playUISound(0x2f);
@@ -1025,15 +1028,15 @@ void CItemBoxLine::Confirm() {
         u8 key;
         CIBLTab* tabs = &mTab;
         key = (u8)(mCursorRow + mTopRow);
-        if (tabs->getTabEntryItem(key) == 0) return;
-        if (tabs->getTabEntryLock(key)) {
+        if (tabs->getEntryItem(key) == 0) return;
+        if (tabs->isTooExpensive(key)) {
             playUISound(5);
             return;
         }
-        if (tabs->probePageSlot(key) == 0) {
-            // No stock room: explain why in the syswin.
+        if (tabs->getMaxCount(key) == 0) {
+            // None can be bought: say why.
             char* text = nullptr;
-            u16 item = tabs->getTabEntryItem(key);
+            u16 item = tabs->getEntryItem(key);
             u16 kind = BdatGetItemType(item);
             BdatGetItemId(item);
             switch (kind) {
@@ -1041,7 +1044,7 @@ void CItemBoxLine::Confirm() {
                 text = BdatGetStrByTableKey("MNU_shop", "name", 0x11);
                 break;
             case ITEM_KIND_COLLECT: case ITEM_KIND_MATERIAL: case ITEM_KIND_VALUABLE: case ITEM_KIND_ARTS:
-                text = (int)CItemBlock::getFamilyCount(item) >= 1
+                text = (int)CItemBlock::countItem(item) >= 1
                            ? BdatGetStrByTableKey("MNU_sysmes", "name", 3)
                            : BdatGetStrByTableKey("MNU_shop", "name", 0x11);
                 break;
@@ -1055,14 +1058,14 @@ void CItemBoxLine::Confirm() {
         }
         u16 item;
         if (mTabCategories[mTabIndex] == ITEM_KIND_ARTS
-            && (item = tabs->getTabEntryItem(key), ProbeAvailability(item))) {
-            // Armed page: ask for confirmation in the two-value syswin.
-            char* shopText = BdatGetStrByTableKey("MNU_shop", "name", 24);
-            char* partyLow = BdatGetStrByTableKey("MNU_party", "name", 13);
-            char* partyHigh = BdatGetStrByTableKey("MNU_party", "name", 14);
+            && (item = tabs->getEntryItem(key), IsBookUsed(item))) {
+            // An arts book that teaches nothing more: ask first.
+            char* question = BdatGetStrByTableKey("MNU_shop", "name", 24);
+            char* yesText = BdatGetStrByTableKey("MNU_party", "name", 13);
+            char* noText = BdatGetStrByTableKey("MNU_party", "name", 14);
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-            mSysWin.setKindContent(shopText, nullptr);
-            mSysWin.setTwoTextValues(partyLow, partyHigh);
+            mSysWin.setKindContent(question, nullptr);
+            mSysWin.setTwoTextValues(yesText, noText);
             mSysWin.applyKind(0);
             mSysWin.open();
             mSysWinChoice = 1;
@@ -1070,44 +1073,44 @@ void CItemBoxLine::Confirm() {
             mState = ITEM_LINE_STATE_CONFIRM_OPENING;
         } else {
             mBuyCount = 1;
-            mNumSel.SetItemName(tabs->formatTabEntryName(key));
+            mNumSel.SetItemName(tabs->formatEntryName(key));
             mNumSel.SetCount(mBuyCount);
-            mNumSel.SetTotal(mBuyCount * tabs->getTabEntryValue(key));
+            mNumSel.SetTotal(mBuyCount * tabs->getEntryPrice(key));
             mNumSel.Open();
             mState = ITEM_LINE_STATE_NUM_SELECT_OPENING;
         }
         playUISound(3);
     } else if (mMode == ITEM_LINE_EXCHANGE) {
         char* text = nullptr;
-        int full = 0;
-        u16 item = mTab.getTabEntryItem((u8)(mCursorRow + mTopRow));
+        int hasRoom = 0;
+        u16 item = mTab.getEntryItem((u8)(mCursorRow + mTopRow));
         u16 kind = BdatGetItemType(item);
         BdatGetItemId(item);
         switch (kind) {
         case ITEM_KIND_WEAPON: case ITEM_KIND_GEM: case ITEM_KIND_HEAD: case ITEM_KIND_BODY: case ITEM_KIND_ARM: case ITEM_KIND_WAIST: case ITEM_KIND_LEGG: case ITEM_KIND_CRYSTAL:
             if (CItemBlock::countEmpty(kind) != 0) {
-                full = 1;
+                hasRoom = 1;
             } else {
                 text = BdatGetStrByTableKey("MNU_shop", "name", 0x11);
             }
             break;
         case ITEM_KIND_COLLECT: case ITEM_KIND_MATERIAL: case ITEM_KIND_VALUABLE: case ITEM_KIND_ARTS: {
-            int count = CItemBlock::getFamilyCount(item);
+            int count = CItemBlock::countItem(item);
             if (count >= 1) {
                 if (count < 0x63) {
-                    full = 1;
+                    hasRoom = 1;
                 } else {
                     text = BdatGetStrByTableKey("MNU_sysmes", "name", 3);
                 }
             } else {
                 s32 empty = CItemBlock::countEmpty(kind);
-                if (empty != 0) full = 1;
+                if (empty != 0) hasRoom = 1;
                 if (empty == 0) text = BdatGetStrByTableKey("MNU_shop", "name", 0x11);
             }
             break;
         }
         }
-        if (!full) {
+        if (!hasRoom) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin.setKindContent(text, nullptr);
             mSysWin.applyKind(1);
@@ -1122,14 +1125,14 @@ void CItemBoxLine::Confirm() {
 
 bool CItemBoxLine::IsItemChosen() { return mItemChosen; }
 
-u16 CItemBoxLine::TouchTabEntryItem() {
-    return mTab.getTabEntryItem((unsigned char)(mCursorRow + mTopRow));
+u16 CItemBoxLine::GetSelectedItem() {
+    return mTab.getEntryItem((unsigned char)(mCursorRow + mTopRow));
 }
 
 void CItemBoxLine::ShowPartyCursor(bool show) { mPartyCur.ShowTwoSubPanes(show); }
 
 // The previous party member.
-void CItemBoxLine::Info2SelectPrev() {
+void CItemBoxLine::PrevMember() {
     u8 b = getPartyCount();
     mPartyIndex--;
     if (mPartyIndex < 0) {
@@ -1137,12 +1140,12 @@ void CItemBoxLine::Info2SelectPrev() {
     }
     nw4r::math::VEC3 cursorPos = mInfo2.GetSlotPos(mPartyIndex);
     mPartyCur.setRootPaneTranslate(&cursorPos);
-    RefreshLineState();
+    RebuildRows();
     playUISound(0xa);
 }
 
 // The next party member.
-void CItemBoxLine::Info2SelectNext() {
+void CItemBoxLine::NextMember() {
     u8 maxPos = getPartyCount();
     mPartyIndex++;
     if (mPartyIndex >= maxPos) {
@@ -1150,12 +1153,12 @@ void CItemBoxLine::Info2SelectNext() {
     }
     nw4r::math::VEC3 cursorPos = mInfo2.GetSlotPos(mPartyIndex);
     mPartyCur.setRootPaneTranslate(&cursorPos);
-    RefreshLineState();
+    RebuildRows();
     playUISound(0xa);
 }
 
-// Puts the cursor on the crystal slots of the item; on a slot, shows the text about its crystal.
-void CItemBoxLine::ShowDetailWin() {
+// Puts the cursor on the gem slots of the item; on a slot, shows the text about its gem.
+void CItemBoxLine::ShowSlotHelp() {
     u8 sel;
     CItemBoxPage* page2;
     if (mNumSel.IsOpen()) return;
@@ -1195,9 +1198,9 @@ void CItemBoxLine::ShowDetailWin() {
         mSlotRow = (u8)(sel - mSlotCol * 4);
         mTabCur.SetVisible(0);
         mSelectCur.SetVisible(0);
-        mRowCur.SetVisible(1);
+        mSlotCur.SetVisible(1);
         nw4r::math::VEC3 vec = page2->GetPos(sel);
-        mRowCur.setRootPaneTranslate(&vec);
+        mSlotCur.setRootPaneTranslate(&vec);
         playUISound(2);
     } else {
         playUISound(5);
@@ -1212,9 +1215,9 @@ void CItemBoxLine::CursorToTabs() {
     if (mInSlotSelect) return;
     mCursorRow = -1;
     mTopRow = 0;
-    RefreshLineRows();
-    RefreshTabPanes();
-    RefreshPageList();
+    RefreshCursor();
+    RefreshRows();
+    RefreshDetails();
     mScrollBar.PlaceThumb(mTopRow);
     playUISound(2);
 }
@@ -1240,7 +1243,6 @@ u8 CItemBoxLine::GetHelpRow() {
     return result;
 }
 
-// Fills the seven rows. An item that costs more than the party has is shown in red.
 static inline GXColorS10 getTabTevColor(nw4r::lyt::Layout* lyt, const char* name, int idx) {
     return PaneGetTevColorByName(lyt, name, idx);
 }
@@ -1258,12 +1260,12 @@ void CItemBoxLine::StepOpeningInfo() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) == 0) return;
     mState = ITEM_LINE_STATE_OPEN;
     mIdle = true;
-    RefreshPageList();
+    RefreshDetails();
     mSelectCur.SetVisible(1);
     mPartyCur.SetVisible(1);
     nw4r::math::VEC3 cursorPos = mInfo2.GetSlotPos(mPartyIndex);
     mPartyCur.setRootPaneTranslate(&cursorPos);
-    RefreshLineRows();
+    RefreshCursor();
 }
 
 // The information window has gone: now the list goes.
@@ -1285,7 +1287,7 @@ void CItemBoxLine::StepClosing() {
     }
 }
 
-void CItemBoxLine::PushSyswinCursor() {
+void CItemBoxLine::ShowConfirmCur() {
     if (mSysWin.isIdle()) {
         mState = ITEM_LINE_STATE_CONFIRM;
         mSelectCur.SetVisible(1);
@@ -1293,23 +1295,23 @@ void CItemBoxLine::PushSyswinCursor() {
     }
 }
 
-// The answer was yes: opens the number window.
-void CItemBoxLine::CommitOverlayState() {
+// The question is answered: with yes, opens the number window.
+void CItemBoxLine::FinishConfirm() {
     if (!mSysWin.isIdle()) return;
     mState = ITEM_LINE_STATE_OPEN;
     if (mSysWinChoice != 0) return;
     u8 tabidx = (u8)(mCursorRow + mTopRow);
     mBuyCount = 1;
     CIBLTab* tabs = &mTab;
-    mNumSel.SetItemName(tabs->formatTabEntryName(tabidx));
+    mNumSel.SetItemName(tabs->formatEntryName(tabidx));
     mNumSel.SetCount(mBuyCount);
-    mNumSel.SetTotal(mBuyCount * tabs->getTabEntryValue(tabidx));
+    mNumSel.SetTotal(mBuyCount * tabs->getEntryPrice(tabidx));
     mNumSel.Open();
     mState = ITEM_LINE_STATE_NUM_SELECT_OPENING;
 }
 
-// Finds out which tabs have items, removes the others and shows the first one.
-void CItemBoxLine::CompactTabList() {
+// Once all files are loaded: finds out which tabs have items, removes the others and shows the first one.
+void CItemBoxLine::OnFileLoaded() {
     if (mpLayout == nullptr || mIconArcResAcc == nullptr || gItemBoxLineMnuItemMesATable == nullptr
         || gItemBoxLineMnuItemMesBTable == nullptr || gItemBoxLineMnuSkillTable == nullptr) {
         return;
@@ -1318,7 +1320,7 @@ void CItemBoxLine::CompactTabList() {
     if (mMode == ITEM_LINE_EXCHANGE) mTab.mIsExchange = 1;
     CIBLTab* tabs = &mTab;
     for (u8 i = 0; i < mTabCount; i++) {
-        tabs->buildTabEntries(mTabCategories[i], mPageId, 0);
+        tabs->buildEntries(mTabCategories[i], mPageId, 0);
         mTabFilled[i] = (tabs->count != 0);
     }
     for (u8 j = 0; j < mTabCount; j++) {
@@ -1343,16 +1345,16 @@ void CItemBoxLine::CompactTabList() {
         mTabCount++;
     }
     for (u8 i = 0; i < mTabCount; i++) {
-        tabs->buildTabEntries(mTabCategories[i], mPageId, 0);
+        tabs->buildEntries(mTabCategories[i], mPageId, 0);
         mTabFilled[i] = (tabs->count != 0);
     }
-    RefreshLineState();
-    RebuildTabList();
+    RebuildRows();
+    RefreshTabs();
     mReady = true;
 }
 
-// Shows the icon of an item in a row.
-void CItemBoxLine::DrawTabRowText(u32 itemId, u32 row) {
+// Sets the plate of a row.
+void CItemBoxLine::SetRowBase(u32 itemId, u32 row) {
     TPLPalette* result;
     if (itemId != 0) {
         u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon_base", itemId);
@@ -1373,7 +1375,8 @@ void CItemBoxLine::DrawTabRowText(u32 itemId, u32 row) {
     }
 }
 
-void CItemBoxLine::DrawTabRowIcon(u32 itemId, u32 row) {
+// Sets the picture of the item in a row.
+void CItemBoxLine::SetRowIcon(u32 itemId, u32 row) {
     TPLPalette* result;
     if (itemId != 0) {
         u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon", itemId);
@@ -1394,8 +1397,8 @@ void CItemBoxLine::DrawTabRowIcon(u32 itemId, u32 row) {
     }
 }
 
-// Shows the rank of a crystal or a collectable, or for equipment whether it has slots and crystals.
-void CItemBoxLine::FormatName(u16 itemId, s8 count, u32 row) {
+// Text on the picture: the rank of a gem or a crystal, a count, or the mark for gem slots or a fixed gem.
+void CItemBoxLine::SetRowText(u16 itemId, s8 mark, u32 row) {
     char buf[0x20];
     sprintf(buf, "txt_num%02d", row + 1);
     ml::FixStr<32> str;
@@ -1405,19 +1408,19 @@ void CItemBoxLine::FormatName(u16 itemId, s8 count, u32 row) {
         u8 v = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", itemId);
         char* name = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (v - 1));
         str.format("%s", name);
-        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralBlack, &itemBoxLine_pageLabelNeutralWhite);
-    } else if (count > 0) {
-        str.format("%d", count);
-        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralBlack, &itemBoxLine_pageLabelNeutralWhite);
-    } else if (count == 0) {
+        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_rowTextBlack, &itemBoxLine_rowTextWhite);
+    } else if (mark > 0) {
+        str.format("%d", mark);
+        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_rowTextBlack, &itemBoxLine_rowTextWhite);
+    } else if (mark == 0) {
         const char* s = "";
         str = s;
-    } else if (count == -2) {
+    } else if (mark == -2) {
         str = getGemSlotMarkText();
-        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelSelectedBlack, &itemBoxLine_pageLabelSelectedWhite);
-    } else if (count == -3) {
+        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_gemSlotMarkBlack, &itemBoxLine_gemSlotMarkWhite);
+    } else if (mark == -3) {
         str = getFixedGemMarkText();
-        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageValueSelectedBlack, &itemBoxLine_pageValueSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_fixedGemMarkBlack, &itemBoxLine_fixedGemMarkWhite);
     } else {
         const char* s = "";
         str = s;
@@ -1425,8 +1428,8 @@ void CItemBoxLine::FormatName(u16 itemId, s8 count, u32 row) {
     LayoutSetTextBoxFmtValue(mpLayout, buf, str.mString, nullptr);
 }
 
-// Shows the icon of a category on a tab; the icon of an empty one is darkened.
-void CItemBoxLine::BindSlotTexture(u8 kind, u32 index) {
+// Sets the picture of a tab; that of an empty one is darkened.
+void CItemBoxLine::SetTabPicture(u8 kind, u32 index) {
     TPLPalette* tex;
     if (kind != 0) {
         char buf[0x20];
@@ -1470,16 +1473,17 @@ void CItemBoxLine::BindSlotTexture(u8 kind, u32 index) {
     }
 }
 
-void CItemBoxLine::SetPaneVisible(u32 index, bool visible) {
+// Darkens the row of an item that the party member cannot use.
+void CItemBoxLine::SetRowUsable(u32 row, bool isUsable) {
     char buf[0x20];
-    sprintf(buf, "pic_off%02d", index + 1);
+    sprintf(buf, "pic_off%02d", row + 1);
     nw4r::lyt::Pane* root = mpLayout->GetRootPane();
     nw4r::lyt::Pane* pane = root->FindPaneByName(buf, true);
-    pane->SetVisible(!visible);
+    pane->SetVisible(!isUsable);
 }
 
 // Shows the tabs; the selected one is lit.
-void CItemBoxLine::RebuildTabList() {
+void CItemBoxLine::RefreshTabs() {
     for (u8 i = 0; i < 7; i++) {
         char nameA[0x20];
         sprintf(nameA, "pic_tbbcon%02d", (u8)i + 1);
@@ -1506,21 +1510,22 @@ void CItemBoxLine::RebuildTabList() {
                 PaneSetTexPaletteByName(mpLayout, nameB, tex);
             }
         }
-        BindSlotTexture(entry, i);
+        SetTabPicture(entry, i);
     }
 }
 
-// Reads the entries of the current tab and shows them.
-void CItemBoxLine::RefreshLineState() {
+// Reads the entries of the current tab again and shows them.
+void CItemBoxLine::RebuildRows() {
     u8 sel = getPartyPcId(mPartyIndex);
-    mTab.buildTabEntries(mTabCategories[mTabIndex],
+    mTab.buildEntries(mTabCategories[mTabIndex],
                   mPageId, (u8)sel);
-    RefreshTabPanes();
-    RefreshPageList();
-    if (mInfo2.GetState() == 0) return;
+    RefreshRows();
+    RefreshDetails();
+    if (mInfo2.IsReady() == 0) return;
 }
 
-void CItemBoxLine::RefreshTabPanes() {
+// Fills the seven rows. An item that costs more than the party has is shown in red.
+void CItemBoxLine::RefreshRows() {
     CIBLTab* tabs = &mTab;
     CColorS10 normalNameBlack(0xff, 0xff, 0xfa, 0);
     CColorS10 normalNameWhite(0xff, 0xff, 0xfa, 0);
@@ -1535,7 +1540,7 @@ void CItemBoxLine::RefreshTabPanes() {
     CColorS10 valueBlack(0, 0, 0, 0);
     CColorS10 valueWhite(0, 0, 0, 0);
     for (u8 i = 0; i < 7; i++) {
-        if (tabs->getTabEntryLock((u16)(mTopRow + i))) {
+        if (tabs->isTooExpensive((u16)(mTopRow + i))) {
             nameBlack = lockedNameBlack;
             nameWhite = lockedNameWhite;
             valueBlack = lockedValueBlack;
@@ -1546,11 +1551,11 @@ void CItemBoxLine::RefreshTabPanes() {
             valueBlack = normalValueBlack;
             valueWhite = normalValueWhite;
         }
-        u16 key = tabs->getTabEntryItem((u16)(mTopRow + i));
-        DrawTabRowText(key, i);
-        DrawTabRowIcon(key, i);
-        SetPaneVisible(i, tabs->getTabEntryReady((u16)(mTopRow + i)));
-        FormatName(key, tabs->probeNameSlot((u16)(mTopRow + i)), i);
+        u16 key = tabs->getEntryItem((u16)(mTopRow + i));
+        SetRowBase(key, i);
+        SetRowIcon(key, i);
+        SetRowUsable(i, tabs->isEntryUsable((u16)(mTopRow + i)));
+        SetRowText(key, tabs->getEntryMark((u16)(mTopRow + i)), i);
         if (key == 0) {
             char paneName[0x20];
             sprintf(paneName, "txt_name%02d", i + 1);
@@ -1561,14 +1566,14 @@ void CItemBoxLine::RefreshTabPanes() {
             char paneName[0x20];
             sprintf(paneName, "txt_name%02d", i + 1);
             LayoutSetTextBoxFmtValue(mpLayout, paneName,
-                          tabs->formatTabEntryName((u16)(mTopRow + i)), nullptr);
+                          tabs->formatEntryName((u16)(mTopRow + i)), nullptr);
             GXColorS10 oldNameBlack = getTabTevColor(mpLayout, paneName, 0);
             GXColorS10 oldNameWhite = getTabTevColor(mpLayout, paneName, 1);
             nameBlack.a = oldNameBlack.a;
             nameWhite.a = oldNameWhite.a;
             PaneSetTevColorsByName(mpLayout, paneName, &nameBlack, &nameWhite);
             char* name = BdatGetStrByTableKey("MNU_item", "name", 3);
-            u32 count = tabs->getTabEntryValue((u16)(mTopRow + i));
+            u32 count = tabs->getEntryPrice((u16)(mTopRow + i));
             char priceText[0x20];
             sprintf(priceText, "%d%s", count, name);
             sprintf(paneName, "txt_buyvalue%02d", i + 1);
@@ -1583,20 +1588,21 @@ void CItemBoxLine::RefreshTabPanes() {
 }
 
 // Shows the comment and the information window for the item under the cursor.
-void CItemBoxLine::RefreshPageList() {
+void CItemBoxLine::RefreshDetails() {
     u8 idx = mCursorRow + mTopRow;
     CIBLTab* tabs = &mTab;
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_comment", tabs->formatDisplayName(idx), mTagProcessor);
-    if (mInfo2.GetState() != 0) {
-        mInfo2.SetItem(tabs->getTabEntryItem(idx), nullptr, mPartyIndex, tabs->getTabEntryReady(idx));
-        mInfo2.SetNamedText(0, tabs->formatTabEntryName(idx));
-        u16 item = tabs->getTabEntryItem(idx);
-        SetInfo2Item(item);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_comment", tabs->formatEntryComment(idx), mTagProcessor);
+    if (mInfo2.IsReady() != 0) {
+        mInfo2.SetItem(tabs->getEntryItem(idx), nullptr, mPartyIndex, tabs->isEntryUsable(idx));
+        mInfo2.SetNamedText(0, tabs->formatEntryName(idx));
+        u16 item = tabs->getEntryItem(idx);
+        ShowItemInfo(item);
         mInfo2.SetPage(mPage);
     }
 }
-// Lights the selected tab.
-void CItemBoxLine::RefreshTabLabels(unsigned int) {
+
+// Lights the selected tab. The parameter is not used.
+void CItemBoxLine::LightTab(unsigned int isBack) {
     for (u8 i = 0; i < 7; i++) {
         char nameA[0x20];
         sprintf(nameA, "pic_tbbcon%02d", (u8)i + 1);
@@ -1619,7 +1625,7 @@ void CItemBoxLine::RefreshTabLabels(unsigned int) {
 }
 
 // Puts the cursor on the selected row or tab.
-void CItemBoxLine::RefreshLineRows() {
+void CItemBoxLine::RefreshCursor() {
     if (mCursorRow == -1) {
         char name[0x20];
         sprintf(name, "pic_cat%02d", mTabIndex + 1);
@@ -1647,10 +1653,10 @@ void CItemBoxLine::RefreshLineRows() {
     }
 }
 
-// Fills the information window by the kind of the item.
-void CItemBoxLine::SetInfo2Item(u16 itemData) {
-    ResetPageTables();
-    setLayoutTextBoxNumber(mpLayout, "txt_havenum", CItemBlock::getFamilyCount(itemData));
+// Shows the number the party has and the values for the kind of the item.
+void CItemBoxLine::ShowItemInfo(u16 itemData) {
+    ClearItemInfo();
+    setLayoutTextBoxNumber(mpLayout, "txt_havenum", CItemBlock::countItem(itemData));
     switch ((int)mTabCategories[mTabIndex]) {
     case ITEM_KIND_WEAPON:
     case ITEM_KIND_HEAD:
@@ -1671,29 +1677,29 @@ void CItemBoxLine::SetInfo2Item(u16 itemData) {
     }
     switch ((int)(BdatGetItemType(itemData) & 0xff)) {
     case ITEM_KIND_WEAPON:
-        ShowSlotCounts(itemData);
+        ShowWeapon(itemData);
         break;
     case ITEM_KIND_HEAD:
     case ITEM_KIND_BODY:
     case ITEM_KIND_ARM:
     case ITEM_KIND_WAIST:
     case ITEM_KIND_LEGG:
-        ShowSlotCounters(itemData);
+        ShowArmour(itemData);
         break;
     case ITEM_KIND_GEM:
-        FormatGemName(itemData);
+        ShowGem(itemData);
         break;
     case ITEM_KIND_COLLECT:
-        ShowPageTabs(itemData);
+        ShowCollectable(itemData);
         break;
     case ITEM_KIND_ARTS:
-        FormatKindDName(itemData);
+        ShowArtsBook(itemData);
         break;
     }
 }
 
-// Clears the slots and hides the texts of the information window.
-void CItemBoxLine::ResetPageTables() {
+// Clears the slots and hides the values of all kinds.
+void CItemBoxLine::ClearItemInfo() {
     mPage.Clear();
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(false);
@@ -1734,7 +1740,7 @@ void CItemBoxLine::ResetPageTables() {
 }
 
 // Values of a weapon.
-void CItemBoxLine::ShowSlotCounts(u16 itemData) {
+void CItemBoxLine::ShowWeapon(u16 itemData) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
@@ -1768,7 +1774,7 @@ void CItemBoxLine::ShowSlotCounts(u16 itemData) {
     float speed = (float)BdatGetU8Direct(table, "speed", kind) / 10.0f;
     u8 grdRate = BdatGetU8Direct(table, "grd_rate", kind);
     if (BdatGetU8Direct(table, "flag", kind) & 4) {
-        // Scaled by the party leader's arts data, capped at 999.
+        // Grows with the level of character 1, up to 999.
         cf::CtrlObjectParamEntry* pc = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
         dmgLow = 1.4f * (dmgLow * (u16)pc->getTableLevel());
         dmgHi = 1.5f * (dmgHi * (u16)pc->getTableLevel());
@@ -1786,7 +1792,6 @@ void CItemBoxLine::ShowSlotCounts(u16 itemData) {
     }
     calcDamageRate(dmgLow, dmgHi, 0, speed);
 
-    // Format the damage range, armor values and attack/guard rates.
     ml::FixStr<32> str;
     str.format("%d%s%d", dmgLow, BdatGetStrByTableKey("MNU_item", "name", 0xb), dmgHi);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value02", str.mString, nullptr);
@@ -1811,18 +1816,18 @@ void CItemBoxLine::ShowSlotCounts(u16 itemData) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", "", nullptr);
-    PaneSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
-    BuildPageData(itemData);
+    PaneSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_labelNeutralBlack, &itemBoxLine_labelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_labelNeutralBlack, &itemBoxLine_labelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_labelNeutralBlack, &itemBoxLine_labelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_labelNeutralBlack, &itemBoxLine_labelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_labelNeutralBlack, &itemBoxLine_labelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_labelMutedBlack, &itemBoxLine_labelMutedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_labelMutedBlack, &itemBoxLine_labelMutedWhite);
+    ShowGemSlots(itemData);
 }
 
 // Values of a piece of armour.
-void CItemBoxLine::ShowSlotCounters(u16 itemData) {
+void CItemBoxLine::ShowArmour(u16 itemData) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
@@ -1901,104 +1906,105 @@ void CItemBoxLine::ShowSlotCounters(u16 itemData) {
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", name2, nullptr);
 
-    PaneSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    BuildPageData(itemData);
+    PaneSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_labelMutedBlack, &itemBoxLine_labelMutedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_labelNeutralBlack, &itemBoxLine_labelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_labelNeutralBlack, &itemBoxLine_labelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_labelMutedBlack, &itemBoxLine_labelMutedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_labelMutedBlack, &itemBoxLine_labelMutedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_labelNeutralBlack, &itemBoxLine_labelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_labelNeutralBlack, &itemBoxLine_labelNeutralWhite);
+    ShowGemSlots(itemData);
 }
 
-// Values of a crystal.
-void CItemBoxLine::FormatGemName(u16 itemData) {
+// Values of a gem.
+void CItemBoxLine::ShowGem(u16 itemData) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para50", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para51", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_value50", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_value51", true)->SetVisible(true);
     BdatGetItemType(itemData);
-    u16 cat = BdatGetItemId(itemData);
+    u16 skill = BdatGetItemId(itemData);
     u8 rank = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", itemData);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value50",
                              BdatGetStrByTableKey("MNU_item", "name", 30 - (rank - 1)), nullptr);
-    u16 max = BdatGetU16Direct(::cf::CfBdat::getBtlSkillList(), "max", cat);
-    char* stack = BdatGetStrByTableKey("MNU_shop", "name", 15);
-    // Gems that cannot stack show no stack label.
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", max == 1 ? "" : stack, nullptr);
+    u16 maxValue = BdatGetU16Direct(::cf::CfBdat::getBtlSkillList(), "max", skill);
+    char* valueText = BdatGetStrByTableKey("MNU_shop", "name", 15);
+    // The value itself is not known before the gem is bought. name-guess
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", maxValue == 1 ? "" : valueText, nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para51",
-                             BdatGetStrDirect(::cf::CfBdat::getBtlSkillList(), "name", cat), nullptr);
-    u8 attach = BdatGetU8Direct(::cf::CfBdat::getBtlSkillList(), "attach", cat);
+                             BdatGetStrDirect(::cf::CfBdat::getBtlSkillList(), "name", skill), nullptr);
+    u8 attach = BdatGetU8Direct(::cf::CfBdat::getBtlSkillList(), "attach", skill);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para52", BdatGetStrByTableKey("MNU_item", "name", attach + 21), nullptr);
     nw4r::lyt::Pane* anchor =
         mpLayout->GetRootPane()->FindPaneByName("txt_para51", true);
     nw4r::lyt::Pane* ref =
         mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(anchor, ref, mpLayout->GetRootPane());
-    mPage.SetItemId(8, cat);
+    mPage.SetItemId(8, skill);
     mPage.SetKind(8, ITEM_KIND_CRYSTAL);
     mPage.SetPos(8, pos);
 }
 
 // Values of a collectable.
-void CItemBoxLine::ShowPageTabs(u16 itemData) {
+void CItemBoxLine::ShowCollectable(u16 itemData) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para60", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para61", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_value60", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_value61", true)->SetVisible(true);
-    BdatHeader* owner = ::cf::CfBdat::getItmCollectList();
+    BdatHeader* table = ::cf::CfBdat::getItmCollectList();
     BdatGetItemType(itemData);
-    u16 cat = BdatGetItemId(itemData);
-    u8 type = BdatGetU8Direct(owner, "type", cat);
+    u16 id = BdatGetItemId(itemData);
+    u8 type = BdatGetU8Direct(table, "type", id);
     char* typeName = BdatGetStrByTableKey("MNU_collect", "name", type);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value60", typeName, nullptr);
-    u8 mapId = BdatGetU8Direct(owner, "mapID", cat);
+    u8 mapId = BdatGetU8Direct(table, "mapID", id);
     char* mapName;
-    if (0x1a == mapId) {        mapName = BdatGetStrByTableKey("MNU_collect", "name", 0x14);
+    if (0x1a == mapId) {
+        mapName = BdatGetStrByTableKey("MNU_collect", "name", 0x14);
     } else {
         mapName = BdatGetStrDirect(::cf::CfBdat::getFldMapList(), "name", mapId);
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value61", mapName, nullptr);
 }
 
-// Values of an arts book.
-void CItemBoxLine::FormatKindDName(u16 itemData) {
+// Whether an arts book still teaches something.
+void CItemBoxLine::ShowArtsBook(u16 itemData) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true)->SetVisible(true);
-    BdatHeader* owner = ::cf::CfBdat::getItmArtsList();
+    BdatHeader* table = ::cf::CfBdat::getItmArtsList();
     BdatGetItemType(itemData);
-    u16 cat = BdatGetItemId(itemData);
-    u8 vA = BdatGetU8Direct(owner, "memory_type", cat);
-    u8 vB = BdatGetU8Direct(owner, "pc_type", cat);
-    u8 vC = BdatGetU8Direct(owner, "get_arts", cat);
-    u8 defName = BdatGetU8ByTableKey("pc_arts", "idx", vC);
-    cf::CtrlObjectParamEntry* tbl = cf::CtrlObjectParamWork::getCharEntry(vB);
-    u8 idx = (u8)tbl->getWeaponType();
-    const cf::CtrlObjectParamArtsState* entry = &tbl->artsTable.rows[idx].arts[defName];
-    char* str = BdatGetStrByTableKey("MNU_item", "name", 44);
-    switch (vA) {
-    case CItemBoxSelRec::BOOK_LEARN:
+    u16 bookId = BdatGetItemId(itemData);
+    u8 memoryType = BdatGetU8Direct(table, "memory_type", bookId);
+    u8 pcType = BdatGetU8Direct(table, "pc_type", bookId);
+    u8 arts = BdatGetU8Direct(table, "get_arts", bookId);
+    u8 artsIndex = BdatGetU8ByTableKey("pc_arts", "idx", arts);
+    cf::CtrlObjectParamEntry* pc = cf::CtrlObjectParamWork::getCharEntry(pcType);
+    u8 idx = (u8)pc->getWeaponType();
+    const cf::CtrlObjectParamArtsState* entry = &pc->artsTable.rows[idx].arts[artsIndex];
+    char* text = BdatGetStrByTableKey("MNU_item", "name", 44);
+    switch (memoryType) {
+    case CItemBoxArtsBookRec::BOOK_LEARN:
         if (entry->mLevel != 0) {
-            str = BdatGetStrByTableKey("MNU_item", "name", 43);
+            text = BdatGetStrByTableKey("MNU_item", "name", 43);
         }
         break;
-    case CItemBoxSelRec::BOOK_LEVEL_LIMIT:
+    case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT:
         if ((entry->mFlags >> 7) & 1) {
-            str = BdatGetStrByTableKey("MNU_item", "name", 43);
+            text = BdatGetStrByTableKey("MNU_item", "name", 43);
         }
         break;
-    case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH:
+    case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT_HIGH:
         if ((entry->mFlags >> 6) & 1) {
-            str = BdatGetStrByTableKey("MNU_item", "name", 43);
+            text = BdatGetStrByTableKey("MNU_item", "name", 43);
         }
         break;
     }
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para80", str, nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para80", text, nullptr);
 }
 
-// The crystals in the slots of the item.
-void CItemBoxLine::BuildPageData(u16 itemData) {
+// The gems in the slots of the item.
+void CItemBoxLine::ShowGemSlots(u16 itemData) {
     BdatHeader* table = LookupItemTypeTable(itemData);
     u16 kind = BdatGetItemId(itemData);
     int n = BdatGetU8Direct(table, "jwl_slot", kind);
@@ -2083,27 +2089,26 @@ void CItemBoxLine::BuildPageData(u16 itemData) {
 }
 
 // Whether the character already has what the arts book teaches.
-int CItemBoxLine::ProbeAvailability(u16 key) {
+int CItemBoxLine::IsBookUsed(u16 itemId) {
     BdatHeader* table = ::cf::CfBdat::getItmArtsList();
-    BdatGetItemType(key);
-    u16 v = BdatGetItemId(key);
-    u8 a = BdatGetU8Direct(table, "memory_type", v);
-    u8 b = BdatGetU8Direct(table, "pc_type", v);
-    u8 c = BdatGetU8Direct(table, "get_arts", v);
-    u8 d = BdatGetU8ByTableKey("pc_arts", "idx", c);
-    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry((u8)b);
-    u8 cat = (u8)lookup->getWeaponType();
-    // Same typed art-row walk as CItemBoxInfo::BuildSelRec.
-    cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[cat].arts[d];
+    BdatGetItemType(itemId);
+    u16 bookId = BdatGetItemId(itemId);
+    u8 memoryType = BdatGetU8Direct(table, "memory_type", bookId);
+    u8 pcType = BdatGetU8Direct(table, "pc_type", bookId);
+    u8 arts = BdatGetU8Direct(table, "get_arts", bookId);
+    u8 artsIndex = BdatGetU8ByTableKey("pc_arts", "idx", arts);
+    cf::CtrlObjectParamEntry* pc = cf::CtrlObjectParamWork::getCharEntry((u8)pcType);
+    u8 row = (u8)pc->getWeaponType();
+    cf::CtrlObjectParamArtsState* entry = &pc->artsTable.rows[row].arts[artsIndex];
 
-    switch (a) {
-    case CItemBoxSelRec::BOOK_LEARN:
+    switch (memoryType) {
+    case CItemBoxArtsBookRec::BOOK_LEARN:
         if (entry->mLevel != 0) return 1;
         break;
-    case CItemBoxSelRec::BOOK_LEVEL_LIMIT:
+    case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT:
         if ((entry->mFlags >> 7) & 1) return 1;
         break;
-    case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH:
+    case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT_HIGH:
         if ((entry->mFlags >> 6) & 1) return 1;
         break;
     }
@@ -2145,10 +2150,8 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
 
-        // Bind the tag processor to the text pane, seed the nameplate colour.
-    nw4r::lyt::TextBox* tagPane =
-        (nw4r::lyt::TextBox*)mpLayout->GetRootPane()->
-            FindPaneByName("txt_comment", true);
+        nw4r::lyt::TextBox* tagPane =
+            (nw4r::lyt::TextBox*)mpLayout->GetRootPane()->FindPaneByName("txt_comment", true);
         if (tagPane != nullptr) {
             tagPane->SetTagProcessor(mTagProcessor);
         }
@@ -2160,7 +2163,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
             mTabColor = colorTmp;
         }
 
-        // Bind the line text into the sixteen label panes.
+        // The numbers have the battle font.
         nw4r::ut::PackedFont* labelFont = CUICfManager::getBattleFont02();
         setLayoutTextBoxFont(mpLayout, "txt_value02", labelFont);
         setLayoutTextBoxFont(mpLayout, "txt_value08", labelFont);
@@ -2203,7 +2206,6 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_have",
                       BdatGetStrByTableKey("MNU_collect", "name", 0x10), nullptr);
 
-        // Clear three auxiliary labels.
         LayoutSetTextBoxFmtValue(mpLayout, "txt_eth01", "", nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_eth02", "", nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_eth03", "", nullptr);
@@ -2212,37 +2214,37 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         nw4r::lyt::Pane* labelPane = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_para01", true);
         GXColorS10 labelBlack = PaneGetTevColor(labelPane, 0);
-        itemBoxLine_tabLabelNeutralBlack = labelBlack;
+        itemBoxLine_labelNeutralBlack = labelBlack;
         GXColorS10 labelWhite = PaneGetTevColor(labelPane, 1);
-        itemBoxLine_tabLabelNeutralWhite = labelWhite;
-        itemBoxLine_tabLabelSelectedBlack.a = itemBoxLine_tabLabelNeutralBlack.a;
-        itemBoxLine_tabLabelSelectedWhite.a = itemBoxLine_tabLabelNeutralWhite.a;
+        itemBoxLine_labelNeutralWhite = labelWhite;
+        itemBoxLine_labelMutedBlack.a = itemBoxLine_labelNeutralBlack.a;
+        itemBoxLine_labelMutedWhite.a = itemBoxLine_labelNeutralWhite.a;
 
         nw4r::lyt::Pane* valuePane = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_value02", true);
         GXColorS10 valueBlack = PaneGetTevColor(valuePane, 0);
-        itemBoxLine_tabValueNeutralBlack = valueBlack;
+        itemBoxLine_valueNeutralBlack = valueBlack;
         GXColorS10 valueWhite = PaneGetTevColor(valuePane, 1);
-        itemBoxLine_tabValueNeutralWhite = valueWhite;
-        itemBoxLine_tabValueSelectedBlack.a = itemBoxLine_tabValueNeutralBlack.a;
-        itemBoxLine_tabValueSelectedWhite.a = itemBoxLine_tabValueNeutralWhite.a;
+        itemBoxLine_valueNeutralWhite = valueWhite;
+        itemBoxLine_valueMutedBlack.a = itemBoxLine_valueNeutralBlack.a;
+        itemBoxLine_valueMutedWhite.a = itemBoxLine_valueNeutralWhite.a;
 
         nw4r::lyt::Pane* pagePane = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_num01", true);
         GXColorS10 pageBlack = PaneGetTevColor(pagePane, 0);
-        itemBoxLine_pageLabelNeutralBlack = pageBlack;
+        itemBoxLine_rowTextBlack = pageBlack;
         GXColorS10 pageWhite = PaneGetTevColor(pagePane, 1);
-        itemBoxLine_pageLabelNeutralWhite = pageWhite;
-        itemBoxLine_pageLabelSelectedBlack.a = itemBoxLine_pageLabelNeutralBlack.a;
-        itemBoxLine_pageLabelSelectedWhite.a = itemBoxLine_pageLabelNeutralWhite.a;
-        itemBoxLine_pageValueSelectedBlack.a = itemBoxLine_pageLabelNeutralBlack.a;
-        itemBoxLine_pageValueSelectedWhite.a = itemBoxLine_pageLabelNeutralWhite.a;
+        itemBoxLine_rowTextWhite = pageWhite;
+        itemBoxLine_gemSlotMarkBlack.a = itemBoxLine_rowTextBlack.a;
+        itemBoxLine_gemSlotMarkWhite.a = itemBoxLine_rowTextWhite.a;
+        itemBoxLine_fixedGemMarkBlack.a = itemBoxLine_rowTextBlack.a;
+        itemBoxLine_fixedGemMarkWhite.a = itemBoxLine_rowTextWhite.a;
 
         mSelectCur = CCur18(CUICfManager::getArcResourceAccessor());
         mSelectCur.initLayout();
 
-        mRowCur = CCur18(CUICfManager::getArcResourceAccessor());
-        mRowCur.initLayout();
+        mSlotCur = CCur18(CUICfManager::getArcResourceAccessor());
+        mSlotCur.initLayout();
 
         mTabCur = CIBLTabCur(mArcResAcc);
         mTabCur.initLayout();
@@ -2251,7 +2253,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         mPartyCur.initLayout();
 
         mPartyCur.ShowTwoSubPanes(0);
-        CompactTabList();
+        OnFileLoaded();
         mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
@@ -2266,7 +2268,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
             CLibLayout::createArcResourceAccessor();
         mIconArcResAcc = acc2;
         acc2->Attach(iconData, "arc");
-        CompactTabList();
+        OnFileLoaded();
         mIconFile = nullptr;
         mIconMemRegion.validateHeap();
         return true;
@@ -2279,7 +2281,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         }
         gItemBoxLineMnuItemMesATable = CBdat::getInstance()->getFP("MNU_item_mes_a");
         gItemBoxLineMnuItemMesBTable = CBdat::getInstance()->getFP("MNU_item_mes_b");
-        CompactTabList();
+        OnFileLoaded();
         mItemBdatFile = nullptr;
         return true;
     }
@@ -2291,7 +2293,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
             CBdat::setBdatEntry(5, mMesBdat);
         }
         gItemBoxLineMnuSkillTable = CBdat::getFP("MNU_skill");
-        CompactTabList();
+        OnFileLoaded();
         mMesBdatFile = nullptr;
         return true;
     }
@@ -2299,20 +2301,20 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
 }
 
 // Black and white of the texts. name-guess
-CColorS10 itemBoxLine_tabLabelNeutralBlack(0);
-CColorS10 itemBoxLine_tabLabelNeutralWhite(0);
-CColorS10 itemBoxLine_tabLabelSelectedBlack(0x80, 0x80, 0x80, 0);
-CColorS10 itemBoxLine_tabLabelSelectedWhite(0x80, 0x80, 0x80, 0);
-CColorS10 itemBoxLine_tabValueNeutralBlack(0);
-CColorS10 itemBoxLine_tabValueNeutralWhite(0);
-CColorS10 itemBoxLine_tabValueSelectedBlack(0xff, 0xff, 0xfa, 0);
-CColorS10 itemBoxLine_tabValueSelectedWhite(0x80, 0x80, 0x80, 0);
-CColorS10 itemBoxLine_pageLabelNeutralBlack(0);
-CColorS10 itemBoxLine_pageLabelNeutralWhite(0);
-CColorS10 itemBoxLine_pageLabelSelectedBlack(0x12, 0xa3, 0xe7, 0);
-CColorS10 itemBoxLine_pageLabelSelectedWhite(0xff, 0xff, 0xff, 0);
-CColorS10 itemBoxLine_pageValueSelectedBlack(0xb3, 0x9, 0xc0, 0);
-CColorS10 itemBoxLine_pageValueSelectedWhite(0xff, 0xff, 0xff, 0);
+CColorS10 itemBoxLine_labelNeutralBlack(0);
+CColorS10 itemBoxLine_labelNeutralWhite(0);
+CColorS10 itemBoxLine_labelMutedBlack(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxLine_labelMutedWhite(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxLine_valueNeutralBlack(0);
+CColorS10 itemBoxLine_valueNeutralWhite(0);
+CColorS10 itemBoxLine_valueMutedBlack(0xff, 0xff, 0xfa, 0);
+CColorS10 itemBoxLine_valueMutedWhite(0x80, 0x80, 0x80, 0);
+CColorS10 itemBoxLine_rowTextBlack(0);
+CColorS10 itemBoxLine_rowTextWhite(0);
+CColorS10 itemBoxLine_gemSlotMarkBlack(0x12, 0xa3, 0xe7, 0);
+CColorS10 itemBoxLine_gemSlotMarkWhite(0xff, 0xff, 0xff, 0);
+CColorS10 itemBoxLine_fixedGemMarkBlack(0xb3, 0x9, 0xc0, 0);
+CColorS10 itemBoxLine_fixedGemMarkWhite(0xff, 0xff, 0xff, 0);
 
 // Message and skill tables of the menu BDAT files, set when the files load.
 BdatHeader* gItemBoxLineMnuItemMesATable;

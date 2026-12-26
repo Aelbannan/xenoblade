@@ -10,9 +10,8 @@
 
 namespace cf {
 
-// Constructor: base CREvtObj(4) (movie kind), then the movie fields.
-CREvtMovie::CREvtMovie(CREvtMovieScript* scriptData) : CREvtObj(4) {
-    mScriptData = scriptData;
+CREvtMovie::CREvtMovie(CREvtMovieScript* script) : CREvtObj(TYPE_MOVIE) {
+    mScript = script;
     mFlag18 = 0;
     mPlaying = 0;
 }
@@ -21,9 +20,9 @@ CREvtMovie::~CREvtMovie() {
     CTaskREvent::stopMovie();
 }
 
-// Stops a movie that still runs in the step before that of this one (mCounter).
+// Makes room: stops a movie that still runs in the step before that of this one.
 void CREvtMovie::releasePrevAnim() {
-    if (mScriptData->mCounter == CTaskREvtSequence::getStepIndex() + 1) {
+    if (mScript->mStep == CTaskREvtSequence::getStepIndex() + 1) {
         CTaskREvent::stopMovie();
     }
 }
@@ -33,58 +32,47 @@ void CREvtMovie::releasePrevAnim() {
 // Starts "/ev/realtime/<name>.sfd", or only loads it when it begins paused.
 void cf::CREvtMovie::playMovie(bool paused) {
     ml::FixStr<32> path = "/ev/realtime/";
-    path += mScriptData->mScriptName;
+    path += mScript->mScriptName;
     path += ".sfd";
     CTaskREvent::startMovie(path, paused, CTaskREvtSequence::moviesUseMem2());
 }
 
-// CREvtMovie::startPlayback: Build SFD path and start playback
-// If mCounter is the current step and no movie is there yet,
-// builds "/ev/realtime/" + scriptName + ".sfd" and starts playback
-void cf::CREvtMovie::startPlayback() {
-    if (this->mScriptData->mCounter != CTaskREvtSequence::getStepIndex()) return;
+// For a movie in the first step.
+void cf::CREvtMovie::preload() {
+    if (this->mScript->mStep != CTaskREvtSequence::getStepIndex()) return;
 
-    // Check if already playing or finished
     if (CTaskREvent::hasMoviePlayer()) return;
 
     playMovie(true);
     this->mPlaying = 0;
 }
 
-// CREvtMovie::updateFrame: Build SFD path and start playback (with timing checks)
-// In the step before that of the movie, less than 25 frames from its end, when the memory is enough
+// Loads the movie when the step before its own has less than 25 frames left and there is memory for it.
 void cf::CREvtMovie::updateFrame() {
-    if (this->mScriptData->mCounter != CTaskREvtSequence::getStepIndex() + 1) return;
+    if (this->mScript->mStep != CTaskREvtSequence::getStepIndex() + 1) return;
 
-    // Check if already playing or finished
     if (CTaskREvent::hasMoviePlayer()) return;
 
-    // Time since the last event, signed.
-    int elapsed = CTaskREvtSequence::getStepLength() - CTaskREvtSequence::getStepFrame();
-    if (elapsed >= 25) return;  // too early
+    int framesLeft = CTaskREvtSequence::getStepLength() - CTaskREvtSequence::getStepFrame();
+    if (framesLeft >= 25) return;
 
-    // Check memory availability
     u32 criSize = (u32)CLibCri::getMovieWorkSize();
     if (mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM2()) + 0x200 <= criSize)
         return;
 
-    // Double-check not playing
     if (CTaskREvent::hasMoviePlayer()) return;
 
     playMovie(true);
     this->mPlaying = 0;
 }
 
-// CREvtMovie::togglePlayback: Build SFD path and start/stop playback
-// If playing, stops. Otherwise, starts with flag 0.
-void cf::CREvtMovie::togglePlayback() {
-    if (this->mScriptData->mCounter != CTaskREvtSequence::getStepIndex()) return;
+// Its step has begun: lets the loaded movie run, or starts it when it is not loaded.
+void cf::CREvtMovie::play() {
+    if (this->mScript->mStep != CTaskREvtSequence::getStepIndex()) return;
 
-    // If currently playing, stop
     if (CTaskREvent::isMoviePaused()) {
         CTaskREvent::clearMoviePause();
     }
-    // Otherwise if not finished, start playback
     else if (!CTaskREvent::hasMoviePlayer()) {
         playMovie(false);
         this->mPlaying = 1;

@@ -38,8 +38,8 @@ CMenuGameClear* CMenuGameClear::sInstance;
 
 CMenuGameClear::~CMenuGameClear() {}
 
-// Prepares the data to be saved: some awards and the key items are taken back, character 3 gets four arts and
-// the ability points and passive skill points of character 8.
+// Prepares the data to be saved: some awards and the key items are taken back, Fiora gets four arts and the
+// ability points and passive skill points of her Mechon form.
 void CMenuGameClear::Init() {
     CTaskGame::deleteLoad();
     cf::CfGameManager::setTimeStop(1);
@@ -47,10 +47,10 @@ void CMenuGameClear::Init() {
     setGameFlag(FLAG_GAME_CLEAR, 1);
     cf::CtrlObjectParamWork::clearItemBits();
 
-    BdatHeader* fp = CBdat::getFP("JNL_playaward");
-    int awardCount = CBdat::getMaxRow(fp);
+    BdatHeader* awards = CBdat::getFP("JNL_playaward");
+    int awardCount = CBdat::getMaxRow(awards);
     for (u8 i = 1; i <= awardCount; i++) {
-        bool cleared = BdatGetU8Direct(fp, "clear_flg", i) != 0;
+        bool cleared = BdatGetU8Direct(awards, "clear_flg", i) != 0;
         if (cleared) {
             u8 bit = i % 200;
             setGameFlag(bit + FLAG_AWARD, 0);
@@ -58,7 +58,7 @@ void CMenuGameClear::Init() {
         }
     }
 
-    int itemCount = CItemBlock::countKindSlots(ITEM_KIND_VALUABLE);
+    int itemCount = CItemBlock::countPlaces(ITEM_KIND_VALUABLE);
     for (u16 j = 0; j < itemCount; j++) {
         CItemData* item = CItemBlock::getKindItem(ITEM_KIND_VALUABLE, j);
         if (item != nullptr && item->mBits != 0) {
@@ -84,8 +84,7 @@ void CMenuGameClear::Init() {
     }
     dst->mParam.setAp(src->mParam.getAp());
 
-    // Snapshot the item block and the 14 character entries (header words and
-    // the CtrlObjectParam block) so declining the clear save can restore them.
+    // Kept for a no to the last question.
     memcpy(mItemBlock, spItemBlock, sizeof(mItemBlock));
     for (u8 i = 0; i < 14; i++) {
         cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(i);
@@ -148,7 +147,7 @@ void CMenuGameClear::Move() {
     }
 
     switch (mState) {
-    case CMenuGameClear::GAME_CLEAR_START:
+    case GAME_CLEAR_START:
         if (mSysWin.isReady()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
             char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 101);
@@ -159,26 +158,26 @@ void CMenuGameClear::Move() {
             mSysWin.applyKind(0);
             mSysWin.open();
             mAnswer = 0;
-            mState = CMenuGameClear::GAME_CLEAR_START_ASK_OPENING;
+            mState = GAME_CLEAR_START_ASK_OPENING;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_END:
+    case GAME_CLEAR_END:
         mRemoveRequest = true;
         break;
-    case CMenuGameClear::GAME_CLEAR_START_ASK_OPENING:
+    case GAME_CLEAR_START_ASK_OPENING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_START_ASK;
+            mState = GAME_CLEAR_START_ASK;
             mCursor.SetVisible(1);
             placeCursor();
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_START_ASK:
-        confirmInput();
+    case GAME_CLEAR_START_ASK:
+        handleStartAsk();
         break;
-    case CMenuGameClear::GAME_CLEAR_START_ASK_CLOSING:
+    case GAME_CLEAR_START_ASK_CLOSING:
         if (mSysWin.isIdle()) {
             if (mAnswer == 0) {
-                mState = CMenuGameClear::GAME_CLEAR_HINT;
+                mState = GAME_CLEAR_HINT;
                 cf::CHelpManager::sInstance->fireArtsLearnedHint();
             } else {
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
@@ -190,11 +189,11 @@ void CMenuGameClear::Move() {
                 mSysWin.applyKind(0);
                 mSysWin.open();
                 mAnswer = 1;
-                mState = CMenuGameClear::GAME_CLEAR_END_ASK_OPENING;
+                mState = GAME_CLEAR_END_ASK_OPENING;
             }
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_HINT:
+    case GAME_CLEAR_HINT:
         if (CMenuTutorial::isCreated()) {
             break;
         }
@@ -208,23 +207,23 @@ void CMenuGameClear::Move() {
             mSysWin.applyKind(0);
             mSysWin.open();
             mAnswer = 1;
-            mState = CMenuGameClear::GAME_CLEAR_END_ASK_OPENING;
+            mState = GAME_CLEAR_END_ASK_OPENING;
         } else {
             openMessage(107);
-            mState = CMenuGameClear::GAME_CLEAR_ITEM2_MESSAGE_OPENING;
+            mState = GAME_CLEAR_WEAPON_MESSAGE_OPENING;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_END_ASK_OPENING:
+    case GAME_CLEAR_END_ASK_OPENING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_END_ASK;
+            mState = GAME_CLEAR_END_ASK;
             mCursor.SetVisible(1);
             placeCursor();
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_END_ASK:
-        cancelInput();
+    case GAME_CLEAR_END_ASK:
+        handleEndAsk();
         break;
-    case CMenuGameClear::GAME_CLEAR_END_ASK_CLOSING:
+    case GAME_CLEAR_END_ASK_CLOSING:
         if (mSysWin.isIdle()) {
             if (mAnswer != 0) {
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
@@ -236,8 +235,8 @@ void CMenuGameClear::Move() {
                 mSysWin.applyKind(0);
                 mSysWin.open();
                 mAnswer = 0;
-                mState = CMenuGameClear::GAME_CLEAR_START_ASK_OPENING;
-                // Put back the item block and character entries saved by Init.
+                mState = GAME_CLEAR_START_ASK_OPENING;
+                // The items and characters as Init left them.
                 memcpy(spItemBlock, mItemBlock, sizeof(mItemBlock));
                 for (u8 i = 0; i < 14; i++) {
                     cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(i);
@@ -245,199 +244,199 @@ void CMenuGameClear::Move() {
                     memcpy(&entry->equip, &mParams[i], sizeof(mParams[i]));
                 }
             } else {
-                mState = CMenuGameClear::GAME_CLEAR_END;
+                mState = GAME_CLEAR_END;
             }
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM2_MESSAGE_OPENING:
+    case GAME_CLEAR_WEAPON_MESSAGE_OPENING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM2_MESSAGE;
+            mState = GAME_CLEAR_WEAPON_MESSAGE;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM2_MESSAGE:
+    case GAME_CLEAR_WEAPON_MESSAGE:
         if (isConfirmPressed()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM2_MESSAGE_CLOSING;
+            mState = GAME_CLEAR_WEAPON_MESSAGE_CLOSING;
             mSysWin.close();
             playUISound(3);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM2_MESSAGE_CLOSING:
+    case GAME_CLEAR_WEAPON_MESSAGE_CLOSING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM2_MENU;
-            CUICfManager::queueGCItemMenu(2);
+            mState = GAME_CLEAR_WEAPON_MENU;
+            CUICfManager::createGCItemMenu(ITEM_KIND_WEAPON);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM2_MENU:
+    case GAME_CLEAR_WEAPON_MENU:
         if (!CMenuGCItem::isCreated()) {
             openMessage(108);
-            mState = CMenuGameClear::GAME_CLEAR_ITEM4_MESSAGE_OPENING;
+            mState = GAME_CLEAR_HEAD_MESSAGE_OPENING;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM4_MESSAGE_OPENING:
+    case GAME_CLEAR_HEAD_MESSAGE_OPENING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM4_MESSAGE;
+            mState = GAME_CLEAR_HEAD_MESSAGE;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM4_MESSAGE:
+    case GAME_CLEAR_HEAD_MESSAGE:
         if (isConfirmPressed()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM4_MESSAGE_CLOSING;
+            mState = GAME_CLEAR_HEAD_MESSAGE_CLOSING;
             mSysWin.close();
             playUISound(3);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM4_MESSAGE_CLOSING:
+    case GAME_CLEAR_HEAD_MESSAGE_CLOSING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM4_MENU;
-            CUICfManager::queueGCItemMenu(4);
+            mState = GAME_CLEAR_HEAD_MENU;
+            CUICfManager::createGCItemMenu(ITEM_KIND_HEAD);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM4_MENU:
+    case GAME_CLEAR_HEAD_MENU:
         if (!CMenuGCItem::isCreated()) {
             openMessage(109);
-            mState = CMenuGameClear::GAME_CLEAR_ITEM5_MESSAGE_OPENING;
+            mState = GAME_CLEAR_BODY_MESSAGE_OPENING;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM5_MESSAGE_OPENING:
+    case GAME_CLEAR_BODY_MESSAGE_OPENING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM5_MESSAGE;
+            mState = GAME_CLEAR_BODY_MESSAGE;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM5_MESSAGE:
+    case GAME_CLEAR_BODY_MESSAGE:
         if (isConfirmPressed()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM5_MESSAGE_CLOSING;
+            mState = GAME_CLEAR_BODY_MESSAGE_CLOSING;
             mSysWin.close();
             playUISound(3);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM5_MESSAGE_CLOSING:
+    case GAME_CLEAR_BODY_MESSAGE_CLOSING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM5_MENU;
-            CUICfManager::queueGCItemMenu(5);
+            mState = GAME_CLEAR_BODY_MENU;
+            CUICfManager::createGCItemMenu(ITEM_KIND_BODY);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM5_MENU:
+    case GAME_CLEAR_BODY_MENU:
         if (!CMenuGCItem::isCreated()) {
             openMessage(110);
-            mState = CMenuGameClear::GAME_CLEAR_ITEM6_MESSAGE_OPENING;
+            mState = GAME_CLEAR_ARM_MESSAGE_OPENING;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM6_MESSAGE_OPENING:
+    case GAME_CLEAR_ARM_MESSAGE_OPENING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM6_MESSAGE;
+            mState = GAME_CLEAR_ARM_MESSAGE;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM6_MESSAGE:
+    case GAME_CLEAR_ARM_MESSAGE:
         if (isConfirmPressed()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM6_MESSAGE_CLOSING;
+            mState = GAME_CLEAR_ARM_MESSAGE_CLOSING;
             mSysWin.close();
             playUISound(3);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM6_MESSAGE_CLOSING:
+    case GAME_CLEAR_ARM_MESSAGE_CLOSING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM6_MENU;
-            CUICfManager::queueGCItemMenu(6);
+            mState = GAME_CLEAR_ARM_MENU;
+            CUICfManager::createGCItemMenu(ITEM_KIND_ARM);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM6_MENU:
+    case GAME_CLEAR_ARM_MENU:
         if (!CMenuGCItem::isCreated()) {
             openMessage(111);
-            mState = CMenuGameClear::GAME_CLEAR_ITEM7_MESSAGE_OPENING;
+            mState = GAME_CLEAR_WAIST_MESSAGE_OPENING;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM7_MESSAGE_OPENING:
+    case GAME_CLEAR_WAIST_MESSAGE_OPENING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM7_MESSAGE;
+            mState = GAME_CLEAR_WAIST_MESSAGE;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM7_MESSAGE:
+    case GAME_CLEAR_WAIST_MESSAGE:
         if (isConfirmPressed()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM7_MESSAGE_CLOSING;
+            mState = GAME_CLEAR_WAIST_MESSAGE_CLOSING;
             mSysWin.close();
             playUISound(3);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM7_MESSAGE_CLOSING:
+    case GAME_CLEAR_WAIST_MESSAGE_CLOSING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM7_MENU;
-            CUICfManager::queueGCItemMenu(7);
+            mState = GAME_CLEAR_WAIST_MENU;
+            CUICfManager::createGCItemMenu(ITEM_KIND_WAIST);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM7_MENU:
+    case GAME_CLEAR_WAIST_MENU:
         if (!CMenuGCItem::isCreated()) {
             openMessage(112);
-            mState = CMenuGameClear::GAME_CLEAR_ITEM8_MESSAGE_OPENING;
+            mState = GAME_CLEAR_LEGG_MESSAGE_OPENING;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM8_MESSAGE_OPENING:
+    case GAME_CLEAR_LEGG_MESSAGE_OPENING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM8_MESSAGE;
+            mState = GAME_CLEAR_LEGG_MESSAGE;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM8_MESSAGE:
+    case GAME_CLEAR_LEGG_MESSAGE:
         if (isConfirmPressed()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM8_MESSAGE_CLOSING;
+            mState = GAME_CLEAR_LEGG_MESSAGE_CLOSING;
             mSysWin.close();
             playUISound(3);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM8_MESSAGE_CLOSING:
+    case GAME_CLEAR_LEGG_MESSAGE_CLOSING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM8_MENU;
-            CUICfManager::queueGCItemMenu(8);
+            mState = GAME_CLEAR_LEGG_MENU;
+            CUICfManager::createGCItemMenu(ITEM_KIND_LEGG);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM8_MENU:
+    case GAME_CLEAR_LEGG_MENU:
         if (!CMenuGCItem::isCreated()) {
             openMessage(113);
-            mState = CMenuGameClear::GAME_CLEAR_ITEM11_MESSAGE_OPENING;
+            mState = GAME_CLEAR_MATERIAL_MESSAGE_OPENING;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM11_MESSAGE_OPENING:
+    case GAME_CLEAR_MATERIAL_MESSAGE_OPENING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM11_MESSAGE;
+            mState = GAME_CLEAR_MATERIAL_MESSAGE;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM11_MESSAGE:
+    case GAME_CLEAR_MATERIAL_MESSAGE:
         if (isConfirmPressed()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM11_MESSAGE_CLOSING;
+            mState = GAME_CLEAR_MATERIAL_MESSAGE_CLOSING;
             mSysWin.close();
             playUISound(3);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM11_MESSAGE_CLOSING:
+    case GAME_CLEAR_MATERIAL_MESSAGE_CLOSING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_ITEM11_MENU;
-            CUICfManager::queueGCItemMenu(11);
+            mState = GAME_CLEAR_MATERIAL_MENU;
+            CUICfManager::createGCItemMenu(ITEM_KIND_MATERIAL);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_ITEM11_MENU:
+    case GAME_CLEAR_MATERIAL_MENU:
         if (!CMenuGCItem::isCreated()) {
             openMessage(114);
-            mState = CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE_OPENING;
-            CItemBlock::rebuildTables();
-            CItemBlock::clearSlotCount();
+            mState = GAME_CLEAR_SAVE_MESSAGE_OPENING;
+            CItemBlock::compactAllKinds();
+            CItemBlock::clearItemLimit();
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE_OPENING:
+    case GAME_CLEAR_SAVE_MESSAGE_OPENING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE;
+            mState = GAME_CLEAR_SAVE_MESSAGE;
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE:
+    case GAME_CLEAR_SAVE_MESSAGE:
         if (isConfirmPressed()) {
-            mState = CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE_CLOSING;
+            mState = GAME_CLEAR_SAVE_MESSAGE_CLOSING;
             mSysWin.close();
             playUISound(3);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE_CLOSING:
+    case GAME_CLEAR_SAVE_MESSAGE_CLOSING:
         if (mSysWin.isIdle()) {
-            mState = CMenuGameClear::GAME_CLEAR_SAVE_MENU;
-            CUICfManager::queueSaveMenu(1, 0);
+            mState = GAME_CLEAR_SAVE_MENU;
+            CUICfManager::createSaveMenu(1, 0);
         }
         break;
-    case CMenuGameClear::GAME_CLEAR_SAVE_MENU:
+    case GAME_CLEAR_SAVE_MENU:
         if (!CMenuSave::isCreated()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
             char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 104);
@@ -448,7 +447,7 @@ void CMenuGameClear::Move() {
             mSysWin.applyKind(0);
             mSysWin.open();
             mAnswer = 1;
-            mState = CMenuGameClear::GAME_CLEAR_END_ASK_OPENING;
+            mState = GAME_CLEAR_END_ASK_OPENING;
         }
         break;
     }
@@ -471,7 +470,7 @@ void CMenuGameClear::cbRenderBefore(CScn*) {
 }
 
 inline CMenuGameClear::CMenuGameClear(CScn* scene)
-    : mScene(scene), mMemRegion(), mState(CMenuGameClear::GAME_CLEAR_START), mAnswer(0), mSysWin(0), mCursor(nullptr) {
+    : mScene(scene), mMemRegion(), mState(GAME_CLEAR_START), mAnswer(0), mSysWin(0), mCursor(nullptr) {
     cf::CtrlObjectParamEquipStats* p = &mParams[0];
     cf::CtrlObjectParamEquipStats* end = &mParams[14];
     do {
@@ -517,8 +516,8 @@ inline void CMenuGameClear::closeQuestion() {
     playUISound(3);
 }
 
-// Answers of the two questions: confirm, or move the cursor up and down.
-void CMenuGameClear::confirmInput() {
+// Input of the two questions: confirm, or move the cursor up and down.
+void CMenuGameClear::handleStartAsk() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int confirm;
     int up;
@@ -543,7 +542,7 @@ void CMenuGameClear::confirmInput() {
     }
 }
 
-void CMenuGameClear::cancelInput() {
+void CMenuGameClear::handleEndAsk() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int confirm;
     int up;

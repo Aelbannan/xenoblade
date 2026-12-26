@@ -264,7 +264,7 @@ void CREvtModelPc::stepLoad() {
                 }
 
                 ml::FixStr<32> name = formatResToken(mResIds[i])->c_str(); // not used, but retail makes the copy
-                CfRes::tryResolveToken(mResIds[i], &fileState);
+                CfRes::tryGetResData(mResIds[i], &fileState);
                 if (needsFiles != 0) {
                     fileState = -1;
                 }
@@ -388,7 +388,7 @@ void CREvtModelPc::stepLoad() {
 // name-guess: the model of a part, read for the event or loaded already.
 inline nw4r::g3d::ResFileData* CREvtModelPc::getPartFile(u32 part, int* type) {
     return mFileData[part] != nullptr ? mFileData[part]
-                                : static_cast<nw4r::g3d::ResFileData*>(CfRes::tryResolveToken(mResIds[part], type));
+                                : static_cast<nw4r::g3d::ResFileData*>(CfRes::tryGetResData(mResIds[part], type));
 }
 
 void CREvtModelPc::stepSetup() {

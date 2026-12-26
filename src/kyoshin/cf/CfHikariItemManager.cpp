@@ -61,7 +61,7 @@ cf::CfHikariItemManager::~CfHikariItemManager() {
     gmScene->removeRenderCB(this);
 }
 
-// Add a record at src; NULL when the table is full.
+// Adds a glint at `src`; nullptr when the table is full.
 CfHikariItemRecord* cf::CfHikariItemManager::addRecord(const ml::CVec3* src,
                                                u32 type) {
     if (mRecordCount < 0x40) {
@@ -100,7 +100,7 @@ void cf::CfHikariItemManager::removeRecord(CfHikariItemRecord* target) {
     records[mRecordCount] = nullptr;
 }
 
-void cf::CfHikariItemManager::setFlagBit1() {
+void cf::CfHikariItemManager::requestAdvance() {
     mFlags |= FLAG_ADVANCE;
 }
 
@@ -122,8 +122,8 @@ void cf::CfHikariItemManager::resetRecords() {
     mFlags = 0;
 }
 
-void cf::CfHikariItemManager::SetEnableBit0(u32 enable) {
-    if (enable != 0) {
+void cf::CfHikariItemManager::setVisible(u32 visible) {
+    if (visible != 0) {
         mFlags &= ~FLAG_HIDDEN;
     } else {
         mFlags |= FLAG_HIDDEN;

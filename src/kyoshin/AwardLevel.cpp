@@ -1,30 +1,30 @@
-// Awards of affinity, arts and skill links. The counter helpers of AwardBattle.cpp are inlined everywhere in that
+// Awards of visions, arts and skills. The counter helpers of AwardBattle.cpp are inlined everywhere in that
 // file and called here, so this is another file.
 
 #include "kyoshin/Award.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// Adds to the counter for the awards from 0x1D on, and counts the values of 5 and more.
-void advanceAwardTiers(s32 value) {
-    u32 v = addAwardProgress(0x1D, value);
-    if (v >= 1) {
+// Counts a changed vision by its degree (VisionChange), and the changes of the highest degree once more.
+void countVisionChange(s32 change) {
+    u32 total = addAwardProgress(0x1D, change);
+    if (total >= 1) {
         raiseAward(0x1D);
     }
-    if (v >= 0x64) {
+    if (total >= 100) {
         raiseAward(0x1E);
     }
-    if (v >= 0x3E8) {
+    if (total >= 1000) {
         raiseAward(0x1F);
     }
-    if (value >= 5) {
-        u32 w = addAwardProgress(0x20, 1);
-        if (w >= 1) {
+    if (change >= 5) {
+        u32 count = addAwardProgress(0x20, 1);
+        if (count >= 1) {
             raiseAward(0x20);
         }
-        if (w >= 0x14) {
+        if (count >= 20) {
             raiseAward(0x21);
         }
-        if (w >= 0x32) {
+        if (count >= 50) {
             raiseAward(0x22);
         }
     }
@@ -67,13 +67,13 @@ void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
     if (count >= 10) {
         raiseAward(0x4C);
     }
-    if (count >= 0x10) {
+    if (count >= 16) {
         raiseAward(0x4D);
     }
 }
 
-// The award for a skill in each of the six character slots.
-void scanAwardSegmentSlots(cf::CActorParamStatusTable* table) {
+// The award for a skill linked from each of the six others (charSlots).
+void awardLinkedSkillFromAll(cf::CActorParamStatusTable* table) {
     CPcKizunaSlot* p;
     CPcKizunaSlotEntry* s;
     p = table->charSlots;
@@ -91,9 +91,9 @@ void scanAwardSegmentSlots(cf::CActorParamStatusTable* table) {
     raiseAward(0x4E);
 }
 
-// Awards for the full slots of each character. Characters 3 and 8 share a slot in the party, and the better one
-// counts.
-void sweepAwardSlotPressure() {
+// Awards for the skill trees (linkSlots) that a character has learned in full. Characters 3 and 8 are the same person,
+// and the better one counts.
+void awardFullSkillTrees() {
     int fioraCount;
     int count;
     int total = 0;

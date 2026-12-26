@@ -1,4 +1,4 @@
-// Screen-space quad strip (blitTexQuad).
+// Screen-space quad strip (drawViewFan).
 #include <types.h>
 #include "monolib/core/CEffectPool.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -21,10 +21,10 @@
 
 // Textured-quad blit entry: clamps the screen-space position to the render
 // target, then emits the quad through the shared draw pipeline.
-void streamGradStrip(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
-                     s32 boundFlag, TexMtxSrc* mtxSrc, f32 alpha, f32 alphaMax);
+void drawViewFanLayers(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
+                     s32 boundFlag, TexMtxSrc* mtxSrc, f32 alpha, f32 alphaMax); // name-guess
 
-void blitTexQuad(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f32 alpha, f32 alphaMax, s32 halfRes,
+void drawViewFan(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f32 alpha, f32 alphaMax, s32 halfRes,
                  TexMtxSrc* mtxSrc) {
     if (color->a <= 0.0f) return;
     if (alpha <= 0.0f) return;
@@ -44,12 +44,12 @@ void blitTexQuad(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f3
     if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
         if (mtxSrc == nullptr || mtxSrc->mTex == nullptr || mtxSrc->mIndex < 0) {
             blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
-            streamGradStrip(0, &draw, &p, color, -1, nullptr,
+            drawViewFanLayers(0, &draw, &p, color, -1, nullptr,
                           alpha, alphaMax);
         } else {
             blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
             mtxSrc->loadTexture(GX_TEXMAP1);
-            streamGradStrip(0, &draw, &p, color, 1, mtxSrc,
+            drawViewFanLayers(0, &draw, &p, color, 1, mtxSrc,
                           alpha, alphaMax);
         }
         releaseEffectDrawTex(&draw);
@@ -61,7 +61,7 @@ void blitTexQuad(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f3
 // is alphaMax wider than the last and half as opaque, alpha / alphaMax layers in all.
 // With boundFlag >= 0 every vertex carries a second texture coordinate, transformed
 // by mtxSrc.
-void streamGradStrip(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
+void drawViewFanLayers(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
                      s32 boundFlag, TexMtxSrc* mtxSrc, f32 alpha, f32 alphaMax) {
     f32 left, right, top, bottom;
     f32 leftStep, rightStep, topStep, bottomStep;

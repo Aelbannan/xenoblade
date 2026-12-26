@@ -23,13 +23,13 @@ public:
     CfHikariItemManager();
     virtual ~CfHikariItemManager();
     virtual void cbRenderBefore(CScn* scene);
-    void SetEnableBit0(u32 enable);
+    void setVisible(u32 visible);
 
     // Hikari manager singleton, published by its constructor.
     static CfHikariItemManager* getInstance();
     CfHikariItemRecord* addRecord(const ml::CVec3* src, u32 type);
     void removeRecord(CfHikariItemRecord* target);
-    void setFlagBit1();
+    void requestAdvance(); // the glints move on in the next frame
     void resetRecords();
     void spawnParticle(const ml::CVec3* pos, f32 spread, f32 rise, s16 type);
 

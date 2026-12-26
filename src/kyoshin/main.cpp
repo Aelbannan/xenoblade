@@ -141,9 +141,9 @@ int main(){
     CBdat::clearEntries();
     loadErrMesTable();
     CNandData::setupBanner();
-    CDeviceFile::addLanguagePathTable(getErrMesLangTable0());
-    CDeviceFile::addLanguagePathTable(getErrMesLangTable1());
-    CDeviceFile::addLanguagePathTable(getErrMesLangTable2());
+    CDeviceFile::addLanguagePathTable(getImePaths());
+    CDeviceFile::addLanguagePathTable(getAhxPaths());
+    CDeviceFile::addLanguagePathTable(getChrPaths());
 #if !defined(VERSION_JP)
     CDeviceFile::addLanguagePathTable(sLanguageFolderPaths);
     CDeviceFile::addLanguagePathTable(languageFolderPaths);
@@ -167,5 +167,5 @@ int main(){
     CLibHbm::setHomeIgnored(true);
     CDeviceFont::setSharedText(getRetryText());
     CWorkRoot::run();
-    touchErrMesEntry();
+    unloadErrMesTable();
 }

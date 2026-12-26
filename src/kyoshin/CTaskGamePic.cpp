@@ -22,15 +22,15 @@ CTaskGamePic::CTaskGamePic(CScn* scene)
 
 CTaskGamePic::~CTaskGamePic() {}
 
-// Fades to a colour in `index` frames, or sets it at once.
-void CTaskGamePic::shiftTexParams(u32 frames, const ml::CCol4& src) {
-    u32 sh = frames << 8;
+// Fades to a colour in `frames` frames, or sets it at once for 0.
+void CTaskGamePic::fadeTo(u32 frames, const ml::CCol4& color) {
+    u32 length = frames << 8;
     mColFrom = mColCur;
-    mColTo = src;
-    mFadeLeft = sh;
-    mFadeTotal = sh;
+    mColTo = color;
+    mFadeLeft = length;
+    mFadeTotal = length;
     if (frames == 0) {
-        mColCur = src;
+        mColCur = color;
     }
 }
 
@@ -119,7 +119,7 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
         dgx0.end();
     }
 
-    // Full-screen colour wash from the animated 0x90 RGBA block.
+    // The colour over the whole screen.
     CDeviceGX::getCacheInstance()->resetGXStateA();
     {
         CDrawGX dgx1;

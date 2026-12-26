@@ -13,7 +13,7 @@
 #include "monolib/core/TexMtxSrc.hpp"
 
 
-// Entry points defined in EffectScene.cpp.
+// Defined in EffectScene.cpp.
 void EffFxResetPlacerColors();
 
 
@@ -53,7 +53,7 @@ void EffectNode::storeNodeParams(CSchedule* sched, CEffectObj* owner) {
 }
 
 
-// Target 4: walk the node chain updating each; advance via the step.
+// Updates every node and unlinks those that have ended.
 void EffectNode::updateNodeChain(f32 f) {
     if (mCount <= 0) return;
     for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {

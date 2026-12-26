@@ -58,6 +58,7 @@ namespace cf {
         BATTLE_STATUS_RECAST_SLOW = 0x2B,
         BATTLE_STATUS_CAST_FAST = 0x2C,
         BATTLE_STATUS_RECAST_FAST = 0x2D,
+        BATTLE_STATUS_NO_CAST_TIME = 0x2E,
         BATTLE_STATUS_NO_RECAST = 0x2F,
         BATTLE_STATUS_NO_TP_COST = 0x31,
         BATTLE_STATUS_NO_REACTION = 0x32, // no knock back, blow, DOWN or FAINT
@@ -89,6 +90,8 @@ namespace cf {
         BATTLE_STATUS_DOUBLE_ATTACK_UP = 0x60,
         BATTLE_STATUS_COUNTER_UP = 0x61,
         BATTLE_STATUS_CRIT_RATE_UP = 0x62,
+        BATTLE_STATUS_WEAPON_MIN_UP = 0x63, // the lowest damage of the weapon
+        BATTLE_STATUS_WEAPON_MAX_UP = 0x64,
         BATTLE_STATUS_DOT = 0x65, // damage over time without an element
         BATTLE_STATUS_DOT_A = 0x66, // the elements of A to D stand in column elem, which is on the disc only
         BATTLE_STATUS_DOT_B = 0x67,
@@ -164,7 +167,11 @@ namespace cf {
         BATTLE_STATUS_ATTACK_HATE_DOWN = 0xB4,
         BATTLE_STATUS_ARTS_HATE_DOWN = 0xB5,
         BATTLE_STATUS_HATE_DOWN = 0xB6,
+        BATTLE_STATUS_EXP_UP = 0xB7,
+        BATTLE_STATUS_AP_UP = 0xB8,
+        BATTLE_STATUS_TENSION_STAGES_SHORTER = 0xBC, // the tension needs less for the next one
         BATTLE_STATUS_FAINT_TENSION = 0xBD, // hitting a target that has FAINT raises the tension
+        BATTLE_STATUS_TENSION_KEPT = 0xBF, // it does not fall
         BATTLE_STATUS_NEXT_ARTS_UP = 0xC0, // used up by one art
         BATTLE_STATUS_COMBO = 0xC1, // the next art fits this one, for 5 seconds
         BATTLE_STATUS_CRIT_GUARD = 0xC2,
@@ -175,6 +182,7 @@ namespace cf {
         BATTLE_STATUS_TP_GAIN_DOWN = 0xC9,
         BATTLE_STATUS_NO_ATTACK = 0xCA,
         BATTLE_STATUS_NO_ARTS = 0xCB,
+        BATTLE_STATUS_NO_TALENT_ARTS = 0xCC,
         BATTLE_STATUS_NO_MOVE = 0xCD,
         BATTLE_STATUS_ARTS_GUARD = 0xCE, // against talent arts up to its level
         BATTLE_STATUS_PIERCE_ARMOUR = 0xCF, // full damage to family 1
@@ -282,7 +290,7 @@ namespace cf {
         BATTLE_STATUS_ANY_DEBUFF_EARTH = 0x144
     };
 
-    // One status given by equipped gems (writeArtsSlotIn).
+    // One status given by equipped gems (addGemStatus).
     struct CBattleStateGem {
         CBattleStateGem() { memset(this, 0, sizeof(*this)); }
 
@@ -297,7 +305,7 @@ namespace cf {
             u16 pad_0E; // 0x0E
             struct {
                 u16 flag : 1;     // bit15
-                u16 srcFlag : 1;  // bit14: source arts row bit0 (writeArtsSlotIn)
+                u16 srcFlag : 1;  // bit14: source arts row bit0 (addGemStatus)
                 u16 : 14;
             };
         };
@@ -388,19 +396,19 @@ namespace cf {
         virtual const CfObjectActor* getOwner() const;  //0xC
         virtual const char* getObjectName();  //0x10 (owner name pointer)
         virtual void enterStatusId(int val);  //0x14: status with default values and no time limit
-        virtual void enterStatusEntry(CBattleStateEntry* entry);  //0x18: full enter-status pipeline (state machine + slot scan + copy)
+        virtual void enterStatusEntry(CBattleStateEntry* entry);  //0x18: gives the status of entry
         virtual void addGemEntry(CBattleStateEntry* entry);  //0x1C: one status of a gem, entries 96..103
         virtual void clearStatusId(u32 id);  // 0x20
         virtual void removeStatusEntry(CBattleStateEntry* entry);  //0x24: ends the status of entry
         virtual void removeStatusAt(int index);  //0x28: ends the status at an index
-        virtual void removeKeyedEntries(CBattleStateEntry* entry); //0x2C: remove all slots with the same mGroup
-        virtual void clearEntriesByMask(u32 mask); //0x30: purge main-array entries whose mFlags match the mask
+        virtual void removeGroup(CBattleStateEntry* entry); //0x2C: ends all statuses with the same mGroup
+        virtual void clearEntriesByMask(u32 mask); //0x30: clears the entries that have one of the flags
         virtual void clearGemEntry(u32 id); //0x34: the gem entry with this id
-        virtual CBattleStateEntry* getStatusSlot(int index); //0x38: base status array slot by int index (primitive behind 0x54)
-        virtual CBattleStateEntry* getBuffSlot(unsigned long index); //0x3C: name-guess: entries 0..31, the statuses of kind 0
-        virtual CBattleStateEntry* getDebuffSlot(unsigned long index); //0x40: name-guess: entries 32..63, the statuses of kind 1
-        virtual CBattleStateEntry* getOtherSlot(int index); //0x44: entries 64..95
-        virtual void notifyEntryUpdated(CBattleStateEntry* entry); //0x48: post-update notify (base is an empty stub)
+        virtual CBattleStateEntry* getStatusSlot(int index); //0x38: entry by index, behind getEntryByIndex
+        virtual CBattleStateEntry* getBuffSlot(unsigned long index); //0x3C: name-guess: entries 0..31, the buffs
+        virtual CBattleStateEntry* getDebuffSlot(unsigned long index); //0x40: name-guess: entries 32..63, the debuffs
+        virtual CBattleStateEntry* getOtherSlot(int index); //0x44: entries 64..95, the held statuses and the rest
+        virtual void notifyEntryUpdated(CBattleStateEntry* entry); //0x48: called for every entry that is new or was given again
         virtual void notifyEntryRemoved(CBattleStateEntry* entry = nullptr); //0x4C: called for every entry that is cleared
         virtual void UnkVirtualFunc19(); //0x50
         virtual CBattleStateEntry* getEntryByIndex(int index);  // 0x54: entry by index
@@ -425,7 +433,7 @@ namespace cf {
         CBattleStateEntry* findStatusEntry(u32 id);
         CBattleStateEntry* lookupStatusEntry(u32 id);
         CBattleStateEntry* findTopStatusEntry(u32 id);
-        CBattleStateEntry* matchStatusEntry(u32 id, u32 a, u32 b, u32 c);
+        CBattleStateEntry* matchStatusEntry(u32 id, u32 giverId, u32 sourceKey, u32 source);
         bool hasStatusEntry(u32 id);
 
         u16 mAntiState;
@@ -438,18 +446,18 @@ namespace cf {
             }
         }
 
-        u32 mHeldStatusId;  // name-guess: the active status of kind 3
-        // name-guess
-        bool isStatusCue(u32 id) const { return mHeldStatusId == id; }
+        u32 mHeldStatusId;  // name-guess: the active held status (isHeldStatus)
+        // name-guess: whether this is the active held status.
+        bool isHeldStatusId(u32 id) const { return mHeldStatusId == id; }
         CBattleStateGemTable mGems;
         u32 mStatusBits[(0x15D4 - 0x15AC) / 4]; // one bit per active status id
     };
 }
 
-// Battle-status / arts classifiers defined in CBattleState.cpp.
-bool isBattleStatusKind0(int value);
-bool isBattleStatusKind3(int value);
-bool isArtsUsable(u32 id, u32 flag);
+// Kinds of the statuses.
+bool isBuffStatus(int id);
+bool isHeldStatus(int id); // name-guess: a stance or aura, an actor has one at a time (mHeldStatusId)
+bool isHealingStatus(u32 id, u32 healOnly);
 
 inline cf::CBattleStateGem* cf::CBattleState::getGemRecord(unsigned long index) {
     return &this->mGems.entries[index];
@@ -472,7 +480,7 @@ inline cf::CBattleStateEntry* cf::CBattleState::getEntryByIndex(int index) {
     return this->getStatusSlot(index);
 }
 
-bool isBattleStatusKind1(int value);
-bool isBattleEventKind1(int id);
+bool isDebuffStatus(int id);
+bool isDebuffExceptDown(int id);
 cf::Element getBuffElement(int id);
-bool isBattleStatusValid(unsigned int id);
+bool isElementAura(unsigned int id);

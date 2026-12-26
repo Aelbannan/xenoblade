@@ -6,8 +6,6 @@
 #include <decomp.h>
 
 
-/* Won't match because of stupid extab issue (the start pc for the first pc action
-is 0xA0 instead of 0xA4) */
 CDeviceClock::CDeviceClock(const char* pName, CWorkThread* pWorkThread) :
 CDeviceBase(pName,pWorkThread,0),
 unk1C8(0),

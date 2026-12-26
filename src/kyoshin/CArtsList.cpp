@@ -44,13 +44,13 @@ CArtsPcSelect::CArtsPcSelect(nw4r::lyt::Layout* layout, nw4r::lyt::ArcResourceAc
 CArtsPcSelect::~CArtsPcSelect() {}
 
 void CArtsPcSelect::load() {
-    nw4r::lyt::Pane* anchor;
+    nw4r::lyt::Pane* facePane;
 
     updatePartyList(1);
     for (u8 i = 0; i < getPartyCount(); i++) {
-        u8 v = getPartyPcId(i);
-        if (v != 0) {
-            cf::CtrlObjectParamWork::getCharEntry(v)->syncParamFromActorEx(1);
+        u8 pcId = getPartyPcId(i);
+        if (pcId != 0) {
+            cf::CtrlObjectParamWork::getCharEntry(pcId)->updateParam(1);
         }
     }
 
@@ -78,12 +78,12 @@ void CArtsPcSelect::load() {
     mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1)->SetVisible(false);
     mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow00_r01", 1)->SetVisible(false);
 
-    anchor =
+    facePane =
         mpLayout->GetRootPane()->FindPaneByName("nul_pc", 1);
-    nw4r::lyt::Pane* rootPane;
-    rootPane =
+    nw4r::lyt::Pane* scalePane;
+    scalePane =
         mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
-    nw4r::math::VEC3 pos = nw4r::math::VEC3(ScalePaneWorldPos(anchor, rootPane, mpLayout->GetRootPane()));
+    nw4r::math::VEC3 pos = nw4r::math::VEC3(ScalePaneWorldPos(facePane, scalePane, mpLayout->GetRootPane()));
     mCursorLayout->GetRootPane()->SetTranslate(pos);
 
     // Nobody to switch to: no L and R marks.
@@ -133,17 +133,17 @@ void CArtsPcSelect::selectPrev() {
 }
 
 int CArtsPcSelect::getAp() {
-    cf::CtrlObjectParamEntry* root =
+    cf::CtrlObjectParamEntry* entry =
         cf::CtrlObjectParamWork::getCharEntry(getPcId(mIndex));
-    cf::CActorParam* obj = &root->mParam;
-    return obj->getAp();
+    cf::CActorParam* param = &entry->mParam;
+    return param->getAp();
 }
 
 void CArtsPcSelect::useAp(int ap) {
-    cf::CtrlObjectParamEntry* root =
+    cf::CtrlObjectParamEntry* entry =
         cf::CtrlObjectParamWork::getCharEntry(getPcId(mIndex));
-    cf::CActorParam* obj = &root->mParam;
-    obj->setAp(obj->getAp() - ap);
+    cf::CActorParam* param = &entry->mParam;
+    param->setAp(param->getAp() - ap);
     refreshDisplay();
 }
 
@@ -230,26 +230,26 @@ void CArtsPcSelect::refreshDisplay() {
     }
 
     u8 id = getPcId(mIndex);
-    cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(id);
-    char* buf = BdatGetStrByTableKey("MNU_battle", "name",
+    cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(id);
+    char* unit = BdatGetStrByTableKey("MNU_battle", "name",
                               0x18);
     setLayoutTextBoxNumber(
         mpLayout, "txt_ap00",
-        root->mParam.getAp());
+        entry->mParam.getAp());
     LayoutSetTextBoxFmtValue(mpLayout, "txt_pt00",
-                  buf, nullptr);
+                  unit, nullptr);
 }
 
-// The party members with an arts menu. Character 4 only counts with its first set of arts.
+// The party members with an arts menu. Dunban only counts with his first set of arts.
 void CArtsPcSelect::buildPcList() {
     mPcCount = 0;
     u8 count = getPartyCount();
     for (u8 i = 0; i < count; i++) {
-        u8 v = getPartyPcId(i);
-        if (v > 8) continue;
-        if (v == 4 && cf::CtrlObjectParamWork::getCharEntry(v)->getWeaponType() != 0) continue;
+        u8 pcId = getPartyPcId(i);
+        if (pcId > cf::CHARA_FIORA_MECHON) continue;
+        if (pcId == cf::CHARA_DUNBAN && cf::CtrlObjectParamWork::getCharEntry(pcId)->getWeaponType() != 0) continue;
         u8 idx = mPcCount;
-        mPcIds[idx] = v;
+        mPcIds[idx] = pcId;
         mPcCount = idx + 1;
     }
 }
@@ -270,8 +270,8 @@ CArtsSlots::CArtsSlots(nw4r::lyt::Layout* layout, nw4r::lyt::ArcResourceAccessor
     mPickLayout = nullptr;
     mPickAnimLoop = nullptr;
     mPickAnimOn = nullptr;
-    mSlot = 4;
-    mPickSlot = 4;
+    mSlot = SLOT_TALENT;
+    mPickSlot = SLOT_TALENT;
     mActive = 0;
     mIdle = true;
     mCursorState = ARTS_CURSOR_LOOP;
@@ -355,7 +355,7 @@ void CArtsSlots::cursorDown(int skipTalentArt) {
     if (mSlot >= 9) {
         mSlot = 0;
     }
-    if (skipTalentArt != 0 && mSlot == 4) {
+    if (skipTalentArt != 0 && mSlot == SLOT_TALENT) {
         mSlot = 5;
     }
     return refreshCursor();
@@ -366,7 +366,7 @@ void CArtsSlots::cursorUp(int skipTalentArt) {
     if (mSlot < 0) {
         mSlot = 8;
     }
-    if (skipTalentArt != 0 && mSlot == 4) {
+    if (skipTalentArt != 0 && mSlot == SLOT_TALENT) {
         mSlot = 3;
     }
     return refreshCursor();
@@ -431,7 +431,7 @@ void CArtsSlots::syncSlots(u8 charId) {
     case cf::CHARA_RIKI: talent = 0x4F; break;
     case cf::CHARA_MELIA: talent = 0x60; break;
     case cf::CHARA_FIORA_MECHON: {
-        // It depends on the type of the weapon in slot 4.
+        // It depends on the type of her leg equipment.
         cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON);
         if (entry->equip.items[4] == -1) {
             talent = 0x77;
@@ -443,7 +443,7 @@ void CArtsSlots::syncSlots(u8 charId) {
             break;
         }
         switch (BdatGetU8Direct(cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item->getId()))) {
-        case 4: talent = 119; break;
+        case 4: talent = 0x77; break;
         case 5: talent = 0x78; break;
         case 6: talent = 0x79; break;
         case 7: talent = 0x7A; break;
@@ -476,7 +476,7 @@ void CArtsSlots::syncSlots(u8 charId) {
     }
 }
 
-void CArtsSlots::showPrimary() {
+void CArtsSlots::dropPick() {
     if (mIdle) {
         mCursorState = ARTS_CURSOR_LOOP;
         mCursorLayout->GetRootPane()->SetVisible(true);
@@ -487,24 +487,24 @@ void CArtsSlots::showPrimary() {
 // Sets the art in the slot under the cursor (under the pick cursor while picking). -1 swaps
 // the arts of the two cursors instead; an art that is set already leaves its old slot
 // to the one it replaces.
-void CArtsSlots::setArts(s32 val) {
-    if (val == -1) {
-        u8 busyArt;
-        cf::CtrlObjectParamArtsTable* rows;
+void CArtsSlots::setArts(s32 arts) {
+    if (arts == -1) {
+        u8 pickedArt;
+        cf::CtrlObjectParamArtsTable* table;
         cf::CtrlObjectParamEntry* entry;
         entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
-        rows = &entry->artsTable;
-        u8 key = entry->getWeaponType();
+        table = &entry->artsTable;
+        u8 set = entry->getWeaponType();
         u8 palette = isFirstPalette() ? 1 : 0;
         palette = palette ? 0 : 1;
         u8 slot = mSlot;
-        if (slot >= 4) slot--;
-        u8 busySlot = mPickSlot;
-        if (busySlot >= 4) busySlot--;
-        busyArt = rows->rows[key].palette[palette][busySlot];
-        rows->setPaletteArt(rows->rows[key].palette[palette][slot], key, palette, busySlot);
-        rows->setPaletteArt(busyArt, key, palette, slot);
-        entry->syncParamFromActorEx(1);
+        if (slot >= SLOT_TALENT) slot--;
+        u8 pickedSlot = mPickSlot;
+        if (pickedSlot >= SLOT_TALENT) pickedSlot--;
+        pickedArt = table->rows[set].palette[palette][pickedSlot];
+        table->setPaletteArt(table->rows[set].palette[palette][slot], set, palette, pickedSlot);
+        table->setPaletteArt(pickedArt, set, palette, slot);
+        entry->updateParam(1);
         entry->rebuildArtsSet();
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player != nullptr) {
@@ -515,25 +515,25 @@ void CArtsSlots::setArts(s32 val) {
         }
         syncSlots(mPcId);
     } else {
-        cf::CtrlObjectParamArtsTable* rows;
+        cf::CtrlObjectParamArtsTable* table;
         cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
-        rows = &entry->artsTable;
-        u8 key = entry->getWeaponType();
+        table = &entry->artsTable;
+        u8 set = entry->getWeaponType();
         u8 slot = !mPicking ? mSlot : mPickSlot;
-        if (slot >= 4) slot--;
+        if (slot >= SLOT_TALENT) slot--;
         u8 palette = isFirstPalette() ? 1 : 0;
         palette = palette ? 0 : 1;
-        u8 oldArt = rows->rows[key].palette[palette][slot];
-        if (val > 0) {
+        u8 oldArt = table->rows[set].palette[palette][slot];
+        if (arts > 0) {
             for (u8 i = 0; i < 8; i++) {
-                if (val == rows->rows[key].palette[palette][i]) {
-                    rows->setPaletteArt(oldArt, key, palette, i);
+                if (arts == table->rows[set].palette[palette][i]) {
+                    table->setPaletteArt(oldArt, set, palette, i);
                     break;
                 }
             }
         }
-        rows->setPaletteArt(val, key, palette, slot);
-        entry->syncParamFromActorEx(1);
+        table->setPaletteArt(arts, set, palette, slot);
+        entry->updateParam(1);
         entry->rebuildArtsSet();
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player != nullptr) {
@@ -552,15 +552,15 @@ void cf::CtrlObjectParamArtsTable::setPaletteArt(s32 art, u32 row, u32 palette, 
     r.dirty = 1;
 }
 
-// The art under the cursor. The talent art in the middle depends on the set of arts for character 1 and on the type
-// of the weapon for character 8.
+// The art under the cursor. The talent art in the middle depends on the set of arts for Shulk and on the type of the
+// leg equipment for the Mechon Fiora.
 u8 CArtsSlots::getSelectedArts() {
-    cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
-    root->mParam.getArtsSet();
-    cf::CtrlObjectParamArtsTable* elems = root->getArtsTable();
-    u8 arts = root->getWeaponType();
+    cf::CtrlObjectParamEntry* item = cf::CtrlObjectParamWork::getCharEntry(mPcId);
+    item->mParam.getArtsSet();
+    cf::CtrlObjectParamArtsTable* table = item->getArtsTable();
+    u8 set = item->getWeaponType();
     u8 result = 0;
-    if (mSlot == 4) {
+    if (mSlot == SLOT_TALENT) {
         switch (mPcId) {
         case cf::CHARA_SHULK:
             if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getWeaponType() == 0) {
@@ -576,21 +576,21 @@ u8 CArtsSlots::getSelectedArts() {
         case cf::CHARA_RIKI: result = 0x4f; break;
         case cf::CHARA_MELIA: result = 0x60; break;
         case cf::CHARA_FIORA_MECHON: {
-            cf::CtrlObjectParamEntry* rec = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON);
-            if (rec->equip.items[4] == -1) {
+            cf::CtrlObjectParamEntry* mechon = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON);
+            if (mechon->equip.items[4] == -1) {
                 result = 0x77;
                 break;
             }
-            CItemData* entry = CItemBlock::getKindItem(ITEM_KIND_LEGG, rec->equip.items[4]);
-            if (entry == nullptr || entry->mBits == 0) {
+            CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, mechon->equip.items[4]);
+            if (item == nullptr || item->mBits == 0) {
                 result = 0x77;
                 break;
             }
-            BdatHeader* tbl = ::cf::CfBdat::spItmEquipListFileData;
-            u16 cat = (u16)BdatGetItemId(entry->mBits >> 20);
-            u8 row = BdatGetU8Direct(tbl, "arm_type", cat);
-            switch (row) {
-            case 4: result = 119; break;
+            BdatHeader* equipList = ::cf::CfBdat::spItmEquipListFileData;
+            u16 itemId = (u16)BdatGetItemId(item->mBits >> 20);
+            u8 armType = BdatGetU8Direct(equipList, "arm_type", itemId);
+            switch (armType) {
+            case 4: result = 0x77; break;
             case 5: result = 0x78; break;
             case 6: result = 0x79; break;
             case 7: result = 0x7a; break;
@@ -608,10 +608,10 @@ u8 CArtsSlots::getSelectedArts() {
         }
     } else {
         u8 slot = mSlot;
-        if (slot >= 4) slot--;
+        if (slot >= SLOT_TALENT) slot--;
         u8 palette = isFirstPalette() ? 1 : 0;
         palette = palette ? 0 : 1;
-        return elems->rows[arts].palette[palette][slot];
+        return table->rows[set].palette[palette][slot];
     }
     return result;
 }
@@ -619,18 +619,18 @@ u8 CArtsSlots::getSelectedArts() {
 u8 CArtsSlots::getSelectedLevel() {
     cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     entry->mParam.getArtsSet();
-    cf::CtrlObjectParamArtsTable* rows = entry->getArtsTable();
-    u8 key = entry->getWeaponType();
+    cf::CtrlObjectParamArtsTable* table = entry->getArtsTable();
+    u8 set = entry->getWeaponType();
     u8 level = 0;
-    if (mSlot != 4) {
+    if (mSlot != SLOT_TALENT) {
         u8 slot = mSlot;
-        if (slot >= 4) slot--;
+        if (slot >= SLOT_TALENT) slot--;
         u8 palette = isFirstPalette() ? 1 : 0;
         palette = !palette;
-        u8 art = rows->rows[key].palette[palette][slot];
+        u8 art = table->rows[set].palette[palette][slot];
         u8 id = BdatGetU8ByTableKey("pc_arts", "idx", art);
-        if (rows->isLearned(key, id)) {
-            cf::CtrlObjectParamArtsState state = rows->rows[key].arts[id];
+        if (table->isLearned(set, id)) {
+            cf::CtrlObjectParamArtsState state = table->rows[set].arts[id];
             level = state.mLevel;
         }
     }
@@ -639,18 +639,18 @@ u8 CArtsSlots::getSelectedLevel() {
 
 // No art is set in the palette shown.
 bool CArtsSlots::isEmpty() {
-    cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
-    root->mParam.getArtsSet();
-    cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
-    u8 arts = root->getWeaponType();
-    u8 b = 0;
+    cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
+    entry->mParam.getArtsSet();
+    cf::CtrlObjectParamArtsTable* table = entry->getArtsTable();
+    u8 set = entry->getWeaponType();
+    u8 palette = 0;
     if (sArtsFirstPalette != 0 || mPcId != cf::CHARA_SHULK) {
-        b = 1;
+        palette = 1;
     }
-    b = (b == 0);
-    cf::CtrlObjectParamArtsRow* e = &base->rows[arts];
+    palette = (palette == 0);
+    cf::CtrlObjectParamArtsRow* row = &table->rows[set];
     for (u8 i = 0; i < 8; i++) {
-        if (e->palette[b][i] != 0) return false;
+        if (row->palette[palette][i] != 0) return false;
     }
     return true;
 }
@@ -670,7 +670,7 @@ void CArtsSlots::togglePick() {
 
 // The talent art cannot be replaced: the cursor moves off it.
 void CArtsSlots::leaveTalentSlot() {
-    if (mSlot != 4) {
+    if (mSlot != SLOT_TALENT) {
         return;
     }
     mSlot = 3;
@@ -859,18 +859,17 @@ void CArtsTable::scrollUp() {
         mRow = 0;
         mTopRow--;
         if (mTopRow < 0) {
-            u8 c = mRowCount;
-            if (c > 5) {
+            u8 count = mRowCount;
+            if (count > 5) {
                 mRow = 4;
-                mTopRow = c - 5;
+                mTopRow = count - 5;
             } else {
                 mTopRow = 0;
-                mRow = c == 0 ? 0 : c - 1;
+                mRow = count == 0 ? 0 : count - 1;
             }
         }
     }
-    // Args evaluated right-to-left: cursor byte first, scrollbar second.
-    mpScrollBar->PlaceThumb(mTopRow);
+        mpScrollBar->PlaceThumb(mTopRow);
     refreshCursor();
     renderRows();
 }
@@ -920,12 +919,12 @@ void CArtsTable::pageUp() {
 }
 
 void CArtsTable::pageDown() {
-    u8 c = mRowCount;
-    if (c >= 5) {
+    u8 count = mRowCount;
+    if (count >= 5) {
         mTopRow += 5;
-        if (mTopRow > (c - 5)) {
-            mRow = mTopRow - (c - 5);
-            mTopRow = c - 5;
+        if (mTopRow > (count - 5)) {
+            mRow = mTopRow - (count - 5);
+            mTopRow = count - 5;
             if (mRow >= 5) mRow = 4;
         }
     } else {
@@ -944,43 +943,43 @@ void CArtsTable::fill(u8 pcId) {
     mTopRow = 0;
     mPcId = pcId;
     mRowCount = 0;
-    cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(pcId);
-    cf::CtrlObjectParamArtsTable* elems = root->getArtsTable();
+    cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(pcId);
+    cf::CtrlObjectParamArtsTable* table = entry->getArtsTable();
     // First art and number of arts of each character.
     CArtsRange ranges[9] = {
         {0x00, 0}, {0x0b, 8}, {0x14, 16}, {0x25, 4}, {0x2d, 16}, {0x3f, 16}, {0x50, 16}, {0x67, 16}, {0x80, 16},
     };
-    u32 charIdx = root->getWeaponType();
-    CArtsRange* p = &ranges[pcId];
-    // Demo/default override: first character gets a fixed starting art.
-    if (sArtsFirstPalette == 0 && pcId == 1) {
-        p->id = 3;
+    u32 set = entry->getWeaponType();
+    CArtsRange* range = &ranges[pcId];
+    // The arts of Shulk's second palette start at row 3.
+    if (sArtsFirstPalette == 0 && pcId == cf::CHARA_SHULK) {
+        range->id = 3;
     }
-    for (u8 i = 0; i < p->count; i++) {
-        u8 artId = BdatGetU8ByTableKey("pc_arts", "idx",
-                                  p->id + i);
-        if (!elems->isLearned(charIdx, artId)) {
+    for (u8 i = 0; i < range->count; i++) {
+        u8 idx = BdatGetU8ByTableKey("pc_arts", "idx",
+                                  range->id + i);
+        if (!table->isLearned(set, idx)) {
             continue;
         }
-        cf::CtrlObjectParamArtsState st = elems->rows[charIdx].arts[artId];
-        if (st.mLevel == 0) {
+        cf::CtrlObjectParamArtsState state = table->rows[set].arts[idx];
+        if (state.mLevel == 0) {
             continue;
         }
-        u8 n = mRowCount++;
-        CArtsTableRow* row = &mRows[n];
-        row->mArtsId = p->id + i;
-        row->mIdx = artId;
-        row->mLevel = st.mLevel;
+        u8 index = mRowCount++;
+        CArtsTableRow* row = &mRows[index];
+        row->mArtsId = range->id + i;
+        row->mIdx = idx;
+        row->mLevel = state.mLevel;
         row->mIcon = BdatGetU16ByTableKey("pc_arts", "icon",
-                                       p->id + i);
+                                       range->id + i);
         row->mIconBase = BdatGetU16ByTableKey("pc_arts", "icon_base",
-                                       p->id + i);
+                                       range->id + i);
         row->mName =
             BdatGetStrByTableKey("pc_arts", "name",
-                               p->id + i);
-        const u32 lo = st.mFlags;
-        row->mUnlocked7 = ((lo & cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_7) >> 7) != 0;
-        row->mUnlocked10 = ((lo & cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_10) >> 6) != 0;
+                               range->id + i);
+        const u32 flags = state.mFlags;
+        row->mUnlocked7 = ((flags & cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_7) >> 7) != 0;
+        row->mUnlocked10 = ((flags & cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_10) >> 6) != 0;
     }
     mpScrollBar->UpdateThumb(5, mRowCount);
     mpScrollBar->PlaceThumb(mTopRow);
@@ -995,13 +994,13 @@ u8 CArtsTable::getSelectedArts() {
     return 0;
 }
 
-u8 CArtsTable::getLevel(int key) {
+u8 CArtsTable::getLevel(int arts) {
     if (mRowCount == 0) return 0;
-    if (key == -1) {
+    if (arts == -1) {
         return mRows[mTopRow + mRow].mLevel;
     }
     for (u8 i = 0; i < mRowCount; i++) {
-        if (mRows[i].mArtsId == key) {
+        if (mRows[i].mArtsId == arts) {
             return mRows[i].mLevel;
         }
     }
@@ -1009,29 +1008,29 @@ u8 CArtsTable::getLevel(int key) {
 }
 
 // AP for the next level of an art; -1 is the art under the cursor.
-u16 CArtsTable::getNeedAp(int key) {
+u16 CArtsTable::getNeedAp(int arts) {
     u16 result = 0;
     if (mRowCount != 0) {
-        if (key == -1) {
+        if (arts == -1) {
             CArtsTableRow* row = &mRows[mTopRow + mRow];
-            u16 v = BdatGetU16ByTableKey("grow_arts_base", "value", row->mLevel + 1);
-            char buf[0x20];
-            sprintf(buf, "idx_%02d", row->mIdx);
-            u8 raw = BdatGetU8ByTableKey("grow_arts_rate", buf, mPcId);
-            s32 prod = v * raw;
-            if (prod > 0) prod /= 100;
-            result = prod;
+            u16 base = BdatGetU16ByTableKey("grow_arts_base", "value", row->mLevel + 1);
+            char column[0x20];
+            sprintf(column, "idx_%02d", row->mIdx);
+            u8 rate = BdatGetU8ByTableKey("grow_arts_rate", column, mPcId);
+            s32 cost = base * rate;
+            if (cost > 0) cost /= 100;
+            result = cost;
         } else {
             for (u8 i = 0; i < mRowCount; i++) {
                 CArtsTableRow* row = &mRows[i];
-                if (key == row->mArtsId) {
-                    u16 v = BdatGetU16ByTableKey("grow_arts_base", "value", row->mLevel + 1);
-                    char buf[0x20];
-                    sprintf(buf, "idx_%02d", row->mIdx);
-                    u8 raw = BdatGetU8ByTableKey("grow_arts_rate", buf, mPcId);
-                    s32 prod = v * raw;
-                    if (prod > 0) prod /= 100;
-                    result = prod;
+                if (arts == row->mArtsId) {
+                    u16 base = BdatGetU16ByTableKey("grow_arts_base", "value", row->mLevel + 1);
+                    char column[0x20];
+                    sprintf(column, "idx_%02d", row->mIdx);
+                    u8 rate = BdatGetU8ByTableKey("grow_arts_rate", column, mPcId);
+                    s32 cost = base * rate;
+                    if (cost > 0) cost /= 100;
+                    result = cost;
                     break;
                 }
             }
@@ -1041,47 +1040,47 @@ u16 CArtsTable::getNeedAp(int key) {
 }
 
 // Raises an art by one level; -1 is the art under the cursor.
-void CArtsTable::levelUp(int key) {
-    if (key == -1) {
-        cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
-        root->mParam.getArtsSet();
-        cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
-        u8 arts = root->getWeaponType();
+void CArtsTable::levelUp(int arts) {
+    if (arts == -1) {
+        cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
+        entry->mParam.getArtsSet();
+        cf::CtrlObjectParamArtsTable* table = entry->getArtsTable();
+        u8 set = entry->getWeaponType();
         CArtsTableRow* row = &mRows[mTopRow + mRow];
-        cf::CtrlObjectParamArtsState* state = &base->rows[arts].arts[row->mIdx];
+        cf::CtrlObjectParamArtsState* state = &table->rows[set].arts[row->mIdx];
         state->mLevel += 1;
         row->mLevel = state->mLevel;
-        base->checkLevelAwards();
-        root->syncParamFromActor();
+        table->checkLevelAwards();
+        entry->copyParamToActor();
         renderRows();
         refreshCursor();
     } else {
-        cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
-        root->mParam.getArtsSet();
-        cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
-        int raw = root->getWeaponType();
-        u8 arts = raw;
+        cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
+        entry->mParam.getArtsSet();
+        cf::CtrlObjectParamArtsTable* table = entry->getArtsTable();
+        int setIndex = entry->getWeaponType();
+        u8 set = setIndex;
         CArtsTableRow* row = nullptr;
         for (u8 i = 0; i < mRowCount; i++) {
             CArtsTableRow* r = &mRows[i];
-            if (key == r->mArtsId) {
+            if (arts == r->mArtsId) {
                 row = r;
                 break;
             }
         }
-        cf::CtrlObjectParamArtsState* state = &base->rows[arts].arts[row->mIdx];
+        cf::CtrlObjectParamArtsState* state = &table->rows[set].arts[row->mIdx];
         state->mLevel += 1;
         row->mLevel = state->mLevel;
-        base->checkLevelAwards();
-        root->syncParamFromActor();
+        table->checkLevelAwards();
+        entry->copyParamToActor();
         renderRows();
         refreshCursor();
     }
 }
 
 // The art is at level 4 or 7 and the levels above are not open yet.
-bool CArtsTable::isLevelCapped(int key) {
-    if (key == -1) {
+bool CArtsTable::isLevelCapped(int arts) {
+    if (arts == -1) {
         CArtsTableRow* row = &mRows[mTopRow + mRow];
         if (row->mLevel == 4) {
             if (row->mUnlocked7 == 0) return true;
@@ -1091,7 +1090,7 @@ bool CArtsTable::isLevelCapped(int key) {
     } else {
         for (u8 i = 0; i < mRowCount; i++) {
             CArtsTableRow* row = &mRows[i];
-            if (key == row->mArtsId) {
+            if (arts == row->mArtsId) {
                 if (row->mLevel == 4) {
                     if (row->mUnlocked7 == 0) return true;
                 } else if (row->mLevel == 7) {
@@ -1120,7 +1119,7 @@ bool CArtsTable::isAtBottom() {
         }
         return r;
     }
-    // Saturating decrement of the page cursor (count-1 clamped at 0).
+    // No scrolling: the last row is the last art.
     bool r = false;
     u8 last = mRowCount == 0 ? 0 : mRowCount - 1;
     if (mRow == last && !mTopRow) {
@@ -1129,7 +1128,7 @@ bool CArtsTable::isAtBottom() {
     return r;
 }
 
-void CArtsTable::resetCursor() {
+void CArtsTable::cursorToFirst() {
     mRow = 0;
     mTopRow = 0;
     mpScrollBar->PlaceThumb(0);
@@ -1138,7 +1137,7 @@ void CArtsTable::resetCursor() {
 }
 
 // Puts the cursor on the last row.
-void CArtsTable::clampCursor() {
+void CArtsTable::cursorToLast() {
     if (mRowCount > 5) {
         mRow = 4;
         mTopRow = mRowCount - 5;
@@ -1359,16 +1358,16 @@ void CArtsList::draw(nw4r::lyt::DrawInfo* info) {
     if (mState == ARTS_LIST_STATE_CLOSED) return;
     drawLayout(mpLayout, info, 0, 1);
     mScrollBar.draw(info);
-    u8 v = 0;
+    u8 drawCursor = 0;
     if (!mSysWin.isOpened()) {
         if (mPcSelect.mCursorVisible == 0) {
             if (!mArtsInfo.IsLevelUpOpen()) {
-                v = 1;
+                drawCursor = 1;
             }
         }
     }
-    mSlots.mDrawCursor = v;
-    mTable.mDrawCursor = v;
+    mSlots.mDrawCursor = drawCursor;
+    mTable.mDrawCursor = drawCursor;
     if (mPcSelect.mCursorVisible != 0) {
         drawLayout(mPcSelect.mCursorLayout, info, 0, 1);
     }
@@ -1458,7 +1457,7 @@ void CArtsList::cursorUp() {
     if (mSlots.mPicking) {
         if (mSlots.mCursorLayout->GetRootPane()->IsVisible()) {
             mSlots.setCursorVisible(0);
-            mTable.clampCursor();
+            mTable.cursorToLast();
             mTable.mActive = 1;
             mTable.refreshCursor();
             refreshArtsInfo();
@@ -1476,7 +1475,7 @@ void CArtsList::cursorUp() {
     }
     if (mSlots.mActive != 0) {
         mSlots.setCursorVisible(0);
-        mTable.clampCursor();
+        mTable.cursorToLast();
         mTable.mActive = 1;
         mTable.refreshCursor();
         refreshArtsInfo();
@@ -1506,7 +1505,7 @@ void CArtsList::cursorDown() {
     if (mSlots.mPicking) {
         if (mSlots.mCursorLayout->GetRootPane()->IsVisible()) {
             mSlots.setCursorVisible(0);
-            mTable.resetCursor();
+            mTable.cursorToFirst();
             mTable.mActive = 1;
             mTable.refreshCursor();
             refreshArtsInfo();
@@ -1524,7 +1523,7 @@ void CArtsList::cursorDown() {
     }
     if (mSlots.mActive != 0) {
         mSlots.setCursorVisible(0);
-        mTable.resetCursor();
+        mTable.cursorToFirst();
         mTable.mActive = 1;
         mTable.refreshCursor();
         refreshArtsInfo();
@@ -1621,7 +1620,7 @@ void CArtsList::cancel() {
         if (!mSlots.mIdle) {
             return;
         }
-        mSlots.showPrimary();
+        mSlots.dropPick();
         mTable.mActive = 1;
         mTable.refreshCursor();
         mNoArtsMessage = false;
@@ -1644,7 +1643,7 @@ static inline char* getBattleText(u16 row) {
 
 // Sets the picked art, or raises the level of the art under the cursor.
 void CArtsList::confirm() {
-    u32 pct;
+    u32 needAp;
     if (mState != ARTS_LIST_STATE_OPEN) return;
     if (mSysWin.isOpened()) {
         if (mSysWin.isIdle()) {
@@ -1656,7 +1655,7 @@ void CArtsList::confirm() {
     }
     if (mArtsInfo.IsLevelUpOpen()) {
         if (mArtsInfo.IsIdle()) {
-            if (mArtsInfo.IsCursorZero()) {
+            if (mArtsInfo.IsCursorOnYes()) {
                 if (mSlots.mActive != 0) {
                     mPcSelect.useAp(mTable.getNeedAp(mSlots.getSelectedArts()));
                     mTable.levelUp(mSlots.getSelectedArts());
@@ -1676,15 +1675,15 @@ void CArtsList::confirm() {
         }
         return;
     }
-    u32 cur;
+    u32 tableArts;
     if (mTable.mPicking) {
-        if (mSlots.mSlot == 4) return;
+        if (mSlots.mSlot == CArtsSlots::SLOT_TALENT) return;
         mTable.togglePick();
         mTable.mActive = 0;
         mTable.refreshCursor();
-        cur = mTable.getSelectedArts();
-        u8 set = mSlots.getSelectedArts();
-        if (set == cur) {
+        tableArts = mTable.getSelectedArts();
+        u8 slotArts = mSlots.getSelectedArts();
+        if (slotArts == tableArts) {
             playUISound(6);
             return;
         }
@@ -1694,15 +1693,15 @@ void CArtsList::confirm() {
         return;
     }
     if (mSlots.mPicking) {
-        if (mSlots.mSlot == 4) return;
-        int matched = 0;
-        cur = mTable.getSelectedArts();
-        u8 set = mSlots.getSelectedArts();
-        if (set == cur &&
+        if (mSlots.mSlot == CArtsSlots::SLOT_TALENT) return;
+        int same = 0;
+        tableArts = mTable.getSelectedArts();
+        u8 slotArts = mSlots.getSelectedArts();
+        if (slotArts == tableArts &&
             !mSlots.mPickLayout->GetRootPane()->IsVisible()) {
-            matched = 1;
+            same = 1;
         }
-        if (matched == 0) {
+        if (same == 0) {
             if (mTable.mActive != 0) {
                 mSlots.setArts(mTable.getSelectedArts());
             } else {
@@ -1712,7 +1711,7 @@ void CArtsList::confirm() {
         mSlots.togglePick();
         mTable.mActive = 0;
         mTable.refreshCursor();
-        if (matched == 0) {
+        if (same == 0) {
             refreshArtsInfo();
             playUISound(0x15);
             return;
@@ -1732,34 +1731,34 @@ void CArtsList::confirm() {
         return;
     }
     if (mSlots.mActive != 0) {
-        if (mSlots.mSlot == 4) {
+        if (mSlots.mSlot == CArtsSlots::SLOT_TALENT) {
             switchPalette();
             return;
         }
-        u8 key = mSlots.getSelectedArts();
-        if (key == 0) return;
-        if (mTable.getLevel(key) >= 10) {
-            char* name = getBattleText(0x35);
-            mSysWin.setKindContent(name, nullptr);
+        u8 arts = mSlots.getSelectedArts();
+        if (arts == 0) return;
+        if (mTable.getLevel(arts) >= 10) {
+            char* text = getBattleText(0x35);
+            mSysWin.setKindContent(text, nullptr);
             mSysWin.applyKind(1);
             mSysWin.open();
-        } else if (mTable.isLevelCapped(key)) {
+        } else if (mTable.isLevelCapped(arts)) {
             ArtsMessage id;
             if (sArtsFirstPalette == 0 &&
-                mPcSelect.getPcId(mPcSelect.mIndex) == 1) {
+                mPcSelect.getPcId(mPcSelect.mIndex) == cf::CHARA_SHULK) {
                 id = ARTS_MESSAGE_SECOND_PALETTE;
             } else {
-                id = mTable.getLevel(key) == 7 ? ARTS_MESSAGE_CAPPED_7 : ARTS_MESSAGE_CAPPED_4;
+                id = mTable.getLevel(arts) == 7 ? ARTS_MESSAGE_CAPPED_7 : ARTS_MESSAGE_CAPPED_4;
             }
-            char* name = getBattleText(id);
-            mSysWin.setKindContent(name, nullptr);
+            char* text = getBattleText(id);
+            mSysWin.setKindContent(text, nullptr);
             mSysWin.applyKind(1);
             mSysWin.open();
         } else {
-            pct = mTable.getNeedAp(key);
-            if (mPcSelect.getAp() < pct) {
-                char* name = getBattleText(0x34);
-                mSysWin.setKindContent(name, nullptr);
+            needAp = mTable.getNeedAp(arts);
+            if (mPcSelect.getAp() < needAp) {
+                char* text = getBattleText(0x34);
+                mSysWin.setKindContent(text, nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
             } else {
@@ -1771,27 +1770,27 @@ void CArtsList::confirm() {
     }
     // The same for the art under the cursor of the table.
     if (mTable.getLevel(-1) >= 10) {
-        char* name = getBattleText(0x35);
-        mSysWin.setKindContent(name, nullptr);
+        char* text = getBattleText(0x35);
+        mSysWin.setKindContent(text, nullptr);
         mSysWin.applyKind(1);
         mSysWin.open();
     } else if (mTable.isLevelCapped(-1)) {
         ArtsMessage id;
         if (sArtsFirstPalette == 0 &&
-            mPcSelect.getPcId(mPcSelect.mIndex) == 1) {
+            mPcSelect.getPcId(mPcSelect.mIndex) == cf::CHARA_SHULK) {
             id = ARTS_MESSAGE_SECOND_PALETTE;
         } else {
             id = mTable.getLevel(-1) == 7 ? ARTS_MESSAGE_CAPPED_7 : ARTS_MESSAGE_CAPPED_4;
         }
-        char* name = getBattleText(id);
-        mSysWin.setKindContent(name, nullptr);
+        char* text = getBattleText(id);
+        mSysWin.setKindContent(text, nullptr);
         mSysWin.applyKind(1);
         mSysWin.open();
     } else {
-        pct = mTable.getNeedAp(-1);
-        if (mPcSelect.getAp() < pct) {
-            char* name = getBattleText(0x34);
-            mSysWin.setKindContent(name, nullptr);
+        needAp = mTable.getNeedAp(-1);
+        if (mPcSelect.getAp() < needAp) {
+            char* text = getBattleText(0x34);
+            mSysWin.setKindContent(text, nullptr);
             mSysWin.applyKind(1);
             mSysWin.open();
         } else {
@@ -1809,10 +1808,10 @@ void CArtsList::selectNextPc() {
     if (mTable.mPicking) return;
     if (mSlots.mPicking) return;
     mPcSelect.selectNext();
-    u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
-    mSlots.syncSlots(v);
-    v = mPcSelect.getPcId(mPcSelect.mIndex);
-    mTable.fill(v);
+    u8 pcId = mPcSelect.getPcId(mPcSelect.mIndex);
+    mSlots.syncSlots(pcId);
+    pcId = mPcSelect.getPcId(mPcSelect.mIndex);
+    mTable.fill(pcId);
     refreshArtsInfo();
     playUISound(10);
 }
@@ -1825,30 +1824,30 @@ void CArtsList::selectPrevPc() {
     if (mTable.mPicking) return;
     if (mSlots.mPicking) return;
     mPcSelect.selectPrev();
-    u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
-    mSlots.syncSlots(v);
-    v = mPcSelect.getPcId(mPcSelect.mIndex);
-    mTable.fill(v);
+    u8 pcId = mPcSelect.getPcId(mPcSelect.mIndex);
+    mSlots.syncSlots(pcId);
+    pcId = mPcSelect.getPcId(mPcSelect.mIndex);
+    mTable.fill(pcId);
     refreshArtsInfo();
     playUISound(10);
 }
 
-// Character 1: shows the arts of its other palette.
+// Shulk only: shows the arts of his other palette.
 void CArtsList::switchPalette() {
     if (mNoArtsMessage) return;
     if (mArtsInfo.IsLevelUpOpen()) return;
     if (mTable.mPicking) return;
     if (mSlots.mPicking) return;
-    u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
-    if (v != 1) return;
+    u8 pcId = mPcSelect.getPcId(mPcSelect.mIndex);
+    if (pcId != cf::CHARA_SHULK) return;
     if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getWeaponType() != 0) return;
     if (mSlots.isEmpty()) {
         openNoArtsMessage();
         return;
     }
     sArtsFirstPalette = (sArtsFirstPalette ^ 1) != 0;
-    mSlots.syncSlots(v);
-    mTable.fill(v);
+    mSlots.syncSlots(pcId);
+    mTable.fill(pcId);
     refreshArtsInfo();
     playUISound(0xA);
 }
@@ -1858,11 +1857,11 @@ void CArtsList::clearSlot() {
     if (mNoArtsMessage) return;
     if (mArtsInfo.IsLevelUpOpen()) return;
     if (mSlots.mActive == 0) return;
-    if (mSlots.mSlot == 4) return;
+    if (mSlots.mSlot == CArtsSlots::SLOT_TALENT) return;
     if (mTable.mPicking) return;
     if (mSlots.mPicking) return;
-    u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
-    if (v == 1 && sArtsFirstPalette == 0) return;
+    u8 pcId = mPcSelect.getPcId(mPcSelect.mIndex);
+    if (pcId == cf::CHARA_SHULK && sArtsFirstPalette == 0) return;
     if (mSlots.getSelectedArts() != 0) {
         playUISound(0x77);
     } else {
@@ -1879,8 +1878,8 @@ bool CArtsList::isSlotsEmpty() { return mSlots.isEmpty(); }
 void CArtsList::openNoArtsMessage() {
     if (mSysWin.isOpened()) return;
     if (mArtsInfo.IsLevelUpOpen()) return;
-    char* name = BdatGetStrByTableKey("MNU_battle", "name", 0x3c);
-    mSysWin.setKindContent(name, nullptr);
+    char* text = BdatGetStrByTableKey("MNU_battle", "name", 0x3c);
+    mSysWin.setKindContent(text, nullptr);
     mSysWin.applyKind(1);
     mSysWin.open();
     mNoArtsMessage = true;
@@ -1889,29 +1888,29 @@ void CArtsList::openNoArtsMessage() {
 void CArtsList::pick() {
     if (mSysWin.isOpened()) return;
     if (mArtsInfo.IsLevelUpOpen()) return;
-    u32 cur;
+    u32 tableArts;
     if (mSlots.mActive != 0 && !mTable.mPicking) {
-        if (mSlots.mSlot == 4) return;
+        if (mSlots.mSlot == CArtsSlots::SLOT_TALENT) return;
         if (mSlots.mPicking) {
-            int matched = 0;
-            cur = mTable.getSelectedArts();
-            u8 r = mSlots.getSelectedArts();
-            if (r == cur) {
+            int same = 0;
+            tableArts = mTable.getSelectedArts();
+            u8 slotArts = mSlots.getSelectedArts();
+            if (slotArts == tableArts) {
                 if (!mSlots.mPickLayout->GetRootPane()->IsVisible()) {
-                    matched = 1;
+                    same = 1;
                 }
             }
-            if (matched == 0) {
+            if (same == 0) {
                 if (mTable.mActive != 0) {
                     mSlots.setArts(mTable.getSelectedArts());
                 } else {
-                    mSlots.setArts(0xFFFFFFFF);
+                    mSlots.setArts(-1);
                 }
             }
             mSlots.togglePick();
             mTable.mActive = 0;
             mTable.refreshCursor();
-            if (matched == 0) {
+            if (same == 0) {
                 refreshArtsInfo();
                 playUISound(0x15);
             } else {
@@ -1924,13 +1923,13 @@ void CArtsList::pick() {
         return;
     }
     if (mTable.mPicking) {
-        if (mSlots.mSlot == 4) return;
+        if (mSlots.mSlot == CArtsSlots::SLOT_TALENT) return;
         mTable.togglePick();
         mTable.mActive = 0;
         mTable.refreshCursor();
-        cur = mTable.getSelectedArts();
-        u8 r = mSlots.getSelectedArts();
-        if (r == cur) {
+        tableArts = mTable.getSelectedArts();
+        u8 slotArts = mSlots.getSelectedArts();
+        if (slotArts == tableArts) {
             playUISound(6);
             return;
         }
@@ -1955,16 +1954,16 @@ bool CArtsList::isPicking() {
 
 bool CArtsList::canSwitchPalette() {
     if (mSlots.mActive == 0) return false;
-    if ((int)(u8)mSlots.mSlot != 4) return false;
-    u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
-    if (v != 1) return false;
-    return cf::CtrlObjectParamWork::getCharEntry(v)->getWeaponType() == 0;
+    if ((int)(u8)mSlots.mSlot != CArtsSlots::SLOT_TALENT) return false;
+    u8 pcId = mPcSelect.getPcId(mPcSelect.mIndex);
+    if (pcId != cf::CHARA_SHULK) return false;
+    return cf::CtrlObjectParamWork::getCharEntry(pcId)->getWeaponType() == 0;
 }
 
 bool CArtsList::isSecondPalette() {
     bool ret = false;
-    u8 r = mPcSelect.getPcId(mPcSelect.mIndex);
-    if (r == 1 && sArtsFirstPalette == 0) {
+    u8 pcId = mPcSelect.getPcId(mPcSelect.mIndex);
+    if (pcId == cf::CHARA_SHULK && sArtsFirstPalette == 0) {
         ret = true;
     }
     return ret;
@@ -1983,7 +1982,7 @@ u32 CArtsList::getKeyHelpId() {
             if (more) r = 0x48;
             return r;
         }
-        if ((int)(u8)mSlots.mSlot != 4) {
+        if ((int)(u8)mSlots.mSlot != CArtsSlots::SLOT_TALENT) {
             if (isSecondPalette()) {
                 u8 r = 0x47;
                 if (more) r = 0x46;
@@ -2012,8 +2011,8 @@ void CArtsList::stepIn() {
     mpLayout->SetAnimationEnable(mAnimIn, 0);
     mpLayout->SetAnimationEnable(mAnimInfoIn, 1);
     mState = ARTS_LIST_STATE_INFO_IN;
-    u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
-    mTable.fill(v);
+    u8 pcId = mPcSelect.getPcId(mPcSelect.mIndex);
+    mTable.fill(pcId);
     nw4r::math::VEC3 vec;
     vec.x = 276.0f;
     vec.y = 25.0f;
@@ -2066,39 +2065,39 @@ void CArtsList::setReady() {
 
 // Shows the art under the cursor in the description window.
 void CArtsList::refreshArtsInfo() {
-    u8 id = 0;
-    u8 key = 0;
-    u16 pct = 0;
-    u8 sel = mPcSelect.getPcId(mPcSelect.mIndex);
+    u8 arts = 0;
+    u8 level = 0;
+    u16 needAp = 0;
+    u8 pcId = mPcSelect.getPcId(mPcSelect.mIndex);
     if (mSlots.mActive != 0) {
         if (mSlots.mPicking) {
             if (mTable.mActive != 0) {
-                id = mTable.getSelectedArts();
-                key = mTable.getLevel(-1);
-                pct = mTable.getNeedAp(-1);
+                arts = mTable.getSelectedArts();
+                level = mTable.getLevel(-1);
+                needAp = mTable.getNeedAp(-1);
             } else {
-                id = mSlots.getSelectedArts();
-                key = mSlots.getSelectedLevel();
+                arts = mSlots.getSelectedArts();
+                level = mSlots.getSelectedLevel();
             }
         } else if (mNoArtsMessage) {
-            id = mTable.getSelectedArts();
-            key = mTable.getLevel(-1);
-            pct = mTable.getNeedAp(-1);
+            arts = mTable.getSelectedArts();
+            level = mTable.getLevel(-1);
+            needAp = mTable.getNeedAp(-1);
         } else {
-            id = mSlots.getSelectedArts();
-            key = mTable.getLevel(id);
-            pct = mTable.getNeedAp(id);
+            arts = mSlots.getSelectedArts();
+            level = mTable.getLevel(arts);
+            needAp = mTable.getNeedAp(arts);
         }
     } else {
-        id = mTable.getSelectedArts();
-        key = mTable.getLevel(-1);
-        pct = mTable.getNeedAp(-1);
+        arts = mTable.getSelectedArts();
+        level = mTable.getLevel(-1);
+        needAp = mTable.getNeedAp(-1);
     }
-    mArtsInfo.SetCharId(sel);
-    mArtsInfo.SetArtsId(id);
-    mArtsInfo.SetLevel(key);
-    mArtsInfo.SetNeedAp(pct);
-    mArtsInfo.RefreshIfReady();
+    mArtsInfo.SetCharId(pcId);
+    mArtsInfo.SetArtsId(arts);
+    mArtsInfo.SetLevel(level);
+    mArtsInfo.SetNeedAp(needAp);
+    mArtsInfo.Refresh();
     mTable.renderRows();
 }
 

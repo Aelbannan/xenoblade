@@ -69,7 +69,7 @@ void CMainCur::initLayout() {
     DeactivateTail();
 }
 
-// Moves the "Param" pane to the cursor position.
+// Moves only the pane with the cursor, not the whole layout.
 void CMainCur::setRootPaneTranslate(const nw4r::math::VEC3* pos) {
     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
     if (pane != nullptr) {
@@ -188,7 +188,7 @@ void CMainMenu::moveMain() {
     if (CMenuSkipTimer::isCreated()) return;
     if (CMenuTutorialList::isCreated()) return;
 
-    refreshFlags();
+    updateLocks();
 
     switch (mState) {
     case MAIN_MENU_STATE_OPEN:
@@ -214,13 +214,13 @@ void CMainMenu::moveMain() {
         mState = MAIN_MENU_STATE_OPEN;
         break;
     case MAIN_MENU_STATE_OPEN_SCREEN:
-        if (!isInputBlocked() && !CMenuTutorial::isCreated()) {
+        if (!isMenuForbidden() && !CMenuTutorial::isCreated()) {
             switch (mCursor) {
             case MAIN_MENU_ENTRY_MAP:
-                CUICfManager::queueMapSelectMenu();
+                CUICfManager::createMapSelectMenu();
                 break;
             case MAIN_MENU_ENTRY_PARTY:
-                CUICfManager::queuePTStateMenu();
+                CUICfManager::createPTStateMenu();
                 break;
             }
         }
@@ -258,45 +258,45 @@ bool CMainMenu::OnFileEvent(CEventFile* pEventFile) {
         u8* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
-            mArcResAcc = CLibLayout::createArcResourceAccessor();
-            mArcResAcc->Attach(fileData, "arc");
-            buildLayout(&mpLayout, mArcResAcc, "mf01_main00_icon.brlyt");
-            bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc,
-                          "mf01_main00_icon_in.brlan");
-            bindLayoutAnimTransform(mpLayout, &mAnimOut, mArcResAcc,
-                          "mf01_main00_icon_out.brlan");
-            bindLayoutAnimTransform(mpLayout, &mAnimSubIn, mArcResAcc,
-                          "mf01_main00_icon_sub_in.brlan");
-            bindLayoutAnimTransform(mpLayout, &mAnimSubOut, mArcResAcc,
-                          "mf01_main00_icon_sub_out.brlan");
+        mArcResAcc = CLibLayout::createArcResourceAccessor();
+        mArcResAcc->Attach(fileData, "arc");
+        buildLayout(&mpLayout, mArcResAcc, "mf01_main00_icon.brlyt");
+        bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc,
+                      "mf01_main00_icon_in.brlan");
+        bindLayoutAnimTransform(mpLayout, &mAnimOut, mArcResAcc,
+                      "mf01_main00_icon_out.brlan");
+        bindLayoutAnimTransform(mpLayout, &mAnimSubIn, mArcResAcc,
+                      "mf01_main00_icon_sub_in.brlan");
+        bindLayoutAnimTransform(mpLayout, &mAnimSubOut, mArcResAcc,
+                      "mf01_main00_icon_sub_out.brlan");
 
-            nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-            IDeviceFontInfo* fontInfo =
-                CDeviceFont::getFontInfo(1);
-            ApplyFontToTxtPanes(rootPane, fontInfo->getFont());
+        nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
+        IDeviceFontInfo* fontInfo =
+            CDeviceFont::getFontInfo(1);
+        ApplyFontToTxtPanes(rootPane, fontInfo->getFont());
 
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", nullptr);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", nullptr);
 
-            mpLayout->SetAnimationEnable(mAnimOut, false);
-            mpLayout->SetAnimationEnable(mAnimSubIn, false);
-            mpLayout->SetAnimationEnable(mAnimSubOut, false);
-            mpLayout->SetAnimationEnable(mAnimIn, true);
-            mAnimIn->SetFrame(0.0f);
-            mpLayout->Animate(0);
+        mpLayout->SetAnimationEnable(mAnimOut, false);
+        mpLayout->SetAnimationEnable(mAnimSubIn, false);
+        mpLayout->SetAnimationEnable(mAnimSubOut, false);
+        mpLayout->SetAnimationEnable(mAnimIn, true);
+        mAnimIn->SetFrame(0.0f);
+        mpLayout->Animate(0);
 
-            mMainCur = CMainCur(mArcResAcc);
-            mMainCur.initLayout();
-            mSubCur = CSubCur(mArcResAcc);
-            mSubCur.initLayout();
+        mMainCur = CMainCur(mArcResAcc);
+        mMainCur.initLayout();
+        mSubCur = CSubCur(mArcResAcc);
+        mSubCur.initLayout();
 
-            refreshFlags();
+        updateLocks();
 
-            mScene->addRenderCB(this, 0xa, 0);
+        mScene->addRenderCB(this, 0xa, 0);
 
-            mArcFile = nullptr;
-            mMemRegion.validateHeap();
-            return true;
+        mArcFile = nullptr;
+        mMemRegion.validateHeap();
+        return true;
     }
     return false;
 }
@@ -355,16 +355,16 @@ bool CMainMenu::isAnyMenuOpen() {
 }
 
 // Whether one of the screens is open or about to open.
-u32 CMainMenu::checkOpenState() {
+bool CMainMenu::isAnyScreenOpen() {
     if (isAnyMenuOpen()) {
-        return 1;
+        return true;
     }
     CMainMenu* menu = sInstance;
     if (menu == nullptr) {
-        return 0;
+        return false;
     }
     if (menu->mState == MAIN_MENU_STATE_OPEN_SCREEN) {
-        return 1;
+        return true;
     }
     return menu->mState == MAIN_MENU_STATE_OPEN_SUB_SCREEN;
 }
@@ -374,7 +374,7 @@ void CMainMenu::requestClose() {
 }
 
 // Move the sub-cursor to the selected entry of the open page.
-void CMainMenu::updateSubCursorPos() {
+void CMainMenu::updateSubCursor() {
     char buf[0x20];
     sprintf(buf, "pic_base%02d_%02d", mCursor + 1, mSubCursor + 1);
     nw4r::lyt::Pane* pane1 =
@@ -410,8 +410,7 @@ static inline void readButtons(CPad* pad, bool& left, bool& right, bool& decide,
 }
 
 void CMainMenu::handleInput() {
-    if (isInputBlocked()) {
-        // Closes the menu.
+    if (isMenuForbidden()) {
         mpLayout->SetAnimationEnable(mAnimSubIn, false);
         mpLayout->SetAnimationEnable(mAnimSubOut, false);
         mpLayout->SetAnimationEnable(mAnimIn, false);
@@ -442,7 +441,6 @@ void CMainMenu::handleInput() {
     readButtons(pad, left, right, decide, cancel, openLog);
 
     if (left) {
-        // Wraps the cursor backward.
         if (--mCursor < 0) {
             mCursor = MAIN_MENU_ENTRY_SYSTEM;
         }
@@ -451,7 +449,6 @@ void CMainMenu::handleInput() {
         return;
     }
     if (right) {
-        // Wraps the cursor forward.
         if (++mCursor > MAIN_MENU_ENTRY_SYSTEM) {
             mCursor = MAIN_MENU_ENTRY_MAP;
         }
@@ -460,7 +457,6 @@ void CMainMenu::handleInput() {
         return;
     }
     if (decide) {
-        // Confirm: reject unavailable entries, otherwise open the selected menu.
         s32 sel = mCursor;
         if (mItemLocked[sel] != 0) {
             playUISound(5);
@@ -470,7 +466,6 @@ void CMainMenu::handleInput() {
         switch (sel) {
         case MAIN_MENU_ENTRY_MAP:
         case MAIN_MENU_ENTRY_PARTY:
-            // Header entries: activate the main cursor and enter screen-open state.
             mMainCur.SetActive();
             mState = MAIN_MENU_STATE_OPEN_SCREEN;
             playUISound(0x6b);
@@ -535,7 +530,6 @@ void CMainMenu::handleInput() {
         }
     } else {
         if (cancel) {
-            // Cancel: same tail as the input-lock branch above.
             mpLayout->SetAnimationEnable(mAnimSubIn, false);
             mpLayout->SetAnimationEnable(mAnimSubOut, false);
             mpLayout->SetAnimationEnable(mAnimIn, false);
@@ -573,19 +567,19 @@ void CMainMenu::stepSubIn() {
         return;
     }
     mSubCursor = 0;
-    int idx = 0;
+    int textId = 0;
     switch (mCursor) {
-    case MAIN_MENU_ENTRY_ITEM: idx = 0x8; break;
-    case MAIN_MENU_ENTRY_ARTS: idx = 0xb; break;
-    case MAIN_MENU_ENTRY_RECORD: idx = 0xd; break;
-    case MAIN_MENU_ENTRY_OTHER: idx = 0x11; break;
-    case MAIN_MENU_ENTRY_SYSTEM: idx = 0x13; break;
+    case MAIN_MENU_ENTRY_ITEM: textId = 0x8; break;
+    case MAIN_MENU_ENTRY_ARTS: textId = 0xb; break;
+    case MAIN_MENU_ENTRY_RECORD: textId = 0xd; break;
+    case MAIN_MENU_ENTRY_OTHER: textId = 0x11; break;
+    case MAIN_MENU_ENTRY_SYSTEM: textId = 0x13; break;
     }
-    if (idx == 0x13) {
-        if (isSaveLocked()) idx = 0x16;
+    if (textId == 0x13) {
+        if (isSaveLocked()) textId = 0x16;
     }
-    updateSubCursorPos();
-    updateText(idx);
+    updateSubCursor();
+    updateText(textId);
     mMainCur.SetVisible(0);
     mSubCur.SetVisible(1);
     mState = MAIN_MENU_STATE_SUB_SELECT;
@@ -609,9 +603,7 @@ static inline void showSubBasePanes(CMainMenu* menu, bool showBase2, bool showBa
 }
 
 void CMainMenu::handleSubInput() {
-
-    if (isInputBlocked()) {
-        // Input locked: stop the intro animations and move to the exit state.
+    if (isMenuForbidden()) {
         mpLayout->SetAnimationEnable(mAnimIn, false);
         mpLayout->SetAnimationEnable(mAnimOut, false);
         mpLayout->SetAnimationEnable(mAnimSubIn, false);
@@ -642,7 +634,6 @@ void CMainMenu::handleSubInput() {
     readButtons(pad, left, right, decide, cancel, openLog);
 
     if (left) {
-        // Wraps the cursor backward.
         switch (mCursor) {
         case MAIN_MENU_ENTRY_ITEM:
             if (--mSubCursor < 0) mSubCursor = 2;
@@ -660,10 +651,9 @@ void CMainMenu::handleSubInput() {
             if (--mSubCursor < 0) mSubCursor = 2;
             break;
         }
-        updateSubCursorPos();
+        updateSubCursor();
         playUISound(0x6a);
     } else if (right) {
-        // Wraps the cursor forward.
         switch (mCursor) {
         case MAIN_MENU_ENTRY_ITEM:
             if (++mSubCursor > 2) mSubCursor = 0;
@@ -681,19 +671,19 @@ void CMainMenu::handleSubInput() {
             if (++mSubCursor > 2) mSubCursor = 0;
             break;
         }
-        updateSubCursorPos();
+        updateSubCursor();
         playUISound(0x6a);
     } else if (decide) {
         // A locked entry only buzzes.
-        u8 idx = 0;
+        u8 entry = 0;
         switch (mCursor) {
-        case MAIN_MENU_ENTRY_ITEM: idx = mSubCursor; break;
-        case MAIN_MENU_ENTRY_ARTS: idx = mSubCursor + 3; break;
-        case MAIN_MENU_ENTRY_RECORD: idx = mSubCursor + 5; break;
-        case MAIN_MENU_ENTRY_OTHER: idx = mSubCursor + 9; break;
-        case MAIN_MENU_ENTRY_SYSTEM: idx = mSubCursor + 0xb; break;
+        case MAIN_MENU_ENTRY_ITEM: entry = mSubCursor; break;
+        case MAIN_MENU_ENTRY_ARTS: entry = mSubCursor + 3; break;
+        case MAIN_MENU_ENTRY_RECORD: entry = mSubCursor + 5; break;
+        case MAIN_MENU_ENTRY_OTHER: entry = mSubCursor + 9; break;
+        case MAIN_MENU_ENTRY_SYSTEM: entry = mSubCursor + 0xb; break;
         }
-        if (mSubItemLocked[idx] != 0) {
+        if (mSubItemLocked[entry] != 0) {
             playUISound(5);
             return;
         }
@@ -709,7 +699,6 @@ void CMainMenu::handleSubInput() {
         mState = MAIN_MENU_STATE_OPEN_SUB_SCREEN;
         mSubCur.SetActive();
     } else if (cancel) {
-        // Cancel: stop the animations and move to the exit state.
         mpLayout->SetAnimationEnable(mAnimIn, false);
         mpLayout->SetAnimationEnable(mAnimOut, false);
         mpLayout->SetAnimationEnable(mAnimSubIn, false);
@@ -723,61 +712,61 @@ void CMainMenu::handleSubInput() {
         CUIWindowManager::createSysWinScenarioLog();
     }
 
-    // Show the help text of the item under the cursor.
-    int idx = 0;
+    // The rows of MNU_main with the text of the entry; a locked one has a text of its own.
+    int textId = 0;
     switch (mCursor) {
-    case MAIN_MENU_ENTRY_ITEM: idx = mSubCursor + 0x8; break;
-    case MAIN_MENU_ENTRY_ARTS: idx = mSubCursor + 0xb; break;
-    case MAIN_MENU_ENTRY_RECORD: idx = mSubCursor + 0xd; break;
-    case MAIN_MENU_ENTRY_OTHER: idx = mSubCursor + 0x11; break;
+    case MAIN_MENU_ENTRY_ITEM: textId = mSubCursor + 0x8; break;
+    case MAIN_MENU_ENTRY_ARTS: textId = mSubCursor + 0xb; break;
+    case MAIN_MENU_ENTRY_RECORD: textId = mSubCursor + 0xd; break;
+    case MAIN_MENU_ENTRY_OTHER: textId = mSubCursor + 0x11; break;
     case MAIN_MENU_ENTRY_SYSTEM:
-        idx = mSubCursor + 0x13;
-        if (idx == 0x13) {
-            if (isSaveLocked()) idx = 0x16;
-            if (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) idx = 0x17;
-        } else if (idx == 0x14 && (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED)) {
-            idx = 0x18;
+        textId = mSubCursor + 0x13;
+        if (textId == 0x13) {
+            if (isSaveLocked()) textId = 0x16;
+            if (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) textId = 0x17;
+        } else if (textId == 0x14 && (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED)) {
+            textId = 0x18;
         }
         break;
     }
-    updateText(idx);
+    updateText(textId);
 }
 
 void CMainMenu::openSubScreen() {
-    if (!isInputBlocked() && !CMenuTutorial::isCreated()) {
+    if (!isMenuForbidden() && !CMenuTutorial::isCreated()) {
         switch (mCursor) {
         case MAIN_MENU_ENTRY_ITEM:
             switch (mSubCursor) {
-            case ITEM_ENTRY_ITEMS: CUICfManager::queueItemMenu(); break;
-            case ITEM_ENTRY_MAKE_CRYSTAL: CUICfManager::queueMakeCrystalMenu(); break;
-            case ITEM_ENTRY_COLLEPEDIA: CUICfManager::queueCollepediaMenu(); break;
+            case ITEM_ENTRY_ITEMS: CUICfManager::createItemMenu(); break;
+            case ITEM_ENTRY_MAKE_CRYSTAL: CUICfManager::createMakeCrystalMenu(); break;
+            case ITEM_ENTRY_COLLEPEDIA: CUICfManager::createCollepediaMenu(); break;
             }
             break;
         case MAIN_MENU_ENTRY_ARTS:
             switch (mSubCursor) {
-            case ARTS_ENTRY_ARTS: CUICfManager::queueArtsSetMenu(); break;
-            case ARTS_ENTRY_PASSIVE_SKILLS: CUICfManager::queuePassiveSkillMenu(); break;
+            case ARTS_ENTRY_ARTS: CUICfManager::createArtsSetMenu(); break;
+            case ARTS_ENTRY_PASSIVE_SKILLS: CUICfManager::createPassiveSkillMenu(); break;
             }
             break;
         case MAIN_MENU_ENTRY_RECORD:
             switch (mSubCursor) {
-            case RECORD_ENTRY_QUEST_LOG: CUICfManager::queueQuestLogMenu(0); break;
-            case RECORD_ENTRY_KIZUNAGRAM: CUICfManager::queueKizunagramMenu(1); break;
-            case RECORD_ENTRY_KIZUNA_TALKS: CUICfManager::queueKizunaTalkListMenu(); break;
-            case RECORD_ENTRY_PLAY_AWARDS: CUICfManager::queuePlayAwardMenu(); break;
+            case RECORD_ENTRY_QUEST_LOG: CUICfManager::createQuestLogMenu(0); break;
+            case RECORD_ENTRY_KIZUNAGRAM: CUICfManager::createKizunagramMenu(1); break;
+            case RECORD_ENTRY_KIZUNA_TALKS: CUICfManager::createKizunaTalkListMenu(); break;
+            case RECORD_ENTRY_PLAY_AWARDS: CUICfManager::createPlayAwardMenu(); break;
             }
             break;
         case MAIN_MENU_ENTRY_OTHER:
             switch (mSubCursor) {
-            case OTHER_ENTRY_SKIP_TIMER: CUICfManager::queueSkipTimerMenu(); break;
-            case OTHER_ENTRY_TUTORIALS: CUICfManager::queueTutorialListMenu(0); break;
+            case OTHER_ENTRY_SKIP_TIMER: CUICfManager::createSkipTimerMenu(); break;
+            case OTHER_ENTRY_TUTORIALS: CUICfManager::createTutorialListMenu(0); break;
             }
             break;
         case MAIN_MENU_ENTRY_SYSTEM:
             switch (mSubCursor) {
-            case SYSTEM_ENTRY_SAVE: CUICfManager::queueSaveMenu(0, 1); break;
-            case SYSTEM_ENTRY_LOAD: CUICfManager::openSaveMenu(); break;
-            case SYSTEM_ENTRY_OPTIONS: CUICfManager::queueOptionMenu(1); break;
+            case SYSTEM_ENTRY_SAVE: CUICfManager::createSaveMenu(0, 1); break;
+            case SYSTEM_ENTRY_LOAD: CUICfManager::createTitleLoadMenu(); break;
+            case SYSTEM_ENTRY_OPTIONS: CUICfManager::createOptionMenu(1); break;
             }
             break;
         }
@@ -785,9 +774,9 @@ void CMainMenu::openSubScreen() {
     mState = MAIN_MENU_STATE_SUB_SELECT;
 }
 
-bool CMainMenu::isInputBlocked() {
-    // True while the player is dead, in the air or in battle, or while another window, an event or a gimmick forbids the
-    // menu.
+// True while the player is dead, in the air or in battle, or while another window, an event or a gimmick forbids the
+// menu. An open menu closes then.
+bool CMainMenu::isMenuForbidden() {
     cf::CfObjectActor* player =
         static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != nullptr) {
@@ -795,21 +784,20 @@ bool CMainMenu::isInputBlocked() {
         if (0.0f == hp) return true;
         cf::CActParamAnimGame* anim = player->mAnimTarget;
         if (anim != nullptr) {
-            int cond = (anim->mMoveFlags >> 15) & 1;
-            if (cf::CfGameManager::isSceneStopped()) cond = 1;
-            if ((cond == 0 && (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) ||
+            int onGround = (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_ON_GROUND) != 0;
+            if (cf::CfGameManager::isSceneStopped()) onGround = 1;
+            if ((onGround == 0 && (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) ||
                 (anim->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) != 0 ||
                 (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) != 0) {
                 return true;
             }
         }
     }
-    // Active battle objects (non-empty manager list).
+    // A battle
     if (cf::CBattleManager::getInstance()->mActors.size() != 0) return true;
     if (hasQuestWindow()) return true;
     if (CSystemWindow::getInstance()) return true;
     if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_MENU) return true;
-    // Presentation-flag / close gates.
     if (gmTestGameFlags(GAME_FLAG_MAP_JUMP) || gmTestGameFlags(GAME_FLAG_EVENT) ||
         cf::CfGameManager::isEventActive()) {
         return true;
@@ -817,8 +805,8 @@ bool CMainMenu::isInputBlocked() {
     return CUICfManager::hasQuestRequest();
 }
 
-void CMainMenu::refreshFlags() {
-    // Finds out which entries are locked.
+// Finds out which entries are locked and shows it in the colour of their icons.
+void CMainMenu::updateLocks() {
     mItemLocked[0] = 0;
     mItemLocked[1] = 0;
     mItemLocked[2] = 0;
@@ -828,10 +816,10 @@ void CMainMenu::refreshFlags() {
     mItemLocked[6] = 0;
     mSubItemLocked[0] = 0;
 
-    // Locked with fewer than two characters in the party, once quest 80 is finished.
-    bool partyFlag = getGameFlag(FLAG_QUEST + 80) != QUEST_STATE_FINISHED_A;
+    // Making crystals needs quest 80 and two characters in the party.
+    bool questOpen = getGameFlag(FLAG_QUEST + 80) != QUEST_STATE_FINISHED_A;
     bool locked;
-    if (partyFlag) {
+    if (questOpen) {
         locked = true;
     } else {
         updatePartyList(1);
@@ -851,10 +839,9 @@ void CMainMenu::refreshFlags() {
 
     mSubItemLocked[11] = isSaveLocked();
 
-    mSubItemLocked[12] = (gmPauseFlags >> 30) & 1;
+    mSubItemLocked[12] = (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) != 0;
     mSubItemLocked[13] = 0;
 
-    // Locked icons get another colour.
     for (u8 i = 0; i < 7; i++) {
         char buf[0x20];
         sprintf(buf, "pic_icon%02d", i + 1);

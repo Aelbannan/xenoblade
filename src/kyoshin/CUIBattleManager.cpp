@@ -57,7 +57,7 @@ CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
     mMoveFunc = UIBattleInitialMovePmf;
     mtl::MemManager::getHandleMEM2();
     mHeap = mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), 0x44800, "ARTS_FACE");
-    CMenuArtsSelect::clearArtsRef();
+    CMenuArtsSelect::clearGaugeEffect();
     UIBattleArtsSelectHandle = 0;
 }
 

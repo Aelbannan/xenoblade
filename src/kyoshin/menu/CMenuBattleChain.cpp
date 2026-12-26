@@ -74,8 +74,8 @@ void CMenuBattleChain::Move() {
         mLayout->BindAnimation(mAnimIn);
         mLayout->SetAnimationEnable(mAnimIn, true);
         mLayout->Animate(0);
-        tickCounter();
-        applyColorScheme();
+        countUp();
+        applyChainType();
         break;
     case CMenuBattleChain::CHAIN_MENU_STATE_IN:
         if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
@@ -102,8 +102,8 @@ void CMenuBattleChain::Move() {
             mLayout->BindAnimation(mAnimChangeIn);
             mLayout->SetAnimationEnable(mAnimChangeIn, true);
             mLayout->Animate(0);
-            tickCounter();
-            applyColorScheme();
+            countUp();
+            applyChainType();
         }
         break;
     case CMenuBattleChain::CHAIN_MENU_STATE_NEW_TYPE_IN:
@@ -196,7 +196,7 @@ void CMenuBattleChain::switchChainType(u8 chainType) {
 }
 
 // The colours and the gauge place of the chain type; type 0 has none. TN belongs to type N.
-void CMenuBattleChain::applyColorScheme() {
+void CMenuBattleChain::applyChainType() {
     switch (mChainType) {
     case CHAIN_MENU_TYPE_0:
         break;
@@ -308,7 +308,7 @@ void CMenuBattleChain::applyColorScheme() {
 }
 
 // Counts the chain up. From 5 on the full mark stands in place of the number.
-void CMenuBattleChain::tickCounter() {
+void CMenuBattleChain::countUp() {
     u8 count = mCount + 1;
     mCount = count;
     if (count >= 5) {
@@ -332,7 +332,7 @@ void CMenuBattleChain::tickCounter() {
 }
 
 CMenuBattleChain* CMenuBattleChain::sInstance;
-// TEV colour pairs of the chain panes, one pair per chain type; CMenuBattleChain::applyColorScheme
+// TEV colour pairs of the chain panes, one pair per chain type; CMenuBattleChain::applyChainType
 // picks one.
 CColorS10 chainIconBlackT1(0x7f, 0, 0, 0);
 CColorS10 chainIconWhiteT1(0xf0, 0x69, 0x69, 0xff);

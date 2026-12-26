@@ -1,10 +1,7 @@
 #include "monolib/core/CViewRectDataCore.hpp"
 #include "monolib/device.hpp"
 
-// Initialises view rect from the current framebuffer display mode.
-// Copies the framebuffer width/height into both mViewSize and mBoundsSize,
-// then zeroes all scroll/inset fields. Calls getRenderModeObj on each access
-// to match retail register allocation rather than caching the pointer.
+// The view and its bounds start as large as the frame buffer.
 CViewRectDataCore::CViewRectDataCore() {
     s16 efbHeight;
     s16 zero = 0;

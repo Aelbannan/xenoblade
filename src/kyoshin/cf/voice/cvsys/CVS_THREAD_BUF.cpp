@@ -1,4 +1,4 @@
-// Voice thread that plays a short queue of lines.
+// Voice thread for the lines when a member heals or strengthens another one.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -9,20 +9,21 @@
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 
-inline bool CVSPlayQueue::push(cf::CfObjectActor* handle, int voiceId) {
-    if (handle == nullptr) {
+inline bool CVSPlayQueue::push(cf::CfObjectActor* speaker, int voiceId) {
+    if (speaker == nullptr) {
         return false;
     }
     if (count >= 3) {
         return false;
     }
-    handleArr[count] = handle;
-    idArr[count] = voiceId;
+    speakers[count] = speaker;
+    voiceIds[count] = voiceId;
     count++;
     return true;
 }
 
-static bool hasNoState2Actor(cf::CActorMove* move) {
+// Whether Reyn is not among the targets of the move. name-guess
+static bool isReynNoTarget(cf::CActorMove* move) {
     if (move == nullptr) {
         return false;
     }
@@ -32,7 +33,7 @@ static bool hasNoState2Actor(cf::CActorMove* move) {
             cf::CfObjectActor* actor =
                 getObjectActor(findObjectById((int)id));
             if (actor != nullptr && (actor->mKindFlags & cf::CfObject::KIND_PC) != 0 &&
-                getVoiceMemberId(actor) == 2) {
+                getVoiceMemberId(actor) == cf::CHARA_REYN) {
                 return false;
             }
         }
@@ -42,29 +43,26 @@ static bool hasNoState2Actor(cf::CActorMove* move) {
 
 namespace cf {
 
-// Factory for CVS_THREAD_BUF: build the voice queue for the two owners; a
-// single entry is played directly, otherwise the priority slot is reserved,
-// the thread is placement-constructed in the voice arena with the queued
-// handles/ids and the first voice-event handler is installed.
-CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2, cf::CActorMove* move) {
-    cf::CfObjectActor* handles[3];
-    int ids[3];
+// `giver` heals or strengthens `target` with `move`. A single line needs no thread.
+CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* target, cf::CfObjectActor* giver, cf::CActorMove* move) {
+    cf::CfObjectActor* speakers[3];
+    int voiceIds[3];
     CVSPlayQueue init;
-    init.handleArr = handles;
-    init.idArr = ids;
+    init.speakers = speakers;
+    init.voiceIds = voiceIds;
     init.count = 0;
     CVSPlayQueue queue = init;
 
-    int count = queue.fillSchedDesc(owner1, owner2, move);
+    int count = queue.fillLines(target, giver, move);
     if (count <= 0) {
         return nullptr;
     }
-    if (CCharVoiceMan::dispatchById(0x104, 1) == 0) {
+    if (CCharVoiceMan::claimChannel(0x104, 1) == 0) {
         return nullptr;
     }
     if (count == 1) {
-        cf::CfObjectActor* h = handles[0];
-        RequestVoicePlayback(h, ids[0], 0x104);
+        cf::CfObjectActor* speaker = speakers[0];
+        RequestVoicePlayback(speaker, voiceIds[0], 0x104);
         return nullptr;
     }
 
@@ -73,35 +71,33 @@ CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectAc
         return nullptr;
     }
 
-    CVS_THREAD_BUF* thread = new (mem) CVS_THREAD_BUF(handles, ids, count);
-    thread->mState = static_cast<State>(&CVS_THREAD_BUF::advanceSlot);
+    CVS_THREAD_BUF* thread = new (mem) CVS_THREAD_BUF(speakers, voiceIds, count);
+    thread->mState = static_cast<State>(&CVS_THREAD_BUF::speak);
     return thread;
 }
 
-// Plays the line of the current slot. Goes on without it when the slot is empty,
-// its actor cannot speak, or the request is refused.
-void CVS_THREAD_BUF::advanceSlot() {
-    mState = static_cast<State>(&CVS_THREAD_BUF::advanceIndex);
+// Plays the current line; ends the thread when its speaker cannot speak.
+void CVS_THREAD_BUF::speak() {
+    mState = static_cast<State>(&CVS_THREAD_BUF::next);
 
-    cf::CfObjectActor* handle = this->slotHandles[this->currentSlotIndex];
-    if (handle != nullptr && !handle->isDead()) {
-        cf::CfObjectMove* vp = this->slotHandles[this->currentSlotIndex];
-        if (tryRequestVoice(vp, this->slotIds[this->currentSlotIndex]) != 0) {
+    cf::CfObjectActor* actor = this->mSpeakers[this->mCurrent];
+    if (actor != nullptr && !actor->isDead()) {
+        cf::CfObjectMove* speaker = this->mSpeakers[this->mCurrent];
+        if (tryRequestVoice(speaker, this->mVoiceIds[this->mCurrent]) != 0) {
             return;
         }
     }
     this->EndThread();
 }
 
-// Advance the slot index; when it passes the slot limit, restart the thread,
-// otherwise go back to advanceSlot.
-void CVS_THREAD_BUF::advanceIndex() {
+// The next line.
+void CVS_THREAD_BUF::next() {
     if (isThreadVoiceActive()) {
         return;
     }
 
-    if (++this->currentSlotIndex < this->voiceCount) {
-        mState = static_cast<State>(&CVS_THREAD_BUF::advanceSlot);
+    if (++this->mCurrent < this->mLineCount) {
+        mState = static_cast<State>(&CVS_THREAD_BUF::speak);
     } else {
         this->EndThread();
     }
@@ -111,112 +107,112 @@ void CVS_THREAD_BUF::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
     for (int i = 0; i < 3; i++) {
-        cf::CfObjectMove* actor = slotHandles[i];
+        cf::CfObjectMove* actor = mSpeakers[i];
         if (actor == voice) {
-            slotHandles[i] = nullptr;
+            mSpeakers[i] = nullptr;
         }
     }
 }
 
 } // namespace cf
 
-// Fills the queue with up to three lines of the two actors for a battle move. Fails
-// when one of them cannot speak.
-int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2,
+// Chooses up to three lines and returns their number, 0 when one of the two is no party member. The one who was helped
+// thanks, the giver may answer, and Shulk, Reyn or Fiora may remark on it.
+int CVSPlayQueue::fillLines(cf::CfObjectActor* target, cf::CfObjectActor* giver,
                        cf::CActorMove* move) {
-    if ((owner1->mKindFlags & cf::CfObject::KIND_PC) == 0) {
+    if ((target->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return 0;
     }
-    if (owner2 == nullptr || (owner2->mKindFlags & cf::CfObject::KIND_PC) == 0) {
+    if (giver == nullptr || (giver->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return 0;
     }
-    if (owner1->isDead()) {
+    if (target->isDead()) {
         return 0;
     }
-    if (owner1 == owner2) {
+    if (target == giver) {
         return 0;
     }
 
-    int member2 = getVoiceMemberId(owner2);
-    int member1 = getVoiceMemberId(owner1);
+    int giverId = getVoiceMemberId(giver);
+    int targetId = getVoiceMemberId(target);
 
-    if (member2 == cf::CHARA_SHARLA && member1 == cf::CHARA_REYN) {
+    if (giverId == cf::CHARA_SHARLA && targetId == cf::CHARA_REYN) {
         if (ml::math::mtRand(100) < 25) {
-            if (push(owner1, 0x8ff)) {
+            if (push(target, 0x8ff)) {
                 if (ml::math::mtRand(100) < 50) {
-                    push(owner2, 0x8fd);
+                    push(giver, 0x8fd);
                 }
             }
         }
     }
 
-    if (member2 == cf::CHARA_SHULK && member1 == cf::CHARA_REYN) {
+    if (giverId == cf::CHARA_SHULK && targetId == cf::CHARA_REYN) {
         if (ml::math::mtRand(100) < 25) {
-            push(owner1, 0x900);
+            push(target, 0x900);
         }
     }
 
-    if (member2 == cf::CHARA_DUNBAN && member1 == cf::CHARA_REYN) {
+    if (giverId == cf::CHARA_DUNBAN && targetId == cf::CHARA_REYN) {
         if (ml::math::mtRand(100) < 25) {
-            if (push(owner1, 0x902)) {
+            if (push(target, 0x902)) {
                 if (ml::math::mtRand(100) < 50) {
-                    push(owner2, 0x8fd);
+                    push(giver, 0x8fd);
                 }
             }
         }
     }
 
-    if (member2 == cf::CHARA_SHULK && member1 == cf::CHARA_FIORA) {
+    if (giverId == cf::CHARA_SHULK && targetId == cf::CHARA_FIORA) {
         if (ml::math::mtRand(100) < 25) {
-            push(owner1, 0x900);
+            push(target, 0x900);
         }
     }
 
-    if (member2 == cf::CHARA_DUNBAN && member1 == cf::CHARA_FIORA) {
+    if (giverId == cf::CHARA_DUNBAN && targetId == cf::CHARA_FIORA) {
         if (ml::math::mtRand(100) < 25) {
-            push(owner1, 0x902);
+            push(target, 0x902);
         }
     }
 
     if (count < 1) {
-        push(owner1, ml::math::mtRand(2) + 0x579);
+        push(target, ml::math::mtRand(2) + 0x579);
     }
 
-    if (member2 != cf::CHARA_SHULK && member1 == cf::CHARA_FIORA) {
+    if (giverId != cf::CHARA_SHULK && targetId == cf::CHARA_FIORA) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = findLivingMember(1);
-            push(h, 0x903);
+            cf::CfObjectActor* speaker = findLivingMember(cf::CHARA_SHULK);
+            push(speaker, 0x903);
         }
     }
 
-    if (member2 == cf::CHARA_SHULK && member1 == cf::CHARA_FIORA) {
+    if (giverId == cf::CHARA_SHULK && targetId == cf::CHARA_FIORA) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = findLivingMember(3);
-            push(h, 0x8fd);
+            cf::CfObjectActor* speaker = findLivingMember(cf::CHARA_FIORA);
+            push(speaker, 0x8fd);
         }
     }
 
-    if (member2 == cf::CHARA_SHARLA && member1 == cf::CHARA_REYN) {
+    if (giverId == cf::CHARA_SHARLA && targetId == cf::CHARA_REYN) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = findLivingMember(3);
-            push(h, 0x8fe);
+            cf::CfObjectActor* speaker = findLivingMember(cf::CHARA_FIORA);
+            push(speaker, 0x8fe);
         }
     }
 
-    if (member2 == cf::CHARA_SHULK && member1 == cf::CHARA_FIORA) {
+    if (giverId == cf::CHARA_SHULK && targetId == cf::CHARA_FIORA) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = findLivingMember(2);
-            push(h, 0x8fd);
+            cf::CfObjectActor* speaker = findLivingMember(cf::CHARA_REYN);
+            push(speaker, 0x8fd);
         }
     }
 
-    if (member2 == cf::CHARA_SHARLA && member1 != cf::CHARA_REYN) {
+    if (giverId == cf::CHARA_SHARLA && targetId != cf::CHARA_REYN) {
         if (ml::math::mtRand(100) < 25) {
-            if (hasNoState2Actor(move)) {
-                cf::CfObjectActor* h = findLivingMember(2);
-                if (push(h, 0x8fe)) {
+            if (isReynNoTarget(move)) {
+                cf::CfObjectActor* speaker = findLivingMember(cf::CHARA_REYN);
+                if (push(speaker, 0x8fe)) {
                     if (ml::math::mtRand(100) < 50) {
-                        push(owner2, 0x8fe);
+                        push(giver, 0x8fe);
                     }
                 }
             }

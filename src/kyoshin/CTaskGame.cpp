@@ -44,10 +44,10 @@ CTaskGame* gTaskGameInstance;
 CLoad* gLoadScreen;
 CBattery* gBatteryDisplay;
 s32 gLoadStep;
-s32 gLoadIdleCounter;
-u8 gMoveHookFlag; // picks the mode that movePrepFade starts
-s32 gLoadTimeoutCounter;
-s32 gLoadDelayCounter;
+s32 gBatteryShownFrames; // how long gBatteryDisplay is up beside a load screen or a black scene, 0 for not at all
+u8 gTitleWasShown;       // the game was started again: no strap pictures and no checks of the save data
+s32 gBatteryWarnWait;    // frames since the last warning of an empty battery
+s32 gBatteryWarnFrames;  // frames that the warning is still shown
 
 CTaskGame::CTaskGame(CView* pView, CProc* pThread, int initFlag) :
     mThread(pThread),
@@ -87,8 +87,8 @@ CTaskGame::CTaskGame(CView* pView, CProc* pThread, int initFlag) :
     gTaskGameInstance = this;
     gLoadScreen = nullptr;
     gLoadStep = 0;
-    gLoadTimeoutCounter = 0;
-    gLoadDelayCounter = 0;
+    gBatteryWarnWait = 0;
+    gBatteryWarnFrames = 0;
 }
 
 CTaskGame::~CTaskGame(){
@@ -157,9 +157,9 @@ void CTaskGame::Init(){
     mEvt = evt;
     evt->mFlags |= CTaskGameEvt::FLAG_ENABLED;
 
-    if (gMoveHookFlag != 0) {
+    if (gTitleWasShown != 0) {
         setLoadScreen(1, 1);
-        mMoveFunc = &CTaskGame::moveTeardown;
+        mMoveFunc = &CTaskGame::moveRemoveStraps;
     } else {
         CLibHbm::setHomeIgnored(true);
 
@@ -179,7 +179,7 @@ void CTaskGame::Init(){
             mStrapPicB->startFileLoad("menu/jp/tpl/strap_b.tpl");
         }
 
-        mMoveFunc = &CTaskGame::moveWaitReady;
+        mMoveFunc = &CTaskGame::moveWaitStrapA;
     }
 }
 
@@ -220,63 +220,68 @@ void CTaskGame::Term() {
 void CTaskGame::Draw() {
     updateStream();
 }
+
 // Ask for another mission. moveStartMission takes it over after the fade.
-void CTaskGame::reqMission(u16 titleId, u16 textId, const char* caption, s16 capMode) {
-    mReqMapId = titleId;
-    mReqMapSub = textId;
-    if (caption != nullptr) {
-        mReqScriptName = caption;
+void CTaskGame::reqMission(u16 mapId, u16 mapSub, const char* scriptName, s16 scriptNameIndex) {
+    mReqMapId = mapId;
+    mReqMapSub = mapSub;
+    if (scriptName != nullptr) {
+        mReqScriptName = scriptName;
     } else {
         mReqScriptName = "";
     }
-    mReqScriptNameIndex = capMode;
+    mReqScriptNameIndex = scriptNameIndex;
     mFlags.set(FLAG_NEW_MISSION);
-    mStartMode = 3;
+    mStartMode = START_MISSION;
     if (mEvt != nullptr) {
-        mEvt->teardownSeq();
+        mEvt->endSeq();
         mEvt->mFlags &= ~CTaskGameEvt::FLAG_ENABLED;
     }
 }
 
-void CTaskGame::moveWaitReady() {
+// Wait until the first wrist strap picture is loaded.
+void CTaskGame::moveWaitStrapA() {
     mBootFrames++;
     if (mStrapPicA->mFileData != nullptr) {
         mWaitFrames = 1;
-        mMoveFunc = &CTaskGame::moveFadeOut;
+        mMoveFunc = &CTaskGame::moveFadeInStrapA;
     }
 }
+
 // Fade the first wrist strap picture in when the waiting time is over.
-void CTaskGame::moveFadeOut() {
+void CTaskGame::moveFadeInStrapA() {
     mBootFrames++;
     mWaitFrames--;
     if ((s32)mWaitFrames > 0) {
         return;
     }
     mStrapPicA->mRenderActive = 1;
-    mStrapPicA->shiftTexParams(0,
+    mStrapPicA->fadeTo(0,
                           ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
-    mStrapPicA->shiftTexParams(CDeviceVI::getTargetFramerate() >> 1,
+    mStrapPicA->fadeTo(CDeviceVI::getTargetFramerate() >> 1,
                           ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     mScene->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
-    mMoveFunc = &CTaskGame::movePrepFade;
+    mMoveFunc = &CTaskGame::moveShowStrapA;
 }
-// Show the first strap picture for five seconds, or go to the title screen when gMoveHookFlag is set.
-void CTaskGame::movePrepFade() {
+
+// Show the first strap picture for five seconds, or go to the title screen when that was shown before.
+void CTaskGame::moveShowStrapA() {
     mBootFrames++;
     if (checkInterrupt() == 0) {
         mWaitFrames = CDeviceVI::getTargetFramerate() * 5;
-        mMoveFunc = &CTaskGame::moveFadeTick;
+        mMoveFunc = &CTaskGame::moveStrapA;
         mStrapPicB->mRenderActive = 0;
-        if (gMoveHookFlag != 0) {
+        if (gTitleWasShown != 0) {
             mMoveFunc = &CTaskGame::moveShowTitle;
         } else {
             mStrapPicA->mRenderActive = 1;
         }
     }
 }
+
 // First strap picture: a button skips the rest once it has been shown for a second and a half; otherwise the
 // second picture follows.
-void CTaskGame::moveFadeTick() {
+void CTaskGame::moveStrapA() {
     mBootFrames++;
     if (checkInterrupt() != 0) {
         return;
@@ -284,64 +289,66 @@ void CTaskGame::moveFadeTick() {
     mWaitFrames--;
     if ((s32)mWaitFrames > 0) {
         if (mWaitFrames <= CDeviceVI::getTargetFramerate() * 4 - (CDeviceVI::getTargetFramerate() >> 1)) {
-            if (padConfirm() != 0) {
+            if (isAnyButtonPressed() != 0) {
                 mWaitFrames = CDeviceVI::getTargetFramerate() >> 1;
-                mStrapPicA->shiftTexParams(CDeviceVI::getTargetFramerate() >> 1,
+                mStrapPicA->fadeTo(CDeviceVI::getTargetFramerate() >> 1,
                                       ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
                 setLoadScreen(1, 1);
-                mMoveFunc = &CTaskGame::moveTeardown;
+                mMoveFunc = &CTaskGame::moveRemoveStraps;
             }
         }
     } else {
-        mMoveFunc = &CTaskGame::movePrepDual;
+        mMoveFunc = &CTaskGame::moveShowStrapB;
     }
 }
 
-// Fade the first strap picture out and the second one in.
-void CTaskGame::movePrepDual() {
+// Show the second strap picture instead of the first one.
+void CTaskGame::moveShowStrapB() {
     mBootFrames++;
     if (checkInterrupt() == 0) {
         mWaitFrames = CDeviceVI::getTargetFramerate() * 5;
-        mMoveFunc = &CTaskGame::moveWaitPad;
+        mMoveFunc = &CTaskGame::moveStrapB;
         mStrapPicA->mRenderActive = 0;
-        mStrapPicA->shiftTexParams(0,
+        mStrapPicA->fadeTo(0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
         mStrapPicB->mRenderActive = 1;
-        mStrapPicB->shiftTexParams(0,
+        mStrapPicB->fadeTo(0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
 }
+
 // Second strap picture: a button ends it. Without one both pictures are shown twice.
-void CTaskGame::moveWaitPad() {
+void CTaskGame::moveStrapB() {
     mBootFrames++;
     if (checkInterrupt() != 0) {
         return;
     }
     mWaitFrames--;
     if ((s32)mWaitFrames > 0) {
-        if (padConfirm() != 0) {
+        if (isAnyButtonPressed() != 0) {
             mWaitFrames = CDeviceVI::getTargetFramerate() >> 1;
-            mStrapPicB->shiftTexParams(CDeviceVI::getTargetFramerate() >> 1,
+            mStrapPicB->fadeTo(CDeviceVI::getTargetFramerate() >> 1,
                                   ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             setLoadScreen(1, 1);
-            mMoveFunc = &CTaskGame::moveTeardown;
+            mMoveFunc = &CTaskGame::moveRemoveStraps;
         }
     } else {
         mStrapLoops++;
         if ((s32)mStrapLoops >= 2) {
             mWaitFrames = CDeviceVI::getTargetFramerate() >> 1;
-            mStrapPicB->shiftTexParams(CDeviceVI::getTargetFramerate() >> 1,
+            mStrapPicB->fadeTo(CDeviceVI::getTargetFramerate() >> 1,
                                   ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             setLoadScreen(1, 1);
-            mMoveFunc = &CTaskGame::moveTeardown;
+            mMoveFunc = &CTaskGame::moveRemoveStraps;
         } else {
-            mMoveFunc = &CTaskGame::movePrepFade;
+            mMoveFunc = &CTaskGame::moveShowStrapA;
         }
     }
 }
+
 // Remove the strap pictures when their fade is over, then go to the title screen or, at the first start, to the
 // save data checks.
-void CTaskGame::moveTeardown() {
+void CTaskGame::moveRemoveStraps() {
     mBootFrames++;
     if (checkInterrupt() != 0) {
         return;
@@ -351,11 +358,11 @@ void CTaskGame::moveTeardown() {
         return;
     }
     if (mStrapPicA != nullptr) {
-        mStrapPicA->shiftTexParams(0,
+        mStrapPicA->fadeTo(0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
     if (mStrapPicB != nullptr) {
-        mStrapPicB->shiftTexParams(0,
+        mStrapPicB->fadeTo(0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
     mScene->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
@@ -369,7 +376,7 @@ void CTaskGame::moveTeardown() {
     }
     if (cf::CTaskGameCf::getInstance() != nullptr) {
         if (mBootFrames >= CDeviceVI::getTargetFramerate() * 8) {
-            if (gMoveHookFlag != 0) {
+            if (gTitleWasShown != 0) {
                 mMoveFunc = &CTaskGame::moveShowTitle;
             } else {
                 mMoveFunc = &CTaskGame::moveSlotsCheck;
@@ -591,7 +598,7 @@ void CTaskGame::moveShowTitle() {
     CLibHbm::setHomeIgnored(false);
     CDeviceFile::setDriveCheck(true);
     mFlags.reset(FLAG_CHECKING_SAVES);
-    gMoveHookFlag = 1;
+    gTitleWasShown = 1;
     if (checkInterrupt() == 0) {
         if (mStrapPicA != nullptr) {
             mStrapPicA->SetRemove();
@@ -607,21 +614,22 @@ void CTaskGame::moveShowTitle() {
         }
         mMenuTitle = CMenuTitle::create(this, mScene, this);
         if (mEvt != nullptr) {
-            mEvt->clearSeqState();
+            mEvt->releaseSeqStart();
         }
         mWaitFrames = 0;
-        mMoveFunc = &CTaskGame::moveTitleTick;
+        mMoveFunc = &CTaskGame::moveTitle;
     }
 }
-// Title screen: start its music, and leave when the menu has a selection.
-void CTaskGame::moveTitleTick() {
+
+// Title screen: start its music, and fade out when the menu has a selection.
+void CTaskGame::moveTitle() {
     mFlags.set(FLAG_TITLE_SHOWN);
     if (checkInterrupt() == 0) {
         if (mReqMapId == 0 && !isStreamOpen() && cf::CTaskREvtSequence::isStarted()) {
             openStream(0, "snd/adx/e02_loop.adx", 1.0f, mScene->getBaseHandle(), 0, 1, 0);
         }
         if (mEvt != nullptr) {
-            mEvt->clearSeqState();
+            mEvt->releaseSeqStart();
         }
         if (mFlags.test(FLAG_TITLE_SELECTED)) {
             mFlags.reset(FLAG_TITLE_SELECTED);
@@ -631,15 +639,15 @@ void CTaskGame::moveTitleTick() {
                     mMenuTitle = nullptr;
                 }
             } else if (mTitleSelect == 1) {
-                CUICfManager::openSaveMenu();
+                CUICfManager::createTitleLoadMenu();
                 mWasFadeSettled = mScene->isFadeSettled();
             } else if (mTitleSelect == 2) {
-                CUICfManager::queueOptionMenu(0);
+                CUICfManager::createOptionMenu(0);
                 mWasFadeSettled = mScene->isFadeSettled();
             }
             mScene->startFade(CDeviceVI::getTargetFramerate() >> 1,
                              ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
-            mMoveFunc = &CTaskGame::moveLoadCaption;
+            mMoveFunc = &CTaskGame::moveTitleSelected;
         } else {
             if (mMenuTitle != nullptr) {
                 mMenuTitle->setInputLock(0);
@@ -647,34 +655,36 @@ void CTaskGame::moveTitleTick() {
         }
     }
 }
-// After the fade: start the game, or open the load or the option menu.
-void CTaskGame::moveLoadCaption() {
+
+// The fade after the selection: then start the game, or wait for the load or the option menu.
+void CTaskGame::moveTitleSelected() {
     if (mScene->isFadeIdle()) {
         if (mTitleSelect == 0) {
             reqMission(0, 0, "", 0);
-            mMoveFunc = &CTaskGame::moveExitFade;
+            mMoveFunc = &CTaskGame::moveEndScene;
         } else if (mTitleSelect == 1) {
             if (mMenuTitle != nullptr) {
                 mMenuTitle->setInputEnable(0);
             }
-            mMoveFunc = &CTaskGame::moveAfterSave;
+            mMoveFunc = &CTaskGame::moveLoadMenu;
         } else if (mTitleSelect == 2) {
             if (mMenuTitle != nullptr) {
                 mMenuTitle->setInputEnable(0);
             }
-            mMoveFunc = &CTaskGame::moveAfterOpt;
+            mMoveFunc = &CTaskGame::moveOptionMenu;
         }
     }
 }
-// Load menu closed: fade back to the title screen.
-void CTaskGame::moveAfterSave() {
+
+// The load menu is open. When it closes, fade back to the title screen.
+void CTaskGame::moveLoadMenu() {
     if (checkInterrupt() != 0) {
         return;
     }
     if (CMenuSave::isCreated()) {
         return;
     }
-    mMoveFunc = &CTaskGame::moveTitleTick;
+    mMoveFunc = &CTaskGame::moveTitle;
     if (mWasFadeSettled) {
         mScene->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     } else {
@@ -687,15 +697,16 @@ void CTaskGame::moveAfterSave() {
     }
     mFlags.reset(FLAG_TITLE_SELECTED);
 }
-// Option menu closed: fade back to the title screen.
-void CTaskGame::moveAfterOpt() {
+
+// The option menu is open. When it closes, fade back to the title screen.
+void CTaskGame::moveOptionMenu() {
     if (checkInterrupt() != 0) {
         return;
     }
     if (CMenuOption::isCreated()) {
         return;
     }
-    mMoveFunc = &CTaskGame::moveTitleTick;
+    mMoveFunc = &CTaskGame::moveTitle;
     if (mWasFadeSettled) {
         mScene->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     } else {
@@ -708,8 +719,9 @@ void CTaskGame::moveAfterOpt() {
     }
     mFlags.reset(FLAG_TITLE_SELECTED);
 }
-// Leave the title screen or the mission: remove what is on screen and fade out.
-void CTaskGame::moveExitFade() {
+
+// Leave the title screen or the mission: remove what is on screen, and end the mission or fade out.
+void CTaskGame::moveEndScene() {
     if (mStrapPicA != nullptr) {
         mStrapPicA->SetRemove();
         mStrapPicA = nullptr;
@@ -726,7 +738,7 @@ void CTaskGame::moveExitFade() {
     if (cf::CTaskGameCf::getInstance() != nullptr) {
         mFlags.set(FLAG_MISSION_ENDING);
         cf::CTaskGameCf::getInstance()->reqExit();
-        mMoveFunc = &CTaskGame::moveSetCaption;
+        mMoveFunc = &CTaskGame::moveWaitMissionEnd;
     } else {
         mWaitFrames = CDeviceVI::getTargetFramerate() >> 1;
         fadeStream(CDeviceVI::getTargetFramerate() >> 1, 0.0f);
@@ -735,6 +747,7 @@ void CTaskGame::moveExitFade() {
         mMoveFunc = &CTaskGame::moveStartMission;
     }
 }
+
 // After the fade: take over the requested mission and create its task.
 void CTaskGame::moveStartMission() {
     if (!mScene->isFadeIdle()) {
@@ -743,13 +756,13 @@ void CTaskGame::moveStartMission() {
     closeStream();
     mFlags.reset(FLAG_NEW_MISSION);
     mFlags.set(FLAG_MISSION_RUNNING);
-    if ((int)mStartMode == 3) {
+    if ((int)mStartMode == START_MISSION) {
         mMapId = mReqMapId;
         mMapSub = mReqMapSub;
         mScriptName = mReqScriptName.c_str();
         mScriptNameIndex = mReqScriptNameIndex;
 
-        // Caption: "<script>_[0]<index>", or the zero-padded ids without a script.
+        // Name: "<script>_[0]<index>", or the zero-padded ids without a script.
         ml::FixStr<32> num;
         mMissionName = "";
         if (!mReqScriptName.empty()) {
@@ -780,17 +793,18 @@ void CTaskGame::moveStartMission() {
     CLibHbm::setHomeIgnored(false);
     cf::CTaskGameCf::create(this, 0);
     gmPauseFlags |= PAUSE_FLAG_CHECK_EXTENSION;
-    if ((int)mStartMode == 1) {
-        cf::CTaskGameCf::getInstance()->startMode1New();
-    } else if ((int)mStartMode == 2) {
-        cf::CTaskGameCf::getInstance()->startMode2Con();
-    } else if ((int)mStartMode == 3) {
+    if ((int)mStartMode == START_NEW_GAME) {
+        cf::CTaskGameCf::getInstance()->beginNewGame();
+    } else if ((int)mStartMode == START_CONTINUE) {
+        cf::CTaskGameCf::getInstance()->beginContinue();
+    } else if ((int)mStartMode == START_MISSION) {
         cf::CTaskGameCf::getInstance()->startMission(mMapId, mMapSub, mScriptName.c_str(), mScriptNameIndex);
     }
-    mMoveFunc = &CTaskGame::moveReqExit;
+    mMoveFunc = &CTaskGame::moveMission;
 }
+
 // While the mission runs: end it on a reset or when another mission is requested.
-void CTaskGame::moveReqExit() {
+void CTaskGame::moveMission() {
     if (isExiting() || mFlags.test(FLAG_NEW_MISSION)) {
         mFlags.set(FLAG_MISSION_ENDING);
         cf::CTaskGameCf::getInstance()->reqExit();
@@ -798,11 +812,12 @@ void CTaskGame::moveReqExit() {
             cf::CTaskGameCf* inst = cf::CTaskGameCf::getInstance();
             inst->mFlags |= cf::CTaskGameCf::FLAG_KEEP_MANAGER;
         }
-        mMoveFunc = &CTaskGame::moveSetCaption;
+        mMoveFunc = &CTaskGame::moveWaitMissionEnd;
     }
 }
-// Wait for the mission task to end, then start the next one or go back to the title screen.
-void CTaskGame::moveSetCaption() {
+
+// Wait for the mission task to end, then start the next one or finish.
+void CTaskGame::moveWaitMissionEnd() {
     if (cf::CTaskGameCf::getInstance() != nullptr) {
         if ((cf::CTaskGameCf::getInstance()->mFlags & cf::CTaskGameCf::FLAG_FINISHED) == 0) {
             return;
@@ -813,13 +828,14 @@ void CTaskGame::moveSetCaption() {
     mMissionName = "";
     mFlags.reset(FLAG_MISSION_RUNNING | FLAG_MISSION_ENDING);
     if (mFlags.test(FLAG_NEW_MISSION)) {
-        mMoveFunc = &CTaskGame::moveExitFade;
+        mMoveFunc = &CTaskGame::moveEndScene;
     } else {
-        mMoveFunc = &CTaskGame::moveResetFx;
+        mMoveFunc = &CTaskGame::moveFinish;
     }
 }
-// Clear effects, selection and objects after the last mission.
-void CTaskGame::moveResetFx() {
+
+// The last mission is over: clear the selection and the objects. CGame goes on with the shutdown.
+void CTaskGame::moveFinish() {
     if (CTaskGameEff::getInstance() != nullptr) {
         CTaskGameEff::getInstance();
         noopGameEffTask();
@@ -829,8 +845,10 @@ void CTaskGame::moveResetFx() {
     mMoveFunc = &CTaskGame::moveIdle;
     mFlags.set(FLAG_FINISHED);
 }
+
 void CTaskGame::moveIdle() {}
-void CTaskGame::offerLoadCap() {
+
+void CTaskGame::startLoadedGame() {
     if (getSaveLoadOp() == 2) {
         CTaskGame* taskGame = getInstance();
         taskGame->reqMission(0, 0, "acbd", 1);
@@ -845,33 +863,33 @@ void CTaskGame::requestExit() {
 }
 
 // End the current mission.
-void CTaskGame::requestGameExit() {
+void CTaskGame::endMission() {
     mFlags.set(FLAG_MISSION_ENDING);
     if (cf::CTaskGameCf::getInstance() != nullptr) {
         cf::CTaskGameCf::getInstance()->reqExit();
     }
-    mMoveFunc = &CTaskGame::moveSetCaption;
+    mMoveFunc = &CTaskGame::moveWaitMissionEnd;
 }
 // Whether the game leaves the current step: a reset, or another mission was requested. Ends the mission task then.
 // name-guess
 u32 CTaskGame::checkInterrupt() {
     if (isExiting()) {
         if (mEvt != nullptr) {
-            mEvt->teardownSeq();
+            mEvt->endSeq();
             mEvt->mFlags &= ~CTaskGameEvt::FLAG_ENABLED;
         }
         if (cf::CTaskGameCf::getInstance() != nullptr) {
             cf::CTaskGameCf::getInstance()->reqExit();
         }
-        mMoveFunc = &CTaskGame::moveSetCaption;
+        mMoveFunc = &CTaskGame::moveWaitMissionEnd;
         return 1;
     }
     if (mFlags.test(FLAG_NEW_MISSION)) {
         if (mEvt != nullptr) {
-            mEvt->teardownSeq();
+            mEvt->endSeq();
             mEvt->mFlags &= ~CTaskGameEvt::FLAG_ENABLED;
         }
-        mMoveFunc = &CTaskGame::moveExitFade;
+        mMoveFunc = &CTaskGame::moveEndScene;
         return 1;
     }
     return 0;
@@ -934,7 +952,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
                         if (scene->getFadeColor()->r == scene->getFadeColor()->g &&
                             scene->getFadeColor()->g == scene->getFadeColor()->b &&
                             scene->getFadeColor()->r == 0.0f) {
-                            gLoadIdleCounter = 1;
+                            gBatteryShownFrames = 1;
                         }
                     }
                 }
@@ -957,7 +975,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             nw4r::lyt::DrawInfo drawInfo;
             SetWideLocAdjust(&drawInfo);
             gLoadScreen->draw(&drawInfo);
-            gLoadIdleCounter = 1;
+            gBatteryShownFrames = 1;
         }
     }
 
@@ -965,25 +983,25 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
     if (!CLibHbm::isHbmActive()) {
         if ((int)cf::CfPadTask::getWiimoteBattery() == 1 &&
             (gmGameFlags & (GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT)) == 0) {
-            gLoadTimeoutCounter++;
-            if (gLoadTimeoutCounter >= CDeviceVI::getTargetFramerate() * 0x258) {
-                gLoadDelayCounter = CDeviceVI::getTargetFramerate() * 0xa;
-                gLoadTimeoutCounter = 0;
+            gBatteryWarnWait++;
+            if (gBatteryWarnWait >= CDeviceVI::getTargetFramerate() * 0x258) {
+                gBatteryWarnFrames = CDeviceVI::getTargetFramerate() * 0xa;
+                gBatteryWarnWait = 0;
             }
         }
-        if (gLoadDelayCounter > 0) {
-            gLoadDelayCounter--;
+        if (gBatteryWarnFrames > 0) {
+            gBatteryWarnFrames--;
         }
         if ((int)cf::CfPadTask::getWiimoteBattery() > 1) {
-            gLoadDelayCounter = 0;
+            gBatteryWarnFrames = 0;
         }
     }
 
     // It is also shown during loading and black scenes.
     if ((int)cf::CfPadTask::getWiimoteBattery() == 1 &&
-        (gLoadIdleCounter > 0 || gLoadScreen != nullptr || gLoadDelayCounter != 0)) {
+        (gBatteryShownFrames > 0 || gLoadScreen != nullptr || gBatteryWarnFrames != 0)) {
         bool deleted = false;
-        if (gLoadScreen == nullptr && gLoadDelayCounter == 0) {
+        if (gLoadScreen == nullptr && gBatteryWarnFrames == 0) {
             if (!scene->isFadeOutDone()) {
                 if (gBatteryDisplay != nullptr) {
                     gBatteryDisplay->releaseLayout();
@@ -1004,11 +1022,11 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
                 deleted = true;
             }
         }
-        if (gLoadDelayCounter == 0 && gLoadScreen == nullptr) {
+        if (gBatteryWarnFrames == 0 && gLoadScreen == nullptr) {
             u32 fps3 = CDeviceVI::getTargetFramerate() * 3;
-            gLoadIdleCounter++;
-            if (gLoadIdleCounter >= fps3 || CMainMenu::isOpen() || CMenuArtsSelect::isCreated()) {
-                gLoadIdleCounter = 0;
+            gBatteryShownFrames++;
+            if (gBatteryShownFrames >= fps3 || CMainMenu::isOpen() || CMenuArtsSelect::isCreated()) {
+                gBatteryShownFrames = 0;
                 if (gBatteryDisplay != nullptr) {
                     gBatteryDisplay->releaseLayout();
                     if (gBatteryDisplay != nullptr) {
@@ -1031,7 +1049,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             if ((!(scene->getFadeColor()->r == scene->getFadeColor()->g &&
               scene->getFadeColor()->g == scene->getFadeColor()->b && scene->getFadeColor()->r != 0.0f) &&
                   !cf::CTaskREvtSequence::isStarted() && !CMenuGCItem::isCreated()) ||
-                gLoadDelayCounter != 0) {
+                gBatteryWarnFrames != 0) {
                 nw4r::lyt::DrawInfo drawInfo;
                 SetWideLocAdjust(&drawInfo);
                 gBatteryDisplay->drawBattery(&drawInfo);
@@ -1041,7 +1059,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             gBatteryDisplay = battery;
             battery->loadBatteryArchive();
         }
-    } else if (gLoadDelayCounter == 0) {
+    } else if (gBatteryWarnFrames == 0) {
         if (gBatteryDisplay != nullptr) {
             gBatteryDisplay->releaseLayout();
             if (gBatteryDisplay != nullptr) {
@@ -1238,11 +1256,13 @@ void CTaskGame::nandCallback(u32 type, u32 slot, u32 ok, s32 result, void* paylo
         return gTaskGameInstance->onBannerSaved(ok);
     }
 }
-void CTaskGame::initCGame() {
+
+// Back to the title screen: CGame starts again.
+void CTaskGame::restartGame() {
     CGame::initGameState();
 }
 // Whether a button was pressed: any except HOME and the ones a classic controller adds.
-int CTaskGame::padConfirm() {
+int CTaskGame::isAnyButtonPressed() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     if (cf::CfGameManager::isClassicController(-1)) {
         u32 pressed = pad->mPressedButtonFlags;
@@ -1251,15 +1271,17 @@ int CTaskGame::padConfirm() {
     }
     return (pad->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_ALL) != 0;
 }
-bool CTaskGame::isMoveFuncActive() {
+
+bool CTaskGame::isTitleRunning() {
     if (gTaskGameInstance == nullptr) {
         return false;
     }
-    return gTaskGameInstance->isMoveHook();
+    return gTaskGameInstance->isInTitle();
 }
-// Whether the title screen is running.
-bool CTaskGame::isMoveHook() {
-    return isMoveFunc(&CTaskGame::moveTitleTick);
+
+// Whether the title screen is up, without a menu over it.
+bool CTaskGame::isInTitle() {
+    return isMoveFunc(&CTaskGame::moveTitle);
 }
 
 void CTaskGame::onTitleMenuSelect(int value) {
@@ -1348,12 +1370,12 @@ void CTaskGame::openStream(u32 fileHandle, const char* path, float volume, u32 h
 }
 // Play a voice file. When a stream is open it is played beside it; when a second voice already plays, the
 // request waits in mVoiceReq.
-int CTaskGame::playVoice(u32 voiceId, u32 value, float volume, u32 heap, u32 priority, u32 noPause) {
+int CTaskGame::playVoice(u32 voiceId, u32 voiceNo, float volume, u32 heap, u32 priority, u32 noPause) {
     if (gTaskGameInstance == nullptr) {
         return 0;
     }
     ml::FixStr<32> filename;
-    if (!formatVoiceFilePath(filename, voiceId, value)) {
+    if (!formatVoiceFilePath(filename, voiceId, voiceNo)) {
         return 0;
     }
     if ((s32)gTaskGameInstance->mStreamVoiceId == (s32)voiceId || (s32)gTaskGameInstance->mVoiceId == (s32)voiceId) {
@@ -1380,7 +1402,7 @@ int CTaskGame::playVoice(u32 voiceId, u32 value, float volume, u32 heap, u32 pri
                 return 1;
             }
         } else {
-            gTaskGameInstance->mVoiceReq.set(0, volume, static_cast<int>(heap), priority, noPause, voiceId, value);
+            gTaskGameInstance->mVoiceReq.set(0, volume, static_cast<int>(heap), priority, noPause, voiceId, voiceNo);
         }
         return 0;
     }

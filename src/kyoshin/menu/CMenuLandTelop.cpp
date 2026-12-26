@@ -113,26 +113,26 @@ void CMenuLandTelop::Move() {
 
                 // Everyone in the party gets the points for the discovery, with their bonus from passive skill effect 0x8a.
                 for (int i = 1; i <= 8; i++) {
-                    if (i == 3 &&
+                    if (i == cf::CHARA_FIORA &&
                         (u32)cf::CfGameManager::getStoryProgress() >= 0x1d)
                         continue;
                     if (!cf::CfGameManager::isCharJoined(i))
                         continue;
 
-                    cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry((u16)i);
-                    int weight = 100;
-                    data->mStatusTable.ApplyBonusPercent(0x8a, weight);
-                    s32 gain = (s32)(0.01f * (u32)(exp * weight) +
-                                       ((0.01f * (u32)(exp * weight) > 0.0f) ? 0.5 : -0.5));
+                    cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry((u16)i);
+                    int percent = 100;
+                    entry->mStatusTable.ApplyBonusPercent(0x8a, percent);
+                    s32 gain = (s32)(0.01f * (u32)(exp * percent) +
+                                       ((0.01f * (u32)(exp * percent) > 0.0f) ? 0.5 : -0.5));
                     switch (kind) {
                     case LAND_CATEGORY_LANDMARK:
-                        data->gainExpApSp(gain, ap, sp);
+                        entry->gainExpApSp(gain, ap, sp);
                         break;
                     case LAND_CATEGORY_SECRET:
-                        data->gainExpApSp(gain, ap, sp);
+                        entry->gainExpApSp(gain, ap, sp);
                         break;
                     case LAND_CATEGORY_AREA:
-                        data->gainExpApSp(gain, ap, sp);
+                        entry->gainExpApSp(gain, ap, sp);
                         break;
                     }
                 }
@@ -159,7 +159,7 @@ void CMenuLandTelop::Move() {
         case TELOP_STATE_OUT:
             // The name has come and gone: the next one follows.
             if (advanceAnimTransform(mAnimTransform, 1.0f)) {
-                if (consumeEntry() != 0) return;
+                if (showNext() != 0) return;
                 mRemoveRequest = true;
             }
             break;
@@ -186,7 +186,7 @@ void CMenuLandTelop::Move() {
             break;
         case TELOP_STATE_OUT:
             if (AnimRewindFrame(mAnimTransform, 1.0f)) {
-                if (consumeEntry() != 0) return;
+                if (showNext() != 0) return;
                 mRemoveRequest = true;
             }
             break;
@@ -218,7 +218,7 @@ CMenuLandTelop* CMenuLandTelop::create(CProcess* parent, CScn* scene, u16 landma
         if (cf::CBattleManager::getInstance()->mActors.size() != 0) return nullptr;
     }
     if (CMenuLandTelop::sInstance != nullptr) {
-        CMenuLandTelop::sInstance->retarget(landmark, mode);
+        CMenuLandTelop::sInstance->queueName(landmark, mode);
         return nullptr;
     }
     CMenuLandTelop::sInstance =
@@ -259,7 +259,7 @@ bool CMenuLandTelop::isQstCntActive() {
 }
 
 // Queues a name. A side info that is shown or queued already is left out.
-void CMenuLandTelop::retarget(u16 landmark, u8 mode) {
+void CMenuLandTelop::queueName(u16 landmark, u8 mode) {
     if (mode == TELOP_MODE_SIDEINFO) {
         if (landmark == mLandmarkId) return;
         for (u8 i = 0; i < 16; i++) {
@@ -291,7 +291,7 @@ void CMenuLandTelop::retarget(u16 landmark, u8 mode) {
 }
 
 // Takes the next name from the queue; 0 when there is none.
-int CMenuLandTelop::consumeEntry() {
+int CMenuLandTelop::showNext() {
     int found = 0;
     for (u8 i = 0; i < 16; i++) {
         u16 v = mEntries[i].telopId;

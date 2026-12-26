@@ -99,7 +99,7 @@ void cf::CfResReloadImpl::playSound(int soundId, int relayId, int priority, f32 
     int id = resolveReloadAttrId();
     if (id != -1) {
         cf::CfSoundSlot* s =
-            CfSoundMan::touchSlotById((u16)CfSoundMan::playActorParam(id, soundId, mObject->mObjectId, volume, maxVolume));
+            CfSoundMan::getSlotById((u16)CfSoundMan::playSoundAtObject(id, soundId, mObject->mObjectId, volume, maxVolume));
         if (s != nullptr && priority != 0 && s->mHandle.IsAttachedSound()) {
             s->mHandle.detail_GetAttachedSound()->SetPlayerPriority(priority);
         }
@@ -109,14 +109,14 @@ void cf::CfResReloadImpl::playSound(int soundId, int relayId, int priority, f32 
 void cf::CfResReloadImpl::stopSound(int soundId, int fade) {
     int r = resolveReloadAttrId();
     if (r != -1) {
-        CfSoundMan::stopSlotByMode(r, soundId, fade);
+        CfSoundMan::stopSound(r, soundId, fade);
     }
 }
 
 void cf::CfResReloadImpl::pauseSound(int soundId, bool pause, int fade) {
     int r = resolveReloadAttrId();
     if (r != -1) {
-        CfSoundMan::pauseSlotByMode(r, soundId, pause, fade);
+        CfSoundMan::pauseSound(r, soundId, pause, fade);
     }
 }
 
@@ -160,7 +160,7 @@ int cf::CfResReloadImpl::requestModel(u32 id) {
     } else if (mObject->mKindFlags & cf::CfObject::KIND_EVENT) {
         p = 4;
     }
-    int ret = CfRes::tryResolveType0(v, id, p);
+    int ret = CfRes::tryLoadEneNpcFile(v, id, p);
     int ok = ret != 0;
     if (ok) {
         mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION | cf::CfObject::LOAD_MODEL;
@@ -175,7 +175,7 @@ int cf::CfResReloadImpl::requestMotion(int id) {
     if (mObject->mObjectFlags & cf::CfObject::OBJ_LOAD_FIRST) {
         p = 3;
     }
-    int ret = CfRes::tryResolveType0(v, id, p);
+    int ret = CfRes::tryLoadEneNpcFile(v, id, p);
     int ok = ret != 0;
     if (ok) {
         mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION;
@@ -232,9 +232,9 @@ void cf::CfResReloadImpl::runReloadDrive() {
     int ret;
     if (altLoad != 0) {
         // Always 4 here, not p.
-        ret = CfRes::tryDelegateLoad1(v, 4);
+        ret = CfRes::tryPreload(v, 4);
     } else {
-        ret = CfRes::tryDelegateLoad0(v, p);
+        ret = CfRes::tryLoad(v, p);
     }
     ResInfoEntry* found = nullptr;
     if (ret != 0) {
@@ -490,7 +490,7 @@ void cf::CfResReloadImpl::release() {
 // when the voice language changes).
 void cf::CfResReloadImpl::forceReload() {
     if (mEntryIndex >= 0) {
-        CfRes::tryReregisterSlot(mEntryIndex, mObject->mResToken);
+        CfRes::tryDropEneNpcFile(mEntryIndex, mObject->mResToken);
     }
     release();
 }

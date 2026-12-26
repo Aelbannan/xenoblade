@@ -14,7 +14,7 @@ struct LODCurve {
     u16 mKeyCount;     // 0x06
     u32 mFirstKey;     // 0x08 index into the key table
 
-    static void initLodTables(LODCacheHeader* data);
+    static void setTables(LODCacheHeader* data);
     // Value at sLodFrame.
     bool isVisible() const;
     static f32 evalLinear(const LODCurve* rec);

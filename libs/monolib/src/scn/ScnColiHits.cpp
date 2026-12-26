@@ -176,8 +176,8 @@ s32 ScnColi_CalcHitColor(ml::CVec3* out) {
     return 0;
 }
 
-// Report whether resource entry [index]'s info selects a mask bit enabled by
-// 'mask', and store the following table record's byte at 'offset' into *dst.
+// Reads byte 'offset' of the record that follows the flags of the category of hit 'index', when the
+// category has one of the flags 'mask'.
 s32 ScnColi_ReadAttribute(u32* dst, u32 mask, u32 index, u32 offset) {
     u32* table = sColiMoverState.mCategoryFlags;
     u32 sel = getColiHit(index).tri->category;

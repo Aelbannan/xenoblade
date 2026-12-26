@@ -1,7 +1,6 @@
 #pragma once
 
-/* Not known to be used yet, but it's here anyways just in case they did end up using it (it exists
-in XCX, so it probably at least existed). It also doesn't hurt to have anyway for modding and stuff. */
+//Exists in XCX; only drawTexturedQuad uses it here.
 namespace ml {
     struct CVec2 {
 

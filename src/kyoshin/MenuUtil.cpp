@@ -623,11 +623,11 @@ void PaneSetTexPalette(nw4r::lyt::Pane* pane, TPLPalette* palette) {
 }
 
 void playUISound(u32 id) {
-    cf::CfSoundMan::playActorSound(0, id, 0, 0, 0.6f);
+    cf::CfSoundMan::playSound(0, id, 0, 0, 0.6f);
 }
 
 void stopSoundSlots(s32 mode) {
-    cf::CfSoundMan::stopSlotByMode(0, mode, 0);
+    cf::CfSoundMan::stopSound(0, mode, 0);
 }
 
 // Stripped from the game. Number of quests of each map, for the ranges of

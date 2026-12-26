@@ -159,52 +159,61 @@ public:
 
     void MoveWaitFile();
     void MoveIdle();
-    int checkMenuOpenGate();
-    bool isWorldMapBusy();
+    // name-guess: answers of checkMenuAllowed.
+    enum MenuAnswer {
+        MENU_ALLOWED = 0,
+        MENU_REFUSED = 1,
+        MENU_REFUSED_WITH_SOUND = 2 // the caller plays the sound
+    };
+    int checkMenuAllowed();
+    bool isMapMenuRefused();
 
     u16 getFlags() const { return mFlags; }
 
-    // Each creates its menu and puts it in the menu list. All of them do
-    // nothing while there is no manager or the menu cannot open.
-    static CMenuKeyAssign* queueKeyAssignMenu();
-    static CMenuSymbolMark* queueSymbolMarkMenu();
-    static CMenuBattleMode* queueBattleModeMenu();
-    static CMenuLvUp* queueLvUpMenu();
-    static CMainMenu* queueMainMenu();
-    static CMenuMiniMap2* queueMiniMap();
-    static CMenuQuestLog* queueQuestLogMenu(u32 questId);
-    static int requestHudMenus();
-    static CMenuEnemyState* queueEnemyStateMenu();
-    static CMenuSkipTimer* queueSkipTimerMenu();
-    static CMenuItem* queueItemMenu();
-    static CMenuItem* queueItemMenu(u32 category, CScn* scene, u32 loadBdatFiles);
-    static CMenuZeal* queueZealMenu(u32 kind, f32 speed);
-    static CMenuShopBuy* queueShopBuyMenu(u32 pageId);
-    static CMenuShopSell* queueShopSellMenu();
-    static CMenuPTState* queuePTStateMenu();
-    static CMenuMakeCrystal* queueMakeCrystalMenu();
-    static CMenuArtsSet* queueArtsSetMenu();
-    static CMenuMapSelect* queueMapSelectMenu();
-    static CMenuMapSelectSC* queueMapSelectSCMenu();
-    static CMenuPause* queuePauseMenu();
-    static CMenuCollepedia* queueCollepediaMenu();
-    static CMenuKizunagram* queueKizunagramMenu(u32 showAll);
-    static CMenuPassiveSkill* queuePassiveSkillMenu();
-    static CMenuPlayAward* queuePlayAwardMenu();
-    static CMenuKizunaTalkList* queueKizunaTalkListMenu();
-    static CMenuSave* queueSaveMenu(bool cantCancel, bool setsPresentation);
-    static CMenuSave* openSaveMenu();
-    static CMenuTutorial* queueTutorialMenu(u32 id, CScn* scene, u32 keepSlot);
-    static CMenuOption* queueOptionMenu(u32 kind);
-    static CMenuTutorialList* queueTutorialListMenu(u32 page);
-    static CMenuGameClear* queueGameClearMenu();
-    static CMenuGCItem* queueGCItemMenu(u32 category);
-    static CMenuGetItem* queueGetItemMenu(u32 itemId);
-    static CMenuGetItem* queueGetItemTextMenu(const char* text);
-    static CMenuGetItem* queueGetItemMultiMenu(u32 awardId);
-    static CMenuFade* queueFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut);
+    // Each creates its menu at once and puts it in the menu list. All of them do
+    // nothing while there is no manager or the menu cannot open. The menus of the
+    // field (see Flags) are remembered while the layout archive is still missing.
+    static CMenuKeyAssign* createKeyAssignMenu();
+    static CMenuSymbolMark* createSymbolMarkMenu();
+    static CMenuBattleMode* createBattleModeMenu();
+    static CMenuLvUp* createLvUpMenu();
+    static CMainMenu* createMainMenu();
+    static CMenuMiniMap2* createMiniMap();
+    static CMenuQuestLog* createQuestLogMenu(u32 questId);
+    static int requestHud();
+    static CMenuEnemyState* createEnemyStateMenu();
+    static CMenuSkipTimer* createSkipTimerMenu();
+    static CMenuItem* createItemMenu();
+    static CMenuItem* createItemMenu(u32 category, CScn* scene, u32 loadBdatFiles);
+    static CMenuZeal* createZealMenu(u32 kind, f32 speed);
+    static CMenuShopBuy* createShopBuyMenu(u32 pageId);
+    static CMenuShopSell* createShopSellMenu();
+    static CMenuPTState* createPTStateMenu();
+    static CMenuMakeCrystal* createMakeCrystalMenu();
+    static CMenuArtsSet* createArtsSetMenu();
+    static CMenuMapSelect* createMapSelectMenu();
+    static CMenuMapSelectSC* createMapSelectSCMenu();
+    static CMenuPause* createPauseMenu();
+    static CMenuCollepedia* createCollepediaMenu();
+    static CMenuKizunagram* createKizunagramMenu(u32 showAll);
+    static CMenuPassiveSkill* createPassiveSkillMenu();
+    static CMenuPlayAward* createPlayAwardMenu();
+    static CMenuKizunaTalkList* createKizunaTalkListMenu();
+    static CMenuSave* createSaveMenu(bool cantCancel, bool setsPresentation);
+    static CMenuSave* createTitleLoadMenu();
+    static CMenuTutorial* createTutorialMenu(u32 id, CScn* scene, u32 keepSlot);
+    static CMenuOption* createOptionMenu(u32 kind);
+    static CMenuTutorialList* createTutorialListMenu(u32 page);
+    static CMenuGameClear* createGameClearMenu();
+    static CMenuGCItem* createGCItemMenu(u32 category);
+    static CMenuGetItem* createGetItemMenu(u32 itemId);
+    static CMenuGetItem* createGetItemTextMenu(const char* text);
+    static CMenuGetItem* createGetItemMultiMenu(u32 awardId);
+    static CMenuFade* createFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut);
     static void startMapSelectWait();
-    static void closeAll(int value);
+    // With ask the menus close with their animation, otherwise they go at once.
+    static void closeAll(int ask);
+    // The request functions put a window in the waiting list and return 1 when it has to wait. 0: the caller opens it.
     static int requestPTChangeNotice();
     static int requestTutorial(u8 id);
     static int requestItems(CItemFour* src);

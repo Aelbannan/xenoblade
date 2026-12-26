@@ -16,7 +16,7 @@ const char* CNandData::sNandIconTextureFilenames[9] = {
     nullptr,
 };
 
-int CNandData::sNandIconTextureSomething[9] = {
+int CNandData::sNandIconSpeeds[9] = {
     2, 2, 2, 2, 2, 2, 2, 2, 0,
 };
 
@@ -30,6 +30,6 @@ void CNandData::setupBanner()
     sInstance.mNandBanner.setSubtitle(desc);
 
     sInstance.mNandBanner.setBannerPath(scNandBannerFilename);
-    sInstance.mNandBanner.setIcons(sNandIconTextureFilenames, sNandIconTextureSomething);
+    sInstance.mNandBanner.setIcons(sNandIconTextureFilenames, sNandIconSpeeds);
     sInstance.mNandBanner.mFlags &= ~0x10;
 }

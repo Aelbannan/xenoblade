@@ -38,7 +38,7 @@ void CGameOption::init(){
     field_0x39 = 3;
     field_0x3A = 5;
 
-    setErrMesLanguage(gGameConfig.mVoiceLanguage != 0);
+    setVoiceLanguage(gGameConfig.mVoiceLanguage != 0);
 }
 
 CGameOption* CGameOption::getInstance(void) {
@@ -53,5 +53,5 @@ void updateConfig(const void* src, bool notify){
         gGameConfig.mBrightness = 0xA;
     }
 
-    setErrMesLanguage(gGameConfig.mVoiceLanguage != 0);
+    setVoiceLanguage(gGameConfig.mVoiceLanguage != 0);
 }

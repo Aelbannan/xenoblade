@@ -24,9 +24,9 @@ namespace nw4r { namespace lyt { class AnimTransform; } }
 
 #include "kyoshin/CTagProcessor.hpp"
 
-BdatHeader* sCrystalItemTable = nullptr;
-BdatHeader* sCrystalMesTable = nullptr;
-BdatHeader* sItemMesTable = nullptr;
+BdatHeader* sItemMesATable = nullptr;
+BdatHeader* sItemMesBTable = nullptr;
+BdatHeader* sSkillMesTable = nullptr;
 
 #include "kyoshin/KyoshinHeap.hpp"
 CMCGetItemList::CMCGetItemList()
@@ -172,13 +172,13 @@ char* CMCGetItemList::getComment(u16 index) {
                 case '1':
                     scan++;
                     switch (fmt) {
-                        case CItemBoxNameRecord::VALUE_NUMBER: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
-                        case CItemBoxNameRecord::VALUE_NUMBER_2: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
-                        case CItemBoxNameRecord::VALUE_PERCENT:
+                        case CItemBoxGemRec::VALUE_NUMBER: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
+                        case CItemBoxGemRec::VALUE_NUMBER_2: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
+                        case CItemBoxGemRec::VALUE_PERCENT:
                             if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def2>", buf);
                             else sprintf(coloredText, "<col=red>%s%%<col=def2>", buf);
                             break;
-                        case CItemBoxNameRecord::VALUE_PERCENT_2:
+                        case CItemBoxGemRec::VALUE_PERCENT_2:
                             if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def2>", buf);
                             else sprintf(coloredText, "<col=red>%s%%<col=def2>", buf);
                             break;
@@ -213,8 +213,8 @@ char* CMCGetItemList::getComment(u16 index) {
         mComment = text;
     } else {
         // Everything else has its own help text.
-        BdatHeader* tbl2 = sCrystalMesTable;
-        if ((mItemType >= ITEM_KIND_HEAD && mItemType <= ITEM_KIND_CRYSTAL) || mItemType == ITEM_KIND_WEAPON) tbl2 = sCrystalItemTable;
+        BdatHeader* tbl2 = sItemMesBTable;
+        if ((mItemType >= ITEM_KIND_HEAD && mItemType <= ITEM_KIND_CRYSTAL) || mItemType == ITEM_KIND_WEAPON) tbl2 = sItemMesATable;
         u16 n = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
         mComment.format("%s", BdatGetStrDirect(tbl2, "comment", n));
     }
@@ -254,13 +254,13 @@ CMCGetItemBox::CMCGetItemBox()
       mInInfo(false),
       mInfoColumn(0),
       mInfoRow(0) {
-    mItemInfo = CItemBoxInfo(0, 0);
+    mItemInfo = CItemBoxInfo(CItemBoxInfo::KIND_BOX, 0);
 
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
 
-    sCrystalItemTable = nullptr;
-    sCrystalMesTable = nullptr;
-    sItemMesTable = nullptr;
+    sItemMesATable = nullptr;
+    sItemMesBTable = nullptr;
+    sSkillMesTable = nullptr;
     mList = CMCGetItemList();
 }
 
@@ -345,7 +345,7 @@ void CMCGetItemBox::term() {
 }
 
 bool CMCGetItemBox::isLoaded() {
-    if (mItemInfo.GetState() == 0) return false;
+    if (mItemInfo.IsReady() == 0) return false;
     if (mSysWin.isReady()) return mIsLoaded;
     return false;
 }
@@ -362,13 +362,13 @@ void CMCGetItemBox::open(u16 itemType, CItemData* entries, u8 count) {
     mRow = -1;
     mItemInfo.Open();
     setItems(itemType, entries, count);
-    mItemInfo.HidePanes(itemType);
+    mItemInfo.ShowPanes(itemType);
     CItemData* entry;
     u8 idx = (u8)(mRow * 10 + mColumn);
     CMCGetItemList* sub = &mList;
     entry = sub->getItem(idx);
-    u16 iconId = sub->getItemId(idx);
-    mItemInfo.SetItem(iconId, entry, 1);
+    u16 itemNo = sub->getItemId(idx);
+    mItemInfo.SetItem(itemNo, entry, 1);
     mItemInfo.SetNamedText(1, sub->getName(idx));
 }
 
@@ -649,8 +649,8 @@ void CMCGetItemBox::stepCloseAnim() {
 }
 
 void CMCGetItemBox::checkLoaded() {
-    if (mLayout == nullptr || mIconArcAccessor == nullptr || sCrystalItemTable == nullptr ||
-        sCrystalMesTable == nullptr || sItemMesTable == nullptr) {
+    if (mLayout == nullptr || mIconArcAccessor == nullptr || sItemMesATable == nullptr ||
+        sItemMesBTable == nullptr || sSkillMesTable == nullptr) {
         return;
     }
     mIsLoaded = true;
@@ -846,8 +846,8 @@ void CMCGetItemBox::setItems(u16 itemType, CItemData* entries, u8 count) {
     }
     showPage();
     showItem();
-    if (mItemInfo.GetState() != 0) {
-        mItemInfo.HidePanes(itemType);
+    if (mItemInfo.IsReady() != 0) {
+        mItemInfo.ShowPanes(itemType);
     }
 }
 
@@ -876,22 +876,22 @@ void CMCGetItemBox::showPage() {
         CItemData* entry = sub->getItem(i);
         setIconBase(icon, entry, i);
         setIcon(icon, entry, i);
-        s8 kind = sub->getRank(i);
-        setRankText(kind, i);
+        s8 rank = sub->getRank(i);
+        setRankText(rank, i);
     }
 }
 
 void CMCGetItemBox::showItem() {
-    CMCGetItemBox* box_ = this;
+    CMCGetItemBox* box = this;
     s8 idx = mRow * 10 + mColumn;
-    CMCGetItemList* sub = &box_->mList;
+    CMCGetItemList* sub = &box->mList;
     LayoutSetTextBoxFmtValue(mLayout, "txt_name", sub->getName((u16)idx), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_comment", sub->getComment((u16)idx), mTagProc);
-    if (mItemInfo.GetState() != 0) {
+    if (mItemInfo.IsReady() != 0) {
         CItemData* entry = sub->getItem((u16)idx);
-        u16 iconId = sub->getItemId((u16)idx);
-        box_->mItemInfo.SetItem(iconId, entry, 1);
-        box_->mItemInfo.SetNamedText(1, sub->getName((u16)idx));
+        u16 itemNo = sub->getItemId((u16)idx);
+        box->mItemInfo.SetItem(itemNo, entry, 1);
+        box->mItemInfo.SetNamedText(1, sub->getName((u16)idx));
     }
 }
 
@@ -1004,8 +1004,8 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         if (CBdat::getInstance()->getFP("MNU_item_mes_a") == nullptr) {
             CBdat::setBdatEntry(2, fileData);
         }
-        sCrystalItemTable = CBdat::getInstance()->getFP("MNU_item_mes_a");
-        sCrystalMesTable = CBdat::getInstance()->getFP("MNU_item_mes_b");
+        sItemMesATable = CBdat::getInstance()->getFP("MNU_item_mes_a");
+        sItemMesBTable = CBdat::getInstance()->getFP("MNU_item_mes_b");
         checkLoaded();
         mItemBdatFile = nullptr;
         return true;
@@ -1014,7 +1014,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         if (CBdat::getInstance()->getFP("MNU_skill") == nullptr) {
             CBdat::setBdatEntry(5, mMesBdatData);
         }
-        sItemMesTable = CBdat::getInstance()->getFP("MNU_skill");
+        sSkillMesTable = CBdat::getInstance()->getFP("MNU_skill");
         checkLoaded();
         mMesBdatFile = nullptr;
         return true;

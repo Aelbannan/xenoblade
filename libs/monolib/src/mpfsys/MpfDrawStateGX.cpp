@@ -36,10 +36,10 @@ struct MpfsysTevEntry {
 GXColor sMpfKeyColor = { 0xFF, 0xFF, 0xFF, 0xFF };
 
 MpfFileHeader* sMpfFile;
-u8* sDispListPtrTableBase;
+u8* sMpfTexCoordArray;
 nw4r::g3d::ResFile* MpfMapResFile;
-ml::CVec3* sBillboardCornerTable;
-u16* sBillboardTexCoordTable;
+ml::CVec3* sMpfElementPositions;
+u16* sMpfElementColors;
 s32 MpfTevSetupState;
 s16 MpfBoundTextureIndex;
 s16 MpfGfxMode;
@@ -80,10 +80,9 @@ static inline void setMpfCamera(const ml::CMat34& world) {
 // Opaque white TEV K-color shared by drawMapLayer and loadTevKColor.
 static const GXColor sMpfWhiteColor = {0xFF, 0xFF, 0xFF, 0xFF};
 
-// Uploads the texture for display-list entry `texIndex` to texMap `texMap`.
+// Loads texture `texIndex` of the map to texture map `texMap`.
 // CI-format textures get their palette loaded as a TLUT first; mipmapped
-// textures receive LOD parameters derived from `lodBias`.
-
+// textures get `lodBias`.
 void mpfsys::MpfDrawState::setupMapTexture(int texIndex, int texMap, f32 lodBias) {
     // Resolve the active map's texture dictionary entry.
     nw4r::g3d::ResTex tex = MpfMapResFile->GetResTex(texIndex);
@@ -132,7 +131,7 @@ void mpfsys::MpfDrawState::setupMapTexture(int texIndex, int texMap, f32 lodBias
     GXLoadTexObj(&texObj, (GXTexMapID)texMap);
 }
 
-void mpfsys::MpfDrawState::bindTexture(int texIndex, f32 texScale) {
+void mpfsys::MpfDrawState::bindTexture(int texIndex, f32 lodBias) {
     if (MpfBoundTextureIndex == texIndex) {
         return;
     }
@@ -140,11 +139,11 @@ void mpfsys::MpfDrawState::bindTexture(int texIndex, f32 texScale) {
         return;
     }
     MpfBoundTextureIndex = texIndex;
-    mpfsys::MpfDrawState::setupMapTexture(texIndex, 0, texScale);
+    mpfsys::MpfDrawState::setupMapTexture(texIndex, 0, lodBias);
 }
 
 // Binds the textures of list `index` to the texture maps, starting at map 0.
-void mpfsys::MpfDrawState::setupLayerDraw(s32 index, f32 scale) {
+void mpfsys::MpfDrawState::setupLayerDraw(s32 index, f32 lodBias) {
     MpfsysTevItem* items = sMpfFile->getData<MpfsysTevItem>(MpfTevEntryTable[index].ofs);
     MpfBoundTextureIndex = -1;
     s32 count = MpfTevEntryTable[index].count;
@@ -161,7 +160,7 @@ void mpfsys::MpfDrawState::setupLayerDraw(s32 index, f32 scale) {
         GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
         GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
         GXSetVtxDesc(GX_VA_TEX0, GX_INDEX8);
-        GXSetArray(GX_VA_TEX0, sDispListPtrTableBase, 0x8);
+        GXSetArray(GX_VA_TEX0, sMpfTexCoordArray, 0x8);
         MpfGfxMode = 6;
         if (MpfStateFlags & MPF_STATE_ONE_COLOR) {
             GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
@@ -169,7 +168,7 @@ void mpfsys::MpfDrawState::setupLayerDraw(s32 index, f32 scale) {
         }
     }
     for (s32 i = 0; i < count; i++) {
-        mpfsys::MpfDrawState::setupMapTexture(items[i].id, i, scale);
+        mpfsys::MpfDrawState::setupMapTexture(items[i].id, i, lodBias);
     }
 }
 
@@ -186,10 +185,10 @@ void mpfsys::MpfDrawState::drawMapLayer(
     GXLoadPosMtxImm(sMpfViewMatrix.mtx, GX_PNMTX0);
 
     sMpfFile = desc;
-    sDispListPtrTableBase = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
+    sMpfTexCoordArray = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
     MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->ofsVtxTables);
-    sBillboardCornerTable = desc->getData<ml::CVec3>(tables->ofsCorners);
-    sBillboardTexCoordTable = desc->getData<u16>(tables->ofsColors);
+    sMpfElementPositions = desc->getData<ml::CVec3>(tables->ofsPositions);
+    sMpfElementColors = desc->getData<u16>(tables->ofsColors);
     MpfTevEntryTable = desc->getData<MpfsysTevEntry>(desc->ofsTexLists);
     sMpfViewAxisInvLenSq = 1.0f / ml::CVec3::dot(sMpfViewAxis, sMpfViewAxis);
     f32 halfFov = fovScale * ml::deg2rad;
@@ -257,7 +256,7 @@ void mpfsys::MpfDrawState::drawMapLayer(
     GXColor kColor = sMpfWhiteColor;
     GXSetTevKColor(GX_KCOLOR0, kColor);
 
-    GXSetArray(GX_VA_TEX0, sDispListPtrTableBase, 8);
+    GXSetArray(GX_VA_TEX0, sMpfTexCoordArray, 8);
     GXSetTevKColorSel(GX_TEVSTAGE0, GX_TEV_KCSEL_K0);
     GXSetTevKColorSel(GX_TEVSTAGE1, GX_TEV_KCSEL_K1);
     GXSetTevKAlphaSel(GX_TEVSTAGE0, GX_TEV_KASEL_K0_A);
@@ -297,8 +296,8 @@ void mpfsys::MpfDrawState::pushLayerDraw(
 
     sMpfFile = desc;
     MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->ofsVtxTables);
-    sBillboardCornerTable = desc->getData<ml::CVec3>(tables->ofsCorners);
-    sBillboardTexCoordTable = desc->getData<u16>(tables->ofsColors);
+    sMpfElementPositions = desc->getData<ml::CVec3>(tables->ofsPositions);
+    sMpfElementColors = desc->getData<u16>(tables->ofsColors);
     sMpfDispListBitMaskTable = sMpfsysDrawState->mFlags;
 }
 
@@ -315,7 +314,7 @@ void mpfsys::MpfDrawState::setupGfxMode0() {
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
     GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
     GXSetVtxDesc(GX_VA_TEX0, GX_INDEX8);
-    GXSetArray(GX_VA_TEX0, sDispListPtrTableBase, 0x8);
+    GXSetArray(GX_VA_TEX0, sMpfTexCoordArray, 0x8);
     MpfGfxMode = 0;
     if (MpfTevSetupState != 1) {
         GXSetNumTevStages(1);
@@ -445,7 +444,7 @@ void mpfsys::MpfDrawState::setupGfxMode5() {
     GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_4, GX_TRUE, GX_TEVPREV);
     GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_KONST, GX_CA_TEXA, GX_CA_ZERO);
     GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
-    GXSetArray(GX_VA_TEX0, sDispListPtrTableBase, 0x8);
+    GXSetArray(GX_VA_TEX0, sMpfTexCoordArray, 0x8);
     MpfGfxMode = 5;
     if (MpfTevSetupState != 1) {
         GXSetNumTevStages(1);
@@ -480,11 +479,11 @@ static inline u32 getCycleSlot(u32 slot) {
     return slot & MpfBillboardIndexMask;
 }
 
-// Matrix of the model at corner `idx` (position matrix 3). With `layerIdx` the matrices of the swinging
+// Matrix of the model of element `idx` (position matrix 3). With `layerIdx` the matrices of the swinging
 // chain follow in 6 and 9.
 void mpfsys::MpfDrawState::loadLayerMatrix(int idx, s32 layerIdx,
                                                    f32 scale, u8 layerSel) {
-    const ml::CVec3& corner = sBillboardCornerTable[idx];
+    const ml::CVec3& pos = sMpfElementPositions[idx];
     ml::CMat34 model;
     if (scale) {
         // The scale grows with the billboard's place in the wind cycle.
@@ -493,9 +492,9 @@ void mpfsys::MpfDrawState::loadLayerMatrix(int idx, s32 layerIdx,
         scale *= phase * step;
         f32 size = 1.0f + scale;
         model.setScale(size, size, size);
-        model.replaceTranslation(corner);
+        model.replaceTranslation(pos);
     } else {
-        model.setTranslation(corner.x, corner.y, corner.z);
+        model.setTranslation(pos.x, pos.y, pos.z);
     }
 
     ml::CMat34 out;
@@ -518,9 +517,9 @@ void mpfsys::MpfDrawState::loadTevKColor() {
     GXSetTevKColor(GX_KCOLOR0, color);
 }
 
-// Tints models without vertex colours with colour `index` of the map.
+// Tints models without vertex colours with the colour of element `index`.
 void mpfsys::MpfDrawState::applyMatColor(int index) {
-    u16 rgb565 = sBillboardTexCoordTable[index];
+    u16 rgb565 = sMpfElementColors[index];
     GXColor color = {0, 0, 0, 0xFF};
     color.r = ((rgb565 >> 11) & 0x1F) << 3;
     color.g = ((rgb565 >> 5) & 0x3F) << 2;
@@ -528,9 +527,9 @@ void mpfsys::MpfDrawState::applyMatColor(int index) {
     GXSetChanMatColor(GX_COLOR0, color);
 }
 
-// Tints models with vertex colours.
+// The same for models with vertex colours.
 void mpfsys::MpfDrawState::applyTevColor(int index) {
-    u16 rgb565 = sBillboardTexCoordTable[index];
+    u16 rgb565 = sMpfElementColors[index];
     GXColor color = {0, 0, 0, 0xFF};
     color.r = ((rgb565 >> 11) & 0x1F) << 3;
     color.g = ((rgb565 >> 5) & 0x3F) << 2;
@@ -583,7 +582,7 @@ void mpfsys::MpfDrawState::resetTevSwap() {
 }
 
 // Writes depth.
-void mpfsys::MpfDrawState::disableZMode() {
+void mpfsys::MpfDrawState::enableZWrite() {
     if (!(MpfStateFlags & MPF_STATE_Z_READ_ONLY)) {
         return;
     }
@@ -592,7 +591,7 @@ void mpfsys::MpfDrawState::disableZMode() {
 }
 
 // Tests depth without writing it.
-void mpfsys::MpfDrawState::enableZMode() {
+void mpfsys::MpfDrawState::disableZWrite() {
     if (MpfStateFlags & MPF_STATE_Z_READ_ONLY) {
         return;
     }

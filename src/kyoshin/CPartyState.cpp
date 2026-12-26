@@ -19,18 +19,18 @@
 
 static const char sPartyStateArcPath[] = "menu/jp/PartyState.arc";
 static const char* sPartyStateArcPathPtr = sPartyStateArcPath;
-// name-guess: places of the panes on the page.
-static const CPartyStateFiveFloats sPartyPanePositions = { { 0.0f, 17.0f, 34.0f, 51.0f, 68.0f } };
+// name-guess: length of the experience gauge at the start of each fifth.
+static const CPartyStateFiveFloats sExpGaugeSteps = { { 0.0f, 17.0f, 34.0f, 51.0f, 68.0f } };
 
 // The layout is loaded later.
 CPartyState::CPartyState()
     : mFileHandle(nullptr), mArcResAcc(nullptr), mLayout(nullptr),
       mAnimIn(nullptr), mAnimInfoIn(nullptr),
-      mPanelActive(0), mPanelState(STATE_CLOSED), mIsPartySettled(false), mIsPartyIdle(true), mCur22(nullptr) {
+      mPanelActive(0), mPanelState(STATE_CLOSED), mIsLoaded(false), mIsPartyIdle(true), mCur22(nullptr) {
     mPartySelectIndex = 0;
-    mHighlightIndex = -1;
-    mCloseRequested = false;
-    mIsPartyReady = false;
+    mPickedIndex = -1;
+    mEquipRequested = false;
+    mIsPartyChanged = false;
 }
 
 CPartyState::~CPartyState() {
@@ -57,7 +57,7 @@ void CPartyState::loadLayoutArc() {
 // Steps the state of the page and its animations.
 void CPartyState::advancePanel() {
     if (mPanelActive != 0) {
-        refreshHeader();
+        refreshPlayTime();
         switch (mPanelState) {
         case STATE_OPENING:
             stepOpenAnim();
@@ -78,7 +78,6 @@ void CPartyState::advancePanel() {
 }
 
 // Draws the page and its cursor.
-
 void CPartyState::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mPanelActive != 0) {
         drawLayout(mLayout, drawInfo, 0, 1);
@@ -99,37 +98,36 @@ void CPartyState::term() {
     mMemRegion.deleteRegion();
 }
 
-bool CPartyState::isPartySettled() { return mIsPartySettled; }
+bool CPartyState::isLoaded() { return mIsLoaded; }
 
 bool CPartyState::isPartyIdle() { return mIsPartyIdle; }
 
-bool CPartyState::isPartyReady() { return mIsPartyReady; }
+bool CPartyState::isPartyChanged() { return mIsPartyChanged; }
 
 // Opens the page.
-void CPartyState::setupSelect() {
+void CPartyState::open() {
     if (mPanelState != STATE_CLOSED)
         return;
     mPanelState = STATE_OPENING;
     mIsPartyIdle = false;
-    mCloseRequested = false;
-    rebuildSelect();
+    mEquipRequested = false;
+    refreshMembers();
 }
 
-// Closes the page, with the cancel sound unless it was asked to close.
+// Closes the page, with the cancel sound unless the equipment screen follows.
 void CPartyState::startClose() {
     if (mPanelState == STATE_OPEN) {
         mPanelState = STATE_CLOSING_MEMBERS;
         mIsPartyIdle = false;
         mCur22.HighlightPane(0xff);
-        if (!mCloseRequested) {
+        if (!mEquipRequested) {
             playUISound(6);
         }
     }
 }
 
-// Selection change: wrap the current selection by one step based on the party
-// member count, then run the shared refresh and play the cursor sound.
-void CPartyState::stepSelectBack() {
+// The first three members stand side by side, the others below each other. Up and down move among the others.
+void CPartyState::moveUp() {
     u8 memberCount = getPartyCount();
     s8 s = mPartySelectIndex;
     u8 next = memberCount - 1;
@@ -144,10 +142,8 @@ void CPartyState::stepSelectBack() {
     playUISound(1);
 }
 
-// Selection advance: if the current member index is within the party range,
-// step forward by one (clamping to 3 once it passes the last member), then
-// run the shared refresh and play the confirm sound.
-void CPartyState::stepSelectForward() {
+// After the last member comes the first one of the reserve.
+void CPartyState::moveDown() {
     u8 memberCount = getPartyCount();
     s8 s = mPartySelectIndex;
     u8 next = memberCount - 1;
@@ -162,9 +158,8 @@ void CPartyState::stepSelectForward() {
     playUISound(1);
 }
 
-// Selection page-down / left input: clamp the current member index against
-// the party size (2/3-per-row page clamp), then refresh and cue the cursor.
-void CPartyState::pageDown() {
+// Left: 0, 1, reserve, 2 and back to 0, as far as there are members.
+void CPartyState::moveLeft() {
     u8 memberCount = getPartyCount();
     s8 s = mPartySelectIndex;
     u8 next = memberCount - 1;
@@ -195,9 +190,8 @@ void CPartyState::pageDown() {
     playUISound(1);
 }
 
-// Selection page-up / right input: clamp the current member index against
-// the party size, then refresh and cue the cursor.
-void CPartyState::pageUp() {
+// Right: the way of moveLeft back.
+void CPartyState::moveRight() {
     u8 memberCount = getPartyCount();
     s8 s = mPartySelectIndex;
     u8 next = memberCount - 1;
@@ -220,24 +214,24 @@ void CPartyState::pageUp() {
     playUISound(1);
 }
 
-// Cancel button: asks to close the page. With a picked member it swaps it as confirm does, or lets go of it when the
-// cursor is still on it.
-void CPartyState::cancelSelect() {
-    if ((s8)mHighlightIndex < 0) {
-        mCloseRequested = true;
-        mHighlightIndex = -1;
+// Button A: asks for the equipment screen. With a picked member it swaps the two as pickMember does, or lets go of it
+// when the cursor is still on it.
+void CPartyState::decideMember() {
+    if ((s8)mPickedIndex < 0) {
+        mEquipRequested = true;
+        mPickedIndex = -1;
         refreshCursor();
         playUISound(3);
         return;
     }
-    if ((s8)mHighlightIndex != (s8)mPartySelectIndex) {
+    if ((s8)mPickedIndex != (s8)mPartySelectIndex) {
         if ((s8)mPartySelectIndex == 0) {
-            cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mHighlightIndex));
+            cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPickedIndex));
             if (data->mParam.mNamed == 1) {
                 playUISound(5);
                 return;
             }
-        } else if ((s8)mHighlightIndex == 0) {
+        } else if ((s8)mPickedIndex == 0) {
             cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartySelectIndex));
             if (data->mParam.mNamed == 1) {
                 playUISound(5);
@@ -249,49 +243,48 @@ void CPartyState::cancelSelect() {
         playUISound(0x11);
         return;
     }
-    mHighlightIndex = -1;
+    mPickedIndex = -1;
     refreshCursor();
     playUISound(6);
 }
 
-bool CPartyState::isPartyHighlightSet() {
-    // Whether a member is picked up.
-    return mHighlightIndex >= 0;
+bool CPartyState::isMemberPicked() {
+    return mPickedIndex >= 0;
 }
 
-void CPartyState::clearHighlight() {
-    mHighlightIndex = -1;
+void CPartyState::dropMember() {
+    mPickedIndex = -1;
     refreshCursor();
     playUISound(6);
 }
 
-u8 CPartyState::getHighlightState() {
-    if (mHighlightIndex < 0) return 0;
+u8 CPartyState::getPickState() {
+    if (mPickedIndex < 0) return 0;
     s8 b = mPartySelectIndex;
-    if (mHighlightIndex != b) return 1;
+    if (mPickedIndex != b) return 1;
     return 2;
 }
 
-bool CPartyState::isPartyCloseRequested() { return mCloseRequested; }
+bool CPartyState::isEquipRequested() { return mEquipRequested; }
 
 int CPartyState::getPartySelectIndex() { return mPartySelectIndex; }
 
-// Confirm button: picks the selected member up, or swaps it with the one picked up before.
-void CPartyState::confirmSelect() {
-    if ((s8)mHighlightIndex < 0) {
-        mHighlightIndex = mPartySelectIndex;
+// Button Y: picks the selected member up, or swaps it with the one picked up before.
+void CPartyState::pickMember() {
+    if ((s8)mPickedIndex < 0) {
+        mPickedIndex = mPartySelectIndex;
         refreshCursor();
         playUISound(2);
         return;
     }
-    if ((s8)mHighlightIndex != (s8)mPartySelectIndex) {
+    if ((s8)mPickedIndex != (s8)mPartySelectIndex) {
         if ((s8)mPartySelectIndex == 0) {
-            cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mHighlightIndex));
+            cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPickedIndex));
             if (data->mParam.mNamed == 1) {
                 playUISound(5);
                 return;
             }
-        } else if ((s8)mHighlightIndex == 0) {
+        } else if ((s8)mPickedIndex == 0) {
             cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartySelectIndex));
             if (data->mParam.mNamed == 1) {
                 playUISound(5);
@@ -303,7 +296,7 @@ void CPartyState::confirmSelect() {
         playUISound(0x11);
         return;
     }
-    mHighlightIndex = -1;
+    mPickedIndex = -1;
     refreshCursor();
     playUISound(6);
 }
@@ -349,8 +342,8 @@ void CPartyState::finishClose() {
 void CPartyState::refreshPanel() {
     if (mLayout != nullptr) {
         updatePartyList(0);
-        rebuildSelect();
-        mIsPartySettled = true;
+        refreshMembers();
+        mIsLoaded = true;
         mPanelActive = 1;
         mPartySelectIndex = 0;
     }
@@ -369,12 +362,12 @@ void CPartyState::refreshCursor() {
         mCur22.PlacePaneByIndex(&cursorPos, 3);
         mCur22.HighlightPane(3);
     }
-    if (mHighlightIndex >= 0) {
-        sprintf(buf, "nul_pc%02d", mSlotPanes[mHighlightIndex]);
+    if (mPickedIndex >= 0) {
+        sprintf(buf, "nul_pc%02d", mSlotPanes[mPickedIndex]);
         nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::math::VEC3 slotPos = AccumPaneWorldPos(pane2);
         cursorPos = slotPos;
-        if (mHighlightIndex < 3) {
+        if (mPickedIndex < 3) {
             mCur22.PlacePaneByIndex(&cursorPos, 0);
             mCur22.ShowPane(0, 1);
         } else {
@@ -385,7 +378,7 @@ void CPartyState::refreshCursor() {
 }
 
 // Shows name, level, experience, HP and face of the three front members and the four in reserve.
-void CPartyState::rebuildSelect() {
+void CPartyState::refreshMembers() {
     u8 frontPanes[3] = {1, 2, 3};
     u8 reservePanes[4] = {4, 5, 6, 7};
     memset(mSlotPanes, 0, 7);
@@ -449,9 +442,9 @@ void CPartyState::rebuildSelect() {
         sprintf(pcPaneName, "txt_pc%02dpara705", mSlotPanes[i]);
         LayoutSetTextBoxFmtValue(mLayout, pcPaneName, objectName, nullptr);
         sprintf(pcPaneName, "pic_gage_skl%02d", mSlotPanes[i]);
-        scaleSlotPane(member, pcPaneName);
+        setSkillGauge(member, pcPaneName);
         sprintf(pcPaneName, "pic_gage_exp%02d", mSlotPanes[i]);
-        positionPane((float)exp, (float)levelExp, member, pcPaneName);
+        setExpGauge((float)exp, (float)levelExp, member, pcPaneName);
 
         if (i >= 3) {
             u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", member);
@@ -504,34 +497,34 @@ void CPartyState::rebuildSelect() {
 // Swaps the selected member with the one picked up.
 void CPartyState::swapMembers() {
     cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
-    u8 slotA = (u8)getPartyPcId(mHighlightIndex);
-    party->swapValues(slotA, getPartyPcId(mPartySelectIndex));
+    u8 slotA = (u8)getPartyPcId(mPickedIndex);
+    party->swapMembers(slotA, getPartyPcId(mPartySelectIndex));
     updatePartyList(0);
     cf::CfGameManager::changeLeader(getPartyPcId(0), 0);
-    rebuildSelect();
-    mHighlightIndex = -1;
-    mIsPartyReady = true;
+    refreshMembers();
+    mPickedIndex = -1;
+    mIsPartyChanged = true;
 }
 
 // Shows the play time, up to 999 hours.
-void CPartyState::refreshHeader() {
-    u32 raw = getFrameTimer();
-    u32 t = raw >> 12;
+void CPartyState::refreshPlayTime() {
+    u32 raw = getPlayTime();
+    u32 hours = raw >> 12;
     char buf[8];
-    if (t > 0x63) {
-        sprintf(buf, "%02d", (t > 0x3e7) ? 0x3e7 : t);
+    if (hours > 99) {
+        sprintf(buf, "%02d", (hours > 999) ? 999 : hours);
     } else {
-        sprintf(buf, "%02d", (t > 0x63) ? 0x63 : t);
+        sprintf(buf, "%02d", (hours > 99) ? 99 : hours);
     }
     LayoutSetTextBoxText(mLayout, "txt_othval02", buf, nullptr);
-    CfFrameTimer timer;
-    timer.raw = raw;
-    sprintf(buf, "%02d", (t > 0x3e7) ? 0x3b : timer.sec);
+    CfPlayTime time;
+    time.raw = raw;
+    sprintf(buf, "%02d", (hours > 999) ? 59 : time.minutes);
     LayoutSetTextBoxText(mLayout, "txt_othval03", buf, nullptr);
 }
 
-// Moves the bar of a member to the share of its skill points in the cost of the next skill.
-void CPartyState::scaleSlotPane(u16 memberIdx, const char* paneName) {
+// Length of the skill gauge of a member: its skill points as a share of the cost of the next skill.
+void CPartyState::setSkillGauge(u16 memberIdx, const char* paneName) {
     cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(memberIdx);
     cf::CActorParamStatusTable* table = &data->mStatusTable;
     u32 required = 0;
@@ -564,8 +557,8 @@ void CPartyState::scaleSlotPane(u16 memberIdx, const char* paneName) {
     }
 }
 
-// Moves a pane along its bar: `value` of `max`.
-void CPartyState::positionPane(float value, float max, u32 member, const char* name) {
+// Length of the experience gauge, which has five parts with gaps: `value` of `max`.
+void CPartyState::setExpGauge(float value, float max, u32 member, const char* name) {
     bool valid = false;
     if (value && max) {
         valid = true;
@@ -574,7 +567,7 @@ void CPartyState::positionPane(float value, float max, u32 member, const char* n
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
     if (pane != nullptr) {
         u8 idx = 10.0f * ratio * 0.5f;
-        CPartyStateFiveFloats table = sPartyPanePositions;
+        CPartyStateFiveFloats table = sExpGaugeSteps;
         float width = 14.0f * ratio + table.f[idx];
         nw4r::lyt::Size paneSize = pane->GetSize();
         paneSize.width = width;
@@ -638,7 +631,7 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
             sprintf(paneName, "txt_pc%02dpara704", i);
             LayoutSetTextBoxFmtValue(mLayout, paneName, thirdLabel, nullptr);
         }
-        refreshHeader();
+        refreshPlayTime();
         char* moneyUnit = BdatGetStrByTableKey("MNU_party", "name", 8);
         char moneyText[0x20];
         sprintf(moneyText, "%d%s", CItemBlock::getMoney(), moneyUnit);

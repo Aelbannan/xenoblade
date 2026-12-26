@@ -23,12 +23,12 @@ void CScnFilterMan::appendFilter(CScnFilter* filter) {
     mFilterList.push_back(filter);
 }
 
-// Remove `filter`. While update() walks the list (mFlags bit 0) the removal
+// Remove `filter`. While update() walks the list (FLAG_WALKING) the removal
 // is queued on mRemoveList instead.
 void CScnFilterMan::removeFilter(CScnFilter* filter) {
     reslist<CScnFilter*>::iterator it = std::find(mFilterList.begin(), mFilterList.end(), filter);
     if (it != mFilterList.end()) {
-        if (!mFlags.test(1)) {
+        if (!mFlags.test(FLAG_WALKING)) {
             mFilterList.erase(it);
         } else {
             mRemoveList.push_back(it);
@@ -37,13 +37,13 @@ void CScnFilterMan::removeFilter(CScnFilter* filter) {
 }
 
 void CScnFilterMan::update() {
-    mFlags.set(1);
+    mFlags.set(FLAG_WALKING);
     for (reslist<CScnFilter*>::iterator it = mFilterList.begin(); it != mFilterList.end(); it++) {
-        if (!(*it)->isUpdateEnabled()) {
+        if (!(*it)->isUpdateDisabled()) {
             (*it)->updateTime(mScene);
         }
     }
-    mFlags.reset(1);
+    mFlags.reset(FLAG_WALKING);
 
     for (reslist<reslist<CScnFilter*>::iterator>::iterator it = mRemoveList.begin(); it != mRemoveList.end(); it++) {
         mFilterList.erase(*it);
@@ -51,8 +51,8 @@ void CScnFilterMan::update() {
     mRemoveList.clear();
 }
 
-// Bubble sort by state, lowest first.
-void CScnFilterMan::sortByState() {
+// Bubble sort by priority, lowest first.
+void CScnFilterMan::sortByPriority() {
     bool swapped;
     do {
         swapped = false;
@@ -62,7 +62,7 @@ void CScnFilterMan::sortByState() {
             if (next == mFilterList.end()) {
                 break;
             }
-            if ((*it)->getState() > (*next)->getState()) {
+            if ((*it)->getPriority() > (*next)->getPriority()) {
                 CScnFilter* later = *next;
                 *next = *it;
                 *it = later;
@@ -78,10 +78,10 @@ void CScnFilterMan::preRender() {
     }
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CDeviceGX::getCacheInstance()->setBlend(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 1);
-    sortByState();
+    sortByPriority();
 
     for (reslist<CScnFilter*>::iterator it = mFilterList.begin(); it != mFilterList.end(); it++) {
-        if ((*it)->isRenderEnabled()) {
+        if ((*it)->isDrawEnabled()) {
             (*it)->drawFilter(mScene);
         }
     }

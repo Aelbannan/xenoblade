@@ -142,11 +142,11 @@ void CVision::update() {
         el.mTimeLeft -= (1.0f / 30.0f) * gmScene->getFrameDelta();
         if (el.mTimeLeft <= 0.0f) {
             switch (el.mTile) {
-            case 1: CMenuVision::driveUpdate(CMenuVision::PICTURE_ATTACKER); sub->mFlags |= cf::CVisionSub::VISION_TILE_1_TURNED; break;
-            case 2: CMenuVision::driveUpdate(CMenuVision::PICTURE_ARTS); sub->mFlags |= cf::CVisionSub::VISION_TILE_2_TURNED; break;
-            case 3: CMenuVision::driveUpdate(CMenuVision::PICTURE_TARGET); sub->mFlags |= cf::CVisionSub::VISION_TILE_3_TURNED; break;
-            case 4: CMenuVision::driveUpdate(CMenuVision::PICTURE_DAMAGE); sub->mFlags |= cf::CVisionSub::VISION_TILE_4_TURNED; break;
-            case 5: CMenuVision::driveUpdate(CMenuVision::PICTURE_TIME); sub->mFlags |= cf::CVisionSub::VISION_TILE_5_TURNED; break;
+            case 1: CMenuVision::showPictures(CMenuVision::PICTURE_ATTACKER); sub->mFlags |= cf::CVisionSub::VISION_TILE_1_TURNED; break;
+            case 2: CMenuVision::showPictures(CMenuVision::PICTURE_ARTS); sub->mFlags |= cf::CVisionSub::VISION_TILE_2_TURNED; break;
+            case 3: CMenuVision::showPictures(CMenuVision::PICTURE_TARGET); sub->mFlags |= cf::CVisionSub::VISION_TILE_3_TURNED; break;
+            case 4: CMenuVision::showPictures(CMenuVision::PICTURE_DAMAGE); sub->mFlags |= cf::CVisionSub::VISION_TILE_4_TURNED; break;
+            case 5: CMenuVision::showPictures(CMenuVision::PICTURE_TIME); sub->mFlags |= cf::CVisionSub::VISION_TILE_5_TURNED; break;
             }
             mTileTimers.erase(i);
             i--;
@@ -162,7 +162,7 @@ void CVision::update() {
         // The clock ticks once a second while the vision can be changed.
         if (isState(&CVision::watchChanges)) {
             if ((int)mPrevTime != (int)mTime) {
-                cf::CfSoundMan::playActorSound(0, 0x1c1, 0, 0,
+                cf::CfSoundMan::playSound(0, 0x1c1, 0, 0,
                                                0.6f);
             }
         }
@@ -193,9 +193,9 @@ inline void CVision::showStill() { // name-guess
         env->mMonochrome = 1;
     }
     this->createEffect(1);
-    cf::CfSoundMan::applyFxSendAll(0, 0x2, 0.5f);
-    cf::CfSoundMan::applyFxSendAll(1, 0x0, 0.5f);
-    cf::CCharVoiceMan::releaseVoices(1);
+    cf::CfSoundMan::applyFxSendAll(0, FxSoundSlot::FX_DELAY, 0.5f);
+    cf::CfSoundMan::applyFxSendAll(1, FxSoundSlot::FX_REVERB, 0.5f);
+    cf::CCharVoiceMan::setVoicePause(1);
     setState(&CVision::showAttacker);
 }
 
@@ -223,7 +223,7 @@ void CVision::stopTime() {
     }
     if (isStateTimeReached(0.5f)) {
         this->createEffect(0);
-        cf::CfSoundMan::playActorSound(0, 0x1be, 0, 0, 0.6f);
+        cf::CfSoundMan::playSound(0, 0x1be, 0, 0, 0.6f);
     }
     if (isStateTimeReached(getFrameTime(25.0f))) {
         {
@@ -269,7 +269,7 @@ void CVision::waitZeal() {
                 cf::CBattleManager::TIME_SCALE_ACTORS);
         }
         if (isStateTimeReached(1.0f)) {
-            CUICfManager::queueZealMenu(5, 1.0f);
+            CUICfManager::createZealMenu(5, 1.0f);
         }
         if (sub->mFlags & cf::CVisionSub::VISION_ZEAL_DONE) {
             setState(&CVision::stopTimeAfterZeal);
@@ -311,7 +311,7 @@ void CVision::stopTimeAfterZeal() {
     }
     if (isStateTimeReached(0.5f)) {
         this->createEffect(0);
-        cf::CfSoundMan::playActorSound(0, 0x1be, 0, 0, 0.6f);
+        cf::CfSoundMan::playSound(0, 0x1be, 0, 0, 0.6f);
         cf::CfGameManager::createFollowCamera(0, 0, 0);
     }
     if (isStateTimeReached(getFrameTime(25.0f))) {
@@ -383,7 +383,7 @@ void CVision::showAttacker() {
         if (sub->mFlags & cf::CVisionSub::VISION_FATAL) {
             cf::CfGameManager::createPlayerCamera(0x26, 0);
         }
-        cf::CfSoundMan::playActorSound(0, 0x1bf, 0, 0, 0.6f);
+        cf::CfSoundMan::playSound(0, 0x1bf, 0, 0, 0.6f);
     }
     if (isStateTimeReached(0.0f)) {
         actor->setActSpeed(1.0f);
@@ -407,7 +407,7 @@ void CVision::showAttacker() {
         }
     }
     if (isStateTimeReached(getFrameTime(10.0f))) {
-        CMenuVision::driveUpdate(CMenuVision::PICTURE_ATTACKER);
+        CMenuVision::showPictures(CMenuVision::PICTURE_ATTACKER);
     }
     if (actor->readActionScale() == 0.0f) {
         setState(&CVision::showArts);
@@ -429,7 +429,7 @@ void CVision::showArts() {
             cf::CBattleManager::TIME_SCALE_VISION_EFFECTS);
     }
     if (isStateTimeReached(getFrameTime(5.0f))) {
-        CMenuVision::driveUpdate(CMenuVision::PICTURE_ARTS);
+        CMenuVision::showPictures(CMenuVision::PICTURE_ARTS);
     }
     if (isStateTimeReached(0.5f)) {
         setState(&CVision::showTarget);
@@ -440,7 +440,7 @@ void CVision::showArts() {
 
 void CVision::showTarget() {
     if (isStateTimeReached(getFrameTime(10.0f))) {
-        CMenuVision::driveUpdate(CMenuVision::PICTURE_TARGET);
+        CMenuVision::showPictures(CMenuVision::PICTURE_TARGET);
     }
     if (isStateTimeReached(getFrameTime(40.0f))) {
         setState(&CVision::playAttack);
@@ -539,7 +539,7 @@ void CVision::showDamage() {
         }
     }
     if (isStateTimeReached(0.0f)) {
-        CMenuVision::driveUpdate(CMenuVision::PICTURE_DAMAGE);
+        CMenuVision::showPictures(CMenuVision::PICTURE_DAMAGE);
     }
     if (isStateTimeReached(0.415f)) {
         if (isLastHit) {
@@ -589,7 +589,7 @@ void CVision::showTime() {
             seconds = 300.0f;
         }
         sub->mTimeMax = seconds;
-        CMenuVision::driveUpdate(CMenuVision::PICTURE_TIME);
+        CMenuVision::showPictures(CMenuVision::PICTURE_TIME);
     }
     if (isStateTimeReached(getFrameTime(10.0f))) {
         setState(&CVision::restoreBattle);
@@ -602,8 +602,8 @@ void CVision::showTime() {
 void CVision::restoreBattle() {
     if (isStateTimeReached(0.0f)) {
         this->createEffect(2);
-        cf::CfSoundMan::stopSlotByMode(0, 0x1bf, 0);
-        cf::CfSoundMan::playActorSound(0, 0x1c0, 0, 0, 0.6f);
+        cf::CfSoundMan::stopSound(0, 0x1bf, 0);
+        cf::CfSoundMan::playSound(0, 0x1c0, 0, 0, 0.6f);
     }
     if (isStateTimeReached(getFrameTime(10.0f))) {
         {
@@ -734,7 +734,7 @@ void CVision::carryOut() {
 
         // The tiles turn one after another; the first one only when it is not turning already.
         f32 t = 0.5f;
-        if (!CMenuVision::isSlotAnimating(CMenuVision::PICTURE_ATTACKER)) {
+        if (!CMenuVision::isPictureShown(CMenuVision::PICTURE_ATTACKER)) {
             this->mTileTimers.push_back(CVisionTileTimer(1, t, 0));
             t += 0.5f;
         }
@@ -794,7 +794,7 @@ int CVision::tryStart(cf::CfObjectActor* obj, cf::CActorMove* move) {
     if (obj->isDead()) {
         return 0;
     }
-    if (CActParamAnim::getAnimGate() != 0) {
+    if (CActParamAnim::isVisionForbidden() != 0) {
         return 0;
     }
     if (CBattleManager::getInstance()->isChainActive()) {
@@ -949,7 +949,7 @@ int CVision::start(cf::CfObjectActor* visionActor, cf::CfObjectActor* target) {
     if (arts->mFlags & cf::CAttackParam::ARTS_FLAG_FATAL_VISION) {
         sub->mFlags |= cf::CVisionSub::VISION_FATAL;
         setGameFlag(0x30e3, 0);
-        CFlagBuffer::build(0x375)->forget();
+        CQuestData::loadById(0x375)->forget();
     }
     if (visionActor->mKindFlags & cf::CfObject::KIND_ENE) {
         u16 dataIndex = visionActor->mDataIndex;
@@ -979,7 +979,7 @@ int CVision::start(cf::CfObjectActor* visionActor, cf::CfObjectActor* target) {
     this->mPrevTime = 0.0f;
     gCfTPlayClockFlags |= PLAY_CLOCK_PAUSED;
     gmGameFlags |= GAME_FLAG_VISION_EVENT;
-    cf::CCharVoiceMan::pushFreshSoundNode(visionActor, target);
+    cf::CCharVoiceMan::enqueueVisionStartVoice(visionActor, target);
     if (sub->mFlags & cf::CVisionSub::VISION_ZEAL) {
         setState(&CVision::waitZeal);
     } else {
@@ -1076,7 +1076,7 @@ void CVision::restoreActors() {
     sub->mArts->mCastLeft = 3.0f;
     cf::CfSoundMan::clearFxEffect(0, 0);
     cf::CfSoundMan::clearFxEffect(1, 0);
-    cf::CCharVoiceMan::releaseVoices(0);
+    cf::CCharVoiceMan::setVoicePause(0);
 
     // The effects of the attack that was shown, not those of the vision itself (visionEffectClassTable).
     CfEnumListHolder vdlist2;
@@ -1122,7 +1122,7 @@ void CVision::end(int releaseFx) {
     }
     CBattleManager::getInstance()->applyTimeScale(1.0f, cf::CBattleManager::TIME_SCALE_MAP_OBJECTS |
         cf::CBattleManager::TIME_SCALE_ACTORS | cf::CBattleManager::TIME_SCALE_EFFECT_TASK);
-    CMenuVision::resetSlots(0);
+    CMenuVision::brightOut(0);
     if (sub != nullptr) {
         cf::CfObjectActor* visionActor = getObjectActor(findObjectById(sub->mActorId));
         cf::CfObjectActor* target = getObjectActor(findObjectById(sub->mTargetId));
@@ -1145,7 +1145,7 @@ void CVision::end(int releaseFx) {
     this->mTime = 0.0f;
     cf::CfSoundMan::clearFxEffect(0, 0);
     cf::CfSoundMan::clearFxEffect(1, 0);
-    cf::CCharVoiceMan::releaseVoices(0);
+    cf::CCharVoiceMan::setVoicePause(0);
     gCfTPlayClockFlags &= ~PLAY_CLOCK_PAUSED;
     gmGameFlags &= ~GAME_FLAG_VISION_EVENT;
     setState(nullptr);
@@ -1172,7 +1172,7 @@ void CVision::createEffect(int index) {
         return;
     }
     CfObjectEff* eff =
-        CTaskGameEff::bindIndexedEffect(visionEffectClassTable[index].mFirst, nullptr);
+        CTaskGameEff::createCasterEffect(visionEffectClassTable[index].mFirst, nullptr);
     *slot = eff;
     if (eff != nullptr) {
         eff->mListener = this;
@@ -1256,9 +1256,9 @@ void CVision::applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
     }
     if (mode != 0) {
         if (voiceEnabled != 0) {
-            cf::CCharVoiceMan::enqueuePendingActionVoice(mode, voiceActor, visionActor);
+            cf::CCharVoiceMan::enqueueVisionBreakVoice(mode, voiceActor, visionActor);
         }
-        advanceAwardTiers(mode);
+        countVisionChange(mode);
     }
 
     // Each degree includes the lower ones, so the cases fall through. The tension changes only once.
@@ -1267,14 +1267,14 @@ void CVision::applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         return;
     case CHANGE_DEAD:
         slot->mFlags |= cf::CVisionSub::VISION_ATTACKER_DEAD;
-        CMenuVision::restartSlots(CMenuVision::PICTURE_ATTACKER);
+        CMenuVision::breakPictures(CMenuVision::PICTURE_ATTACKER);
         slot->reset();
         CBattleManager::getInstance()->mPartyGauge.addClamped(0);
         CBattleManager::getInstance()->applyTensionEvent(visionActor, nullptr, cf::CBattleManager::TENSION_EVENT_VISION_DEAD, 0);
         engaged = 1;
     case CHANGE_STOPPED:
         slot->mFlags = (slot->mFlags | cf::CVisionSub::VISION_ATTACKER_STOPPED) & ~cf::CVisionSub::VISION_TILE_2_TURNED;
-        CMenuVision::restartSlots(CMenuVision::PICTURE_ARTS);
+        CMenuVision::breakPictures(CMenuVision::PICTURE_ARTS);
         if (engaged == 0) {
             CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->applyTensionEvent(visionActor, nullptr, cf::CBattleManager::TENSION_EVENT_VISION_STOPPED, 0);
@@ -1282,7 +1282,7 @@ void CVision::applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         }
     case CHANGE_TARGET:
         slot->mFlags = (slot->mFlags | cf::CVisionSub::VISION_NEW_TARGET) & ~cf::CVisionSub::VISION_TILE_3_TURNED;
-        CMenuVision::restartSlots(CMenuVision::PICTURE_TARGET);
+        CMenuVision::breakPictures(CMenuVision::PICTURE_TARGET);
         if (engaged == 0) {
             CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->applyTensionEvent(visionActor, nullptr, cf::CBattleManager::TENSION_EVENT_VISION_TARGET, 0);
@@ -1294,7 +1294,7 @@ void CVision::applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         }
     case CHANGE_DAMAGE:
         slot->mFlags = (slot->mFlags | cf::CVisionSub::VISION_NEW_DAMAGE) & ~cf::CVisionSub::VISION_TILE_4_TURNED;
-        CMenuVision::restartSlots(CMenuVision::PICTURE_DAMAGE);
+        CMenuVision::breakPictures(CMenuVision::PICTURE_DAMAGE);
         if (slot->mMove.mFlags[1].flags & cf::CActorMove::MOVE_DEFEATED) {
             slot->mFlags |= cf::CVisionSub::VISION_TARGET_DIES;
         } else {
@@ -1311,7 +1311,7 @@ void CVision::applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
     case CHANGE_WENT_DOWN:
         slot->mFlags = ((slot->mFlags | cf::CVisionSub::VISION_WENT_DOWN) & ~cf::CVisionSub::VISION_TILE_5_TURNED) |
             cf::CVisionSub::VISION_CHANGED;
-        CMenuVision::restartSlots(CMenuVision::PICTURE_TIME);
+        CMenuVision::breakPictures(CMenuVision::PICTURE_TIME);
         if (engaged == 0) {
             CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->applyTensionEvent(visionActor, nullptr, cf::CBattleManager::TENSION_EVENT_VISION_DOWN, 0);
@@ -1471,11 +1471,11 @@ void CVision::checkChanges(cf::CfObjectActor* actor, const cf::CBattleStateEntry
                     // a tile still turns
                 } else {
                     if (!(flags & cf::CVisionSub::VISION_TIME_OVER)) {
-                        CMenuVision::resetSlots(0);
+                        CMenuVision::brightOut(0);
                         p->mFlags |= cf::CVisionSub::VISION_TIME_OVER;
                         if (p->mFlags & cf::CVisionSub::VISION_FATAL) {
                             setGameFlag(0x30e3, 0);
-                            CFlagBuffer::build(0x375)->forget();
+                            CQuestData::loadById(0x375)->forget();
                         }
                     }
                     continue;

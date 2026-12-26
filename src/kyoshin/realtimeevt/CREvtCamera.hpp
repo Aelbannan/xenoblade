@@ -6,7 +6,6 @@
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
-
 namespace nw4r {
 namespace g3d {
 struct ChrAnmResult;
@@ -27,7 +26,7 @@ public:
     virtual void releasePrevAnim();
     virtual CScnItemModel* getModel();
     virtual void updateFrame();  // per-frame update from the scene model animation
-    void setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeqCamBind* bind);
+    void setEventData(nw4r::g3d::ResFileData* eventData, const EvtSeqCamBind* bind);
 
     bool isLodHidden(s16 lodId) {
         for (s32 j = 0; j < (s32)mHiddenLodCount; j++) {
@@ -40,9 +39,9 @@ public:
 
     static void hideLods(int hide);
     static void showLods();
-    // State of the running event's camera (0 when no event runs).
+    // State of the running event's camera; there must be one.
     static bool hasNoEnvLight();
-    static u32 followsEvent();
+    static u32 isSameShot();
     static bool isMonochrome();
     static u32 hidesMpf();
     static u32 hidesMpfPaint();
@@ -66,7 +65,7 @@ public:
     /* 0x9C */ s32 mMonoRgb;
     /* 0xA0 */ s32 mEnvLight;
     /* 0xA4 */ u8 mHasMatrix;                 // the animation has set the matrices
-    /* 0xA5 */ u8 mFollowsEvent;              // the bind entry's mFlags
+    /* 0xA5 */ u8 mIsSameShot;              // name-guess: the step goes on from the one before without a cut
     /* 0xA6 */ s16 mHideLods[128];            // LOD object ids
     /* 0x1A6 */ s16 mShowLods[128];
     /* 0x2A8 */ u32 mHideLodCount;
@@ -83,7 +82,6 @@ public:
 };
 
 } // namespace cf
-
 
 using cf::CREvtCamera;
 

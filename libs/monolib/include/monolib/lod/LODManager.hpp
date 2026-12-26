@@ -25,85 +25,81 @@ class ScnGroup;
 
 namespace LOD {
 
-/** One g3d object slot of the sub-manager (0xC bytes). */
-struct LODG3dSlot {
+/** A model that is placed as an element. */
+struct LODModelSlot {
     // name-guess
     enum Flag {
         FLAG_USED = 0x1,    // asked for in this frame
         FLAG_REMOVED = 0x4  // out of the scene, destroyed in the next frame
     };
 
-    /* 0x00 */ nw4r::g3d::ScnMdl* mObject; // g3d model (bindModelToSlot)
+    /* 0x00 */ nw4r::g3d::ScnMdl* mObject; // g3d model (showModelInSlot)
     /* 0x04 */ s32 mId;                    // -1 while the slot is free
     /* 0x08 */ u16 field_0x08;             // (only ever cleared)
     /* 0x0A */ u16 mFlags;                 // Flag
 };
 
-/** One child-manager slot of the sub-manager (0xC bytes). */
-struct LODChildEntry {
+/** A block in use. */
+struct LODBlockSlot {
     // name-guess
     enum Flag {
         FLAG_USED = 0x1  // asked for in this frame
     };
 
-    /* 0x00 */ nw4r::g3d::ResFile mResFile; // child resource file data
+    /* 0x00 */ nw4r::g3d::ResFile mResFile; // textures of the block
     /* 0x04 */ LODBlockHeader* mBlock;      // loaded block
-    /* 0x08 */ s16 mId;                     // element id (-1 while the slot is free)
+    /* 0x08 */ s16 mId;                     // block index (-1 while the slot is free)
     /* 0x0A */ u16 mFlags;                  // Flag
 };
 
-/** Per-child GX light block of the sub-manager (0x28C bytes). */
-struct LODChildLight {
-    /* 0x000 */ GXLightObj mLightObjs[8];  // light objects loaded per slot
-    /* 0x200 */ ml::CCol4  mSlotColors[8];   // per-slot light colour, scaled by its intensity
-    /* 0x280 */ s32        mSlotCount;     // slots in use
-    /* 0x284 */ u32        mUsedMask;      // per-slot bound mask
-    /* 0x288 */ u32        mDoneMask;      // per-slot initialised mask
+/** The lights of one slot of CLightEnv (see sLodLightGroupTable). */
+struct LODLightGroup {
+    /* 0x000 */ GXLightObj mLightObjs[8];
+    /* 0x200 */ ml::CCol4  mLightColors[8];   // light colours, scaled by their intensity
+    /* 0x280 */ s32        mLightCount;
+    /* 0x284 */ u32        mScaledMask;      // lights that LODElemDesc::mLightScale scales: all but point and spot lights
+    /* 0x288 */ u32        mLightMask;      // GXLightID of all lights
 };
 
 /**
- * g3d sub-manager of a LOD manager, embedded at LODManager +0x0CC
- * (0x978 bytes, no vtable of its own).
- *
- * It owns the scene group that holds the manager's g3d objects, the sixteen
- * child-manager slots, the three per-child GX light blocks and the shared
- * light object/scale the LOD light pass reloads every frame.
+ * Models, blocks and lights of an LODManager: the models that are placed as elements,
+ * with the scene group that holds them, the blocks in use, and the lights that shine on
+ * the map.
  */
 class LODG3dMgr {
 public:
     LODG3dMgr() {
         mGroup = nullptr;
-        for (int i = 0; i < 16; i++) mChildren[i].mBlock = nullptr;
+        for (int i = 0; i < 16; i++) mBlocks[i].mBlock = nullptr;
         for (int i = 0; i < 16; i++) mSlots[i].mObject = nullptr;
     }
 
-    // Tear down the g3d slots and unlink the child elements from `sub`.
-    void teardownSubEntries(LODMemMan* sub);
+    void removeUnused(LODMemMan* memMan);
     void destroyAllG3dObjects();
-    void notifyG3dManager(CScn* scene);
-    void initSceneGroup(nw4r::g3d::ResFileData* resFile, CScn* scene);
-    void resetChildMasks();
+    void removeFromScene(CScn* scene);
+    void setup(nw4r::g3d::ResFileData* resFile, CScn* scene);
+    void clearLights();
     void resetLightColor();
     void setLightScale(s16 value);
     void initLightScales();
-    void reloadChildGxLights(int childIdx);
-    void registerChildSlot(CLight* light, const f32 mtx[3][4], int index);
+    void loadLights(int group);
+    void addLight(CLight* light, const f32 viewMtx[3][4], int group);
 
-    // Model/resource slot binding (LODManager.cpp).
-    int bindResMdl(CScn* scene, u32 mdlIdx, u32 elem, const LODElemDesc* desc);
-    s32 acquireResFileSlot(LODMemMan* pool, s32 id, s32* out);
-    int bindModelToSlot(CScn* scene, nw4r::g3d::ResFile* resFile, u32 id,
+
+    int showModel(CScn* scene, u32 mdlIdx, u32 elem, const LODElemDesc* desc);
+    s32 acquireBlock(LODMemMan* memMan, s32 id, s32* outSlot);
+    int showModelInSlot(CScn* scene, nw4r::g3d::ResFile* resFile, u32 id,
                         int mdlIdx, const LODElemDesc* desc);
 
-    /* 0x000 */ nw4r::g3d::ScnGroup* mGroup;   // scene group holding the objects
-    /* 0x004 */ nw4r::g3d::ResFile mResFile;   // bound g3d resource file
-    /* 0x008 */ LODChildEntry mChildren[16];   // 0x008..0x0C8
-    /* 0x0C8 */ LODG3dSlot mSlots[16];         // 0x0C8..0x188
-    /* 0x188 */ LODChildLight mChildLights[3]; // 0x188..0x92C
-    /* 0x92C */ GXLightObj mLight;             // shared light object
-    /* 0x96C */ f32 mLightScale;               // base light scale
-    /* 0x970 */ f32 mStoredLightScale;         // scale of the last reload
-    /* 0x974 */ s32 mLastChildIdx;             // child bound to the light
+    /* 0x000 */ nw4r::g3d::ScnGroup* mGroup;   // holds the models
+    /* 0x004 */ nw4r::g3d::ResFile mResFile;   // models of the file
+    /* 0x008 */ LODBlockSlot mBlocks[16];   // 0x008..0x0C8
+    /* 0x0C8 */ LODModelSlot mSlots[16];         // 0x0C8..0x188
+    /* 0x188 */ LODLightGroup mLightGroups[3]; // 0x188..0x92C
+    /* 0x92C */ GXLightObj mLight;             // only its colour is ever set
+    /* 0x96C */ f32 mLightScale;               // of the element that is drawn
+    /* 0x970 */ f32 mLoadedLightScale;         // scale the lights are loaded with
+    /* 0x974 */ s32 mLoadedGroup;             // light group that is loaded, -1: none
 };
 
 /**
@@ -117,12 +113,12 @@ public:
         FLAG_ENABLED = 0x1,
         FLAG_DRAW = 0x2,
         FLAG_READY = 0x4,              // the file is set up
-        FLAG_PAUSED = 0x8,
+        FLAG_PAUSED = 0x8,             // neither animated nor drawn
         FLAG_NO_SWING = 0x10,          // only read
         FLAG_NO_HIDDEN_TEST = 0x20,    // no test against the collision; only read
         FLAG_RED_ONLY = 0x40,          // draws red in all colour channels
-        FLAG_UPDATED = 0x80,           // updateLodTick has run
-        FLAG_LOOK = 0x100,             // an alternative look is shown
+        FLAG_UPDATED = 0x80,           // update has run
+        FLAG_WEATHER = 0x100,          // weather A or B is shown
         FLAG_FADE_IN = 0x200,          // fadeElements
         FLAG_FADE_OUT = 0x400,
         FLAG_PALETTE_MODEL = 0x800,    // has mPaletteModel
@@ -144,53 +140,53 @@ public:
     LODManager();
     ~LODManager();
 
-    void initElementBuffers(u32 handle, u32 size);
+    void allocFileBuffer(u32 handle, u32 size);
 
-    void rebuildFromSharedBuffer(LODFileHeader* file);
-    bool resetAndReload(LODFileHeader* file, CScn* scene);
-    void resetFrameFields();
-    void clearManagers();
-    void teardownG3dObjects(int forgetFile);
-    void updateLodTick();
-    void updateLodLayersForView(const nw4r::math::MTX34* viewMtx, f32 scale);
-    void updateSubViewFrame(const nw4r::math::MTX34* viewMtx, int opaque);
+    void setupFile(LODFileHeader* file);
+    bool openFile(LODFileHeader* file, CScn* scene);
+    void clear();
+    void releaseAll();
+    void closeFile(int forgetFile);
+    void update();
+    void updateView(const nw4r::math::MTX34* viewMtx, f32 fovy);
+    void draw(const nw4r::math::MTX34* viewMtx, int opaque);
     void setRunning(int running);
-    void attachSceneObjects(CScnItem* item);
-    void setLodScaleAndRefresh(float scale);
+    void setPaletteModel(CScnItem* item);
+    void setColiLeadFrames(float frames);
     void setTime(u32 hour, u32 minute, u32 second);
     void showElements(int id);
     void hideElements(int id);
-    void setElementsVisible(int id, int flag);
+    void setElementsVisible(int id, int visible);
     bool isElementVisible(int id);
     void setElementAlpha(int id, f32 value);
-    void fadeElements(f32 val, int id, int flag);
-    void setElementLoop(int id, int flag);
-    void setElementFrame(int id, f32 value);
+    void fadeElements(f32 frames, int id, int show);
+    void setElementLoop(int id, int loop);
+    void setElementFrame(int id, f32 frame);
     void setElementLastFrame(int id);
     f32 getElementFrame(int id);
-    void setElementPlaying(int id, int flag);
-    void setElementReverse(int id, int flag);
-    void setElementGroup(int id, int value);
+    void setElementPlaying(int id, int playing);
+    void setElementReverse(int id, int reverse);
+    void setElementGroup(int id, int group);
     u16 getElementGroup(int id);
-    void setElementEndFrame(int id, f32 value);
+    void setElementEndFrame(int id, f32 frame);
     f32 getElementEndFrame(int id);
     void updateElement(int id);
     void setPlaySpeed(float speed);
     float getPlaySpeed();
-    void configureFadeMode(int mode, int value, f32 fadeTime);
-    void setVariation(int type);
-    void updateViewLayers(LODBoxElem* boxes);
-    void updateBoxElement(LODBoxElem* box);
+    void setWeather(int enable, int weather, f32 fadeFrames);
+    void setWind(int wind);
+    void linkVisibleElements(LODBoxElem* root);
+    void linkBox(LODBoxElem* box);
     void linkBoxElements(u16 count, const LODTypedElem* list);
-    void updateElementsByDesc();
-    void refreshPaletteBinding();
+    void linkAnimElements();
+    void findNamedTextures();
     void unlinkElement(LODElem* elem);
-    void linkElementToChains(LODElem* elem, u16 id, const ml::CVec3* v);
-    void rebuildElementChains(int count);
+    void linkElementToChains(LODElem* elem, u16 typeIndex, const ml::CVec3* delta);
+    void joinTypeChains(int typeCount);
     void updateElementAnim(LODElem* elem);
     void updateAnimElements();
-    void bindLodChildren(const nw4r::math::MTX34* viewMtx);
-    static void dispatchViewUpdate(nw4r::g3d::ScnProc* proc, bool opa);
+    void collectLights(const nw4r::math::MTX34* viewMtx);
+    static void drawOpaqueProc(nw4r::g3d::ScnProc* proc, bool opa);
 
 public:
     /* 0x000 */ nw4r::g3d::ResFile mResFile;  // textures of the file
@@ -204,9 +200,9 @@ public:
     /* 0x020 */ ml::CVec3 mViewPos;  // camera position
     /* 0x02C */ ml::CVec3 mViewDir;  // camera direction
     /* 0x038 */ f32 mViewDirInvLenSq;  // 1 / (length of mViewDir)^2
-    /* 0x03C */ LODElem* mHeadClr[3];  // draw chains of the elements of the file
-    /* 0x048 */ LODElem* mHeadSet[3];  // draw chains of the elements in blocks
-    /* 0x054 */ LODElem* mShrinkElems[2];  // elements that fade (fadeElements)
+    /* 0x03C */ LODElem* mFileChains[3];  // draw chains of the elements of the file
+    /* 0x048 */ LODElem* mBlockChains[3];  // draw chains of the elements in blocks
+    /* 0x054 */ LODElem* mFadeElems[2];  // elements whose bloom part fades (fadeElements)
     /* 0x05C */ LODFileHeader* mFile;
     /* 0x060 */ LODBoxElem* mBoxes;
     /* 0x064 */ u32* mSeenBits;  // elements already handled in this view
@@ -215,11 +211,11 @@ public:
     /* 0x070 */ u32 mTypeFlags;  // flags of all types in view
     /* 0x074 */ f32 mConeSlope;  // view cone
     /* 0x078 */ f32 mConeRadiusScale;
-    /* 0x07C */ f32 mPlaySpeed;  // play speed
+    /* 0x07C */ f32 mPlaySpeed;
     /* 0x080 */ f32 mFrameStep;  // frames to advance
-    /* 0x084 */ f32 mFadeSpeed;  // of mChannels
-    /* 0x088 */ f32 mShrinkFrame;  // frames of the fade so far
-    /* 0x08C */ f32 mShrinkFrames;  // length of the fade
+    /* 0x084 */ f32 mWeatherFadeSpeed;  // of mWeatherAlphas
+    /* 0x088 */ f32 mFadeFrame;  // frames of the fade so far
+    /* 0x08C */ f32 mFadeFrames;  // length of the fade
     /* 0x090 */ LODElemDesc* mElemDescs;
     /* 0x094 */ LODTypeDesc* mTypes;
     /* 0x098 */ LODColiRecord* mColiRecords;
@@ -229,15 +225,15 @@ public:
     /* 0x0A8 */ nw4r::g3d::ScnProc* mOpaProc;
     /* 0x0AC */ nw4r::g3d::ScnProc* mXluProc;
     /* 0x0B0 */ nw4r::g3d::ResTexPlttInfo* mTexPlttInfos;  // per name of LODTexNameGroup
-    /* 0x0B4 */ CScnItem* mPaletteModel;             // model item whose palette is bound (attachSceneObjects)
+    /* 0x0B4 */ CScnItem* mPaletteModel;             // model whose textures replace the named ones (setPaletteModel)
     /* 0x0B8 */ u16 mHour;  // time of day
     /* 0x0BA */ u16 mMinute;
     /* 0x0BC */ u16 mSecond;
-    /* 0x0BE */ s16 mFadeMode;  // channel that is faded in
-    /* 0x0C0 */ f32 mChannels[3];  // alternative looks of the map (0..1)
+    /* 0x0BE */ s16 mWeather;  // index in mWeatherAlphas
+    /* 0x0C0 */ f32 mWeatherAlphas[3];  // how far the weathers A and B are faded in (0..1), and either of them
     /* 0x0CC */ LODG3dMgr mG3dMgr;
     /* 0x0A44 */ LOD::LODMemMan mMemMan;
-    /* 0x0ABC */ LOD::LODSwing mSubObject;  // swinging and wandering points
+    /* 0x0ABC */ LOD::LODSwing mSwing;  // swinging and wandering points
     /* 0x1CDC */ f32 mColiLeadFrames;  // frames the collision is ahead of the drawing
 };
 

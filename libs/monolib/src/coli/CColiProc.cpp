@@ -324,5 +324,5 @@ bool CColiWork::receivesShadow() {
 }
 
 bool CColiWork::hasAreas() {
-    return ((mFlags >> 18) & 1) != 0;
+    return (mFlags & COLI_WORK_HAS_AREAS) != 0;
 }

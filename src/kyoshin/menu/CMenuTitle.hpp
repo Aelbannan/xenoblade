@@ -32,16 +32,16 @@ public:
 
 private:
     // The steps of Move.
-    void stateSetReady();
-    void stateOnLoadDone();
-    void stateShowSub();
-    void stateOnAnimDone4();
-    void statePollPress();
-    void stateAdvanceProgress();
-    void stateHandleInput();
-    void stateOnAnimDone2();
-    void stateOnAnimDone9();
-    void stateNoop();
+    void stepInit();
+    void stepLoading();
+    void stepOpen();
+    void stepOpening();
+    void stepAnyKey();
+    void stepOpeningMenu();
+    void stepSelect();
+    void stepClosingMenu();
+    void stepDeciding();
+    void stepDecided();
 
     typedef void (CMenuTitle::*StateFunc)();
     static StateFunc sStateFuncs[10];
@@ -63,8 +63,8 @@ private:
     };
 
     /* 0xE8 */ u8 mState;       // a State
-    /* 0xE9 */ u8 mInputEnable; // draw gate / input enable
-    /* 0xEA */ u8 mInputLock;   // transient lock (non-zero blocks input)
-    /* 0xEC */ f32 mProgress;
+    /* 0xE9 */ u8 mInputEnable; // also whether it is drawn
+    /* 0xEA */ u8 mInputLock;   // no input while it is not 0
+    /* 0xEC */ f32 mIdleFrames; // since the menu has opened, 10 at most
 }; // size: 0xF0
 

@@ -31,7 +31,7 @@ extern CMenuMiniMap2* spMiniMap2;
 struct BdatHeader;
 extern BdatHeader* spMiniMapBdat;   // current map's floor table ("minimaplist%04d")
 // Per-map marker list names.
-extern const char* sMiniMapLayoutNames[];
+extern const char* sMiniMapMarkerListNames[];
 
 #include "kyoshin/CTaskGame.hpp"
 
@@ -103,32 +103,33 @@ struct CMiniMapGimmickData {
     nw4r::lyt::Layout* mLayout;     // 0x04 - minimap layout
     f32 mScale;                    // 0x08 - marker grid scale
     s32 mRowCount;                    // 0x0C - BDAT row count (signed)
-    s32 mFillCursor;                    // 0x10 - FillMarkerEntry cursor (signed)
+    s32 mNextRow;                    // 0x10 - where UpdateShownRows goes on
     nw4r::lyt::Pane* mMarkerParentPane;       // 0x14 - 'txt_qst3' marker parent pane
     u8 mRowTypes[0xE0 - 0x18];        // 0x18..0xE0 - per-row BDAT "type" values
     u16 mMarkerIds[25];                 // 0xE0..0x112 - per-row BDAT "marker" display ids
     u8 pad_112[0x270 - 0x112];          // 0x112..0x270
-    bool mQuestValidFlags[25];               // 0x270..0x289 - per-row quest-valid flags
+    bool mIsStoryQuest[25];             // 0x270..0x289 - per row: its quest is one of the story (qst_genre 1). name-guess
     u8 pad_289[0x338 - 0x289];          // 0x289..0x338
-    u8 mEnableTableA[25 * 8];             // 0x338..0x400 - per-row enable table A
-    u8 mEnableTableB[25 * 8];             // 0x400..0x4C8 - per-row enable table B
+    // Per row: whether it has a mark now. One table is filled bit by bit (UpdateShownRows) while the other is in use.
+    u8 mShownTableA[25 * 8];            // 0x338..0x400
+    u8 mShownTableB[25 * 8];            // 0x400..0x4C8
     u8 mIsActiveQuest[0x590 - 0x4C8];  // 0x4C8 per live row: 1 = the active quest
-    u32 mEnableTableIndex;                   // 0x590 - selects the active enable table
+    u32 mShownTableIndex;               // 0x590 - 0: A is in use, 1: B
     nw4r::lyt::Pane* mMarkerPanes[16];   // 0x594 - marker pane per live row
     ml::CVec3 mRowPositions[16];         // 0x5D4 - world position per live row
-    u8 mUpdateFlags[16];                 // 0x694 - per-live-row quest flag
-    s32 mLiveRowCount;                   // 0x6A4 - live row count
+    u8 mIsStoryMark[16];                // 0x694 - per mark: stays at the edge of the map when it is out of range
+    s32 mMarkCount;                     // 0x6A4
     void Clear() {
         mBdatTable = nullptr;
         mLayout = nullptr;
         mScale = 0.0f;
         mMarkerParentPane = nullptr;
         mRowCount = 0;
-        mFillCursor = 0;
-        mEnableTableIndex = 0;
-        mLiveRowCount = 0;
+        mNextRow = 0;
+        mShownTableIndex = 0;
+        mMarkCount = 0;
     }
-    u32 FillMarkerEntry();
+    u32 UpdateShownRows();
     void InitGimmickTables(BdatHeader* table, nw4r::lyt::Layout* layout, f32 scale);
     void UpdateGimmickRows();
     void ClampToRadius(ml::CVec3& v, f32 radius);
@@ -173,7 +174,7 @@ public:
     void DeleteChildren(nw4r::lyt::Pane* parent);
     void TeardownMarkerPanes();
     void UpdateMapIcons();
-    void createClockPanes();
+    void createGroupPanes();
     void UpdateMapView();
 
     CFileHandle* mFileHandle;              // 0x04 - requested file handle

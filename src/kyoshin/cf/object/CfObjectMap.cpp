@@ -40,7 +40,7 @@ void cf::CfObjectMap::release() {
         this->mLoadFlags &= ~cf::CfObject::LOAD_MAP_PARTS;
     }
     if (this->mHasLod != 0) {
-        CTaskLOD::resetActiveLOD(0);
+        CTaskLOD::closeLODFile(0);
         this->mHasLod = 0;
     }
     IScnEnvCtl* resource = this->mEnvLgtCtrl;
@@ -229,9 +229,9 @@ void cf::CfObjectMap::updateEvents() {
             }
         }
         if (this->mLodData != nullptr) {
-            CTaskLOD::acquireLODResource(this->mLodData, 0);
-            CTaskLOD::bindTaskToLOD(this->mModel);
-            CTaskLOD::notifyLODTick(0.0f);
+            CTaskLOD::openLODFile(this->mLodData, 0);
+            CTaskLOD::setLODPaletteModel(this->mModel);
+            CTaskLOD::setLODColiLeadFrames(0.0f);
         }
         if (this->mLgtEnvData != nullptr) {
             this->mEnvLgtCtrl = gmScene->mLgtCtrl->createController(this->mLgtEnvData, 7);
@@ -291,14 +291,14 @@ void cf::CfObjectMap::updateFrame() {
     } else {
         value = 0.0f;
     }
-    CTaskLOD::updateLODRange(v, value);
-    gmScene->mLgtCtrl->setFlash((u16)v, value);
+    CTaskLOD::setLODWeather(v, value);
+    gmScene->mLgtCtrl->setWeather((u16)v, value);
     if (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) {
         v = 2;
     } else {
         v = getWeatherWind() & 0xFFFF;
     }
-    CTaskLOD::setLODVariation(v);
+    CTaskLOD::setLODWind(v);
     if (&this->mMpf != nullptr) {
         this->mMpf.setColorMode(v);
     }
@@ -355,7 +355,7 @@ void cf::CfObjectMap::setMono(u32 enable) {
             sub->mFlags &= ~MpfMapPart::FLAG_GREY;
         }
     }
-    CTaskLOD::setLODFilterFlag(enable);
+    CTaskLOD::setLODRedOnly(enable);
     if (cf::CfGameManager::getMapEffectManager() != nullptr) {
         cf::CfGameManager::getMapEffectManager()->setMono(enable);
     }

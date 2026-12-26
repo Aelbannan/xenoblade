@@ -45,7 +45,7 @@ public:
     u8* mFileData;                     // 0x64 palette / loaded data
     CTaskGamePicTexData* mTexData;    // 0x68
     GXTexObj mTexObj;                 // 0x6C
-    u8 mRenderActive;                 // 0x8C render-enabled flag (ctor zeroes it; cbRenderBefore gates on it)
+    u8 mRenderActive;                 // 0x8C the picture is drawn
     u8 pad_8D[3];                     // 0x8D..0x8F gap after GXTexObj
     // 0x90-0xC4: colour fade state (current, from, to, countdown/total)
     ml::CCol4 mColCur;                // 0x90
@@ -55,6 +55,6 @@ public:
     u32 mFadeTotal;                   // 0xC4 length of the fade, 8.8 fixed point; name-guess
     void startFileLoad(const char* path);
 
-    void shiftTexParams(u32 frames, const ml::CCol4& src);
+    void fadeTo(u32 frames, const ml::CCol4& color);
 }; // size: 0xC8
 

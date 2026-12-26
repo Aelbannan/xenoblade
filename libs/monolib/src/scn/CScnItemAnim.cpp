@@ -55,9 +55,9 @@ CScnItemAnim* CScnItemAnim::create(CScn* pScn, nw4r::g3d::ResFileData* data, con
     resFile.Init();
     resFile.Bind(resFile);
 
-    CScnItemAnim* item = new (pScn->mItemPool->allocSmallSlot()) CScnItemAnim(pScn, data);
+    CScnItemAnim* item = new (pScn->mItemPool->allocAnimSlot()) CScnItemAnim(pScn, data);
 
-    pScn->mItemPool->registerOtherList(item, name);
+    pScn->mItemPool->registerItem(item, name);
     return item;
 }
 

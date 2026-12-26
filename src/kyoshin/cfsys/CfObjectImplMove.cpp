@@ -24,7 +24,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/Award.hpp"   // gateAwardOwner
+#include "kyoshin/Award.hpp"   // countEnemyFallDeath
 #include "kyoshin/cf/CPartyGauge.hpp" // CPartyGauge::setClamped
 #include "kyoshin/cf/object/CfObjectModelInline.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
@@ -76,9 +76,9 @@ void cf::CfObjectImplMove::release() {
         actor->mModel->removeCallback(this);
     }
     if (getCharEffect() != nullptr) {
-        getCharEffect()->detachAllSlots();
+        getCharEffect()->detachAll();
     }
-    mVoice.stopVoiceA();
+    mVoice.release();
     removeLinkEffect();
 }
 
@@ -110,10 +110,10 @@ void cf::CfObjectImplMove::onStatusStart(const cf::CBattleStateEntry* entry) {
     CfObjectImplMove::startStatusEffect(id);
     switch (id) {
     case cf::BATTLE_STATUS_LEVEL_UP:
-        cf::CfSoundMan::playActorSound(0, 0x1c8, 0, 0, 1.0f);
+        cf::CfSoundMan::playSound(0, 0x1c8, 0, 0, 1.0f);
         break;
     case cf::BATTLE_STATUS_AIM_AT_ONE:
-        cf::CfSoundMan::playActorSound(0, 0x1c7, 0, 0, 1.0f);
+        cf::CfSoundMan::playSound(0, 0x1c7, 0, 0, 1.0f);
         break;
     }
     switch (id) {
@@ -125,7 +125,7 @@ void cf::CfObjectImplMove::onStatusStart(const cf::CBattleStateEntry* entry) {
         break;
     case cf::BATTLE_STATUS_FAINT:
         if ((entry->mFlags & cf::CBattleStateEntry::FLAG_UPDATED) == 0)
-            cf::CfSoundMan::playActorSound(0, 0x194, 0, 0, 1.0f);
+            cf::CfSoundMan::playSound(0, 0x194, 0, 0, 1.0f);
         // Drop the queued actions and the order.
         mActor->ring.queue.clear();
         mActor->removeFrontActions();
@@ -299,7 +299,7 @@ void cf::CfObjectImplMove::onStatusEnd(const cf::CBattleStateEntry* entry) {
     }
     case cf::BATTLE_STATUS_FAINT: {
         mActor->clearCasts();
-        CfSoundMan::stopSlotByMode(0, 0x194, 0);
+        CfSoundMan::stopSound(0, 0x194, 0);
         if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT))
             break;
         resumeVisionMove();
@@ -554,7 +554,7 @@ void cf::CfObjectImplMove::updateGroundContact() {
                 }
                 if (mActor->isDead() || clamped) {
                     mActor->mActorFlags |= cf::CActorParam::ACTOR_FLAG_KILLED_BY_GROUND;
-                    gateAwardOwner(mActor);
+                    countEnemyFallDeath(mActor);
                 }
             }
         } else if (evt->mFallDamage >= 100 &&
@@ -669,7 +669,7 @@ void cf::CfObjectImplMove::onRequest(CActParamAnim* src, const ActParamRequestRe
             return;
         }
         u32 handle = mMoveObject->mObjectId;
-        CfSoundMan::playActorParam(0, snd, handle, 1.0f - gmScene->getFadeColor()->a, 30.0f);
+        CfSoundMan::playSoundAtObject(0, snd, handle, 1.0f - gmScene->getFadeColor()->a, 30.0f);
         break;
     }
     case ActParamRequestRec::REQUEST_WEAPON_EFFECT_START: {
@@ -845,11 +845,11 @@ void cf::CfObjectImplMove::onSound(CActParamAnim* src, const ActParamSoundRec* r
         u32 linked = rec->mode == 1 ? 1 : 0;
         if (bone != nullptr) {
             ml::CVec3 pos = bone->getTranslation();
-            CfSoundMan::playLinkedParam(linked, rec->soundId, &pos,
+            CfSoundMan::playSoundAt(linked, rec->soundId, &pos,
                 0.01f * rec->volume * (1.0f - gmScene->getFadeColor()->a), range);
         } else {
             u32 handle = mMoveObject->mObjectId;
-            CfSoundMan::playActorParam(linked, rec->soundId, handle,
+            CfSoundMan::playSoundAtObject(linked, rec->soundId, handle,
                 0.01f * rec->volume * (1.0f - gmScene->getFadeColor()->a), range);
         }
     }
@@ -1028,7 +1028,7 @@ void cf::CfObjectImplMove::onTransition(CActParamAnim* src, u32 kind, const CAct
         mActor->ring.queue.clear();
         changeTarget(0);
         cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
-        CCharVoiceMan::flushPendingActorVoice(mActor);
+        CCharVoiceMan::enqueueEscapeVoice(mActor);
         break;
     case cf::ACTION_CAST:
         mActor->setActorStatus(cf::ACTOR_STATE_CAST);
@@ -1350,7 +1350,7 @@ void cf::CfObjectImplMove::playSplash() {
     mMoveObject->getAmbientColor(color);
     eff->setColor(&color);
     if (!silent) {
-        CfSoundMan::playLinkedParam(0, sndId, &vec, 1.0f - gmScene->getFadeColor()->a, 30.0f);
+        CfSoundMan::playSoundAt(0, sndId, &vec, 1.0f - gmScene->getFadeColor()->a, 30.0f);
     }
     mSplashWait = 14.0f;
 }
@@ -1362,7 +1362,7 @@ inline void cf::CfObjectImplMove::playContactSound(int sndId) {
         return;
     }
     u32 handle = mMoveObject->mObjectId;
-    CfSoundMan::playActorParam(0, sndId, handle, 0.3f * (1.0f - gmScene->getFadeColor()->a), 30.0f);
+    CfSoundMan::playSoundAtObject(0, sndId, handle, 0.3f * (1.0f - gmScene->getFadeColor()->a), 30.0f);
 }
 
 // Matrix of the node that the request names, or of the model itself.

@@ -62,7 +62,7 @@ void CSLData::freeBufs() {
     gCSLDataInstance = nullptr;
 }
 
-void CSLData::bindSlots() {
+void CSLData::readSlots() {
     cf::CfNandManager::queueSlotRead(mBuf[0], 1, onSlotRead);
     cf::CfNandManager::queueSlotRead(mBuf[1], 2, onSlotRead);
     cf::CfNandManager::queueSlotRead(mBuf[2], 3, onSlotRead);
@@ -105,17 +105,17 @@ void CSLData::onSlotRead(u32 type, u32 slot, u32 ok, s32 result, void* payload) 
 }
 
 CSLCur::CSLCur(nw4r::lyt::ArcResourceAccessor* accessor)
-    : mAccessor(accessor), mLayout(nullptr), mAnimLoop(nullptr), mAnimPush(nullptr), mVisible(0),
+    : mArcResAcc(accessor), mLayout(nullptr), mAnimLoop(nullptr), mAnimPush(nullptr), mVisible(0),
       mState(0) {}
 
 CSLCur::~CSLCur() {}
 
 void CSLCur::createLayout() {
-    buildLayout(&mLayout, mAccessor, "mf00_reg00_curs13.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnimLoop, mAccessor, "mf00_reg00_curs13_roop.brlan");
-    bindLayoutAnimTransform(mLayout, &mAnimPush, mAccessor, "mf00_reg00_curs13_on.brlan");
+    buildLayout(&mLayout, mArcResAcc, "mf00_reg00_curs13.brlyt");
+    bindLayoutAnimTransform(mLayout, &mAnimLoop, mArcResAcc, "mf00_reg00_curs13_roop.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimPush, mArcResAcc, "mf00_reg00_curs13_on.brlan");
     mLayout->UnbindAllAnimation();
-    bindPane();
+    enableLoopAnim();
 }
 
 void CSLCur::update() {
@@ -126,7 +126,7 @@ void CSLCur::update() {
         advanceAnimTransform(mAnimLoop, 1.0f);
         break;
     case STATE_PUSH:
-        tickAnim();
+        stepPush();
         break;
     }
 
@@ -153,14 +153,14 @@ void CSLCur::setPos(const nw4r::math::VEC3* pos) {
     mLayout->GetRootPane()->SetTranslate(*pos);
 }
 
-void CSLCur::tickAnim() {
+void CSLCur::stepPush() {
     if (advanceAnimTransform(mAnimPush, 1.0f) != 0) {
         mState = STATE_LOOP;
-        bindPane();
+        enableLoopAnim();
     }
 }
 
-void CSLCur::bindPane() {
+void CSLCur::enableLoopAnim() {
     mLayout->UnbindAnimation(mAnimPush);
     mLayout->BindAnimation(mAnimLoop);
     mLayout->SetAnimationEnable(mAnimLoop, true);
@@ -169,16 +169,16 @@ void CSLCur::bindPane() {
 }
 
 CSLSub::CSLSub(nw4r::lyt::ArcResourceAccessor* accessor)
-    : mAccessor(accessor), mLayout(nullptr), mAnimIn(nullptr), mState(0), mShown(false), mIdle(1) {}
+    : mArcResAcc(accessor), mLayout(nullptr), mAnimIn(nullptr), mState(0), mShown(false), mIdle(1) {}
 
 CSLSub::~CSLSub() {}
 
 void CSLSub::create() {
-    buildLayout(&mLayout, mAccessor, "mf70_cf60_syswin16.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnimIn, mAccessor, "mf70_cf60_syswin16_in.brlan");
+    buildLayout(&mLayout, mArcResAcc, "mf70_cf60_syswin16.brlyt");
+    bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResAcc, "mf70_cf60_syswin16_in.brlan");
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
                         CDeviceFont::getFontInfo(1)->getFont());
-    bindPane();
+    enableInAnim();
 }
 
 void CSLSub::update() {
@@ -186,10 +186,10 @@ void CSLSub::update() {
 
     switch (mState) {
     case STATE_IN:
-        tickIn();
+        stepIn();
         break;
     case STATE_OUT:
-        tickOut();
+        stepOut();
         break;
     }
 
@@ -202,20 +202,20 @@ void CSLSub::destroy() {
     mLayout = nullptr;
 }
 
-void CSLSub::setBusy() {
+void CSLSub::open() {
     mState = STATE_IN;
     mShown = true;
     mIdle = 0;
 }
 
-void CSLSub::tickIn() {
+void CSLSub::stepIn() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mState = STATE_SHOWN;
         mIdle = 1;
     }
 }
 
-void CSLSub::tickOut() {
+void CSLSub::stepOut() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = STATE_IDLE;
         mShown = false;
@@ -223,18 +223,18 @@ void CSLSub::tickOut() {
     }
 }
 
-void CSLSub::bindPane() {
+void CSLSub::enableInAnim() {
     mLayout->SetAnimationEnable(mAnimIn, true);
     mAnimIn->SetFrame(0.0f);
     mLayout->Animate(0);
 }
 
-CSaveLoad::CSaveLoad(u8 loadMode, u8 cantCancel)
-    : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr), mAnimIn(nullptr),
-      mAnimInfoIn(nullptr), mCur(nullptr), mCursor(nullptr), mScrollBar(0), mConfirmWin(0),
-      mResultWin(0), mSub(nullptr), mIsOpen(0), mState(SAVE_LOAD_STATE_CLOSED), mReady(false), mIdle(1),
-      mCursorRow(0), mScrollTop(0), mConfirmCursor(1), mLoadMode(loadMode), mDone(0), mCantCancel(cantCancel),
-      mDeleteMode(0), mLoadConfirmed(0), mErrorPending(0), mMsgKind(0) {
+CSaveLoad::CSaveLoad(u8 loadMode, u8 isEventSave)
+    : mArcFile(nullptr), mArcResAcc(nullptr), mLayout(nullptr), mAnimIn(nullptr),
+      mAnimInfoIn(nullptr), mSlotCursor(nullptr), mCursor(nullptr), mScrollBar(0), mConfirmWin(0),
+      mResultWin(0), mBusyWin(nullptr), mLoaded(false), mState(SAVE_LOAD_STATE_CLOSED), mReady(false), mIdle(true),
+      mCursorRow(0), mTopRow(0), mConfirmCursor(1), mLoadMode(loadMode), mDone(false), mIsEventSave(isEventSave),
+      mDeleteMode(0), mLoadConfirmed(0), mErrorPending(0), mErrorKind(0) {
     mSlotTex[0] = nullptr;
     mSlotTex[1] = nullptr;
     mSlotTex[2] = nullptr;
@@ -258,8 +258,8 @@ void CSLSub::setMessage(const char* msg) {
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", msg, nullptr);
 }
 
-void CSaveLoad::loadSaveData() {
-    mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+void CSaveLoad::load() {
+    mArcFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                         "menu/jp/SaveLoad.arc", this, 0, 0);
     mScrollBar.loadLayoutArc();
     mConfirmWin.loadSystemArc();
@@ -270,94 +270,92 @@ void CSaveLoad::loadSaveData() {
 }
 
 void CSaveLoad::update() {
-    if (mIsOpen == 0) return;
+    if (!mLoaded) return;
 
     switch (mState) {
     case SAVE_LOAD_STATE_OPENING:
-        tickOpenA();
+        stepIn();
         break;
     case SAVE_LOAD_STATE_OPENING_SLOTS:
-        tickOpenB();
+        stepInfoIn();
         break;
     case SAVE_LOAD_STATE_CLOSING_SLOTS:
-        tickCloseB();
+        stepInfoOut();
         break;
     case SAVE_LOAD_STATE_CLOSING:
-        tickCloseA();
+        stepOut();
         break;
     case SAVE_LOAD_STATE_OPENING_CONFIRM:
-        tickConf();
+        waitConfirmOpen();
         break;
     case SAVE_LOAD_STATE_ANSWERED:
-        execOp();
+        startOperation();
         break;
     case SAVE_LOAD_STATE_OPENING_RESULT:
-        // Second window finished: drop back to the selection state
         if (mResultWin.isIdle()) {
             mState = SAVE_LOAD_STATE_SELECT;
         }
         break;
     case SAVE_LOAD_STATE_CLOSING_RESULT:
-        finish();
+        waitResultClose();
         break;
     case SAVE_LOAD_STATE_OPENING_BUSY:
-        tickWait();
+        waitBusyOpen();
         break;
     case SAVE_LOAD_STATE_CLOSING_BUSY:
-        tickWindow();
+        openResult();
         break;
     case SAVE_LOAD_STATE_READING_SLOTS:
-        tickSlot();
+        waitSlotsRead();
         break;
     }
 
     mLayout->Animate(0);
-    mCur.update();
+    mSlotCursor.update();
     mScrollBar.UpdateDispatch();
     mConfirmWin.dispatchPhase();
     mCursor.Update();
     mResultWin.dispatchPhase();
-    mSub.update();
+    mBusyWin.update();
 }
 
-// Draw the save/load screen layout and all sub-windows.
 void CSaveLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mIsOpen == 0) return;
+    if (!mLoaded) return;
 
     drawLayout(mLayout, drawInfo, 0, 1);
     mScrollBar.draw(drawInfo);
 
-    // Cursor pane is only drawn while both windows are idle
+    // The slot cursor is hidden behind a window.
     if (!mConfirmWin.isOpened() && !mResultWin.isOpened() &&
-        !mSub.mShown && mState <= SAVE_LOAD_STATE_CLOSING) {
-        mCur.draw(drawInfo);
+        !mBusyWin.mShown && mState <= SAVE_LOAD_STATE_CLOSING) {
+        mSlotCursor.draw(drawInfo);
     }
 
     mConfirmWin.drawLayout(drawInfo);
     mCursor.DrawLayout(drawInfo);
     mResultWin.drawLayout(drawInfo);
 
-    if (mSub.mLayout != nullptr) {
-        drawLayout(mSub.mLayout, drawInfo, 0, 1);
+    if (mBusyWin.mLayout != nullptr) {
+        drawLayout(mBusyWin.mLayout, drawInfo, 0, 1);
     }
 }
 
-// Cleanup/reset function for CSaveLoad
-void CSaveLoad::reset() {
+// Unloads the file, the layout and the windows.
+void CSaveLoad::teardown() {
     CWorkSystem::setSaveLoadInvalidReset(false);
     CDeviceFile::setDriveCheck(true);
     CLibHbm::setHbmStopFlag(false);
-    closeFileHandle(&mFileHandle);
-    mIsOpen = 0;
+    closeFileHandle(&mArcFile);
+    mLoaded = false;
     mData.freeBufs();
-    
+
     if (mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
     }
-    
-    releaseArcResourceAccessor(mArcAccessor);
-    
+
+    releaseArcResourceAccessor(mArcResAcc);
+
     if (mSlotTex[0] != nullptr) {
         mtl::MemManager::deallocate(mSlotTex[0]);
         mSlotTex[0] = nullptr;
@@ -370,13 +368,13 @@ void CSaveLoad::reset() {
         mtl::MemManager::deallocate(mSlotTex[2]);
         mSlotTex[2] = nullptr;
     }
-    
-    mCur.destroy();
+
+    mSlotCursor.destroy();
     mScrollBar.Teardown();
     mConfirmWin.termLayout();
     mCursor.cleanup();
     mResultWin.termLayout();
-    mSub.destroy();
+    mBusyWin.destroy();
     mMemRegion.deleteRegion();
     gCSaveLoadInstance = nullptr;
 }
@@ -386,30 +384,29 @@ bool CSaveLoad::isReady() {
     if (!mConfirmWin.isReady()) return false;
     if (!mResultWin.isReady()) return false;
     if (!mData.isReady()) return false;
-    if (mSub.mShown) return false;
+    if (mBusyWin.mShown) return false;
     return mReady;
 }
 
-int CSaveLoad::getIdle() { return mIdle; }
+bool CSaveLoad::isIdle() { return mIdle; }
 
 // 0 while the player can choose a slot.
 bool CSaveLoad::isBusy() {
     if (mState != SAVE_LOAD_STATE_SELECT) return true;
     if (mConfirmWin.isOpened()) return true;
     if (mResultWin.isOpened()) return true;
-    return mSub.mShown;
+    return mBusyWin.mShown;
 }
 
 void CSaveLoad::open() {
     if (mState != SAVE_LOAD_STATE_CLOSED) return;
 
     mState = SAVE_LOAD_STATE_OPENING;
-    mIdle = 0;
-    enAnimA();
-    bestSlot();
-    refresh();
+    mIdle = false;
+    enableInAnim();
+    selectNewestSlot();
+    moveCursor();
 
-    // Set up float array for scrollbar init
     nw4r::math::VEC3 vec;
     vec.x = 210.0f;
     vec.y = 118.0f;
@@ -419,52 +416,49 @@ void CSaveLoad::open() {
     int val = (u16)gSaveSlotCount;
     mScrollBar.UpdateThumb(3, val);
 
-    renderSlots();
+    updateSlots();
 }
 
 void CSaveLoad::close() {
     if (mState != SAVE_LOAD_STATE_SELECT) return;
     mState = SAVE_LOAD_STATE_CLOSING_SLOTS;
-    mIdle = 0;
-    enAnimB();
-    mCur.mVisible = 0;
+    mIdle = false;
+    enableInfoAnim();
+    mSlotCursor.mVisible = 0;
     mScrollBar.requestScrollOut();
     playUISound(6);
 }
 
 // One row up; before the first slot comes the last one.
-void CSaveLoad::curUp() {
+void CSaveLoad::cursorUp() {
     if (mState != SAVE_LOAD_STATE_SELECT) return;
     if (mResultWin.isOpened()) return;
-    if (mSub.mShown) return;
-    
+    if (mBusyWin.mShown) return;
+
     if (mConfirmWin.isOpened()) {
         if (!mConfirmWin.isIdle()) return;
-        
-        // Decrement mConfirmCursor with wrap from 0 to 1
+
         mConfirmCursor--;
         if ((s8)mConfirmCursor < 0) {
             mConfirmCursor = 1;
         }
-        
-        refresh();
+
+        moveCursor();
         playUISound(1);
         return;
     }
-    
-    // Decrement mCursorRow
-        // Above the first row the list scrolls.
+
+    // Above the first row the list scrolls.
     mCursorRow--;
     if ((s8)mCursorRow < 0) {
         mCursorRow = 0;
-        if (--mScrollTop < 0) {
-            // Underflow again: wrap to last row
+        if (--mTopRow < 0) {
             if (gSaveSlotCount >= 3) {
                 mCursorRow = 2;
-                mScrollTop = gSaveSlotCount - 3;
+                mTopRow = gSaveSlotCount - 3;
             } else {
                 mCursorRow = gSaveSlotCount - 1;
-                mScrollTop = 0;
+                mTopRow = 0;
                 if ((s8)mCursorRow < 0) {
                     mCursorRow = 0;
                 }
@@ -472,38 +466,37 @@ void CSaveLoad::curUp() {
         }
     }
 
-    refresh();
-    mScrollBar.PlaceThumb(mScrollTop);
+    moveCursor();
+    mScrollBar.PlaceThumb(mTopRow);
     playUISound(1);
 }
 
 // One row down; after the last slot comes the first one.
-void CSaveLoad::curDown() {
+void CSaveLoad::cursorDown() {
     if (mState != SAVE_LOAD_STATE_SELECT) return;
     if (mResultWin.isOpened()) return;
-    if (mSub.mShown) return;
-    
+    if (mBusyWin.mShown) return;
+
     if (mConfirmWin.isOpened()) {
         if (!mConfirmWin.isIdle()) return;
-        
+
         mConfirmCursor++;
         if ((s8)mConfirmCursor > 1) {
             mConfirmCursor = 0;
         }
-        
-        refresh();
+
+        moveCursor();
         playUISound(1);
         return;
     }
-    
-    // Main scrollbar path
+
     if (gSaveSlotCount >= 3) {
         mCursorRow++;
         if ((s8)mCursorRow >= 3) {
             mCursorRow = 2;
-            if (++mScrollTop > (gSaveSlotCount - 3)) {
+            if (++mTopRow > (gSaveSlotCount - 3)) {
                 mCursorRow = 0;
-                mScrollTop = 0;
+                mTopRow = 0;
             }
         }
     } else {
@@ -511,12 +504,12 @@ void CSaveLoad::curDown() {
         mCursorRow = row;
         if ((s8)row >= gSaveSlotCount) {
             mCursorRow = 0;
-            mScrollTop = 0;
+            mTopRow = 0;
         }
     }
 
-    refresh();
-    mScrollBar.PlaceThumb(mScrollTop);
+    moveCursor();
+    mScrollBar.PlaceThumb(mTopRow);
     playUISound(1);
 }
 
@@ -525,60 +518,57 @@ void CSaveLoad::pageUp() {
     if (mState != SAVE_LOAD_STATE_SELECT) return;
     if (mConfirmWin.isOpened()) return;
     if (mResultWin.isOpened()) return;
-    if (mSub.mShown) return;
+    if (mBusyWin.mShown) return;
 
     if (gSaveSlotCount >= 3) {
-        mScrollTop -= 3;
-        if (mScrollTop < 0) {
-            int adj = mScrollTop + 2;
+        mTopRow -= 3;
+        if (mTopRow < 0) {
+            int adj = mTopRow + 2;
             mCursorRow = adj;
-            mScrollTop = 0;
+            mTopRow = 0;
             if ((s8)(u8)adj < 0) {
                 mCursorRow = 0;
             }
         }
     } else {
         mCursorRow = 0;
-        mScrollTop = 0;
+        mTopRow = 0;
     }
 
-    refresh();
-    mScrollBar.PlaceThumb(mScrollTop);
+    moveCursor();
+    mScrollBar.PlaceThumb(mTopRow);
     playUISound(1);
 }
 
-// One slot on.
+// Three slots on.
 void CSaveLoad::pageDown() {
     if (mState != SAVE_LOAD_STATE_SELECT) return;
     if (mConfirmWin.isOpened()) return;
     if (mResultWin.isOpened()) return;
-    if (mSub.mShown) return;
+    if (mBusyWin.mShown) return;
 
     if (gSaveSlotCount >= 3) {
-        // Advance row cursor by 3; clamp/wrap when past the last page
-        mScrollTop += 3;
-        if (mScrollTop > gSaveSlotCount - 3) {
-            // Wrapped past the final row: derive column and clamp to 2
-            u8 diff = mScrollTop - (gSaveSlotCount - 3);
+        mTopRow += 3;
+        if (mTopRow > gSaveSlotCount - 3) {
+            u8 diff = mTopRow - (gSaveSlotCount - 3);
             mCursorRow = diff;
-            mScrollTop = gSaveSlotCount - 3;
+            mTopRow = gSaveSlotCount - 3;
             if ((s8)diff >= 3) {
                 mCursorRow = 2;
             }
         }
     } else {
-        // Decrement last column; wrap to previous row on underflow
         int prev = gSaveSlotCount - 1;
         u8 prevU8 = prev;
         mCursorRow = prev;
-        mScrollTop = 0;
+        mTopRow = 0;
         if ((s8)prevU8 < 0) {
             mCursorRow = 0;
         }
     }
 
-    refresh();
-    mScrollBar.PlaceThumb(mScrollTop);
+    moveCursor();
+    mScrollBar.PlaceThumb(mTopRow);
     playUISound(1);
 }
 
@@ -655,14 +645,14 @@ void CSaveLoad::cancel() {
     mDeleteMode = 0;
 }
 
-int CSaveLoad::getDone() { return mDone; }
+bool CSaveLoad::isDone() { return mDone; }
 
 // Asks before the selected slot is deleted.
-void CSaveLoad::openDel() {
+void CSaveLoad::askDelete() {
     if (mState != SAVE_LOAD_STATE_SELECT) return;
     if (mConfirmWin.isOpened()) return;
     if (mResultWin.isOpened()) return;
-    if (mSub.mShown) return;
+    if (mBusyWin.mShown) return;
     if (mData.getSlot(mCursorRow) == nullptr) return;
 
     char* question = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3b);
@@ -678,12 +668,12 @@ void CSaveLoad::openDel() {
     playUISound(3);
 }
 
-// Number of the button help.
-u8 CSaveLoad::getHelpKind() {
+// Row of the button help.
+u8 CSaveLoad::getKeyHelpId() {
     if (mState != SAVE_LOAD_STATE_SELECT) return 0;
     if (mConfirmWin.isOpened()) return 0;
     if (mResultWin.isOpened()) return 0;
-    if (mSub.mShown) return 0;
+    if (mBusyWin.mShown) return 0;
 
     u8 kind;
     if (mLoadMode != 0) {
@@ -696,46 +686,47 @@ u8 CSaveLoad::getHelpKind() {
     return kind;
 }
 
-void CSaveLoad::tickOpenA() {
+void CSaveLoad::stepIn() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mState = SAVE_LOAD_STATE_OPENING_SLOTS;
-        enAnimB();
+        enableInfoAnim();
     }
 }
 
-void CSaveLoad::tickOpenB() {
+void CSaveLoad::stepInfoIn() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = SAVE_LOAD_STATE_SELECT;
-        mCur.mVisible = 1;
-        refresh();
-        mIdle = 1;
+        mSlotCursor.mVisible = 1;
+        moveCursor();
+        mIdle = true;
     }
 }
 
-void CSaveLoad::tickCloseB() {
+void CSaveLoad::stepInfoOut() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         mState = SAVE_LOAD_STATE_CLOSING;
-        enAnimA();
+        enableInAnim();
     }
 }
 
-void CSaveLoad::tickCloseA() {
+void CSaveLoad::stepOut() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = SAVE_LOAD_STATE_CLOSED;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
-void CSaveLoad::tickConf() {
+// The question can be answered.
+void CSaveLoad::waitConfirmOpen() {
     if (mConfirmWin.isIdle()) {
         mState = SAVE_LOAD_STATE_SELECT;
         mCursor.SetVisible(1);
-        refresh();
+        moveCursor();
     }
 }
 
 // The question is answered: starts to delete, load or save, or goes back to the slots.
-void CSaveLoad::execOp() {
+void CSaveLoad::startOperation() {
     if (!mConfirmWin.isIdle()) return;
 
     mState = SAVE_LOAD_STATE_SELECT;
@@ -744,37 +735,34 @@ void CSaveLoad::execOp() {
     mState = SAVE_LOAD_STATE_OPENING_BUSY;
 
     if (mDeleteMode != 0) {
-        // Delete/overwrite path
         CWorkSystem::setSaveLoadInvalidReset(true);
         CDeviceFile::setDriveCheck(false);
         CLibHbm::setHbmStopFlag(true);
 
         char* msgText = BdatGetStrByTableKey("MNU_sysmes", "name", 0x52);
-        mSub.setMessage(msgText);
+        mBusyWin.setMessage(msgText);
 
-        mSub.setBusy();
+        mBusyWin.open();
 
-        cf::CfNandManager::queueSlotClear((s8)mCursorRow + 1, onFile);
+        cf::CfNandManager::queueSlotClear((s8)mCursorRow + 1, onOperationDone);
 
-        gSaveLoadOperation = 0;
+        gSaveLoadOperation = OPERATION_DELETE;
     } else if (mLoadMode != 0) {
-        // Load path
         char* msgText = BdatGetStrByTableKey("MNU_sysmes", "name", 0x46);
-        mSub.setMessage(msgText);
+        mBusyWin.setMessage(msgText);
 
-        mSub.setBusy();
+        mBusyWin.open();
 
-        cf::CfNandManager::queueLoadCheck((s8)mCursorRow + 1, onFile);
+        cf::CfNandManager::queueLoad((s8)mCursorRow + 1, onOperationDone);
 
-        gSaveLoadOperation = 2;
+        gSaveLoadOperation = OPERATION_LOAD;
 
         if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
             CfNandSaveBuf* result = mData.getSlot(mCursorRow);
             cf::CfGameManager::preloadMap(result->mMapId, result->mAreaId, 1);
         }
     } else {
-        // Save path
-        if (mCantCancel != 0) {
+        if (mIsEventSave != 0) {
             setGameFlag(0x3213, 1);
         }
 
@@ -783,23 +771,24 @@ void CSaveLoad::execOp() {
         CLibHbm::setHbmStopFlag(true);
 
         char* msgText = BdatGetStrByTableKey("MNU_sysmes", "name", 0x36);
-        mSub.setMessage(msgText);
+        mBusyWin.setMessage(msgText);
 
-        mSub.setBusy();
+        mBusyWin.open();
 
-        cf::CfNandManager::queueSaveCheck((s8)mCursorRow + 1, onFile, mCantCancel);
+        cf::CfNandManager::queueSave((s8)mCursorRow + 1, onOperationDone, mIsEventSave);
 
-        gSaveLoadOperation = 3;
+        gSaveLoadOperation = OPERATION_SAVE;
     }
 
     playUISound(0x80);
 }
 
-void CSaveLoad::finish() {
+// The result has been read: after loading the menus close and the loaded game starts, else back to the slots.
+void CSaveLoad::waitResultClose() {
     if (!mResultWin.isIdle()) return;
 
     if (mLoadMode != 0 && mLoadConfirmed != 0) {
-        mDone = 1;
+        mDone = true;
         CMenuLandTelop::requestClose();
         CMenuUpdate::requestRemove();
         CMenuGetItem::requestRemove();
@@ -807,30 +796,30 @@ void CSaveLoad::finish() {
 
         if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
             CTaskGame::getInstance();
-            CTaskGame::offerLoadCap();
+            CTaskGame::startLoadedGame();
         } else {
-            cf::CfGameManager::resetBattlePresentation();
+            cf::CfGameManager::continueSavedGame();
         }
     } else {
         mState = SAVE_LOAD_STATE_SELECT;
     }
 }
 
-void CSaveLoad::tickWait() {
-    if (mSub.mIdle != 0) {
+void CSaveLoad::waitBusyOpen() {
+    if (mBusyWin.mIdle != 0) {
         mState = SAVE_LOAD_STATE_SELECT;
     }
 }
 
-// The "now saving" window has gone: shows an error with the offer to delete the slot, or the end of the operation.
-void CSaveLoad::tickWindow() {
-    if (mSub.mIdle == 0) return;
+// The busy window has gone: shows an error with the offer to delete the slot, or the end of the operation.
+void CSaveLoad::openResult() {
+    if (mBusyWin.mIdle == 0) return;
 
     mState = SAVE_LOAD_STATE_OPENING_RESULT;
 
     char* message;
     if (mErrorPending != 0) {
-        switch (mMsgKind) {
+        switch (mErrorKind) {
         case 1:
             message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x54);
             mResultWin.setKindContent(message, nullptr);
@@ -845,7 +834,6 @@ void CSaveLoad::tickWindow() {
             break;
         case 3:
         case 4:
-            // Confirm window with two choices.
             message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x56);
             char* choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x59);
             char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name",
@@ -886,7 +874,7 @@ void CSaveLoad::tickWindow() {
         return;
     }
 
-    if (mCantCancel != 0) {
+    if (mIsEventSave != 0) {
         setGameFlag(0x3213, 0);
     }
 
@@ -901,31 +889,29 @@ void CSaveLoad::tickWindow() {
     playUISound(0x28);
 }
 
-void CSaveLoad::tickSlot() {
+// The slots have been read again: the busy window closes.
+void CSaveLoad::waitSlotsRead() {
     if (mData.isReady()) {
         mState = SAVE_LOAD_STATE_CLOSING_BUSY;
-        mSub.mState = CSLSub::STATE_OUT;
-        mSub.mIdle = 0;
-        renderSlots();
+        mBusyWin.mState = CSLSub::STATE_OUT;
+        mBusyWin.mIdle = 0;
+        updateSlots();
     }
 }
 
-void CSaveLoad::enAnimA() {
-    // Enable animation B, disable animation A
+void CSaveLoad::enableInAnim() {
     mLayout->SetAnimationEnable(mAnimInfoIn, false);
     mLayout->SetAnimationEnable(mAnimIn, true);
 }
 
-void CSaveLoad::enAnimB() {
-    // Enable animation A, disable animation B
+void CSaveLoad::enableInfoAnim() {
     mLayout->SetAnimationEnable(mAnimIn, false);
     mLayout->SetAnimationEnable(mAnimInfoIn, true);
 }
 
-// Refresh cursor/button display state for the save/load screen.
-void CSaveLoad::refresh() {
+// Puts the cursor on the answer of the question or on the slot.
+void CSaveLoad::moveCursor() {
     if (mConfirmWin.isOpened()) {
-        // Window open: refresh the L/R button highlight on the cursor object
         nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mConfirmWin, mConfirmCursor);
         mCursor.setRootPaneTranslate(&pos);
     } else {
@@ -936,12 +922,12 @@ void CSaveLoad::refresh() {
         nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(
             "nul_proportion", 1);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane());
-        mCur.setPos(&pos);
+        mSlotCursor.setPos(&pos);
     }
 }
 
 // Shows the three slots.
-void CSaveLoad::renderSlots() {
+void CSaveLoad::updateSlots() {
     char* timeSeparator = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4a);
     char* dateSeparator = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4b);
     char* levelLabel = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4c);
@@ -972,7 +958,6 @@ void CSaveLoad::renderSlots() {
             sprintf(slotNameBuf, "txt_tm%02d_00", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
-            // Language-specific formatting
             if (isJapanese) {
                 sprintf(textBuf, "%s%s%s%s%s%s%s%s%s%s",
                         noDigit, noDigit, noDigit, noDigit, dateSeparator,
@@ -993,11 +978,11 @@ void CSaveLoad::renderSlots() {
             sprintf(slotNameBuf, "txt_date%02d_01", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
-            for (u8 btn = 0; btn < 7; btn++) {
-                char emptyBtnBuf[0x20];
-                sprintf(emptyBtnBuf, "pic_facebs%02d_%02d", slotNum, btn + 1);
+            for (u8 face = 0; face < 7; face++) {
+                char faceBuf[0x20];
+                sprintf(faceBuf, "pic_facebs%02d_%02d", slotNum, face + 1);
                 nw4r::lyt::Pane* pane =
-                    mLayout->GetRootPane()->FindPaneByName(emptyBtnBuf, 1);
+                    mLayout->GetRootPane()->FindPaneByName(faceBuf, 1);
                 if (pane != nullptr) {
                     pane->SetVisible(false);
                 }
@@ -1006,12 +991,12 @@ void CSaveLoad::renderSlots() {
             sprintf(slotNameBuf, "txt_map%02d", slotNum);
             LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, "", nullptr);
 
-            // Check for award data
-            TPLPalette* awardData = static_cast<TPLPalette*>(
-                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf95_sys10_new.tpl", nullptr));
-            if (awardData != nullptr) {
+            // The picture of an empty slot
+            TPLPalette* emptyPicture = static_cast<TPLPalette*>(
+                mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf95_sys10_new.tpl", nullptr));
+            if (emptyPicture != nullptr) {
                 sprintf(slotNameBuf, "pic_sh16_%02d", slotNum);
-                PaneSetTexPaletteByName(mLayout, slotNameBuf, awardData);
+                PaneSetTexPaletteByName(mLayout, slotNameBuf, emptyPicture);
             }
 
             sprintf(slotNameBuf, "nul_comp%02d", slotNum);
@@ -1026,7 +1011,7 @@ void CSaveLoad::renderSlots() {
             sprintf(slotNameBuf, "txt_pc%02d", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, slotData->mName, nullptr);
 
-            // Format time played string (three-digit hours from 100 up)
+            // The time played, with three digits for the hours from 100 up
             u16 hours = slotData->mPlayHours;
             if (hours > 99) {
                 sprintf(textBuf, "%03d%s%02d", hours > 999 ? 999 : hours, timeSeparator,
@@ -1066,26 +1051,26 @@ void CSaveLoad::renderSlots() {
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
             // The faces of the first seven party members
-            for (u8 btn = 0; btn < 7; btn++) {
-                char dataBtnBuf[0x20];
-                sprintf(dataBtnBuf, "pic_facebs%02d_%02d", slotNum, btn + 1);
+            for (u8 face = 0; face < 7; face++) {
+                char faceBuf[0x20];
+                sprintf(faceBuf, "pic_facebs%02d_%02d", slotNum, face + 1);
                 nw4r::lyt::Pane* pane =
-                    mLayout->GetRootPane()->FindPaneByName(dataBtnBuf, 1);
+                    mLayout->GetRootPane()->FindPaneByName(faceBuf, 1);
 
-                u8 rec = slotData->mParty.getId(btn);
-                if (rec != 0) {
+                u8 pcId = slotData->mParty.getId(face);
+                if (pcId != 0) {
                     if (pane != nullptr) {
                         pane->SetVisible(true);
                     }
                     // The member's icon
                     char* iconName = MakeTplNameSysFile(
-                        BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", rec));
-                    TPLPalette* awardRes = static_cast<TPLPalette*>(
+                        BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", pcId));
+                    TPLPalette* icon = static_cast<TPLPalette*>(
                         CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, iconName, nullptr));
-                    if (awardRes != nullptr) {
-                        sprintf(textBuf, "pic_face%02d_%02d", slotNum, btn + 1);
+                    if (icon != nullptr) {
+                        sprintf(textBuf, "pic_face%02d_%02d", slotNum, face + 1);
                         mLayout->GetRootPane()->FindPaneByName(textBuf, 1);
-                        PaneSetTexPaletteByName(mLayout, textBuf, awardRes);
+                        PaneSetTexPaletteByName(mLayout, textBuf, icon);
                     }
                 } else {
                     if (pane != nullptr) {
@@ -1095,36 +1080,36 @@ void CSaveLoad::renderSlots() {
             }
 
             // Name of the place
-            u8 charResult = cf::CfBdat::lookupRes(slotData->mMapId, slotData->mAreaId);
-            char* slotIndicator;
+            u8 mapId = cf::CfBdat::findMapRow(slotData->mMapId, slotData->mAreaId);
+            char* place;
             if (slotData->mIsEventSave != 0) {
-                slotIndicator = BdatGetStrByTableKey("MNU_sysmes", "name", 0x53);
+                place = BdatGetStrByTableKey("MNU_sysmes", "name", 0x53);
             } else {
-                slotIndicator = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", charResult);
+                place = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", mapId);
             }
 
-            if (slotData->mGameClear != 0 && charResult == 1) {
-                slotIndicator = BdatGetStrByTableKey("MNU_sysmes", "name", 0x30);
+            if (slotData->mGameClear != 0 && mapId == 1) {
+                place = BdatGetStrByTableKey("MNU_sysmes", "name", 0x30);
             }
 
             sprintf(slotNameBuf, "txt_map%02d", slotNum);
-            LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, slotIndicator, nullptr);
+            LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, place, nullptr);
 
             memcpy(mSlotTex[slot], &slotData->tex, 0x9C00);
             DCStoreRange(mSlotTex[slot], 0x9C00);
 
             // The picture of the save, or a fixed one for a save during an event
-            TPLPalette* classData;
+            TPLPalette* picture;
             if (slotData->mIsEventSave != 0) {
-                classData = static_cast<TPLPalette*>(
-                    mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf95_sys10_sys.tpl", nullptr));
+                picture = static_cast<TPLPalette*>(
+                    mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf95_sys10_sys.tpl", nullptr));
             } else {
-                classData = mSlotTex[slot];
+                picture = mSlotTex[slot];
             }
 
-            if (classData != nullptr) {
+            if (picture != nullptr) {
                 sprintf(slotNameBuf, "pic_sh16_%02d", slotNum);
-                PaneSetTexPaletteByName(mLayout, slotNameBuf, classData);
+                PaneSetTexPaletteByName(mLayout, slotNameBuf, picture);
             }
 
             // The mark of a finished game
@@ -1136,11 +1121,11 @@ void CSaveLoad::renderSlots() {
     }
 }
 
-// Puts the cursor on the slot that was chosen before, or on the one with the highest values.
-void CSaveLoad::bestSlot() {
-    s32 globalVal = gSelectedSaveSlot;
-    if (globalVal >= 0) {
-        mCursorRow = globalVal;
+// Puts the cursor on the slot that was chosen before, or on the newest one.
+void CSaveLoad::selectNewestSlot() {
+    s32 lastSlot = gSelectedSaveSlot;
+    if (lastSlot >= 0) {
+        mCursorRow = lastSlot;
         return;
     }
 
@@ -1150,26 +1135,26 @@ void CSaveLoad::bestSlot() {
         if (slot == nullptr) continue;
 
         if (best >= 0) {
-            CfNandSaveBuf* bestSlot = mData.getSlot(best);
-            if (bestSlot->mYear < slot->mYear) {
+            CfNandSaveBuf* selectNewestSlot = mData.getSlot(best);
+            if (selectNewestSlot->mYear < slot->mYear) {
                 best = i;
-            } else if (bestSlot->mYear == slot->mYear) {
-                if (bestSlot->mMonth < slot->mMonth) {
+            } else if (selectNewestSlot->mYear == slot->mYear) {
+                if (selectNewestSlot->mMonth < slot->mMonth) {
                     best = i;
-                } else if (bestSlot->mMonth == slot->mMonth) {
-                    if (bestSlot->mDayOfMonth < slot->mDayOfMonth) {
+                } else if (selectNewestSlot->mMonth == slot->mMonth) {
+                    if (selectNewestSlot->mDayOfMonth < slot->mDayOfMonth) {
                         best = i;
-                    } else if (bestSlot->mDayOfMonth == slot->mDayOfMonth) {
-                        if (bestSlot->mHour < slot->mHour) {
+                    } else if (selectNewestSlot->mDayOfMonth == slot->mDayOfMonth) {
+                        if (selectNewestSlot->mHour < slot->mHour) {
                             best = i;
-                        } else if (bestSlot->mHour == slot->mHour) {
-                            if (bestSlot->mMinute < slot->mMinute) {
+                        } else if (selectNewestSlot->mHour == slot->mHour) {
+                            if (selectNewestSlot->mMinute < slot->mMinute) {
                                 best = i;
                                 continue;
                             }
                             // The original tests >= here, so mSecond is never compared.
-                            if (bestSlot->mMinute >= slot->mMinute) continue;
-                            if (bestSlot->mSecond < slot->mSecond) {
+                            if (selectNewestSlot->mMinute >= slot->mMinute) continue;
+                            if (selectNewestSlot->mSecond < slot->mSecond) {
                                 best = i;
                             }
                         }
@@ -1186,124 +1171,124 @@ void CSaveLoad::bestSlot() {
     }
 }
 
-// The answer of the save file queue.
-void CSaveLoad::onFile(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
+// The save file queue has done the operation.
+void CSaveLoad::onOperationDone(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
     if (gCSaveLoadInstance == nullptr) return;
 
     if (ok != 0) {
         if (gCSaveLoadInstance->mDeleteMode != 0) {
             gCSaveLoadInstance->mState = SAVE_LOAD_STATE_READING_SLOTS;
-            gCSaveLoadInstance->mData.bindSlots();
+            gCSaveLoadInstance->mData.readSlots();
         } else if (gCSaveLoadInstance->mLoadMode != 0) {
             gCSaveLoadInstance->mState = SAVE_LOAD_STATE_CLOSING_BUSY;
-            CSaveLoad* q = gCSaveLoadInstance;
-            q->mSub.mState = CSLSub::STATE_OUT;
-            q->mSub.mIdle = 0;
+            CSaveLoad* saveLoad = gCSaveLoadInstance;
+            saveLoad->mBusyWin.mState = CSLSub::STATE_OUT;
+            saveLoad->mBusyWin.mIdle = 0;
         } else {
             gCSaveLoadInstance->mState = SAVE_LOAD_STATE_READING_SLOTS;
-            gCSaveLoadInstance->mData.bindSlots();
+            gCSaveLoadInstance->mData.readSlots();
         }
         stopSoundSlots(0x80);
     } else {
         gCSaveLoadInstance->mState = SAVE_LOAD_STATE_CLOSING_BUSY;
-        CSaveLoad* q = gCSaveLoadInstance;
-        q->mSub.mState = CSLSub::STATE_OUT;
-        q->mSub.mIdle = 0;
+        CSaveLoad* saveLoad = gCSaveLoadInstance;
+        saveLoad->mBusyWin.mState = CSLSub::STATE_OUT;
+        saveLoad->mBusyWin.mIdle = 0;
         gCSaveLoadInstance->mErrorPending = 1;
-        gCSaveLoadInstance->mMsgKind = result;
+        gCSaveLoadInstance->mErrorKind = result;
     }
 }
 
 bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
-    if (mFileHandle == pEventFile->mFileHandle) {
-    mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    mMemRegion.createRegion(handle, 0x10000, "CSaveLoad", 0);
-    CLayoutRegionScope regionGuard(&mMemRegion);
+    if (mArcFile == pEventFile->mFileHandle) {
+        mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
+        mMemRegion.createRegion(handle, 0x10000, "CSaveLoad", 0);
+        CLayoutRegionScope regionGuard(&mMemRegion);
 
-    u8* fileData = mFileHandle->getData();
-    mtl::MemManager::setMemInitFlag(false);
+        u8* fileData = mArcFile->getData();
+        mtl::MemManager::setMemInitFlag(false);
 
-    nw4r::lyt::ArcResourceAccessor* accessor = CLibLayout::createArcResourceAccessor();
-    mArcAccessor = accessor;
-    accessor->Attach(fileData, "arc");
+        nw4r::lyt::ArcResourceAccessor* accessor = CLibLayout::createArcResourceAccessor();
+        mArcResAcc = accessor;
+        accessor->Attach(fileData, "arc");
 
-    buildLayout(&mLayout, mArcAccessor, "mf95_sys10_sv00.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnimIn, mArcAccessor, "mf95_sys10_sv00_in.brlan");
-    bindLayoutAnimTransform(mLayout, &mAnimInfoIn, mArcAccessor, "mf95_sys10_sv00_info_in.brlan");
+        buildLayout(&mLayout, mArcResAcc, "mf95_sys10_sv00.brlyt");
+        bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResAcc, "mf95_sys10_sv00_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimInfoIn, mArcResAcc, "mf95_sys10_sv00_info_in.brlan");
 
-    ApplyFontToTxtPanes(mLayout->GetRootPane(),
-                        CDeviceFont::getFontInfo(1)->getFont());
+        ApplyFontToTxtPanes(mLayout->GetRootPane(),
+                            CDeviceFont::getFontInfo(1)->getFont());
 
-    // Japanese-only caption strings applied to fixed pane names
-    nw4r::ut::PackedFont* battleFont03 = CUICfManager::getBattleFont03();
-    if (battleFont03 != nullptr) {
-        setLayoutTextBoxFont(mLayout, "txt_lv01", battleFont03);
-        setLayoutTextBoxFont(mLayout, "txt_lvpara01", battleFont03);
-        setLayoutTextBoxFont(mLayout, "txt_lv02", battleFont03);
-        setLayoutTextBoxFont(mLayout, "txt_lvpara02", battleFont03);
-        setLayoutTextBoxFont(mLayout, "txt_lv03", battleFont03);
-        setLayoutTextBoxFont(mLayout, "txt_lvpara03", battleFont03);
-    }
+        // The levels
+        nw4r::ut::PackedFont* battleFont03 = CUICfManager::getBattleFont03();
+        if (battleFont03 != nullptr) {
+            setLayoutTextBoxFont(mLayout, "txt_lv01", battleFont03);
+            setLayoutTextBoxFont(mLayout, "txt_lvpara01", battleFont03);
+            setLayoutTextBoxFont(mLayout, "txt_lv02", battleFont03);
+            setLayoutTextBoxFont(mLayout, "txt_lvpara02", battleFont03);
+            setLayoutTextBoxFont(mLayout, "txt_lv03", battleFont03);
+            setLayoutTextBoxFont(mLayout, "txt_lvpara03", battleFont03);
+        }
 
-    // Localized caption strings applied to fifteen fixed pane names
-    nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
-    if (battleFont02 != nullptr) {
-        setLayoutTextBoxFont(mLayout, "txt_tm01_00", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_tm01_01", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_tm01_02", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_date01", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_date01_01", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_tm02_00", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_tm02_01", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_tm02_02", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_date02", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_date02_01", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_tm03_00", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_tm03_01", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_tm03_02", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_date03", battleFont02);
-        setLayoutTextBoxFont(mLayout, "txt_date03_01", battleFont02);
-    }
+        // The times and dates
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+        if (battleFont02 != nullptr) {
+            setLayoutTextBoxFont(mLayout, "txt_tm01_00", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_tm01_01", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_tm01_02", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_date01", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_date01_01", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_tm02_00", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_tm02_01", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_tm02_02", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_date02", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_date02_01", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_tm03_00", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_tm03_01", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_tm03_02", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_date03", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_date03_01", battleFont02);
+        }
 
-    enAnimA();
-    mLayout->Animate(0);
+        enableInAnim();
+        mLayout->Animate(0);
 
-    // L/R button labels for all three rows
-    char* str31 = BdatGetStrByTableKey("MNU_sysmes", "name", 0x31);
-    char* str32 = BdatGetStrByTableKey("MNU_sysmes", "name", 0x32);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit01_00", str32, nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit01_01", str31, nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit02_00", str32, nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit02_01", str31, nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit03_00", str32, nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit03_01", str31, nullptr);
+        // The captions of the times
+        char* caption01 = BdatGetStrByTableKey("MNU_sysmes", "name", 0x31);
+        char* caption00 = BdatGetStrByTableKey("MNU_sysmes", "name", 0x32);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_datetit01_00", caption00, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_datetit01_01", caption01, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_datetit02_00", caption00, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_datetit02_01", caption01, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_datetit03_00", caption00, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_datetit03_01", caption01, nullptr);
 
-    mLayout->GetRootPane()->FindPaneByName("pic_sh43_01", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName("pic_sh43_02", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName("pic_sh43_03", true)->SetVisible(false);
+        mLayout->GetRootPane()->FindPaneByName("pic_sh43_01", true)->SetVisible(false);
+        mLayout->GetRootPane()->FindPaneByName("pic_sh43_02", true)->SetVisible(false);
+        mLayout->GetRootPane()->FindPaneByName("pic_sh43_03", true)->SetVisible(false);
 
-    mCur = CSLCur(mArcAccessor);
-    mCur.createLayout();
+        mSlotCursor = CSLCur(mArcResAcc);
+        mSlotCursor.createLayout();
 
-    mCursor = CCur18(CUICfManager::getArcResourceAccessor());
-    mCursor.initLayout();
+        mCursor = CCur18(CUICfManager::getArcResourceAccessor());
+        mCursor.initLayout();
 
-    mSub = CSLSub(mArcAccessor);
-    mSub.create();
+        mBusyWin = CSLSub(mArcResAcc);
+        mBusyWin.create();
 
-    mData = CSLData();
-    mData.allocBufs();
-    mData.bindSlots();
+        mData = CSLData();
+        mData.allocBufs();
+        mData.readSlots();
 
-    mReady = true;
-    mIsOpen = 1;
-    mFileHandle = nullptr;
-    mMemRegion.validateHeap();
+        mReady = true;
+        mLoaded = true;
+        mArcFile = nullptr;
+        mMemRegion.validateHeap();
 
-    mSlotTex[0] = static_cast<TPLPalette*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20));
-    mSlotTex[1] = static_cast<TPLPalette*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20));
-    mSlotTex[2] = static_cast<TPLPalette*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20));
-    return true;
+        mSlotTex[0] = static_cast<TPLPalette*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20));
+        mSlotTex[1] = static_cast<TPLPalette*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20));
+        mSlotTex[2] = static_cast<TPLPalette*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20));
+        return true;
     }
     return false;
 }

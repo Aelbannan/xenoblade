@@ -11,7 +11,6 @@
 
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 
-// `mode` 1 is an effect of the caster itself, 2 one of the map, anything else a common one.
 namespace cf { class CfObjectActor; class CfObjectEff; }
 
 #include "monolib/scn/CScn.hpp"
@@ -44,11 +43,17 @@ public:
 
     // Game effect task singleton (spGameEffTask).
     static CTaskGameEff* getInstance();
-    static void setEnabled(u32 enable);
+    // Stops the clock of the effects, or lets it run again.
+    static void setStopped(u32 stopped);
     static CTaskGameEff* create(CProcess* parent, CScn* scene);
-    static cf::CfObjectEff* attachEffect(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id,
-                                         u32 mode);
-    static cf::CfObjectEff* bindIndexedEffect(int index, cf::CfObjectMove* caster);
+    // Where the effect of createHitEffect comes from; any other number is a common one. name-guess
+    enum EffectSource {
+        EFFECT_OF_ATTACKER = 1,
+        EFFECT_OF_MAP = 2
+    };
+    static cf::CfObjectEff* createHitEffect(cf::CfObjectActor* caster, cf::CfObjectActor* attacker, u32 id,
+                                            u32 source);
+    static cf::CfObjectEff* createCasterEffect(int id, cf::CfObjectMove* caster);
     static void registerScene(CScn* scene);
     static void unregisterScene(CScn* scene);
 

@@ -8,31 +8,29 @@
 
 namespace cf {
 
-// Voice thread for the lines when a vision is broken: 0x20 is the speaker, 0x24 the
-// step.
+// Voice thread for the line of the one who averted a vision.
 class CVS_THREAD_VISION_BREAK : public CVS_THREAD {
 public:
-    CVS_THREAD_VISION_BREAK(cf::CfObjectActor* handle, int phase)
-        : mOwnerActor(handle), mPhase(phase) {}
+    CVS_THREAD_VISION_BREAK(cf::CfObjectActor* handle, int degree)
+        : mSpeaker(handle), mDegree(degree) {}
 
-    static CVS_THREAD_VISION_BREAK* create(cf::CfObjectActor* handle, int phase);
+    static CVS_THREAD_VISION_BREAK* create(cf::CfObjectActor* handle, int degree);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
-    // Voice-event state handlers installed into the inherited state member.
-    void dispatchPlayback();
-    void tryRunSlotAction();
+    // The steps, values of mState. name-guess
+    void speak();
+    void waitEnd();
 
-    cf::CfObjectActor* mOwnerActor;   // 0x20: voice owner actor (battle-lock check, voice target)
-    s32 mPhase;                       // 0x24: phase counter / state selector (>= 3 selects late-phase voice table)
+    cf::CfObjectActor* mSpeaker;  // 0x20
+    s32 mDegree;  // 0x24 how well the vision was averted, see CVision
 };
 
 } // namespace cf
 
-// Plays a line without creating a thread, so it always returns NULL.
-cf::CVS_THREAD* playVisionBreakVoice();
+// Plays a line without a thread, always returns nullptr. name-guess
+cf::CVS_THREAD* playVisionStartVoice();
 
-// Voice-ID tables indexed by mtRand(3) (halfword entries).
-extern s16 visionBreakLateVoiceIds[4]; // Voice IDs for mPhase >= 3 phase
-extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for mPhase < 3 phase
+extern s16 sVisionBreakHighVoiceIds[4];
+extern s16 sVisionBreakVoiceIds[4];

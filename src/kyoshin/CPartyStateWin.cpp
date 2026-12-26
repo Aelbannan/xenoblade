@@ -35,14 +35,14 @@
 CPartyStateWin::CPartyStateWin(CMenuPTState* menu, CScn* menuScene)
     : mMenu(menu), mMenuScene(menuScene), mScene(nullptr), mView(nullptr), mTitleHelp(nullptr, 0), mModelDisp(nullptr),
       mModelDispEquip(nullptr, 0), mSysWin(0) {
-    mState = PARTY_STATE_OPEN;
-    mClosed = 0;
+    mState = PARTY_STATE_LOADING;
+    mClosed = false;
     mInputTimer = 0.0f;
 }
 
 CPartyStateWin::~CPartyStateWin() {}
 
-void CPartyStateWin::OpenWindow() {
+void CPartyStateWin::Init() {
     mView = CTaskGame::getInstance()->getThread()->pssCreateView("CPartyStateWin", CTaskGame::getInstance()->getView(), 0);
 
     CView* mainView = cf::CfGameManager::getMainView();
@@ -67,13 +67,13 @@ void CPartyStateWin::OpenWindow() {
     mTitleHelp.load();
 
     mModelDisp = CModelDisp(mScene);
-    mModelDisp.initPoseSlots();
+    mModelDisp.init();
 
     mPartyState = CPartyState();
     mPartyState.loadLayoutArc();
 
     mModelDispEquip = CModelDispEquip(mScene, 0);
-    mModelDispEquip.SyncScalePose();
+    mModelDispEquip.InitCamera();
 
     mEquipChange = CEquipChange();
     mEquipChange.LoadFiles();
@@ -86,7 +86,7 @@ void CPartyStateWin::OpenWindow() {
     mScene->addRenderCB(this, 0xd, 0);
 }
 
-void CPartyStateWin::TeardownWindow() {
+void CPartyStateWin::Term() {
     CDeviceVI::waitForDrawDone();
     mtl::MemManager::setOptimalAlloc(false);
     CTaskGameEff::unregisterScene(mScene);
@@ -95,10 +95,10 @@ void CPartyStateWin::TeardownWindow() {
         scene->removeRenderCB(this);
     }
     mTitleHelp.teardown();
-    mModelDisp.teardownAll();
+    mModelDisp.teardown();
     mPartyState.term();
-    mModelDispEquip.ResetDisplay();
-    mEquipChange.CleanupFiles();
+    mModelDispEquip.Teardown();
+    mEquipChange.UnloadFiles();
     mSysWin.termLayout();
     CScn* scene2 = mScene;
     if (scene2 != nullptr) {
@@ -116,52 +116,52 @@ void CPartyStateWin::TeardownWindow() {
     }
 }
 
-void CPartyStateWin::FrameStep() {
+void CPartyStateWin::Update() {
     switch (mState) {
-    case PARTY_STATE_OPEN: StateOpen(); break;
-    case PARTY_STATE_GATE_OPEN: StateGateOpen(); break;
-    case PARTY_STATE_PARTY_INPUT: StatePartyInput(); break;
-    case PARTY_STATE_SETTLE: StateSettle(); break;
-    case PARTY_STATE_REFRESH: StateRefresh(); break;
-    case PARTY_STATE_EQUIP_INIT:
+    case PARTY_STATE_LOADING: StateLoading(); break;
+    case PARTY_STATE_PARTY_IN: StatePartyIn(); break;
+    case PARTY_STATE_PARTY: StateParty(); break;
+    case PARTY_STATE_PARTY_OUT: StatePartyOut(); break;
+    case PARTY_STATE_PARTY_TO_EQUIP: StatePartyToEquip(); break;
+    case PARTY_STATE_EQUIP_OPEN:
         mTitleHelp.reopenFromClose();
-        mEquipChange.InitScreen();
-        mState = PARTY_STATE_GATE_EQUIP;
+        mEquipChange.Open();
+        mState = PARTY_STATE_EQUIP_IN;
         break;
-    case PARTY_STATE_GATE_EQUIP: StateGateEquip(); break;
-    case PARTY_STATE_EQUIP_INPUT: StateEquipInput(); break;
-    case PARTY_STATE_REBUILD: StateRebuild(); break;
-    case PARTY_STATE_GATE_REOPEN: StateGateReopen(); break;
-    case PARTY_STATE_EQUIP_NEXT: StateEquipNext(); break;
-    case PARTY_STATE_EQUIP_PREV: StateEquipPrev(); break;
-    case PARTY_STATE_EQUIP_REFRESH: StateEquipRefresh(); break;
-    case PARTY_STATE_WAIT_SYSWIN:
+    case PARTY_STATE_EQUIP_IN: StateEquipIn(); break;
+    case PARTY_STATE_EQUIP: StateEquip(); break;
+    case PARTY_STATE_EQUIP_TO_PARTY: StateEquipToParty(); break;
+    case PARTY_STATE_PARTY_REOPEN: StatePartyReopen(); break;
+    case PARTY_STATE_NEXT_MEMBER: StateNextMember(); break;
+    case PARTY_STATE_PREV_MEMBER: StatePrevMember(); break;
+    case PARTY_STATE_EQUIP_CHANGED: StateEquipChanged(); break;
+    case PARTY_STATE_MESSAGE_IN:
         if (mSysWin.isIdle()) {
-            mState = PARTY_STATE_SHORTCUT_OPEN;
+            mState = PARTY_STATE_MESSAGE;
         }
         break;
-    case PARTY_STATE_SHORTCUT_OPEN: StateShortcutOpen(); break;
-    case PARTY_STATE_WAIT_SHORTCUT:
+    case PARTY_STATE_MESSAGE: StateMessage(); break;
+    case PARTY_STATE_MESSAGE_OUT:
         if (mSysWin.isIdle()) {
-            mState = PARTY_STATE_EQUIP_INPUT;
+            mState = PARTY_STATE_EQUIP;
         }
         break;
-    case PARTY_STATE_EQUIP_EXIT: StateEquipExit(); break;
-    case PARTY_STATE_EQUIP_DISPLAY_WAIT:
+    case PARTY_STATE_EQUIP_TO_VIEW: StateEquipToView(); break;
+    case PARTY_STATE_VIEW_IN:
         if (mModelDispEquip.IsFadeDone()) {
-            mState = PARTY_STATE_EQUIP_DISPLAY;
+            mState = PARTY_STATE_VIEW;
         }
         break;
-    case PARTY_STATE_EQUIP_DISPLAY: StateEquipDisplay(); break;
-    case PARTY_STATE_EQUIP_MENU_OPEN: StateEquipMenuOpen(); break;
-    case PARTY_STATE_MARK_EQUIP_ACTIVE: StateMarkEquipActive(); break;
+    case PARTY_STATE_VIEW: StateView(); break;
+    case PARTY_STATE_VIEW_TO_EQUIP: StateViewToEquip(); break;
+    case PARTY_STATE_EQUIP_MODEL_IN: StateEquipModelIn(); break;
     }
     mTitleHelp.updateHelp();
-    mModelDisp.tickState();
+    mModelDisp.update();
     mPartyState.advancePanel();
-    mModelDispEquip.StepStateDispatch();
-    if (mState != PARTY_STATE_EQUIP_DISPLAY) {
-        mEquipChange.AdvanceScreen();
+    mModelDispEquip.Update();
+    if (mState != PARTY_STATE_VIEW) {
+        mEquipChange.Update();
     }
     mSysWin.dispatchPhase();
     if (mView != nullptr) {
@@ -171,48 +171,49 @@ void CPartyStateWin::FrameStep() {
 
 bool CPartyStateWin::IsClosed() { return mClosed; }
 
-void CPartyStateWin::StepPartySub() {
-    if (mPartyState.isPartyReady()) {
+// name-guess: the battle UI is built again when the members were swapped.
+void CPartyStateWin::RefreshBattleUI() {
+    if (mPartyState.isPartyChanged()) {
         CUIBattleManager::releaseAll();
     }
 }
 
 // Whether the menu has to stay open.
-int CPartyStateWin::QueryMenuClose() {
-    if (mState == PARTY_STATE_EQUIP_REFRESH) {
-        return 1;
+bool CPartyStateWin::IsBusy() {
+    if (mState == PARTY_STATE_EQUIP_CHANGED) {
+        return true;
     }
     if (!cf::CfGameManager::isPlayerReadyForEvent(0, true)) {
-        return 1;
+        return true;
     }
     if (mSysWin.isOpened()) {
-        return 1;
+        return true;
     }
-    return mEquipChange.IsSubcurBusy();
+    return mEquipChange.IsBusy();
 }
 
-void CPartyStateWin::StateOpen() {
+void CPartyStateWin::StateLoading() {
     if (mTitleHelp.isInitialized() &&
-        mPartyState.isPartySettled()) {
+        mPartyState.isLoaded()) {
         mTitleHelp.beginOpen();
-        mPartyState.setupSelect();
-        mModelDisp.startFadeOut();
-        mState = PARTY_STATE_GATE_OPEN;
+        mPartyState.open();
+        mModelDisp.startFadeIn();
+        mState = PARTY_STATE_PARTY_IN;
         RefreshTitleHelp();
         playUISound(0x6D);
     }
 }
 
-void CPartyStateWin::StateGateOpen() {
+void CPartyStateWin::StatePartyIn() {
     if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
-        mModelDisp.getDoneFlag()) {
-        mState = PARTY_STATE_PARTY_INPUT;
+        mModelDisp.isFadeDone()) {
+        mState = PARTY_STATE_PARTY;
     }
 }
 
 // A opens the equipment of a member, or swaps it with the highlighted one. Y highlights a member, B goes back.
-void CPartyStateWin::StatePartyInput() {
+void CPartyStateWin::StateParty() {
     cf::CfPadData* cfPad = cf::CfGameManager::getCfPadData();
     bool up, down, left, right;
     u32 a, b, y;
@@ -234,86 +235,86 @@ void CPartyStateWin::StatePartyInput() {
         y = (cfPad->mPad.mPressedButtonFlags >> PAD_INPUT_FS_C) & 1;
     }
     if (a) {
-        mPartyState.cancelSelect();
+        mPartyState.decideMember();
         RefreshTitleHelp();
-        if (mPartyState.isPartyCloseRequested()) {
+        if (mPartyState.isEquipRequested()) {
             updatePartyList(0);
             mTitleHelp.markReplayClose();
             mPartyState.startClose();
-            mModelDisp.startFadeIn();
-            mState = PARTY_STATE_REFRESH;
+            mModelDisp.startFadeOut();
+            mState = PARTY_STATE_PARTY_TO_EQUIP;
         }
     } else if (b) {
-        if (mPartyState.isPartyHighlightSet()) {
-            mPartyState.clearHighlight();
+        if (mPartyState.isMemberPicked()) {
+            mPartyState.dropMember();
             RefreshTitleHelp();
         } else if (cf::CfGameManager::isPlayerReadyForEvent(0, true)) {
             mTitleHelp.beginClose();
             mPartyState.startClose();
-            mModelDisp.startFadeIn();
-            mState = PARTY_STATE_SETTLE;
+            mModelDisp.startFadeOut();
+            mState = PARTY_STATE_PARTY_OUT;
         }
     } else if (up) {
-        mPartyState.stepSelectBack();
+        mPartyState.moveUp();
         RefreshTitleHelp();
     } else if (down) {
-        mPartyState.stepSelectForward();
+        mPartyState.moveDown();
         RefreshTitleHelp();
     } else if (left) {
-        mPartyState.pageDown();
+        mPartyState.moveLeft();
         RefreshTitleHelp();
     } else if (right) {
-        mPartyState.pageUp();
+        mPartyState.moveRight();
         RefreshTitleHelp();
     } else if (y) {
-        u32 cfgIsZero = (getGameFlag(FLAG_TUTORIAL_PARTY) == 0);
-        if (cfgIsZero || getPartyCount() <= 1) {
+        u32 isLocked = getGameFlag(FLAG_TUTORIAL_PARTY) == 0;
+        if (isLocked || getPartyCount() <= 1) {
         } else {
-            mPartyState.confirmSelect();
+            mPartyState.pickMember();
             RefreshTitleHelp();
         }
     }
 }
 
-void CPartyStateWin::StateSettle() {
+void CPartyStateWin::StatePartyOut() {
     if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
-        mModelDisp.getDoneFlag()) {
-        if (mClosed == 0) {
-            if (mPartyState.isPartyReady()) {
+        mModelDisp.isFadeDone()) {
+        if (!mClosed) {
+            if (mPartyState.isPartyChanged()) {
                 CUIBattleManager::releaseAll();
             }
-            mClosed = 1;
+            mClosed = true;
         }
     }
 }
 
 // The equipment screen follows the party screen.
-void CPartyStateWin::StateRefresh() {
+void CPartyStateWin::StatePartyToEquip() {
     if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
-        mModelDisp.getDoneFlag() &&
+        mModelDisp.isFadeDone() &&
         mEquipChange.IsReady() &&
         mSysWin.isReady()) {
-        mModelDisp.teardownAll();
+        mModelDisp.teardown();
         char* name =
             BdatGetStrByTableKey("MNU_item", "name", 0x6b);
         mTitleHelp.setNameText(name);
         mTitleHelp.layoutHelpRow(0x15);
-        mModelDispEquip.SetEquipSlot((u8)mPartyState.getPartySelectIndex());
-        u32 equipSlot = mModelDispEquip.GetEquipSlot();
-        mEquipChange.RefreshCategory((u8)equipSlot);
-        mState = PARTY_STATE_EQUIP_INIT;
+        mModelDispEquip.SetMember((u8)mPartyState.getPartySelectIndex());
+        u32 member = mModelDispEquip.GetMember();
+        mEquipChange.ShowMember((u8)member);
+        mState = PARTY_STATE_EQUIP_OPEN;
     }
 }
 
-void CPartyStateWin::StateGateEquip() {
+void CPartyStateWin::StateEquipIn() {
     if (mTitleHelp.isIdle() && mEquipChange.IsIdle())
-        mState = PARTY_STATE_EQUIP_INPUT;
+        mState = PARTY_STATE_EQUIP;
 }
 
 // Shoulder buttons change the character (on the Wii Remote with a direction while the button is held).
-void CPartyStateWin::StateEquipInput() {
+void CPartyStateWin::StateEquip() {
     mInputTimer += 1.0f;
     if (mInputTimer > 10.0f) {
         mInputTimer = 10.0f;
@@ -323,69 +324,68 @@ void CPartyStateWin::StateEquipInput() {
     }
     cf::CfPadData* cfPad = cf::CfGameManager::getCfPadData();
     if (cf::CfGameManager::isClassicController(-1)) {
-        // -- classic-controller chain --
-        mEquipChange.ShowSubPanes(0);
+        mEquipChange.ShowMemberCursor(0);
         if ((cfPad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) != 0 &&
             getPartyCount() > 1 &&
-            !mEquipChange.IsSortOrSubPage() &&
-            !mEquipChange.IsWeaponRow()) {
-            if (mEquipChange.CheckBoxOpen() &&
-                (u8)mEquipChange.MapCursorToCat() == 3) {
+            !mEquipChange.IsMenuOrSlotSelectOpen() &&
+            !mEquipChange.IsGemBoxOpen()) {
+            if (mEquipChange.IsItemBoxOpen() &&
+                (u8)mEquipChange.GetCursorKind() == 3) { // ITEM_KIND_GEM
                 mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x85), nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
-                mState = PARTY_STATE_WAIT_SYSWIN;
+                mState = PARTY_STATE_MESSAGE_IN;
             } else {
-                mModelDispEquip.StartFadeIn();
-                mState = PARTY_STATE_EQUIP_PREV;
+                mModelDispEquip.StartFadeOut();
+                mState = PARTY_STATE_PREV_MEMBER;
                 playUISound(0xA);
             }
         } else if ((cfPad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) != 0 &&
             getPartyCount() > 1 &&
-            !mEquipChange.IsSortOrSubPage() &&
-            !mEquipChange.IsWeaponRow()) {
-            if (mEquipChange.CheckBoxOpen() &&
-                (u8)mEquipChange.MapCursorToCat() == 3) {
+            !mEquipChange.IsMenuOrSlotSelectOpen() &&
+            !mEquipChange.IsGemBoxOpen()) {
+            if (mEquipChange.IsItemBoxOpen() &&
+                (u8)mEquipChange.GetCursorKind() == 3) { // ITEM_KIND_GEM
                 mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x85), nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
-                mState = PARTY_STATE_WAIT_SYSWIN;
+                mState = PARTY_STATE_MESSAGE_IN;
             } else {
-                mModelDispEquip.StartFadeIn();
-                mState = PARTY_STATE_EQUIP_NEXT;
+                mModelDispEquip.StartFadeOut();
+                mState = PARTY_STATE_NEXT_MEMBER;
                 playUISound(0xA);
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0) {
             mEquipChange.ConfirmSelect();
-            if (mEquipChange.GetBoxCount() != 0) {
-                mModelDispEquip.StartFadeIn();
-                mState = PARTY_STATE_EQUIP_REFRESH;
-            } else if ((u8)mEquipChange.GetLockedState() == 2) {
+            if (mEquipChange.TakeEquipChanged() != 0) {
+                mModelDispEquip.StartFadeOut();
+                mState = PARTY_STATE_EQUIP_CHANGED;
+            } else if ((u8)mEquipChange.GetCursorGemMark() == CEquipChange::GEM_MARK_FIXED) {
                 playUISound(0x5);
                 mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x84), nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
-                mState = PARTY_STATE_WAIT_SYSWIN;
+                mState = PARTY_STATE_MESSAGE_IN;
             } else if (mEquipChange.IsEquipKept()) {
-                u16 v = mEquipChange.GetEquippedResId(1);
+                u16 v = mEquipChange.GetEquippedItemNo(1);
                 if (v == 0x296 || v == 0x2A0) {
                     mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x8A), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
-                    mState = PARTY_STATE_WAIT_SYSWIN;
+                    mState = PARTY_STATE_MESSAGE_IN;
                 }
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0) {
             if (!mEquipChange.IsIdle()) {
                 return;
             }
-            if (mEquipChange.CheckBoxOpen()) {
+            if (mEquipChange.IsItemBoxOpen()) {
                 mEquipChange.Cancel();
             } else {
                 mTitleHelp.markReplayClose();
-                mEquipChange.CloseScreen();
-                mModelDispEquip.StartFadeIn();
-                mState = PARTY_STATE_REBUILD;
+                mEquipChange.Close();
+                mModelDispEquip.StartFadeOut();
+                mState = PARTY_STATE_EQUIP_TO_PARTY;
             }
         } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mEquipChange.CursorUp();
@@ -396,115 +396,114 @@ void CPartyStateWin::StateEquipInput() {
         } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mEquipChange.CursorRight();
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_Y) != 0) {
-            if (mEquipChange.CheckBoxOpen()) {
+            if (mEquipChange.IsItemBoxOpen()) {
                 mEquipChange.ToggleSortMenu();
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) != 0) {
-            if (!mEquipChange.IsSortOrSubPage()) {
-                u8 v = (u8)mEquipChange.RunMainFlow();
-                if (v == 1) {
-                    mModelDispEquip.StartFadeIn();
-                    mState = PARTY_STATE_EQUIP_REFRESH;
-                } else if (v == 2) {
+            if (!mEquipChange.IsMenuOrSlotSelectOpen()) {
+                u8 result = (u8)mEquipChange.TakeOff();
+                if (result == CEquipChange::TAKE_OFF_EQUIPMENT) {
+                    mModelDispEquip.StartFadeOut();
+                    mState = PARTY_STATE_EQUIP_CHANGED;
+                } else if (result == CEquipChange::TAKE_OFF_FIXED_GEM) {
                     mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x84), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
-                    mState = PARTY_STATE_WAIT_SYSWIN;
-                } else if (v != 3) {
+                    mState = PARTY_STATE_MESSAGE_IN;
+                } else if (result != CEquipChange::TAKE_OFF_GEM) {
                     playUISound(0x5);
-                    u16 w = mEquipChange.GetEquippedResId(0);
+                    u16 w = mEquipChange.GetEquippedItemNo(0);
                     if (w == 0x296 || w == 0x2A0) {
                         mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x8A), nullptr);
                         mSysWin.applyKind(1);
                         mSysWin.open();
-                        mState = PARTY_STATE_WAIT_SYSWIN;
+                        mState = PARTY_STATE_MESSAGE_IN;
                     }
                 }
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0) {
             if (!mEquipChange.IsMenuBusy() &&
-                mEquipChange.CheckBoxOpen()) {
-                mEquipChange.HandleEIBName();
+                mEquipChange.IsItemBoxOpen()) {
+                mEquipChange.ShowDescription();
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0) {
-            if (!mEquipChange.IsSortOrSubPage() &&
+            if (!mEquipChange.IsMenuOrSlotSelectOpen() &&
                 mModelDispEquip.IsBuilt() &&
-                !mEquipChange.CheckBoxOpen()) {
-                mState = PARTY_STATE_EQUIP_EXIT;
-                mModelDispEquip.StartFadeIn();
+                !mEquipChange.IsItemBoxOpen()) {
+                mState = PARTY_STATE_EQUIP_TO_VIEW;
+                mModelDispEquip.StartFadeOut();
                 playUISound(0x2);
-            } else if (mEquipChange.CheckBoxOpen()) {
-                mEquipChange.TryCloseEIBRow();
+            } else if (mEquipChange.IsItemBoxOpen()) {
+                mEquipChange.CursorToTabs();
             }
         }
     } else {
-        // -- Wii-layout chain --
-        mEquipChange.ShowSubPanes(0);
+        mEquipChange.ShowMemberCursor(0);
         if ((cfPad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 &&
             getPartyCount() > 1 &&
-            !mEquipChange.IsSortOrSubPage() &&
-            !mEquipChange.IsWeaponRow()) {
+            !mEquipChange.IsMenuOrSlotSelectOpen() &&
+            !mEquipChange.IsGemBoxOpen()) {
             if (mInputTimer > 1.0f) {
                 playUISound(0x2);
             }
             mInputTimer = 0.0f;
-            mEquipChange.ShowSubPanes(1);
+            mEquipChange.ShowMemberCursor(1);
             if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
-                if (mEquipChange.CheckBoxOpen() &&
-                    (u8)mEquipChange.MapCursorToCat() == 3) {
+                if (mEquipChange.IsItemBoxOpen() &&
+                    (u8)mEquipChange.GetCursorKind() == 3) { // ITEM_KIND_GEM
                     mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x85), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
-                    mState = PARTY_STATE_WAIT_SYSWIN;
+                    mState = PARTY_STATE_MESSAGE_IN;
                 } else {
-                    mModelDispEquip.StartFadeIn();
-                    mState = PARTY_STATE_EQUIP_PREV;
+                    mModelDispEquip.StartFadeOut();
+                    mState = PARTY_STATE_PREV_MEMBER;
                     playUISound(0xA);
                 }
             } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
-                if (mEquipChange.CheckBoxOpen() &&
-                    (u8)mEquipChange.MapCursorToCat() == 3) {
+                if (mEquipChange.IsItemBoxOpen() &&
+                    (u8)mEquipChange.GetCursorKind() == 3) { // ITEM_KIND_GEM
                     mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x85), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
-                    mState = PARTY_STATE_WAIT_SYSWIN;
+                    mState = PARTY_STATE_MESSAGE_IN;
                 } else {
-                    mModelDispEquip.StartFadeIn();
-                    mState = PARTY_STATE_EQUIP_NEXT;
+                    mModelDispEquip.StartFadeOut();
+                    mState = PARTY_STATE_NEXT_MEMBER;
                     playUISound(0xA);
                 }
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0) {
             mEquipChange.ConfirmSelect();
-            if (mEquipChange.GetBoxCount() != 0) {
-                mModelDispEquip.StartFadeIn();
-                mState = PARTY_STATE_EQUIP_REFRESH;
-            } else if ((u8)mEquipChange.GetLockedState() == 2) {
+            if (mEquipChange.TakeEquipChanged() != 0) {
+                mModelDispEquip.StartFadeOut();
+                mState = PARTY_STATE_EQUIP_CHANGED;
+            } else if ((u8)mEquipChange.GetCursorGemMark() == CEquipChange::GEM_MARK_FIXED) {
                 playUISound(0x5);
                 mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x84), nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
-                mState = PARTY_STATE_WAIT_SYSWIN;
+                mState = PARTY_STATE_MESSAGE_IN;
             } else if (mEquipChange.IsEquipKept()) {
-                u16 v = mEquipChange.GetEquippedResId(1);
+                u16 v = mEquipChange.GetEquippedItemNo(1);
                 if (v == 0x296 || v == 0x2A0) {
                     mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x8A), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
-                    mState = PARTY_STATE_WAIT_SYSWIN;
+                    mState = PARTY_STATE_MESSAGE_IN;
                 }
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0) {
             if (!mEquipChange.IsIdle()) {
                 return;
             }
-            if (mEquipChange.CheckBoxOpen()) {
+            if (mEquipChange.IsItemBoxOpen()) {
                 mEquipChange.Cancel();
             } else {
                 mTitleHelp.markReplayClose();
-                mEquipChange.CloseScreen();
-                mModelDispEquip.StartFadeIn();
-                mState = PARTY_STATE_REBUILD;
+                mEquipChange.Close();
+                mModelDispEquip.StartFadeOut();
+                mState = PARTY_STATE_EQUIP_TO_PARTY;
             }
         } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mEquipChange.CursorUp();
@@ -515,108 +514,108 @@ void CPartyStateWin::StateEquipInput() {
         } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mEquipChange.CursorRight();
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_FS_C) != 0) {
-            if (mEquipChange.CheckBoxOpen()) {
+            if (mEquipChange.IsItemBoxOpen()) {
                 mEquipChange.ToggleSortMenu();
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_2) != 0) {
-            if (!mEquipChange.IsSortOrSubPage()) {
-                u8 v = (u8)mEquipChange.RunMainFlow();
-                if (v == 1) {
-                    mModelDispEquip.StartFadeIn();
-                    mState = PARTY_STATE_EQUIP_REFRESH;
-                } else if (v == 2) {
+            if (!mEquipChange.IsMenuOrSlotSelectOpen()) {
+                u8 result = (u8)mEquipChange.TakeOff();
+                if (result == CEquipChange::TAKE_OFF_EQUIPMENT) {
+                    mModelDispEquip.StartFadeOut();
+                    mState = PARTY_STATE_EQUIP_CHANGED;
+                } else if (result == CEquipChange::TAKE_OFF_FIXED_GEM) {
                     mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x84), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
-                    mState = PARTY_STATE_WAIT_SYSWIN;
-                } else if (v != 3) {
+                    mState = PARTY_STATE_MESSAGE_IN;
+                } else if (result != CEquipChange::TAKE_OFF_GEM) {
                     playUISound(0x5);
-                    u16 w = mEquipChange.GetEquippedResId(0);
+                    u16 w = mEquipChange.GetEquippedItemNo(0);
                     if (w == 0x296 || w == 0x2A0) {
                         mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x8A), nullptr);
                         mSysWin.applyKind(1);
                         mSysWin.open();
-                        mState = PARTY_STATE_WAIT_SYSWIN;
+                        mState = PARTY_STATE_MESSAGE_IN;
                     }
                 }
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0) {
             if (!mEquipChange.IsMenuBusy() &&
-                mEquipChange.CheckBoxOpen()) {
-                mEquipChange.HandleEIBName();
+                mEquipChange.IsItemBoxOpen()) {
+                mEquipChange.ShowDescription();
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_1) != 0) {
-            if (!mEquipChange.IsSortOrSubPage() &&
+            if (!mEquipChange.IsMenuOrSlotSelectOpen() &&
                 mModelDispEquip.IsBuilt() &&
-                !mEquipChange.CheckBoxOpen()) {
-                mState = PARTY_STATE_EQUIP_EXIT;
-                mModelDispEquip.StartFadeIn();
+                !mEquipChange.IsItemBoxOpen()) {
+                mState = PARTY_STATE_EQUIP_TO_VIEW;
+                mModelDispEquip.StartFadeOut();
                 playUISound(0x2);
-            } else if (mEquipChange.CheckBoxOpen()) {
-                mEquipChange.TryCloseEIBRow();
+            } else if (mEquipChange.IsItemBoxOpen()) {
+                mEquipChange.CursorToTabs();
             }
         }
     }
     if (mSysWin.isOpened()) {
         mTitleHelp.layoutHelpRow(0);
     } else {
-        u32 v = mEquipChange.GetMenuId();
+        u32 v = mEquipChange.GetHelpRow();
         mTitleHelp.layoutHelpRow((u8)v);
     }
 }
 
 // Back from the equipment to the party screen.
-void CPartyStateWin::StateRebuild() {
+void CPartyStateWin::StateEquipToParty() {
     if (mTitleHelp.isIdle() &&
         mModelDispEquip.IsFadeDone() &&
         mEquipChange.IsIdle()) {
-        mModelDispEquip.ResetDisplay();
+        mModelDispEquip.Teardown();
         char* name = BdatGetStrByTableKey("MNU_party", "name", 1);
         mTitleHelp.setNameText(name);
         RefreshTitleHelp();
         mTitleHelp.reopenFromClose();
-        mPartyState.setupSelect();
-        mModelDisp.startFadeOut();
-        mState = PARTY_STATE_GATE_REOPEN;
+        mPartyState.open();
+        mModelDisp.startFadeIn();
+        mState = PARTY_STATE_PARTY_REOPEN;
     }
 }
 
-void CPartyStateWin::StateGateReopen() {
+void CPartyStateWin::StatePartyReopen() {
     if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
-        mModelDisp.getDoneFlag()) {
-        mState = PARTY_STATE_PARTY_INPUT;
+        mModelDisp.isFadeDone()) {
+        mState = PARTY_STATE_PARTY;
     }
 }
 
-void CPartyStateWin::StateEquipNext() {
+void CPartyStateWin::StateNextMember() {
     if (mModelDispEquip.IsFadeDone()) {
-        mModelDispEquip.NextEquipSlot();
-        u32 equipSlot = mModelDispEquip.GetEquipSlot();
-        mEquipChange.RefreshCategory((u8)equipSlot);
-        mState = PARTY_STATE_EQUIP_INPUT;
+        mModelDispEquip.NextMember();
+        u32 member = mModelDispEquip.GetMember();
+        mEquipChange.ShowMember((u8)member);
+        mState = PARTY_STATE_EQUIP;
     }
 }
 
-void CPartyStateWin::StateEquipPrev() {
+void CPartyStateWin::StatePrevMember() {
     if (mModelDispEquip.IsFadeDone()) {
-        mModelDispEquip.PrevEquipSlot();
-        u32 equipSlot = mModelDispEquip.GetEquipSlot();
-        mEquipChange.RefreshCategory((u8)equipSlot);
-        mState = PARTY_STATE_EQUIP_INPUT;
+        mModelDispEquip.PrevMember();
+        u32 member = mModelDispEquip.GetMember();
+        mEquipChange.ShowMember((u8)member);
+        mState = PARTY_STATE_EQUIP;
     }
 }
 
 // The equipment has changed: refresh the model and the character on the field.
-void CPartyStateWin::StateEquipRefresh() {
+void CPartyStateWin::StateEquipChanged() {
     if (mModelDispEquip.IsFadeDone()) {
-        mModelDispEquip.SetEquipSlot(-1);
-        u32 v = mModelDispEquip.GetEquipSlot();
-        mEquipChange.RefreshCategory((u8)v);
-        if ((u8)mModelDispEquip.GetEquipSlot() < 3) {
-            u32 names[3] = {0x10, 0x100000, 0x200000};
+        mModelDispEquip.SetMember(-1);
+        u32 v = mModelDispEquip.GetMember();
+        mEquipChange.ShowMember((u8)v);
+        if ((u8)mModelDispEquip.GetMember() < 3) {
+            u32 names[3] = {cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3};
             CfEnumListHolder holder;
-            holder.get()->startEnumObjects(names[(u8)mModelDispEquip.GetEquipSlot()], 0);
+            holder.get()->startEnumObjects(names[(u8)mModelDispEquip.GetMember()], 0);
             if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
                 if (slot->object != nullptr) {
@@ -624,60 +623,60 @@ void CPartyStateWin::StateEquipRefresh() {
                 }
             }
         }
-        mState = PARTY_STATE_EQUIP_INPUT;
+        mState = PARTY_STATE_EQUIP;
     }
 }
 
 // A message waits for A or B.
-void CPartyStateWin::StateShortcutOpen() {
+void CPartyStateWin::StateMessage() {
     const CPad* pad = cf::CfGameManager::getCurrentPad();
-    u32 pressed;
+    bool pressed;
     if (cf::CfGameManager::isClassicController(-1)) {
         pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
     } else {
         pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
     }
-    if (pressed != 0) {
-        mState = PARTY_STATE_WAIT_SHORTCUT;
+    if (pressed) {
+        mState = PARTY_STATE_MESSAGE_OUT;
         mSysWin.close();
     }
 }
 
 // To the display of the model alone.
-void CPartyStateWin::StateEquipExit() {
+void CPartyStateWin::StateEquipToView() {
     if (mModelDispEquip.IsFadeDone()) {
-        mState = PARTY_STATE_EQUIP_DISPLAY_WAIT;
-        mModelDispEquip.StartFadeOut();
+        mState = PARTY_STATE_VIEW_IN;
+        mModelDispEquip.StartFadeIn();
         mModelDispEquip.ResetView();
     }
 }
 
 // The held buttons turn the model and move the camera; the pressed ones toggle the help or go back.
-void CPartyStateWin::StateEquipDisplay() {
+void CPartyStateWin::StateView() {
     const CPad* pad = cf::CfGameManager::getCurrentPad();
     int shift, reset, nearer, farther, turnMinus, turnPlus, up, down, help, menu;
     if (cf::CfGameManager::isClassicController(-1)) {
-        shift = (pad->mHeldButtonFlags >> 25) & 1;
-        reset = (pad->mHeldButtonFlags >> 28) & 1;
-        nearer = (pad->mHeldButtonFlags >> 1) & 1;
+        shift = (pad->mHeldButtonFlags >> PAD_INPUT_CLASSIC_L) & 1;
+        reset = (pad->mHeldButtonFlags >> PAD_INPUT_CLASSIC_ZR) & 1;
+        nearer = (pad->mHeldButtonFlags >> PAD_INPUT_RIGHT) & 1;
         farther = pad->mHeldButtonFlags & PAD_INPUT_FLAG_LEFT;
-        turnMinus = (pad->mHeldButtonFlags >> 17) & 1;
-        turnPlus = (pad->mHeldButtonFlags >> 18) & 1;
-        up = (pad->mHeldButtonFlags >> 2) & 1;
-        down = (pad->mHeldButtonFlags >> 3) & 1;
-        help = (pad->mPressedButtonFlags >> 9) & 1;
+        turnMinus = (pad->mHeldButtonFlags >> PAD_INPUT_RSTICK_LEFT) & 1;
+        turnPlus = (pad->mHeldButtonFlags >> PAD_INPUT_RSTICK_RIGHT) & 1;
+        up = (pad->mHeldButtonFlags >> PAD_INPUT_UP) & 1;
+        down = (pad->mHeldButtonFlags >> PAD_INPUT_DOWN) & 1;
+        help = (pad->mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
         menu = ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) |
                 (pad->mPressedButtonFlags & PAD_INPUT_FLAG_MINUS)) != 0;
     } else {
-        shift = (pad->mHeldButtonFlags >> 11) & 1;
-        reset = (pad->mHeldButtonFlags >> 12) & 1;
-        nearer = (pad->mHeldButtonFlags >> 4) & 1;
-        farther = (pad->mHeldButtonFlags >> 5) & 1;
+        shift = (pad->mHeldButtonFlags >> PAD_INPUT_FS_C) & 1;
+        reset = (pad->mHeldButtonFlags >> PAD_INPUT_FS_Z) & 1;
+        nearer = (pad->mHeldButtonFlags >> PAD_INPUT_CORE_A) & 1;
+        farther = (pad->mHeldButtonFlags >> PAD_INPUT_CORE_B) & 1;
         turnMinus = pad->mHeldButtonFlags & PAD_INPUT_FLAG_LEFT;
-        turnPlus = (pad->mHeldButtonFlags >> 1) & 1;
-        up = (pad->mHeldButtonFlags >> 2) & 1;
-        down = (pad->mHeldButtonFlags >> 3) & 1;
-        help = (pad->mPressedButtonFlags >> 9) & 1;
+        turnPlus = (pad->mHeldButtonFlags >> PAD_INPUT_RIGHT) & 1;
+        up = (pad->mHeldButtonFlags >> PAD_INPUT_UP) & 1;
+        down = (pad->mHeldButtonFlags >> PAD_INPUT_DOWN) & 1;
+        help = (pad->mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
         menu = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_B | PAD_INPUT_FLAG_1)) != 0;
     }
 
@@ -704,8 +703,8 @@ void CPartyStateWin::StateEquipDisplay() {
                 playUISound(0xe);
             }
         } else if (menu) {
-            mState = PARTY_STATE_EQUIP_MENU_OPEN;
-            mModelDispEquip.StartFadeIn();
+            mState = PARTY_STATE_VIEW_TO_EQUIP;
+            mModelDispEquip.StartFadeOut();
             playUISound(0x2);
         }
         mTitleHelp.layoutHelpRow(0x2f);
@@ -735,34 +734,34 @@ void CPartyStateWin::StateEquipDisplay() {
                 playUISound(0xe);
             }
         } else if (menu) {
-            mState = PARTY_STATE_EQUIP_MENU_OPEN;
-            mModelDispEquip.StartFadeIn();
+            mState = PARTY_STATE_VIEW_TO_EQUIP;
+            mModelDispEquip.StartFadeOut();
             playUISound(0x2);
         }
         mTitleHelp.layoutHelpRow(0x2c);
     }
 }
 
-void CPartyStateWin::StateEquipMenuOpen() {
+void CPartyStateWin::StateViewToEquip() {
     if (mModelDispEquip.IsFadeDone()) {
-        mState = PARTY_STATE_MARK_EQUIP_ACTIVE;
-        mModelDispEquip.StartFadeOut();
+        mState = PARTY_STATE_EQUIP_MODEL_IN;
+        mModelDispEquip.StartFadeIn();
         mModelDispEquip.ResetViewShifted();
     }
 }
 
-void CPartyStateWin::StateMarkEquipActive() {
+void CPartyStateWin::StateEquipModelIn() {
     if (mModelDispEquip.IsFadeDone()) {
-        mState = PARTY_STATE_EQUIP_INPUT;
+        mState = PARTY_STATE_EQUIP;
         mTitleHelp.setVisible(true);
     }
 }
 
 void CPartyStateWin::RefreshTitleHelp() {
     u8 helpRows[] = {0x10, 0x12, 0x11, 0x13};
-    u8 val = mPartyState.getHighlightState();
-    u32 cfgIsZero = (getGameFlag(FLAG_TUTORIAL_PARTY) == 0);
-    if (cfgIsZero || getPartyCount() <= 1) {
+    u8 val = mPartyState.getPickState();
+    u32 isLocked = getGameFlag(FLAG_TUTORIAL_PARTY) == 0;
+    if (isLocked || getPartyCount() <= 1) {
         if (val == 0) {
             val = 3;
         }
@@ -782,8 +781,8 @@ void CPartyStateWin::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     mPartyState.draw(&drawInfo);
-    if (mState < PARTY_STATE_EQUIP_EXIT) {
-        mEquipChange.DrawLayouts(&drawInfo);
+    if (mState < PARTY_STATE_EQUIP_TO_VIEW) {
+        mEquipChange.Draw(&drawInfo);
     }
     mSysWin.drawLayout(&drawInfo);
     mTitleHelp.drawHelp(&drawInfo);

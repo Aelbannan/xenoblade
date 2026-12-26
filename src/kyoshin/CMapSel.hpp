@@ -21,54 +21,55 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void term();
-    int getVisibleFlag();
-    int getInitFlag();
+    int isLoaded();
+    int isIdle();
     void init();
     void beginClose();
     void moveUp();
     void moveDown();
     void movePageUp();
     void movePageDown();
-    u8 getMapGridCell();
+    u8 getSelectedMap();
     void tickOpen();
-    void tickOpenIn();
+    void tickOpenList();
+    void tickCloseList();
     void tickClose();
-    void tickCloseEnd();
     void activate();
-    void refreshGridText();
+    void refreshList();
     void refreshImage();
-    void loadSelectedMapResource();
+    void loadImage();
     void requestImage();
     void updateCursor();
 
     CLayoutRegion mMemRegion;                  // 0x04
     CFileHandle* mFileHandle;                      // 0x14 - layout archive
-    CFileHandle* mFileHandle2;                     // 0x18 - map image
+    CFileHandle* mImageFile;                     // 0x18 - map image
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x1C
-    TPLPalette* mAllocatedMem;                      // 0x20 - loaded map image
+    TPLPalette* mImage;                      // 0x20 - loaded map image
     nw4r::lyt::Layout* mLayout;                    // 0x24
     nw4r::lyt::AnimTransform* mAnimIn;     // 0x28
     nw4r::lyt::AnimTransform* mAnimInfoIn;     // 0x2C
     u8 mActive;                                    // 0x30
     u8 mState;                                     // 0x31
-    u8 mVisible;                                   // 0x32
-    u8 mInitFlag;                                  // 0x33
+    u8 mLoaded;                                   // 0x32
+    u8 mIdle;                                  // 0x33
     CScrollBar mScrollBar;                         // 0x34
     CCur18 mCursor;                                // 0x74
-    s8 mSelY;                                      // 0x8C
-    s8 mSelX;                                      // 0x8D
-    u8 mGrid[0x20];                                // 0x8E - selectable map ids
+    s8 mCursorRow;                                 // 0x8C
+    s8 mTop;                                       // 0x8D - first map in the window
+    u8 mMapIds[0x20];                              // 0x8E - the maps of the list
     u8 mCount;                                     // 0xAE
     u8 mImagePending;                              // 0xAF
-    float mTimer;                                  // 0xB0 - image load delay
+    float mImageDelay;                                  // 0xB0 - image load delay
 
+    // First the window comes in, then the list.
     enum MapSelState {
-        MAP_SEL_STATE_UNINITIALIZED = 0,
-        MAP_SEL_STATE_LOADING = 1,
-        MAP_SEL_STATE_VISIBLE = 2,
-        MAP_SEL_STATE_TRANSITION_OUT = 3,
-        MAP_SEL_STATE_CLOSING = 4,
-        MAP_SEL_STATE_POST_CLOSE = 5
+        MAP_SEL_STATE_CLOSED = 0,
+        MAP_SEL_STATE_OPENING = 1,
+        MAP_SEL_STATE_OPENING_LIST = 2,
+        MAP_SEL_STATE_OPEN = 3,
+        MAP_SEL_STATE_CLOSING_LIST = 4,
+        MAP_SEL_STATE_CLOSING = 5
     };
 };
 

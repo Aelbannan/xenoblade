@@ -32,7 +32,7 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/CMiniMap.hpp"  // CMenuMiniMap2::isCreated
-#include "kyoshin/cf/CfNandManager.hpp"  // NandPartySnap / CfNandManager::isQueueBusy
+#include "kyoshin/cf/CfNandManager.hpp"  // getNandPartySnapshot / CfNandManager::isQueueBusy
 #include "kyoshin/ResToken.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
@@ -143,7 +143,7 @@ int CfResBuffer::changeMap(u16 mapId, u32 areaId, u32*, u32) {
     gmAreaId = areaId;
     gmGameFlags = flags;
     mManager->mMapEffects->release();
-    mManager->mMapObjList->freeSlots();
+    mManager->mMapObjList->removeAll();
     cf::CfBdat::resetMapBdatFileDataPointers();
     ResInfoEntry* entry = cf::CfRes::tryGetMapObjEntry();
     entry->mInfo->cancelPendingRead(entry);
@@ -152,7 +152,7 @@ int CfResBuffer::changeMap(u16 mapId, u32 areaId, u32*, u32) {
     mManager->queuePartyRebuild();
     cf::CfGameManager::enablePadFlags(cf::PAD_MASK_BUTTONS, true);
     if (MenuSndManager::isSlotLive(1)) {
-        cf::CfGameManager::resetGameFlags(1);
+        cf::CfGameManager::resetBgmState(1);
     }
     CTaskGame::setLoadScreen(1, 0);
     return 1;
@@ -165,7 +165,7 @@ int CfResBuffer::continueAtLandmark(u16 landmarkId, u32, u32*, u32) {
         cf::CfGameManager::enablePadFlags(cf::PAD_MASK_BUTTONS, true);
         gmEnemyHoldFrames = 90;
     }
-    cf::CfGameManager::commitArtsStatus(4);
+    cf::CfGameManager::refillHp(4);
     for (int i = 1; i <= 13; i++) {
         cf::CtrlObjectParamWork::getCharEntry((u16)i)->activateCharRow();
     }
@@ -181,19 +181,19 @@ int CfResBuffer::preloadEventResources(u32 isEvent, u32 token) {
         for (int i = 0; i < table->cnt0; i++) {
             u32 handle = table->set0[i].hash;
             if (handle != 0) {
-                cf::CfRes::tryDelegateLoad1(handle, 4);
+                cf::CfRes::tryPreload(handle, 4);
             }
         }
         for (int i = 0; i < table->cnt1; i++) {
             u32 handle = table->set1[i].hash;
             if (handle != 0) {
-                cf::CfRes::tryDelegateLoad1(handle, 4);
+                cf::CfRes::tryPreload(handle, 4);
             }
         }
         for (int i = 0; i < table->cnt2; i++) {
             u32 handle = table->set2[i].hash;
             if (handle != 0) {
-                cf::CfRes::tryDelegateLoad1(handle, 4);
+                cf::CfRes::tryPreload(handle, 4);
             }
         }
     }
@@ -339,7 +339,7 @@ int CfResBuffer::enablePcCtrl(u16 option, u32 data, u32* args, u32 count) {
 // After a load: put the party back where the save has it, 1 cm above the ground.
 static inline void restorePartyPlacement() {
     if (gmGameFlags & GAME_FLAG_RESTORE_SAVE) {
-        CfNandPartySnapshot* snapshot = NandPartySnap();
+        CfNandPartySnapshot* snapshot = getNandPartySnapshot();
         bool inWater = cf::CfGameManager::isNandInWater();
         for (int i = 0; i < 3; i++) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
@@ -361,10 +361,10 @@ static inline void refreshPartyParams() {
         u32 charaId = charaIds[i];
         if (charaId == 0) continue;
         cf::CtrlObjectParamEntry* chara = cf::CtrlObjectParamWork::getCharEntry((u16)charaId);
-        chara->recollectArtsRows();
+        chara->collectGems();
         chara->mParam.updateStats(nullptr);
         chara->mParam.fillHpAndValue08(1);
-        chara->syncParamFromActor();
+        chara->copyParamToActor();
     }
 }
 
@@ -474,8 +474,8 @@ int CfResBuffer::requestUi(u16 battle, u32 field, u32*, u32) {
         CUIBattleManager::requestAll();
     }
     if (field != 0) {
-        CUICfManager::queueMiniMap();
-        CUICfManager::requestHudMenus();
+        CUICfManager::createMiniMap();
+        CUICfManager::requestHud();
     }
     return 0;
 }
@@ -513,7 +513,7 @@ int CfResBuffer::startFade(u16 frames, u32 color, u32*, u32) {
 }
 
 int CfResBuffer::stopSounds(u16 frames, u32, u32*, u32) {
-    cf::CfSoundMan::stopAllModes(frames);
+    cf::CfSoundMan::stopAllSounds(frames);
     return 0;
 }
 
@@ -551,7 +551,7 @@ int CfResBuffer::endEventStarting(u16 framesLeft, u32 data, u32* args, u32 count
 
 int CfResBuffer::waitVoice(u16 option, u32 data, u32* args, u32 count) {
     int result = 0;
-    if ((u32)(u16)data + 0x10000 != 0xffff && cf::CCharVoiceMan::isNodeActive((u16)data)) {
+    if ((u32)(u16)data + 0x10000 != 0xffff && cf::CCharVoiceMan::isVoiceActive((u16)data)) {
         pushBackwards(SCENE_CMD_WAIT_VOICE, option, data, args, count);
         result = 1;
     }
@@ -636,21 +636,21 @@ int CfResBuffer::clearGimmickJump(u16, u32, u32*, u32) {
 
 int CfResBuffer::requestAllUi(u16, u32, u32*, u32) {
     CUIBattleManager::requestAll();
-    CUICfManager::queueMiniMap();
-    CUICfManager::requestHudMenus();
+    CUICfManager::createMiniMap();
+    CUICfManager::requestHud();
     return 0;
 }
 
 int CfResBuffer::openMiniMap(u16, u32, u32*, u32) {
     if (!CMenuMiniMap2::isCreated()) {
-        CUICfManager::queueMiniMap();
+        CUICfManager::createMiniMap();
     }
     return 0;
 }
 
 int CfResBuffer::waitResource(u16 option, u32 data, u32* args, u32 count) {
     int result = 0;
-    if (data != 0 && cf::CfRes::lookupLocalIndex(data) == 0) {
+    if (data != 0 && cf::CfRes::getResState(data) == 0) {
         pushBackwards(SCENE_CMD_WAIT_RESOURCE, option, data, args, count);
         result = 1;
     }
@@ -669,7 +669,7 @@ int CfResBuffer::fadeInAndEnableCtrl(u16, u32, u32*, u32) {
         cf::CfGameManager::startFade(30, clear, 0);
         cf::CfGameManager::markMapDirty();
     }
-    CtrlWork::setDisabled(0);
+    CMapSounds::setDisabled(0);
     return 0;
 }
 

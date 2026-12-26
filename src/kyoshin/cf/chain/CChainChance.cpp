@@ -103,7 +103,7 @@ void cf::CChainChance::tickCount() {
     }
     if (flag != 0) {
         float snd = sChainSoundRates[mSoundStep];
-        CUICfManager::queueZealMenu(3, snd);
+        CUICfManager::createZealMenu(3, snd);
         int nextB = mRollCount + 1;
         mSoundStep++;
         mRollCount = nextB;

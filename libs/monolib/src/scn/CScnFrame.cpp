@@ -8,14 +8,14 @@ CScnFrame::CScnFrame(CScn* scene) {
     mScene = scene;
     mElapsed = 1.0f;
     mStep = 1.0f;
-    mFlag = 0;
+    mUseRetraceCount = 0;
 }
 
 CScnFrame::~CScnFrame() {
 }
 
 void CScnFrame::update() {
-    if (mFlag) {
+    if (mUseRetraceCount) {
         u32 tick = CDeviceVI::getRetraceCount();
         f32 factor = 0.5f * (f32)tick;
         mElapsed = mStep * factor;

@@ -173,22 +173,22 @@ void CColiNode::update() {
 
 void CColiNode::sort() {
     if (!(mFlags & COLI_NODE_ACTIVE)) return;
-    CColiNode* oldNext = mpPrev;
-    CColiNode* prev;
+    CColiNode* oldPrev = mpPrev;
+    CColiNode* oldNext;
     CColiNode* ins = nullptr;
-    CColiNode* next = oldNext;
-    if (oldNext != nullptr) {
-        while (next != nullptr) {
-            if (mBox.mMin.x >= next->mBox.mMin.x) break;
-            ins = next;
-            next = next->mpPrev;
+    CColiNode* prev = oldPrev;
+    if (oldPrev != nullptr) {
+        while (prev != nullptr) {
+            if (mBox.mMin.x >= prev->mBox.mMin.x) break;
+            ins = prev;
+            prev = prev->mpPrev;
         }
         if (ins != nullptr) {
-            prev = mpNext;
-            if (prev != nullptr) {
-                prev->mpPrev = oldNext;
+            oldNext = mpNext;
+            if (oldNext != nullptr) {
+                oldNext->mpPrev = oldPrev;
             }
-            mpPrev->mpNext = prev;
+            mpPrev->mpNext = oldNext;
             CColiNode* before = ins->mpPrev;
             if (before != nullptr) {
                 before->mpNext = this;
@@ -525,24 +525,24 @@ int CColiNode::pushOut(VEC3* out, CColiObject* obj, f32 bodyScale) {
     return result;
 }
 
-bool CColiNode::hitObject(CColiObject* sphere, u32 useBody) {
+bool CColiNode::hitObject(CColiObject* object, u32 useBody) {
     CColiWork proc;
     if (isIdle()) return false;
-    sphere->mUserId = (u32)this;
+    object->mUserId = (u32)this;
     bool result = false;
     if (mRecords != nullptr && (mFlags & COLI_NODE_SHAPES_READY)) {
         proc.setup(mpSpec, mpModel, mRecords);
         if (mFlags & COLI_NODE_IGNORE_NO_QUERY) {
             proc.mFlags |= COLI_WORK_SKIP_NO_QUERY;
         }
-        result |= proc.hitShapes(sphere);
+        result |= proc.hitShapes(object);
     }
     if (useBody != 0) {
         if (mFlags & COLI_NODE_ANY_COLUMN) {
-            result |= sphere->sphereHitsBaseColumn(mPos, mBodySize.x, mBodySize.y);
+            result |= object->sphereHitsBaseColumn(mPos, mBodySize.x, mBodySize.y);
         }
         if (mFlags & COLI_NODE_BOX) {
-            result |= sphere->sphereHitsBaseBox(mBodySize, mBodyMtx, mBodyInvMtx);
+            result |= object->sphereHitsBaseBox(mBodySize, mBodyMtx, mBodyInvMtx);
         }
     }
     return result;

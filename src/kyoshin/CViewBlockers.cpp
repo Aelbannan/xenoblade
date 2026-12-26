@@ -167,7 +167,7 @@ cf::CVS_THREAD* playTargetChangeVoice(cf::CfObjectActor* enemy, u32 oldTargetId,
     if (voiceId <= 0) return nullptr;
 
     if (!oldTarget->hasActorStatus(0x803)) return nullptr;
-    if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return nullptr;
+    if (cf::CCharVoiceMan::claimChannel(0xa0, 1) == 0) return nullptr;
 
     RequestVoicePlayback(oldTarget, voiceId, 0xa0);
     return nullptr;

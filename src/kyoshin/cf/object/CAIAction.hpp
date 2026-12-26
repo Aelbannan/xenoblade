@@ -13,7 +13,7 @@ namespace cf {
 
 class CAttackParam;
 
-// 0xC-byte AI action sub-entry (installed via CAIAction::storeEntry).
+// One action of an entry of the AI table; installEntry turns it into a CAIActionEntry.
 struct CAIActionSubEntry {
     u8 mSet;           // 0x00
     u8 pad_01;         // 0x01 (unused)
@@ -33,11 +33,10 @@ struct CAIActionSubEntry {
 
 // Variable-length AI config table entry (stride 0x16 + actionCount * 0xC).
 struct CAIActionTableEntry {
-    u8 id;                   // 0x00 - selection id
+    u8 kind;                 // 0x00 'p' for a party member, 'e' for an enemy, 'c' for all
     u8 pad_01;               // 0x01
-    u16 artsId;              // 0x02 - stored byte-swapped; matched vs owner
-                             //        mOwner->mDataIndex (or 0)
-    char name[0x10];         // 0x04 - art name
+    u16 ownerId;             // 0x02 number of the character or enemy (mDataIndex), byte-swapped
+    char name[0x10];         // 0x04
     u8 actionCount;          // 0x14
     u8 pad_15;               // 0x15
     CAIActionSubEntry actions[1]; // 0x16 - variable
@@ -109,18 +108,17 @@ public:
                     int condValue1, int cond2, int condValue2, int type, int rate, int flags);
     void clearHoldFlags();
     void resetEntries();
-    void clearArtsName(); // name-guess, stripped
+    void clearTableName(); // name-guess, stripped
     int fetchAction(CAIActionSlot* out);
     void rebootAction();
     void installEntry(const CAIActionTableEntry* entry);
-    // sel picks the table set (0: derive it from the owner's faction); want is
-    // the arts id the entry must carry when sel is given explicitly.
-    void installArts(u32 sel, u32 want);
+    // Takes the actions of the table entry with this kind and number; kind 0: those of the owner.
+    void installTable(u32 kind, u32 ownerId);
 
     CAIActionRing ring; // 0x4 .. 0xADC (slot queue at 0xC, entries at 0x21C)
     CAIActionSlot mCurrentAction; // 0xADC .. 0xAFC name-guess: the action that runs
     u32 mRequestedSet;        // 0xAFC
-    ml::FixStr<16> mArtsName; // 0xB00 name of the installed table entry
+    ml::FixStr<16> mTableName; // 0xB00 name of the installed table entry
     CfObjectActor* mOwner; // 0xB14 owning actor (this CAIAction is its base at +0x3380)
     u32 mOrderTargetId; // 0xB18 name-guess: object the player ordered this actor to attack (CtrlRemote.cpp), 0 = none
 };

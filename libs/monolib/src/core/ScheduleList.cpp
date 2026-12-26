@@ -21,8 +21,8 @@ struct ScheduleList : IScheduleContainer {
     ScheduleList();
     virtual ~ScheduleList();
     virtual void step(f32 dt);
-    virtual void sweepAll();
-    virtual void sweepMatched(CScn* scene);
+    virtual void updateNodes();
+    virtual void addToDrawList(CScn* scene);
     virtual CSchedule* add(ScheduleEntry* entries, u8* data, CResEntry* resource, u32 autoDelete, u32 flag,
                            CScn* scene);
     virtual void drop(CSchedule* item);
@@ -81,20 +81,20 @@ void ScheduleList::step(f32 dt) {
     }
 }
 
-void ScheduleList::sweepAll() {
+void ScheduleList::updateNodes() {
     if (mRes.size() != 0) {
         for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end() && it != reslist<CSchedule*>::iterator(nullptr); ++it) {
-            (*it)->ReleaseAllItems();
+            (*it)->UpdateNodes();
         }
     }
 }
 
 // Adds the schedules of `scene` to the draw list.
-void ScheduleList::sweepMatched(CScn* scene) {
+void ScheduleList::addToDrawList(CScn* scene) {
     if (mRes.size() != 0) {
         for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end(); ++it) {
             if (scene == (*it)->mScene) {
-                (*it)->FeedTargetDist();
+                (*it)->AddToDrawList();
             }
         }
     }
@@ -216,25 +216,25 @@ void SchedList_StepBoth(f32 x) {
     }
 }
 
-void SchedList_AdvanceBoth() {
+void SchedList_UpdateNodesBoth() {
     SLList* a = sMainScheduleList;
     if (a != nullptr) {
-        a->sweepAll();
+        a->updateNodes();
     }
     SLList* b = sAlternateScheduleList;
     if (b != nullptr) {
-        b->sweepAll();
+        b->updateNodes();
     }
 }
 
-void SchedList_FindBoth(CScn* scene) {
+void SchedList_AddToDrawListBoth(CScn* scene) {
     SLList* a = sMainScheduleList;
     if (a != nullptr) {
-        a->sweepMatched(scene);
+        a->addToDrawList(scene);
     }
     SLList* b = sAlternateScheduleList;
     if (b != nullptr) {
-        b->sweepMatched(scene);
+        b->addToDrawList(scene);
     }
 }
 

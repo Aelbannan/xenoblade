@@ -26,21 +26,21 @@
 
 CMenuQstCnt* CMenuQstCnt::sInstance;
 
-CMenuQstCnt::CMenuQstCnt(CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e)
+CMenuQstCnt::CMenuQstCnt(CScn* scene, u16 questId, u16 targetId, u8 count, u8 goal, u8 targetKind)
     : mScene(scene), mMemRegion(), mInAnim(nullptr), mState(QST_CNT_STATE_WAIT), mOpenFrames(0.0f),
       mReady(0) {
     for (u8 i = 0; i < 32; i++) {
         mEntries[i] = QstEntry(0, 0, 0, 0, 0);
     }
-    mSelEntry = QstEntry(a, b, c, d, e);
+    mCurrent = QstEntry(questId, targetId, count, goal, targetKind);
 }
 
-QstEntry::QstEntry(int a, int b, u8 c, u8 d, u8 e) {
-    questId = a;
-    targetId = b;
-    count = c;
-    goal = d;
-    targetKind = e;
+QstEntry::QstEntry(int questId, int targetId, u8 count, u8 goal, u8 targetKind) {
+    this->questId = questId;
+    this->targetId = targetId;
+    this->count = count;
+    this->goal = goal;
+    this->targetKind = targetKind;
 }
 
 QstEntry& QstEntry::operator=(const QstEntry& other) {
@@ -68,7 +68,7 @@ void CMenuQstCnt::Init() {
     IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
-    // First three text fields are filled straight from the message table.
+    // The numbers use the battle font.
     setLayoutTextBoxFont(mLayout, "txt_value00", CUICfManager::getBattleFont01());
     setLayoutTextBoxFont(mLayout, "txt_value01", CUICfManager::getBattleFont01());
     setLayoutTextBoxFont(mLayout, "txt_para00", CUICfManager::getBattleFont01());
@@ -76,21 +76,19 @@ void CMenuQstCnt::Init() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", "", nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_en", "", nullptr);
 
-    // Helper returns formatted text for the two quest-log fields (the first,
-    // 12-entry form, is computed and discarded); the remaining field uses it.
+    // Row 12 is read and not used here; showEntry sets the text.
     BdatGetStrByTableKey("MNU_quest", "name", 12);
     LayoutSetTextBoxFmtValue(mLayout, "txt_num", "", nullptr);
 
     char* text = BdatGetStrByTableKey("MNU_quest", "name", 11);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para00", text, nullptr);
 
-    // Start the open animation from frame 0 and tick it once.
     mLayout->SetAnimationEnable(mInAnim, true);
     mInAnim->SetFrame(0.0f);
     mLayout->Animate(0);
 
     mIsBlocking = false;
-    RefreshDisplay();
+    showEntry();
 
     mScene->addRenderCB(this, 0xa, 0);
 
@@ -118,9 +116,9 @@ void CMenuQstCnt::Move() {
     if (gmGameFlags & GAME_FLAG_GAME_OVER) return;
     {
         ml::CCol4* fade = gmScene->getFadeColor();
-        f32 camDist = fade->a;
-        f32 result = 1.0f - camDist;
-        if (result < 1.0f) return;
+        f32 alpha = fade->a;
+        f32 visible = 1.0f - alpha;
+        if (visible < 1.0f) return;
     }
     if (CMenuQuestLog::isCreated()) return;
     if (CMenuPTChangeNotice::isCreated()) return;
@@ -128,10 +126,10 @@ void CMenuQstCnt::Move() {
     if (CMenuGetItemMulti::isActive()) return;
     if (CSystemWindow::getInstance()) return;
     switch ((s32)mState) {
-    case QST_CNT_STATE_WAIT: SignalReady(); break;
-    case QST_CNT_STATE_OPENING: AdvanceToOpen(); break;
-    case QST_CNT_STATE_OPEN: TickToOpened(); break;
-    case QST_CNT_STATE_CLOSING: FinishAnim(); break;
+    case QST_CNT_STATE_WAIT: stepWait(); break;
+    case QST_CNT_STATE_OPENING: stepOpening(); break;
+    case QST_CNT_STATE_OPEN: stepOpen(); break;
+    case QST_CNT_STATE_CLOSING: stepClosing(); break;
     }
     mLayout->Animate(0);
 }
@@ -145,9 +143,9 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
     if (cf::CfGameManager::isSceneStopped()) return;
     {
         ml::CCol4* fade = gmScene->getFadeColor();
-        f32 camDist = fade->a;
-        f32 result = 1.0f - camDist;
-        if (result < 1.0f) return;
+        f32 alpha = fade->a;
+        f32 visible = 1.0f - alpha;
+        if (visible < 1.0f) return;
     }
     if (CMenuPTChangeNotice::isCreated()) return;
     if (CMenuTutorial::isCreated()) return;
@@ -161,27 +159,27 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
 }
 
 // Opens the message, or gives the open one another quest.
-CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e) {
+CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 questId, u16 targetId, u8 count, u8 goal, u8 targetKind) {
     if (sInstance != nullptr && !sInstance->mRemoveRequest) {
         int changed = 0;
-        if (sInstance->mSelEntry.questId == a) {
-            if (sInstance->mSelEntry.targetId != b) {
+        if (sInstance->mCurrent.questId == questId) {
+            if (sInstance->mCurrent.targetId != targetId) {
                 changed = 1;
             }
             if (!changed) {
                 switch (sInstance->mState) {
                 case QST_CNT_STATE_WAIT:
-                    sInstance->mSelEntry.count = c;
-                    if (CMenuQstCnt::sInstance->mReady) CMenuQstCnt::sInstance->RefreshDisplay();
+                    sInstance->mCurrent.count = count;
+                    if (CMenuQstCnt::sInstance->mReady) CMenuQstCnt::sInstance->showEntry();
                     break;
                 case QST_CNT_STATE_OPENING:
-                    sInstance->mSelEntry.count = c;
-                    CMenuQstCnt::sInstance->RefreshDisplay();
+                    sInstance->mCurrent.count = count;
+                    CMenuQstCnt::sInstance->showEntry();
                     break;
                 case QST_CNT_STATE_OPEN:
-                    sInstance->mSelEntry.count = c;
+                    sInstance->mCurrent.count = count;
                     CMenuQstCnt::sInstance->mOpenFrames = 0.0f;
-                    CMenuQstCnt::sInstance->RefreshDisplay();
+                    CMenuQstCnt::sInstance->showEntry();
                     break;
                 default:
                     changed = 1;
@@ -194,14 +192,14 @@ CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8
         if (changed) {
             for (u8 i = 0; i < 0x20; i++) {
                 if (CMenuQstCnt::sInstance->mEntries[i].questId == 0) {
-                    CMenuQstCnt::sInstance->mEntries[i] = QstEntry(a, b, c, d, e);
+                    CMenuQstCnt::sInstance->mEntries[i] = QstEntry(questId, targetId, count, goal, targetKind);
                     break;
                 }
             }
         }
         return nullptr;
     }
-    CMenuQstCnt* obj = new (CWorkThreadSystem::getWorkMem()) CMenuQstCnt(scene, a, b, c, d, e);
+    CMenuQstCnt* obj = new (CWorkThreadSystem::getWorkMem()) CMenuQstCnt(scene, questId, targetId, count, goal, targetKind);
     CMenuQstCnt::sInstance = obj;
     obj->Regist(parent, false);
     return CMenuQstCnt::sInstance;
@@ -216,21 +214,21 @@ void CMenuQstCnt::requestClose() {
 }
 
 // Starts to open, with a sound.
-void CMenuQstCnt::SignalReady() {
+void CMenuQstCnt::stepWait() {
     if (!CMenuLandTelop::isSysWin() || cf::CfGameManager::isSceneStopped() || CMenuLandTelop::isQstCntActive()) {
         playUISound(0x1f);
         mState = QST_CNT_STATE_OPENING;
     }
 }
 
-void CMenuQstCnt::AdvanceToOpen() {
+void CMenuQstCnt::stepOpening() {
     if (advanceAnimTransform(mInAnim, 1.0f) != 0) {
         mState = QST_CNT_STATE_OPEN;
     }
 }
 
 // Stays open for 90 frames.
-void CMenuQstCnt::TickToOpened() {
+void CMenuQstCnt::stepOpen() {
     mOpenFrames += 1.0f;
     if (mOpenFrames >= 90.0f) {
         mState = QST_CNT_STATE_CLOSING;
@@ -238,7 +236,7 @@ void CMenuQstCnt::TickToOpened() {
 }
 
 // The message has gone: the next queued quest follows.
-void CMenuQstCnt::FinishAnim() {
+void CMenuQstCnt::stepClosing() {
     if (AnimRewindFrame(mInAnim, 1.0f) == 0) return;
     if (mEntries[0].questId == 0) {
         mRemoveRequest = true;
@@ -246,9 +244,9 @@ void CMenuQstCnt::FinishAnim() {
     }
     mOpenFrames = 0.0f;
     mState = QST_CNT_STATE_WAIT;
-    mSelEntry = QstEntry(mEntries[0]);
+    mCurrent = QstEntry(mEntries[0]);
     mEntries[0] = QstEntry(0, 0, 0, 0, 0);
-    RefreshDisplay();
+    showEntry();
 
     QstEntry scratch[32];
     u8 i;
@@ -274,26 +272,26 @@ QstEntry::QstEntry(const QstEntry& other) {
     targetKind = other.targetKind;
 }
 
-void CMenuQstCnt::RefreshDisplay() {
-    if (mSelEntry.questId == 0) return;
-    if (mSelEntry.count > mSelEntry.goal) {
-        mSelEntry.count = mSelEntry.goal;
+void CMenuQstCnt::showEntry() {
+    if (mCurrent.questId == 0) return;
+    if (mCurrent.count > mCurrent.goal) {
+        mCurrent.count = mCurrent.goal;
     }
-    u32 v = getQuestMapId(mSelEntry.questId);
-    char* s = BdatGetStrDirect(gQuestBdatTables[v], "title", mSelEntry.questId);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", s, nullptr);
-    if (mSelEntry.targetKind == 0) {
-        s = BdatGetStrDirect(::cf::CfBdat::spBtlEneListFileData, "name", mSelEntry.targetId);
+    u32 mapId = getQuestMapId(mCurrent.questId);
+    char* text = BdatGetStrDirect(gQuestBdatTables[mapId], "title", mCurrent.questId);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", text, nullptr);
+    if (mCurrent.targetKind == 0) {
+        text = BdatGetStrDirect(::cf::CfBdat::spBtlEneListFileData, "name", mCurrent.targetId);
     } else {
-        s = BuildItemNameStr(mSelEntry.targetId);
+        text = BuildItemNameStr(mCurrent.targetId);
     }
-    LayoutSetTextBoxFmtValue(mLayout, "txt_en", s, nullptr);
-    if (mSelEntry.targetKind == 0) {
-        s = BdatGetStrByTableKey("MNU_quest", "name", 12);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_en", text, nullptr);
+    if (mCurrent.targetKind == 0) {
+        text = BdatGetStrByTableKey("MNU_quest", "name", 12);
     } else {
-        s = BdatGetStrByTableKey("MNU_quest", "name", 13);
+        text = BdatGetStrByTableKey("MNU_quest", "name", 13);
     }
-    LayoutSetTextBoxFmtValue(mLayout, "txt_num", s, nullptr);
-    setLayoutTextBoxNumber(mLayout, "txt_value00", mSelEntry.count);
-    setLayoutTextBoxNumber(mLayout, "txt_value01", mSelEntry.goal);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_num", text, nullptr);
+    setLayoutTextBoxNumber(mLayout, "txt_value00", mCurrent.count);
+    setLayoutTextBoxNumber(mLayout, "txt_value01", mCurrent.goal);
 }

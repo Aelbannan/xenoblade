@@ -21,9 +21,9 @@
 
 CMenuTutorialList* CMenuTutorialList::sInstance;
 
-CMenuTutorialList::CMenuTutorialList(CScn* scene, u16 choice)
+CMenuTutorialList::CMenuTutorialList(CScn* scene, u16 tutorialId)
     : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mTutorialList(0), mTutorial(0, 0),
-      mTimer(0.0f), mFlag(CMenuTutorialList::TUTORIAL_LIST_PHASE_OPEN_LIST), mChoice(choice) {}
+      mTimer(0.0f), mState(MENU_TUTORIAL_LIST_STATE_LOADING), mTutorialId(tutorialId) {}
 
 CMenuTutorialList::~CMenuTutorialList() {}
 
@@ -38,7 +38,7 @@ void CMenuTutorialList::Init() {
         BdatGetStrByTableKey("MNU_main", "name", 0x23), 0x73);
     mTitleAHelp.load();
 
-    mTutorialList = CTutorialList(mChoice);
+    mTutorialList = CTutorialList(mTutorialId);
     mTutorialList.load();
 
     mScene->addRenderCB(this, 0xd, 0);
@@ -78,34 +78,34 @@ void CMenuTutorialList::Move() {
             mainMenu->requestClose();
         }
         playUISound(6);
-        mFlag = TUTORIAL_LIST_PHASE_OPEN_SEQ;
+        mState = MENU_TUTORIAL_LIST_STATE_TUTORIAL_LOADING;
         mRemoveRequest = true;
     }
 
-    switch (mFlag) {
-    case TUTORIAL_LIST_PHASE_OPEN_LIST:
-        PhaseOpenList();
+    switch (mState) {
+    case MENU_TUTORIAL_LIST_STATE_LOADING:
+        beginOpen();
         break;
-    case TUTORIAL_LIST_PHASE_ADVANCE:
-        PhaseAdvance();
+    case MENU_TUTORIAL_LIST_STATE_OPENING:
+        waitOpen();
         break;
-    case TUTORIAL_LIST_PHASE_CONFIRM:
-        PhaseConfirm();
+    case MENU_TUTORIAL_LIST_STATE_INPUT:
+        handleInput();
         break;
-    case TUTORIAL_LIST_PHASE_CLOSE:
-        PhaseClose();
+    case MENU_TUTORIAL_LIST_STATE_CLOSING:
+        waitClose();
         break;
-    case TUTORIAL_LIST_PHASE_OPEN_SEQ:
-        PhaseOpenSeq();
+    case MENU_TUTORIAL_LIST_STATE_TUTORIAL_LOADING:
+        openTutorial();
         break;
-    case TUTORIAL_LIST_PHASE_TURN_PAGE:
-        PhaseTurnPage();
+    case MENU_TUTORIAL_LIST_STATE_TUTORIAL_OPENING:
+        waitTutorialOpen();
         break;
-    case TUTORIAL_LIST_PHASE_HANDLE_INPUT:
-        PhaseHandleInput();
+    case MENU_TUTORIAL_LIST_STATE_TUTORIAL_INPUT:
+        handleTutorialInput();
         break;
-    case TUTORIAL_LIST_PHASE_INTRO_DONE:
-        PhaseIntroDone();
+    case MENU_TUTORIAL_LIST_STATE_TUTORIAL_CLOSING:
+        waitTutorialClose();
         break;
     }
 
@@ -128,12 +128,12 @@ void CMenuTutorialList::cbRenderBefore(CScn*) {
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
-CMenuTutorialList* CMenuTutorialList::create(CProcess* parent, CScn* scene, u16 choice) {
+CMenuTutorialList* CMenuTutorialList::create(CProcess* parent, CScn* scene, u16 tutorialId) {
     if (sInstance != nullptr) {
         return nullptr;
     }
 
-    CMenuTutorialList* menu = new (CWorkThreadSystem::getWorkMem()) CMenuTutorialList(scene, choice);
+    CMenuTutorialList* menu = new (CWorkThreadSystem::getWorkMem()) CMenuTutorialList(scene, tutorialId);
     sInstance = menu;
     menu->Regist(parent, false);
     return sInstance;
@@ -142,29 +142,30 @@ CMenuTutorialList* CMenuTutorialList::create(CProcess* parent, CScn* scene, u16 
 bool CMenuTutorialList::isCreated() { return sInstance != nullptr; }
 
 // Opens the list when everything is loaded.
-void CMenuTutorialList::PhaseOpenList() {
+void CMenuTutorialList::beginOpen() {
     if (mBgTex.isLoaded()) {
         if (mTitleAHelp.isInitialized()) {
             if (mTutorialList.isReady()) {
                 mTitleAHelp.beginOpen();
                 mTutorialList.beginOpen();
-                mFlag = TUTORIAL_LIST_PHASE_ADVANCE;
+                mState = MENU_TUTORIAL_LIST_STATE_OPENING;
                 playUISound(0x6d);
             }
         }
     }
 }
 
-void CMenuTutorialList::PhaseAdvance() {
+// The list is open.
+void CMenuTutorialList::waitOpen() {
     if (mTitleAHelp.isIdle()) {
         if (mTutorialList.isIdle()) {
-            mFlag = TUTORIAL_LIST_PHASE_CONFIRM;
+            mState = MENU_TUTORIAL_LIST_STATE_INPUT;
         }
     }
 }
 
 // Input while the list is open.
-void CMenuTutorialList::PhaseConfirm() {
+void CMenuTutorialList::handleInput() {
     mTimer += 1.0f;
     if (mTimer > 10.0f) {
         mTimer = 10.0f;
@@ -199,7 +200,7 @@ void CMenuTutorialList::PhaseConfirm() {
         if (mTutorialList.isSortMenuOpen()) {
             mTutorialList.applySort();
         } else {
-            mFlag = TUTORIAL_LIST_PHASE_OPEN_SEQ;
+            mState = MENU_TUTORIAL_LIST_STATE_TUTORIAL_LOADING;
             mTutorial = CTutorial(mTutorialList.getSelectedId(), 0);
             mTutorial.load();
         }
@@ -209,7 +210,7 @@ void CMenuTutorialList::PhaseConfirm() {
         } else {
             mTitleAHelp.beginClose();
             mTutorialList.beginClose();
-            mFlag = TUTORIAL_LIST_PHASE_CLOSE;
+            mState = MENU_TUTORIAL_LIST_STATE_CLOSING;
         }
     } else if (up) {
         mTutorialList.cursorUp();
@@ -223,12 +224,12 @@ void CMenuTutorialList::PhaseConfirm() {
         mTutorialList.toggleSortMenu();
     }
 
-    // Refresh the help bar for the current menu state.
-    int state = mTutorialList.getKeyHelpId();
-    mTitleAHelp.layoutHelpRow(state);
+    int helpId = mTutorialList.getKeyHelpId();
+    mTitleAHelp.layoutHelpRow(helpId);
 }
 
-void CMenuTutorialList::PhaseClose() {
+// Closed: the screen goes away.
+void CMenuTutorialList::waitClose() {
     if (mTitleAHelp.isIdle()) {
         if (mTutorialList.isIdle()) {
             mRemoveRequest = true;
@@ -237,9 +238,9 @@ void CMenuTutorialList::PhaseClose() {
 }
 
 // Shows the title of the chosen tutorial and opens it.
-void CMenuTutorialList::PhaseOpenSeq() {
+void CMenuTutorialList::openTutorial() {
     if (mTutorial.isReady()) {
-        mFlag = TUTORIAL_LIST_PHASE_TURN_PAGE;
+        mState = MENU_TUTORIAL_LIST_STATE_TUTORIAL_OPENING;
         mTitleAHelp.applyPaneTevColorsAlt();
         mTitleAHelp.setNameText(BdatGetStrByTableKey("MNU_ttrl", "title",
                 mTutorialList.getSelectedId()));
@@ -248,11 +249,11 @@ void CMenuTutorialList::PhaseOpenSeq() {
 }
 
 // The tutorial is open: shows the help for its page and marks it as read.
-void CMenuTutorialList::PhaseTurnPage() {
+void CMenuTutorialList::waitTutorialOpen() {
     if (mTutorial.isIdle()) {
-        mFlag = TUTORIAL_LIST_PHASE_HANDLE_INPUT;
-        u8 phase = mTutorial.getPageKind();
-        switch (phase) {
+        mState = MENU_TUTORIAL_LIST_STATE_TUTORIAL_INPUT;
+        u8 pageKind = mTutorial.getPageKind();
+        switch (pageKind) {
         default:
             break;
         case CTutorial::PAGE_FIRST:
@@ -274,7 +275,7 @@ void CMenuTutorialList::PhaseTurnPage() {
 }
 
 // Turns the pages; after the last one the tutorial closes.
-void CMenuTutorialList::PhaseHandleInput() {
+void CMenuTutorialList::handleTutorialInput() {
     if (mTutorial.isReady()) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 confirm;
@@ -290,14 +291,14 @@ void CMenuTutorialList::PhaseHandleInput() {
             mTutorial.nextPage();
             if (mTutorial.isFinished()) {
                 mTutorial.beginClose();
-                mFlag = TUTORIAL_LIST_PHASE_INTRO_DONE;
+                mState = MENU_TUTORIAL_LIST_STATE_TUTORIAL_CLOSING;
             }
         } else if (cancel) {
             mTutorial.prevPage();
         }
 
-        u8 phase = mTutorial.getPageKind();
-        switch (phase) {
+        u8 pageKind = mTutorial.getPageKind();
+        switch (pageKind) {
         default:
             break;
         case CTutorial::PAGE_FIRST:
@@ -317,9 +318,9 @@ void CMenuTutorialList::PhaseHandleInput() {
 }
 
 // The tutorial is closed: goes back to the list.
-void CMenuTutorialList::PhaseIntroDone() {
+void CMenuTutorialList::waitTutorialClose() {
     if (mTutorial.isIdle()) {
-        mFlag = TUTORIAL_LIST_PHASE_CONFIRM;
+        mState = MENU_TUTORIAL_LIST_STATE_INPUT;
         mTitleAHelp.applyPaneTevColors();
         mTitleAHelp.setNameText(BdatGetStrByTableKey("MNU_main", "name", 0x23));
         mTutorial.teardown();

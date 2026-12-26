@@ -21,7 +21,7 @@
 
 CMenuSelectShop::CMenuSelectShop(CScn* scene, u32 id)
     : mScene(scene), mMemRegion(), mSelShop(), mCursor(nullptr) {
-    mState = SHOP_SELECT_STATE_SHOW;
+    mState = SHOP_SELECT_STATE_LOADING;
     mSelIndex = 0;
     mShopListId = id;
 }
@@ -80,17 +80,17 @@ void CMenuSelectShop::Move() {
         return;
 
     switch (mState) {
-    case SHOP_SELECT_STATE_SHOW:
-        State0Show();
+    case SHOP_SELECT_STATE_LOADING:
+        beginOpen();
         break;
-    case SHOP_SELECT_STATE_CURSOR:
-        State1Cursor();
+    case SHOP_SELECT_STATE_OPENING:
+        waitOpen();
         break;
     case SHOP_SELECT_STATE_INPUT:
-        State2Input();
+        handleInput();
         break;
     case SHOP_SELECT_STATE_CLOSING:
-        State3Done();
+        waitClose();
         break;
     }
 
@@ -99,15 +99,15 @@ void CMenuSelectShop::Move() {
 }
 
 // Everything has loaded: open.
-void CMenuSelectShop::State0Show() {
+void CMenuSelectShop::beginOpen() {
     if (mSelShop.isReady()) {
         mSelShop.open();
-        mState = SHOP_SELECT_STATE_CURSOR;
+        mState = SHOP_SELECT_STATE_OPENING;
     }
 }
 
 // The window is open: the cursor goes to the chosen line.
-void CMenuSelectShop::State1Cursor() {
+void CMenuSelectShop::waitOpen() {
     if (mSelShop.isIdle()) {
         mCursor.SetVisible(1);
         nw4r::math::VEC3 out = mSelShop.getPanePos((u8)mSelIndex);
@@ -117,7 +117,7 @@ void CMenuSelectShop::State1Cursor() {
 }
 
 // Input while the window is open.
-void CMenuSelectShop::State2Input() {
+void CMenuSelectShop::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     u32 upButton, downButton, okButton, closeButton;
@@ -155,11 +155,11 @@ void CMenuSelectShop::State2Input() {
         // Buy, sell, or leave.
         switch ((s32)mSelIndex) {
         case 0:
-            CUICfManager::queueShopBuyMenu(mShopListId);
+            CUICfManager::createShopBuyMenu(mShopListId);
             playUISound(3);
             break;
         case 1:
-            CUICfManager::queueShopSellMenu();
+            CUICfManager::createShopSellMenu();
             playUISound(3);
             break;
         case 2:
@@ -175,7 +175,8 @@ void CMenuSelectShop::State2Input() {
     }
 }
 
-void CMenuSelectShop::State3Done() {
+// Closed: the screen goes away.
+void CMenuSelectShop::waitClose() {
     if (mSelShop.isIdle()) {
         mState = SHOP_SELECT_STATE_CLOSED;
         mRemoveRequest = true;

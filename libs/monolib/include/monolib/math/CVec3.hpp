@@ -38,7 +38,7 @@ namespace ml {
         /* Conversion functions for converting to the SDK/NW4R vector types.
         The members below (except add and sub) cast their operands for nw4r functions instead: each
         conversion is one more inline call, and the depth decides the register numbers of
-        the paired-single inlines (scale: CtrlAct::approachTarget; dot: updateElementsByDesc;
+        the paired-single inlines (scale: CtrlAct::approachTarget; dot: linkAnimElements;
         lenSq: CMdlDynamics::pushSphere). */
         operator Vec*(){
             return reinterpret_cast<Vec*>(this);
@@ -160,12 +160,12 @@ namespace ml {
         }
         
         //Unofficial
-        float magnitude() const {
+        float getLengthSq() const {
             return x*x + y*y + z*z;
         }
 
         float getLength() const {
-            return math::sqrt(magnitude());
+            return math::sqrt(getLengthSq());
         }
 
         float length() const {

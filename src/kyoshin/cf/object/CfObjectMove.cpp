@@ -172,7 +172,7 @@ void cf::CfObjectMove::releaseModel() {
     if (sub != nullptr && this->mSavedEffectActs != nullptr) {
         if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mImpl)->getCharEffect();
-            r->detachBySubId(this->mModel);
+            r->detachModel(this->mModel);
         }
     }
     this->CfObjectModel::releaseModel();
@@ -451,7 +451,7 @@ void cf::CfObjectMove::updateTransparency() {
     if (sub != nullptr) {
         if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mImpl)->getCharEffect();
-            r->setSlotAlpha(1.0f - v);
+            r->setAlpha(1.0f - v);
         }
     }
 }
@@ -517,7 +517,7 @@ void cf::CfObjectMove::updatePosition() {
             (gmGameFlags & (GAME_FLAG_EVENT_STARTED | GAME_FLAG_TALK_EVENT)) == 0 &&
             checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
             moveByController();
-            mTarget[0]->setAnimLastPos(mPos);
+            mTarget[0]->teleport(mPos);
         } else if (isVisible()) {
             mTarget[0]->tickAnimFrame();
             mPos = mTarget[0]->mPos;
@@ -525,7 +525,7 @@ void cf::CfObjectMove::updatePosition() {
             mRot.y = mTarget[0]->mRotY;
         } else {
             moveByController();
-            mTarget[0]->setAnimLastPos(mPos);
+            mTarget[0]->teleport(mPos);
         }
         if (isFlagSet(OBJ_NO_GRAVITY_ONCE)) {
             mTarget[0]->setNoGravity(1);
@@ -844,7 +844,7 @@ namespace cf {
 void cf::CfObjectMove::setPos(const ml::CVec3* vec) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != nullptr) {
-        target->setAnimSubPos(*vec);
+        target->setModelPos(*vec);
     }
     CfObjectModel::setPos(vec);
 }
@@ -855,7 +855,7 @@ namespace cf {
 void cf::CfObjectMove::warp(const ml::CVec3* vec) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != nullptr) {
-        target->setAnimLastPos(*vec);
+        target->teleport(*vec);
         if (this->mModel != nullptr) {
             this->mModel->resetDynamics();
         }
@@ -881,7 +881,7 @@ void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
         this->mObjectFlags |= OBJ_PUT_ON_GROUND;
     }
     if (this->mTarget[0] != nullptr) {
-        this->mTarget[0]->setAnimSubPos(this->mPos);
+        this->mTarget[0]->setModelPos(this->mPos);
         if (this->mModel != nullptr) {
             this->mModel->resetDynamics();
         }
@@ -906,7 +906,7 @@ void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
         this->mObjectFlags |= OBJ_PUT_ON_GROUND;
     }
     if (this->mTarget[0] != nullptr) {
-        this->mTarget[0]->setAnimLastPos(this->mPos);
+        this->mTarget[0]->teleport(this->mPos);
         if (this->mModel != nullptr) {
             this->mModel->resetDynamics();
         }
@@ -1253,7 +1253,7 @@ void cf::CfObjectMove::startEffect(int slot, CfObjectModel* target, int effectId
     if (sub != nullptr) {
         if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
-            r->registerSlot(slot, target, effectId, interval, flags);
+            r->startEffect(slot, target, effectId, interval, flags);
         }
     }
 }
@@ -1261,13 +1261,13 @@ void cf::CfObjectMove::startEffect(int slot, CfObjectModel* target, int effectId
 
 namespace cf {
 
-// Slots 0x208/0x20C/0x214. getCharEffect is called twice in all of these functions.
+// getCharEffect is called twice in all of these functions.
 void cf::CfObjectMove::killEffect(u32 slot) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != nullptr) {
         if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
-            r->setSlotBit(slot);
+            r->killEffect(slot);
         }
     }
 }
@@ -1280,7 +1280,7 @@ void cf::CfObjectMove::stopEffect(u32 slot) {
     if (sub != nullptr) {
         if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
-            r->moveBit(slot);
+            r->stopEffect(slot);
         }
     }
 }
@@ -1288,11 +1288,11 @@ void cf::CfObjectMove::stopEffect(u32 slot) {
 
 namespace cf {
 
-void cf::CfObjectMove::clearStatusEffects() {
+void cf::CfObjectMove::clearWeaponEffects() {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != nullptr) {
         if (sub->getCharEffect() != nullptr) {
-            static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect()->releaseSlots0A10();
+            static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect()->clearWeaponEffects();
         }
     }
 }
@@ -1314,7 +1314,7 @@ bool cf::CfObjectMove::hasEffect(u32 slot) {
     if (sub != nullptr) {
         if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
-            return r->isSlotOccupied(slot);
+            return r->hasEffect(slot);
         }
     }
     return false;
@@ -1341,7 +1341,7 @@ void cf::CfObjectMove::removeEffect(cf::CfObjectEff* effect) {
     if (sub != nullptr) {
         if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mImpl)->getCharEffect();
-            r->removeByPtr(effect);
+            r->removeEffect(effect);
         }
     }
 }
@@ -1399,7 +1399,7 @@ int cf::CfObjectMove::getVoicePriority() {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != nullptr) {
         if (sub->mVoice.mVoiceId >= 0) {
-            return sub->mVoice.mPriorityCheck;
+            return sub->mVoice.mPriority;
         }
         return -1;
     }
@@ -1411,7 +1411,7 @@ namespace cf {
 void cf::CfObjectMove::stopVoice() {
     CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mImpl);
     if (sub != nullptr) {
-        sub->mVoice.stopVoiceB();
+        sub->mVoice.stop();
     }
 }
 } // namespace cf
@@ -1494,7 +1494,7 @@ void cf::CfObjectMove::releaseWeapon(int index) {
             if (sub38 != nullptr) {
                 if (sub38->getCharEffect() != nullptr) {
                     cf::CCharEffect* q = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
-                    q->detachBySubId(mWeaponModels[index]);
+                    q->detachModel(mWeaponModels[index]);
                 }
             }
             CScn::releaseItem(mWeaponModels[index]);
@@ -1590,13 +1590,13 @@ u32 getWeaponDefMount(u32 id, u32 hand) {
 // Name of the mount node of the weapon in one hand.
 const char* cf::CfObjectMove::getDefMountName(u32 hand) {
     u32 result = getWeaponMount(mWeaponIds[hand], "def_mount", hand);
-    return cf::CfBdat::getBdatStringEntry((u16)result);
+    return cf::CfBdat::getExwpTag((u16)result);
 }
 
 
 const char* cf::CfObjectMove::getBatMountName(u32 hand) {
     u32 result = getWeaponMount(mWeaponIds[hand], "bat_mount", hand);
-    return cf::CfBdat::getBdatStringEntry((u16)result);
+    return cf::CfBdat::getExwpTag((u16)result);
 }
 
 // The same in battle (column bat_mount).
@@ -1613,7 +1613,7 @@ namespace cf {
 // Gives the character the weapon `arg1`; `arg2` names the place where it is fixed. Without a model for the weapon the
 // place is emptied.
 int cf::CfObjectMove::equipWeapon0(u32 weaponId, const char* mount) {
-    int r = (int)cf::CfBdat::resolveWpnTok(weaponId);
+    int r = (int)cf::CfBdat::toWeaponRes(weaponId);
     this->mWeaponIds[0] = (u16)weaponId;
     this->mWeaponMounts[0] = (u16)getWeaponMount(weaponId, "def_mount", 0);
     if (r == 0) {
@@ -1634,8 +1634,8 @@ namespace cf {
 // The same with the number of the place instead of its name.
 int cf::CfObjectMove::equipWeapon0(u32 weaponId, u32 mount) {
     int r;
-    const char* name = cf::CfBdat::getBdatStringEntry((u16)mount);
-    r = (int)cf::CfBdat::resolveWpnTok(weaponId);
+    const char* name = cf::CfBdat::getExwpTag((u16)mount);
+    r = (int)cf::CfBdat::toWeaponRes(weaponId);
     this->mWeaponIds[0] = (u16)weaponId;
     this->mWeaponMounts[0] = (u16)getWeaponMount(weaponId, "def_mount", 0);
     if (r == 0) {
@@ -1654,7 +1654,7 @@ int cf::CfObjectMove::equipWeapon0(u32 weaponId, u32 mount) {
 namespace cf {
 
 int cf::CfObjectMove::equipWeapon1(u32 weaponId, const char* mount) {
-    int r = (int)cf::CfBdat::resolveWpnTok(weaponId);
+    int r = (int)cf::CfBdat::toWeaponRes(weaponId);
     this->mWeaponIds[1] = (u16)weaponId;
     this->mWeaponMounts[1] = (u16)getWeaponMount(weaponId, "def_mount", 1);
     if (r == 0) {
@@ -1675,8 +1675,8 @@ namespace cf {
 // As equipWeapon0 for the other hand.
 int cf::CfObjectMove::equipWeapon1(u32 weaponId, u32 mount) {
     int r;
-    const char* name = cf::CfBdat::getBdatStringEntry((u16)mount);
-    r = (int)cf::CfBdat::resolveWpnTok(weaponId);
+    const char* name = cf::CfBdat::getExwpTag((u16)mount);
+    r = (int)cf::CfBdat::toWeaponRes(weaponId);
     this->mWeaponIds[1] = (u16)weaponId;
     this->mWeaponMounts[1] = (u16)getWeaponMount(weaponId, "def_mount", 1);
     if (r == 0) {
@@ -1755,7 +1755,7 @@ void cf::CfObjectMove::setTransparency(float value) {
     if (sub != nullptr) {
         if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mImpl)->getCharEffect();
-            r->setSlotAlpha(1.0f - value);
+            r->setAlpha(1.0f - value);
         }
     }
 }

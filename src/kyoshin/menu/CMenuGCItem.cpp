@@ -37,11 +37,11 @@ void CMenuGCItem::Init() {
     mTitleAHelp.load();
 
     mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_GAME_CLEAR, 0, mScene, 1);
-    mItemBoxGrid.ClearListSlots();
+    mItemBoxGrid.ClearTabs();
     if (mCategory == 0) {
-        mItemBoxGrid.PushAllToList();
+        mItemBoxGrid.AddAllTabs();
     } else {
-        mItemBoxGrid.PushToList(mCategory);
+        mItemBoxGrid.AddTab(mCategory);
     }
     mItemBoxGrid.LoadItemBoxFiles();
 
@@ -60,8 +60,6 @@ void CMenuGCItem::Term() {
     sInstance = nullptr;
 }
 
-/* Per-frame update of the GC-item screen. Gate on the task/busy flags, then
- * drive the 4-state FSM and refresh the bg / help bar / item grid each frame. */
 void CMenuGCItem::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
@@ -73,19 +71,18 @@ void CMenuGCItem::Move() {
         if (mBgTex.isLoaded() && mTitleAHelp.isInitialized() &&
             mItemBoxGrid.IsItemBoxReady()) {
             mTitleAHelp.beginOpen();
-            mItemBoxGrid.InitItemDisplay();
+            mItemBoxGrid.Open();
             mState = MENU_GC_ITEM_STATE_OPENING;
             playUISound(0x6d);
         }
         break;
     case MENU_GC_ITEM_STATE_OPENING:
-        // Advance to phase 2 once the title bar is idle and the grid is ready.
         if (mTitleAHelp.isIdle() && mItemBoxGrid.IsIdle()) {
             mState = MENU_GC_ITEM_STATE_INPUT;
         }
         break;
     case MENU_GC_ITEM_STATE_INPUT:
-        HandlePhase2();
+        handleInput();
         break;
     case MENU_GC_ITEM_STATE_CLOSING:
         if (mTitleAHelp.isIdle() && mItemBoxGrid.IsIdle()) {
@@ -127,8 +124,8 @@ bool CMenuGCItem::isCreated() {
     return sInstance != nullptr;
 }
 
-// Input while the menu is open. Confirming the hand-over closes it.
-void CMenuGCItem::HandlePhase2() {
+// Input while the menu is open. Confirming the choice of items closes it.
+void CMenuGCItem::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int confirm, cancel, up, down, left, right, sort, detail;
     if (cf::CfGameManager::isClassicController(-1)) {
@@ -171,10 +168,10 @@ void CMenuGCItem::HandlePhase2() {
     } else if (right != 0) {
         mItemBoxGrid.GridMoveCursorRight();
     } else if (sort != 0) {
-        mItemBoxGrid.OpenSortMenu();
+        mItemBoxGrid.ToggleSortMenu();
     } else if (detail != 0) {
         mItemBoxGrid.ShowSlotHelp();
     }
 
-    mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetPromptState());
+    mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetHelpRow());
 }

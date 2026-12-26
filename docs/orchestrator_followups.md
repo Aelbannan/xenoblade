@@ -8896,3 +8896,9 @@ Readers who did not know the code went through it file by file and asked what ea
 - `harness_catalog.hpp` and `.h`, headers of the decompilation that 193 files included, are gone. About 20 `...Api`, `...Symbols` and `...Imports` headers are dissolved: a declaration stands in the header of the file that defines it.
 - `code_80135FDC` is `MenuUtil`, `code_800A3B24` is `cf/CfGeometry`, `CtrlRemoteData.cpp` is `cf/CfGameFlag.cpp`: what was called control data are the game flags (`CfGameFlags`). The file names are guesses after the contents.
 - Helpers named after what they do: `BdatGetStrByTableKey` (was `BdatTouchStringCell`), `PaneSetTevColor...`, `TextBoxSetColor...`, `RevealMap`, `ShowCol6Parts`.
+
+### Batch 181: fresh readers, second round
+
+- Seven more readers went through the game code: items and awards, voices and event sequences, the menus, the item and party windows, monolib's core and devices, scenes and lights, the small files and the plugins. About 1900 symbols have a name after what they do, wrong comments are gone and numbers have enumerators.
+- Voices: a line is named after its event (`playJumpVoice`, `playLevelUpVoice`, `playTpVoice`, `playEncounterVoice`, `findEnemyHitVoice`, ...).
+- The members of the menus share one set of names for their steps (`beginOpen`, `waitOpen`, `handleInput`, `waitClose`). Some copied blocks are equal text now, so the limits of five files for repeated blocks rise.

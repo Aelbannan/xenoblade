@@ -5,10 +5,10 @@
 
 namespace cf {
 
-// Voice thread for the lines about sudden events.
+// Voice thread for the lines of a sudden heart-to-heart in battle (CSuddenCommu).
 class CVS_THREAD_SUDDEN : public CVS_THREAD {
 public:
-    CVS_THREAD_SUDDEN() : mVoiceHandle(nullptr) {}
+    CVS_THREAD_SUDDEN() : mSpeaker(nullptr) {}
 
     static CVS_THREAD_SUDDEN* create();
 
@@ -16,9 +16,9 @@ public:
     virtual int PlayVoice(cf::CfObjectMove* voice, int voiceId);
     virtual int GetPriority();
 
-    void clearIdleSlot();
+    void forgetSpeaker();
 
-    cf::CfObjectActor* mVoiceHandle;  // 0x20: voice handle (actor whose voice plays; cleared on detach/idle)
+    cf::CfObjectActor* mSpeaker;  // 0x20
 };
 
 } // namespace cf

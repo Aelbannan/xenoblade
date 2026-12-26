@@ -184,7 +184,7 @@ void CUIWindowManager::FlagEvent1(int id, int value, int oldValue) {
                 return;
             }
             CMenuUpdate* win = CMenuUpdate::create(CUIWindowManager::spInstance->mWindowParent,
-                                            CUIWindowManager::spInstance->mScene, 1, id - FLAG_QUEST, 0, 0);
+                                            CUIWindowManager::spInstance->mScene, NOTICE_QUEST, id - FLAG_QUEST, 0, 0);
             if (win == nullptr) {
                 return;
             }
@@ -194,13 +194,13 @@ void CUIWindowManager::FlagEvent1(int id, int value, int oldValue) {
         break;
     }
     case FLAG_NPC_MEET + 1 ... FLAG_NPC_MEET + 299: {
-        // Plain update window.
+        // A person was met: the affinity chart has changed.
         CUIWindowManager* inst = CUIWindowManager::spInstance;
         if (inst == nullptr) {
             return;
         }
         CMenuUpdate* win = CMenuUpdate::create(inst->mWindowParent,
-                                        inst->mScene, 2, 0, 0, 0);
+                                        inst->mScene, NOTICE_KIZUNAGRAM, 0, 0, 0);
         if (win == nullptr) {
             return;
         }
@@ -227,7 +227,7 @@ void CUIWindowManager::FlagEvent1(int id, int value, int oldValue) {
             return;
         }
         CMenuUpdate* win = CMenuUpdate::create(inst->mWindowParent,
-                                        inst->mScene, 2, 0, 0, 0);
+                                        inst->mScene, NOTICE_KIZUNAGRAM, 0, 0, 0);
         if (win == nullptr) {
             return;
         }
@@ -243,7 +243,7 @@ void CUIWindowManager::FlagEvent1(int id, int value, int oldValue) {
             return;
         }
         // The map area is revealed even when the telop cannot be shown.
-        int landmark = id - 0x20c8;
+        int landmark = id - FLAG_LANDMARK;
         CUIWindowManager* inst = CUIWindowManager::spInstance;
         if (inst != nullptr) {
             CMenuLandTelop* win = CMenuLandTelop::create(inst->mWindowParent,
@@ -286,7 +286,6 @@ IUIWindow* CUIWindowManager::createTalk(u32 objectId, const char* text, u32 voic
         return nullptr;
     }
 
-    // An open window of the same speaker is removed, and the new one is told so.
     bool found = false;
     WindowIter end = CUIWindowManager::spInstance->mTalkWindowList.end();
     for (WindowIter it = CUIWindowManager::spInstance->mTalkWindowList.begin(); it != end; ++it) {
@@ -662,8 +661,8 @@ IUIWindow* CUIWindowManager::createKizunaTalk(u32 charId) {
     return win;
 }
 
-// Quest count notice.
-IUIWindow* CUIWindowManager::createQstCnt0(u32 questId, u32 targetId, u32 count, u32 goal) {
+// Notice how many enemies of a quest are beaten.
+IUIWindow* CUIWindowManager::createQstCntEnemy(u32 questId, u32 targetId, u32 count, u32 goal) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == nullptr) {
         return nullptr;
@@ -679,8 +678,8 @@ IUIWindow* CUIWindowManager::createQstCnt0(u32 questId, u32 targetId, u32 count,
     return win;
 }
 
-// Quest count notice for the other kind of target.
-IUIWindow* CUIWindowManager::createQstCnt1(u32 questId, u32 targetId, u32 count, u32 goal) {
+// Notice how many items of a quest are there.
+IUIWindow* CUIWindowManager::createQstCntItem(u32 questId, u32 targetId, u32 count, u32 goal) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == nullptr) {
         return nullptr;
@@ -787,7 +786,7 @@ bool CUIWindowManager::isBlocking(int) {
     return false;
 }
 
-// Script command getSelectNum.
+// The answer of the last choice (script command getSelectNum).
 u32 CUIWindowManager::getSelectNum()
 {
     return sSelectNum;

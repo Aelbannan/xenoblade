@@ -33,15 +33,15 @@ u16 sMiniMapRowIds[0x24] = {
     0x0000, 0x0000, 0x0000, 0x0000,
 };
 
-const char* sMiniMapClockPaneNames[12] = {
+const char* sMiniMapGroupPaneNames[12] = {
     "txt_obj", "txt_land", "txt_map_jump", "txt_crystal", "txt_commu",
     "txt_shop", "txt_qst1", "txt_qst2", "txt_navi", "txt_qst3", "txt_scene", nullptr,
 };
-const char* sMiniMapCleanupPaneNames[12] = {
+const char* sMiniMapClearedPaneNames[12] = {
     "txt_obj", "txt_map_jump", "txt_crystal", "txt_commu", "txt_shop",
     "txt_qst1", "txt_qst2", "txt_navi", "txt_qst3", "txt_scene", nullptr, nullptr,
 };
-const char* sMiniMapLayoutNames[28] = {
+const char* sMiniMapMarkerListNames[28] = {
     "markerlist0000", "markerlist0101", "markerlist0201", "markerlist0301",
     "markerlist0401", "markerlist0402", "markerlist0501", "markerlist0601",
     "markerlist0701", "markerlist0801", "markerlist0901", "markerlist1001",
@@ -155,7 +155,7 @@ void MiniMapTable::BuildMarkerPanes(BdatHeader* table, nw4r::lyt::Layout* layout
             mMarkerPanes[0][n] = pane;
             mMarkerIds[0][n] = i;
             ml::CVec3 pos;
-            cf::CfBdat::getPosXYZ(pos, i);
+            cf::CfBdat::readLandmarkPos(pos, i);
             mMarkerPositions[0][n] = pos;
             mPaneAttached[n] = 0;
             n++;
@@ -174,11 +174,11 @@ void MiniMapTable::PlaceMarkers(u32 row) {
 
     BdatHeader* bdat = spMiniMapBdat;
     u8 count = CBdat::getMaxRow(bdat);
-    u8 best = 0;
+    u8 playerFloor = 0;
     for (u8 i = 1; i <= count; i++) {
         s16 height = BdatGetS16Direct(bdat, "height", i);
         if (height > player->getPosVector()->y) {
-            best = i;
+            playerFloor = i;
             break;
         }
     }
@@ -195,7 +195,7 @@ void MiniMapTable::PlaceMarkers(u32 row) {
         for (u8 k = 1; k <= count; k++) {
             s16 height = BdatGetS16Direct(bdat, "height", k);
             if (height > mMarkerPositions[0][j].y) {
-                if (best == k) found = true;
+                if (playerFloor == k) found = true;
                 break;
             }
         }
@@ -225,13 +225,13 @@ CMiniMapGimmickData::CMiniMapGimmickData() {
     mLayout = nullptr;
     mScale = 0.0f;
     mRowCount = 0;
-    mFillCursor = 0;
+    mNextRow = 0;
     mMarkerParentPane = nullptr;
-    mEnableTableIndex = 0;
-    mLiveRowCount = 0;
+    mShownTableIndex = 0;
+    mMarkCount = 0;
     for (int i = 0; i < 25 * 8; i++) {
-        mEnableTableA[i] = 0;
-        mEnableTableB[i] = 0;
+        mShownTableA[i] = 0;
+        mShownTableB[i] = 0;
     }
 }
 
@@ -248,38 +248,38 @@ void CMiniMapGimmickData::InitGimmickTables(BdatHeader* table, nw4r::lyt::Layout
         mMarkerIds[i] = BdatGetU16Direct(mBdatTable, "marker", i + 1);
         u16 id = BdatGetU16Direct(mBdatTable, "quest_no", i + 1);
         BdatHeader* entry = GetQuestTable(id);
-        mQuestValidFlags[i] = BdatGetU8Direct(entry, "qst_genre", id) == 1;
-        if (!mQuestValidFlags[i]) {
+        mIsStoryQuest[i] = BdatGetU8Direct(entry, "qst_genre", id) == 1;
+        if (!mIsStoryQuest[i]) {
             u16 relate = BdatGetU16Direct(mBdatTable, "relate_no", i + 1);
             if (relate != 0) {
-                mQuestValidFlags[i] = BdatGetU8Direct(entry, "qst_genre", relate) == 1;
+                mIsStoryQuest[i] = BdatGetU8Direct(entry, "qst_genre", relate) == 1;
             }
         }
     }
 
     for (s32 j = 0; j < mRowCount; j++) {
         bool res = isMapMarkShown(mBdatTable, j + 1);
-        mEnableTableA[j] = res;
-        mEnableTableB[j] = res;
+        mShownTableA[j] = res;
+        mShownTableB[j] = res;
     }
 }
 
 // Finds out which gimmicks have a mark now. True when all rows are done.
-u32 CMiniMapGimmickData::FillMarkerEntry() {
+u32 CMiniMapGimmickData::UpdateShownRows() {
     u32 ret = 0;
     s32 end;
     s32 count = mRowCount;
-    s32 i = mFillCursor;
+    s32 i = mNextRow;
     if (i >= count) {
         ret = 1;
     } else {
-        u8* tab = ((mEnableTableIndex != 0) ? mEnableTableA
-                                            : mEnableTableB);
+        u8* tab = ((mShownTableIndex != 0) ? mShownTableA
+                                            : mShownTableB);
         end = i + count;
         while (i < end) {
             *(tab + i) = isMapMarkShown(mBdatTable, i + 1);
-            mFillCursor += 1;
-            if (mFillCursor >= mRowCount) {
+            mNextRow += 1;
+            if (mNextRow >= mRowCount) {
                 ret = 1;
                 break;
             }
@@ -300,10 +300,10 @@ void CMiniMapGimmickData::UpdateGimmickRows() {
     f32 radius = 60.0f * mScale;
     f32 rangeSq = (45.0f * mScale) * (45.0f * mScale);
 
-    for (s32 i = 0; i < mLiveRowCount; i++) {
+    for (s32 i = 0; i < mMarkCount; i++) {
         ml::CVec3 diff = ppos - mRowPositions[i];
 
-        if (mUpdateFlags[i] != 0) {
+        if (mIsStoryMark[i] != 0) {
             ClampToRadius(diff, radius);
         } else if (diff.lenSq() > rangeSq) {
             mMarkerPanes[i]->SetVisible(false);
@@ -324,26 +324,26 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == nullptr) return;
 
-    mFillCursor = 0;
-    mEnableTableIndex = !mEnableTableIndex;
-    mLiveRowCount = 0;
+    mNextRow = 0;
+    mShownTableIndex = !mShownTableIndex;
+    mMarkCount = 0;
 
     nw4r::lyt::Pane* scene = mLayout->GetRootPane()->FindPaneByName("txt_scene", true);
     if (scene != nullptr) scene->SetVisible(true);
 
     BdatHeader* bdat = spMiniMapBdat;
     u8 count = CBdat::getMaxRow(bdat);
-    u8 best = 0;
+    u8 playerFloor = 0;
     for (u8 i = 1; i <= count; i++) {
         s16 height = BdatGetS16Direct(bdat, "height", i);
         if (height > player->getPosVector()->y) {
-            best = i;
+            playerFloor = i;
             break;
         }
     }
 
     for (s32 i = 0; i < mRowCount; i++) {
-        const u8* enabled = mEnableTableIndex ? mEnableTableB : mEnableTableA;
+        const u8* enabled = mShownTableIndex ? mShownTableB : mShownTableA;
         if (enabled[i] == 0) continue;
         if (mRowTypes[i] == 0) continue;
 
@@ -356,17 +356,17 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 cf::CfObject* obj = *it;
                 if (id != obj->mDataIndex) continue;
-                if (!mQuestValidFlags[i] && !obj->isVisible()) continue;
+                if (!mIsStoryQuest[i] && !obj->isVisible()) continue;
                 bool onFloor = false;
                 for (u8 k = 1; k <= count; k++) {
                     s16 height = BdatGetS16Direct(bdat, "height", k);
                     if (height > obj->getPosVector()->y) {
-                        if (best == k) onFloor = true;
+                        if (playerFloor == k) onFloor = true;
                         break;
                     }
                 }
                 if (onFloor) {
-                    mRowPositions[mLiveRowCount] = *obj->getPosVector();
+                    mRowPositions[mMarkCount] = *obj->getPosVector();
                     found = true;
                     sprintf(name, "pic_obj%d", obj->mObjectId);
                 }
@@ -380,17 +380,17 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
                 cf::CfObject* obj = *it;
                 if (!(obj->mKindFlags & cf::CfObject::KIND_POINT) && !(obj->mKindFlags & cf::CfObject::KIND_ATTR)) continue;
                 if (id != obj->mDataIndex) continue;
-                if (!mQuestValidFlags[i] && !obj->isVisible()) continue;
+                if (!mIsStoryQuest[i] && !obj->isVisible()) continue;
                 bool onFloor = false;
                 for (u8 k = 1; k <= count; k++) {
                     s16 height = BdatGetS16Direct(bdat, "height", k);
                     if (height > obj->getPosVector()->y) {
-                        if (best == k) onFloor = true;
+                        if (playerFloor == k) onFloor = true;
                         break;
                     }
                 }
                 if (onFloor) {
-                    mRowPositions[mLiveRowCount] = *obj->getPosVector();
+                    mRowPositions[mMarkCount] = *obj->getPosVector();
                     found = true;
                     sprintf(name, "pic_point%d", obj->mObjectId);
                 }
@@ -407,12 +407,12 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
                 for (u8 k = 1; k <= count; k++) {
                     s16 height = BdatGetS16Direct(bdat, "height", k);
                     if (height > pop->mPos.y) {
-                        if (best == k) onFloor = true;
+                        if (playerFloor == k) onFloor = true;
                         break;
                     }
                 }
                 if (onFloor) {
-                    mRowPositions[mLiveRowCount] = pop->mPos;
+                    mRowPositions[mMarkCount] = pop->mPos;
                     found = true;
                     sprintf(name, "pic_pop%d", pop->mRow);
                 }
@@ -425,17 +425,17 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             for (u8 k = 1; k <= count; k++) {
                 s16 height = BdatGetS16Direct(bdat, "height", k);
                 ml::CVec3 landPos;
-                cf::CfBdat::getPosXYZ(landPos, id);
+                cf::CfBdat::readLandmarkPos(landPos, id);
                 f32 landY = landPos.y;
                 if (height > landY) {
-                    if (best == k) onFloor = true;
+                    if (playerFloor == k) onFloor = true;
                     break;
                 }
             }
             if (onFloor) {
                 ml::CVec3 pos;
-                cf::CfBdat::getPosXYZ(pos, id);
-                mRowPositions[mLiveRowCount] = pos;
+                cf::CfBdat::readLandmarkPos(pos, id);
+                mRowPositions[mMarkCount] = pos;
                 found = true;
                 sprintf(name, "pic_land%d", i + 1);
             }
@@ -452,14 +452,14 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             for (u8 k = 1; k <= count; k++) {
                 s16 height = BdatGetS16Direct(bdat, "height", k);
                 if (height > y) {
-                    if (best == k) onFloor = true;
+                    if (playerFloor == k) onFloor = true;
                     break;
                 }
             }
             if (onFloor) {
                 ml::CVec3 pos;
                 *static_cast<nw4r::math::VEC3*>(pos) = nw4r::math::VEC3(x, y, z);
-                mRowPositions[mLiveRowCount] = pos;
+                mRowPositions[mMarkCount] = pos;
                 found = true;
                 sprintf(name, "pic_val%d", id);
             }
@@ -471,12 +471,12 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             for (u8 k = 1; k <= count; k++) {
                 s16 height = BdatGetS16Direct(bdat, "height", k);
                 if (height > getGimmickGlobal()->findPosByRow(id).y) {
-                    if (best == k) onFloor = true;
+                    if (playerFloor == k) onFloor = true;
                     break;
                 }
             }
             if (onFloor) {
-                mRowPositions[mLiveRowCount] = getGimmickGlobal()->findPosByRow(id);
+                mRowPositions[mMarkCount] = getGimmickGlobal()->findPosByRow(id);
                 found = true;
                 sprintf(name, "pic_gmk%d", id);
             }
@@ -488,14 +488,14 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
         // The active quest gets its own icon; story quests use the scene icon.
         u16 quest = BdatGetU16Direct(mBdatTable, "quest_no", i + 1);
         u32 icon = 9;
-        mIsActiveQuest[mLiveRowCount] = 0;
+        mIsActiveQuest[mMarkCount] = 0;
         if (quest == cf::CtrlObjectParamWork::getActiveQuest()) {
             icon = 8;
-            mIsActiveQuest[mLiveRowCount] = 1;
+            mIsActiveQuest[mMarkCount] = 1;
         }
 
-        mUpdateFlags[mLiveRowCount] = mQuestValidFlags[i];
-        if (mQuestValidFlags[i]) {
+        mIsStoryMark[mMarkCount] = mIsStoryQuest[i];
+        if (mIsStoryQuest[i]) {
             icon = 5;
             if (scene != nullptr) scene->SetVisible(false);
         } else {
@@ -507,7 +507,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
         nw4r::lyt::Pane* pane = MiniMapCreatePicture(icon, name, 0.0f, 0.0f, -1);
         if (pane != nullptr) {
             mMarkerParentPane->PrependChild(pane);
-            mMarkerPanes[mLiveRowCount++] = pane;
+            mMarkerPanes[mMarkCount++] = pane;
         }
     }
 
@@ -707,7 +707,7 @@ CMiniMap::CMiniMap()
     mMarkerScale = BdatGetU8Direct(bdat, "minimap_rate", row);
     mMarkerScale *= 0.1f;
     mMarkerListTable = CBdat::getFP("scmarkerlist");
-    mGimmickTable = CBdat::getFP(sMiniMapLayoutNames[gCurFldMapRow - 1]);
+    mGimmickTable = CBdat::getFP(sMiniMapMarkerListNames[gCurFldMapRow - 1]);
 }
 
 CMiniMap::~CMiniMap() {}
@@ -808,8 +808,8 @@ void CMiniMap::TeardownMarkerPanes() {
     mReady = 0;
     closeFileHandle(&mFileHandle);
     if (mLayout != nullptr) {
-        for (u8 i = 0; sMiniMapCleanupPaneNames[i] != nullptr; i++) {
-            DeleteChildren(mLayout->GetRootPane()->FindPaneByName(sMiniMapCleanupPaneNames[i], true));
+        for (u8 i = 0; sMiniMapClearedPaneNames[i] != nullptr; i++) {
+            DeleteChildren(mLayout->GetRootPane()->FindPaneByName(sMiniMapClearedPaneNames[i], true));
         }
     }
     if (mLayout != nullptr) {
@@ -833,13 +833,13 @@ void CMiniMap::TeardownMarkerPanes() {
 
 // Name-guess: OnFileEvent expands this step one inline level down and its string is in the unit's pool, so it is a
 // member whose own copy the linker dropped.
-void CMiniMap::createClockPanes() {
+void CMiniMap::createGroupPanes() {
     nw4r::lyt::Pane* parent = mLayout->GetRootPane()->FindPaneByName(
         "pic_map", true);
     if (parent != nullptr) {
-        for (u8 i = 0; sMiniMapClockPaneNames[i] != nullptr; i++) {
+        for (u8 i = 0; sMiniMapGroupPaneNames[i] != nullptr; i++) {
             nw4r::lyt::Pane* tb = CLibLayout::createTextbox();
-            tb->SetName(sMiniMapClockPaneNames[i]);
+            tb->SetName(sMiniMapGroupPaneNames[i]);
             tb->SetVisible(true);
             parent->AppendChild(tb);
         }
@@ -869,7 +869,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         mLayout->SetAnimationEnable(mAnimIn, true);
         mLayout->Animate(0);
 
-        createClockPanes();
+        createGroupPanes();
         nw4r::lyt::Pane* pic = MiniMapCreatePicture(2, "pic_cam", 0.0f, 0.0f, -1);
         nw4r::lyt::Size size = pic->GetSize();
         pic->SetTranslate(nw4r::math::VEC3(0.0f, size.height * 0.5f, 0.0f));
@@ -908,8 +908,8 @@ void CMiniMap::UpdateMapIcons() {
 
     if (sMiniMapFrameCounter++ > 30) {
         sMiniMapFrameCounter = 0;
-        for (u8 i = 0; sMiniMapCleanupPaneNames[i] != nullptr; i++) {
-            DeleteChildren(mLayout->GetRootPane()->FindPaneByName(sMiniMapCleanupPaneNames[i], true));
+        for (u8 i = 0; sMiniMapClearedPaneNames[i] != nullptr; i++) {
+            DeleteChildren(mLayout->GetRootPane()->FindPaneByName(sMiniMapClearedPaneNames[i], true));
         }
         mGimmickData.RebuildGimmickPanes();
         mObjMemRegion.clearFrmHeap();
@@ -1045,7 +1045,7 @@ void CMiniMap::UpdateMapIcons() {
         }
     }
 
-    u32 filled = mGimmickData.FillMarkerEntry();
+    u32 filled = mGimmickData.UpdateShownRows();
 
     // Map-icon points, once unlocked.
     bool locked = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
@@ -1278,8 +1278,8 @@ void CMiniMap::UpdateMapView() {
         rot.z += 180.0f;
         arrow->SetRotate(rot);
         map->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, 0.0f));
-        for (u8 i = 0; sMiniMapClockPaneNames[i] != nullptr; i++) {
-            nw4r::lyt::Pane* group = map->FindPaneByName(sMiniMapClockPaneNames[i], true);
+        for (u8 i = 0; sMiniMapGroupPaneNames[i] != nullptr; i++) {
+            nw4r::lyt::Pane* group = map->FindPaneByName(sMiniMapGroupPaneNames[i], true);
             if (group == nullptr) continue;
             nw4r::lyt::PaneList& icons = group->GetChildList();
             for (nw4r::lyt::PaneList::Iterator it = icons.GetBeginIter(); it != icons.GetEndIter(); ++it) {
@@ -1292,8 +1292,8 @@ void CMiniMap::UpdateMapView() {
         rot.z = -angle;
         map->SetRotate(rot);
         rot.z *= -1.0f;
-        for (u8 i = 0; sMiniMapClockPaneNames[i] != nullptr; i++) {
-            nw4r::lyt::Pane* group = map->FindPaneByName(sMiniMapClockPaneNames[i], true);
+        for (u8 i = 0; sMiniMapGroupPaneNames[i] != nullptr; i++) {
+            nw4r::lyt::Pane* group = map->FindPaneByName(sMiniMapGroupPaneNames[i], true);
             if (group == nullptr) continue;
             nw4r::lyt::PaneList& icons = group->GetChildList();
             for (nw4r::lyt::PaneList::Iterator it = icons.GetBeginIter(); it != icons.GetEndIter(); ++it) {
@@ -1412,7 +1412,7 @@ void CMenuMiniMap2::Move() {
     mClock.Move();
     mMiniMap.UpdateSubobject();
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
-    if (CMenuVision::isAnimating()) return;
+    if (CMenuVision::isAnyShown()) return;
     // Minus, or 1 on the Wii Remote, opens the map of the area.
     if (mDisplayState == DISPLAY_STATE_VISIBLE) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -1422,7 +1422,7 @@ void CMenuMiniMap2::Move() {
         } else {
             btn = (pad->mPressedButtonFlags >> 6) & 1;
         }
-        if (btn) CUICfManager::queueMapSelectSCMenu();
+        if (btn) CUICfManager::createMapSelectSCMenu();
     }
     RevealMinimapArea();
     if (mCloseRequest != 0) mRemoveRequest = true;
@@ -1435,7 +1435,7 @@ void CMenuMiniMap2::cbRenderBefore(CScn*) {
     if (!isMiniMapShown()) return;
     if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_HUD_HIDDEN) return;
     if (gmGameFlags & GAME_MASK_BUSY) return;
-    if (CMenuVision::isAnimating()) return;
+    if (CMenuVision::isAnyShown()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;

@@ -1,4 +1,4 @@
-// Voice thread state machines for the battle-main voice system.
+// Voice thread for the lines during a battle, and the voices of the enemies.
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
@@ -9,61 +9,60 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-// The voice of a move, by its weapon.
-cf::CVS_THREAD* playBattleVoiceA0(cf::CfObjectActor* owner) {
+// The enemy uses an art.
+cf::CVS_THREAD* playEnemyArtsVoice(cf::CfObjectActor* owner) {
     if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return nullptr;
     cf::CfObjectMove* voicePtr = owner;
-    int voiceId = findEquipBattleVoice(owner);
+    int voiceId = findEnemyArtsVoice(owner);
     RequestVoicePlayback(voicePtr, voiceId, 0xA0);
     return nullptr;
 }
 
-// The voice of an attack on `handle`.
-cf::CVS_THREAD* playBattleVoice12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id) {
+// `attacker` hit the enemy; `heavy`: by a critical hit, or it was knocked or blown away.
+cf::CVS_THREAD* playEnemyHitVoice(cf::CfObjectActor* owner, cf::CfObjectActor* attacker, int heavy) {
     if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return nullptr;
     cf::CfObjectMove* voicePtr = owner;
-    int voiceId = findGatedBattleVoice(owner, handle, id);
+    int voiceId = findEnemyHitVoice(owner, attacker, heavy);
     RequestVoicePlayback(voicePtr, voiceId, 0x12C);
     return nullptr;
 }
 
-
-cf::CVS_THREAD* playBattleVoice0A(cf::CfObjectActor* owner) {
+cf::CVS_THREAD* playEnemyDeathVoice(cf::CfObjectActor* owner) {
     if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return nullptr;
     cf::CfObjectMove* voicePtr = owner;
-    int voiceId = findBattleVoiceB(owner);
+    int voiceId = findEnemyDeathVoice(owner);
     RequestVoicePlayback(voicePtr, voiceId, 0xA);
     return nullptr;
 }
 
-// The voice for a loss of `change` HP; gains are silent.
-cf::CVS_THREAD* playBattleVoiceB4(cf::CfObjectActor* owner, int change) {
+// The HP of the enemy changed by `change`; a gain is silent.
+cf::CVS_THREAD* playEnemyHpVoice(cf::CfObjectActor* owner, int change) {
     if (change >= 0)
         return nullptr;
     if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return nullptr;
     cf::CfObjectMove* voicePtr = owner;
-    int voiceId = findRatioBattleVoice(owner, change);
+    int voiceId = findEnemyHpVoice(owner, change);
     RequestVoicePlayback(voicePtr, voiceId, 0xB4);
     return nullptr;
 }
 
-cf::CVS_THREAD* playBattleVoice32(cf::CfObjectActor* owner) {
+cf::CVS_THREAD* playEnemyVisionBreakVoice(cf::CfObjectActor* owner) {
     if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return nullptr;
     cf::CfObjectMove* voicePtr = owner;
-    int voiceId = findBattleVoiceC(owner);
+    int voiceId = findEnemyVisionBreakVoice(owner);
     RequestVoicePlayback(voicePtr, voiceId, 0x32);
     return nullptr;
 }
 
 namespace cf {
 
-// Starts the thread if the player can act and no more important voice is playing.
-CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int isGaugeReady) {
+// Only while the player fights.
+CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int isWinning) {
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     if (handle == nullptr)
@@ -75,27 +74,27 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int isGaugeReady) {
     if (handle->isDead())
         return nullptr;
 
-    if (CCharVoiceMan::dispatchById(0x10e, 1) == 0)
+    if (CCharVoiceMan::claimChannel(0x10e, 1) == 0)
         return nullptr;
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_MAIN));
     if (mem == nullptr)
         return nullptr;
 
-    CVS_THREAD_BATTLE_MAIN* thread = new (mem) CVS_THREAD_BATTLE_MAIN(isGaugeReady);
+    CVS_THREAD_BATTLE_MAIN* thread = new (mem) CVS_THREAD_BATTLE_MAIN(isWinning);
     thread->mState = static_cast<State>(
-        &CVS_THREAD_BATTLE_MAIN::refreshBase);
+        &CVS_THREAD_BATTLE_MAIN::speak);
     return thread;
 }
 
 // The player speaks first.
-void CVS_THREAD_BATTLE_MAIN::refreshBase() {
+void CVS_THREAD_BATTLE_MAIN::speak() {
     mState = static_cast<State>(
-        &CVS_THREAD_BATTLE_MAIN::refreshRemap);
+        &CVS_THREAD_BATTLE_MAIN::answer);
 
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     if (handle != nullptr && !handle->isDead()) {
-        if (mIsGaugeReady != 0) {
+        if (mIsWinning != 0) {
             if (tryRequestVoice(handle, ml::math::mtRand(2) + 0x51B) == 0)
                 EndThread();
         } else {
@@ -106,29 +105,29 @@ void CVS_THREAD_BATTLE_MAIN::refreshBase() {
 }
 
 // Then another member answers.
-void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
+void CVS_THREAD_BATTLE_MAIN::answer() {
     if (isThreadVoiceActive())
         return;
 
     mState = static_cast<State>(
-        &CVS_THREAD_BATTLE_MAIN::dispatchUpdate);
+        &CVS_THREAD_BATTLE_MAIN::waitEnd);
 
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
-    cf::CfObjectActor* mapped = pickLivingMember(handle);
-    if (handle != nullptr && mapped != nullptr && !mapped->isDead()) {
-        if (mIsGaugeReady != 0) {
-            if (tryRequestVoice(mapped, ml::math::mtRand(2) + 0x523) == 0)
+    cf::CfObjectActor* answerer = pickLivingMember(handle);
+    if (handle != nullptr && answerer != nullptr && !answerer->isDead()) {
+        if (mIsWinning != 0) {
+            if (tryRequestVoice(answerer, ml::math::mtRand(2) + 0x523) == 0)
                 EndThread();
         } else {
-            if (tryRequestVoice(mapped, ml::math::mtRand(2) + 0x521) == 0)
+            if (tryRequestVoice(answerer, ml::math::mtRand(2) + 0x521) == 0)
                 EndThread();
         }
     }
 }
 
-// Waits for the answer to end.
-void CVS_THREAD_BATTLE_MAIN::dispatchUpdate() {
+// Ends the thread when the last line is over.
+void CVS_THREAD_BATTLE_MAIN::waitEnd() {
     if (isThreadVoiceActive())
         return;
     EndThread();
@@ -138,14 +137,14 @@ int CVS_THREAD_BATTLE_MAIN::GetPriority() { return 270; }
 
 } // namespace cf
 
-// Plays a voice of an actor who is alive. Always returns null.
-cf::CVS_THREAD* playGatedBattleVoice(cf::CfObjectActor* owner, int voiceId, int size) {
+// A line of a party member who is alive. Always returns nullptr.
+cf::CVS_THREAD* playMemberVoice(cf::CfObjectActor* owner, int voiceId, int priority) {
     if (!(owner->mKindFlags & cf::CfObject::KIND_PC))
         return nullptr;
     if (owner->isDead())
         return nullptr;
-    if (cf::CCharVoiceMan::dispatchById(size, 1) == 0)
+    if (cf::CCharVoiceMan::claimChannel(priority, 1) == 0)
         return nullptr;
-    RequestVoicePlayback(owner, voiceId, size);
+    RequestVoicePlayback(owner, voiceId, priority);
     return nullptr;
 }

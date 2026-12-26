@@ -215,7 +215,7 @@ namespace cf {
     // The art of a character, with what the character adds to its values.
     class CArtsParam : public CAttackParam {
     public:
-        CtrlObjectParamArtsState* mLearnState; // 0x88: claimed slot's learn state (set by learnArtsSlots)
+        CtrlObjectParamArtsState* mLearnState; // 0x88: claimed slot's learn state (set by learnLevelArts)
 
         CArtsParam();
         virtual void clearArtsRecord();       // +0x08 base clear + mLearnState = 0

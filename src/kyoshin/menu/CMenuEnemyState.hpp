@@ -11,22 +11,22 @@
 
 namespace cf { class CfObject; class CfObjectActor; }
 
-// Which of a panel's name panes is shown (highlightPane).
-enum MenuEnemyHighlight {
-    HIGHLIGHT_NONE,
-    HIGHLIGHT_PC,      // "nul_pc"
-    HIGHLIGHT_ENEMY,   // "nul_enemmy"
-    HIGHLIGHT_TARGET,
+// Which of a panel's HP bars is shown.
+enum MenuEnemyBar {
+    BAR_NONE,
+    BAR_PC,      // "nul_pc"
+    BAR_ENEMY,   // "nul_enemmy"
+    BAR_TARGET,  // the wider one of the selected target, "nul_tg"
 };
 
-// What is shown over one object: an enemy's gauge, or the name of a character or place.
+// What is shown over one object: a marker, and for characters and enemies the HP bar.
 struct MenuEnemyPanel {
-    u32 actorId; // +0x00
+    u32 actorId; // +0x00 id of the object
     nw4r::lyt::Layout* gaugeLayout; // +0x04
     u32 unk08; // +0x08
     nw4r::lyt::Layout* targetLayout; // +0x0C
     u32 unk10; // +0x10
-    bool hideGauge; // +0x14 the object is not one with a gauge (name-guess)
+    bool hideGauge; // +0x14 no battle, or no actor (name-guess)
     u8 visible; // +0x15
     f32 depth; // +0x18 sort key (name-guess)
     u8 isPc; // +0x1C
@@ -37,23 +37,23 @@ struct MenuEnemyPanel {
     u8 isTargetPoint; // +0x21
     u8 isSymbolMark; // +0x22
     u32 level; // +0x24
-    u8 isSelected; // +0x28 (name-guess)
+    u8 isSelected; // +0x28 the target of the player (name-guess)
     u8 inView; // +0x29 (name-guess)
     nw4r::lyt::Pane* bsPic; // +0x2C
     nw4r::lyt::Pane* sensesPic; // +0x30
     nw4r::lyt::Pane* marksPane; // +0x34
     nw4r::lyt::Pane* cursorPic; // +0x38
     nw4r::lyt::Pane* cursorPane; // +0x3C
-    nw4r::lyt::Pane* cursorSmallPic; // +0x40
+    nw4r::lyt::Pane* samePartyPic; // +0x40 the enemy is in the party of the target (name-guess)
     nw4r::lyt::Pane* targetPane; // +0x44
-    nw4r::lyt::Pane* panicPic; // +0x48
+    nw4r::lyt::Pane* debuffMarkPic; // +0x48 one of four debuffs (name-guess)
 
     MenuEnemyPanel()
         : actorId(0), gaugeLayout(nullptr), unk08(0), targetLayout(nullptr), unk10(0),
           hideGauge(false), visible(0), depth(0.0f), isPc(0),
           isEnemy(0), isNpc(0), isPoint(0), isTbox(0), isTargetPoint(0), isSymbolMark(0), level(0),
           isSelected(0), inView(1), bsPic(nullptr), sensesPic(nullptr), marksPane(nullptr), cursorPic(nullptr),
-          cursorPane(nullptr), cursorSmallPic(nullptr), targetPane(nullptr), panicPic(nullptr) {}
+          cursorPane(nullptr), samePartyPic(nullptr), targetPane(nullptr), debuffMarkPic(nullptr) {}
     void setKind(const cf::CfObject* object);
 
     // name-guess: assign. Gives the panel to an object.
@@ -71,12 +71,12 @@ struct MenuEnemyPanel {
         sensesPic->SetVisible(false);
         marksPane->SetVisible(false);
         cursorPane->SetVisible(false);
-        cursorSmallPic->SetVisible(false);
+        samePartyPic->SetVisible(false);
         bsPic->SetVisible(false);
     }
 };
 
-// Cursor over the enemy an art is aimed at.
+// Cursor over the party member that an art is aimed at.
 class CPcSelectCursor {
 public:
     CPcSelectCursor();
@@ -95,7 +95,7 @@ public:
     nw4r::lyt::Pane* mCursorFPic02; // +0x38
     nw4r::lyt::Pane* mCursorFPic03; // +0x3C
     bool mIdle; // +0x40 no animation runs
-    u8 mTarget; // +0x41
+    u8 mTarget; // +0x41 row of the party member
     int mState; // +0x44 a PcCursorState
 
     // name-guesses
@@ -113,7 +113,7 @@ public:
     void reset();
 };
 
-// The panels with name, level and bars over the actors.
+// The markers and HP bars over the objects, and the name and level of the target.
 class CMenuEnemyState : public IUICf, public IWorkEvent, public IScnRender {
 public:
     void setSelectTarget(u8 target) { mSelectCursor.setTarget(target); }
@@ -189,17 +189,17 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
     void positionPanel(MenuEnemyPanel* panel, ml::CVec3& pos, ml::CVec3& basePos);
-    void updatePanelHighlight(MenuEnemyPanel* panel);
-    void highlightPane(MenuEnemyPanel* panel, int which);
-    void refreshNameColor(MenuEnemyPanel* panel);
-    void refreshMenu();
-    void scanStatusIcons(cf::CfObjectActor* actor2);
+    void updateTargetInfo(MenuEnemyPanel* panel);
+    void showBar(MenuEnemyPanel* panel, int which);
+    void updateMarkerColor(MenuEnemyPanel* panel);
+    void updateTargetPanel();
+    void updateStatusIcons(cf::CfObjectActor* actor2);
     void pulseTarget(cf::CfObject* obj, u32 targetId);
     void registerPanel(u32 actorId);
     void requestRemove();
-    void scalePaneWidths(MenuEnemyPanel* panel, f32 hp, f32 maxHp);
-    void updateIndicator(MenuEnemyPanel* panel, f32 hp, f32 maxHp);
-    void searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObjectActor* actor2);
+    void updateBars(MenuEnemyPanel* panel, f32 hp, f32 maxHp);
+    void updateVisionDamage(MenuEnemyPanel* panel, f32 hp, f32 maxHp);
+    void updateDebuffMark(MenuEnemyPanel* panel, cf::CfObjectActor* actor2);
 
     // The live enemy-state menu (CMenuEnemyState::sInstance), or NULL.
     static CMenuEnemyState* getInstance();

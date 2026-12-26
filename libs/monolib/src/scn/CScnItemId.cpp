@@ -38,6 +38,6 @@ CScnItemId* CScnItemId::create(CScn* pScn, void* data, const char* name) {
         item = new ((mtl::ALLOC_HANDLE)pScn->getGroupHandle()) CScnItemId(pScn, nullptr, data);
     }
 
-    pScn->mItemPool->registerOtherList(item, data);
+    pScn->mItemPool->registerItem(item, data);
     return item;
 }

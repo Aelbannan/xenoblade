@@ -24,12 +24,12 @@ namespace lyt {
 }
 }
 
-// One cell of a page row: an item and its row in the collection list.
+// One cell of a page row: a collectable item.
 struct CLPCell {
-    /* 0x00 */ u16 mItemId;
-    /* 0x02 */ u16 mKind;
-    /* 0x04 */ u16 mSortKey;
-    /* 0x06 */ u16 mNameId;
+    /* 0x00 */ u16 mItemId; // row of ITM_itemlist
+    /* 0x02 */ u16 mCollectId; // row of ITM_collectlist
+    /* 0x04 */ u16 mIcon; // icon number
+    /* 0x06 */ u16 mCommentId; // row of MNU_item_mes_b
     /* 0x08 */ u8 mState; // State
     /* 0x09 */ u8 pad_09;
 
@@ -42,16 +42,16 @@ struct CLPCell {
     };
 }; // sizeof == 0xA
 
-// A row holds five cells of one sub-category.
+// A row holds up to five items of one type.
 struct CLPRow {
-    /* 0x00 */ u8 mSubCategory;
+    /* 0x00 */ u8 mType; // column "type" of ITM_collectlist
     /* 0x01 */ bool mDone;
     /* 0x02 */ CLPCell mCells[5];
 }; // sizeof == 0x34
 
 // The page of one map. The original tests a sixth row, which lies in the unused bytes behind the five.
 struct CLPPage {
-    /* 0x00 */ u8 mCategory;
+    /* 0x00 */ u8 mMapId; // row of FLD_maplist
     /* 0x01 */ u8 mRowCount;
     /* 0x02 */ bool mDone;
     /* 0x03 */ u8 pad_03;
@@ -60,7 +60,7 @@ struct CLPPage {
     /* 0x10C */ u8 pad_10C[0x34];
 }; // sizeof == 0x140
 
-// The 0x2800-byte page table, copied member-wise in startLoads.
+// The 0x2800-byte page table, copied member-wise in load.
 struct CLPPageTable {
     CLPPage mPages[32];
 }; // sizeof == 0x2800
@@ -71,29 +71,29 @@ struct CLPCatalog {
     /* 0x00 */ u8 mCount;
     /* 0x01 */ s8 mCurrentPage;
     /* 0x04 */ CLPPageTable mPageTable;
-    void prevPageIx();
-    u8 getPageCat();
+    void prevPage();
+    u8 getPageMap();
     // name-guess. Number of the selected page, counted from 1.
     u8 getPageNo() const { return mCurrentPage + 1; }
-    u8 getPageRowCnt();
-    u16 getCelSortKey(u8, u8);
-    u8 getCellCnt(u8, u8);
-    void updateProg();
-    void fillEntry(u8 page, u8 row, u8 col, u16 itemId);
+    u8 getRowCount();
+    u16 getCellIcon(u8, u8);
+    u8 getItemCount(u8, u8);
+    void updateProgress();
+    void setCell(u8 page, u8 row, u8 col, u16 itemId);
     bool getRowDone(u8 index);
-    u8 getRowSubc(u8 index);
-    CLPCatalog* initEStore();
+    u8 getRowType(u8 index);
+    CLPCatalog* init();
     void buildPages();
-    bool isClaimable(u8 row, u8 col);
-    void selectItem(u8 row, u8 col);
-    void nextPageIx();
-    char* getPageNam();
+    bool isHeld(u8 row, u8 col);
+    void collectItem(u8 row, u8 col);
+    void nextPage();
+    char* getPageName();
     char* getRowName(u8 index);
-    u8 getCelStat(u8 row, u8 col);
-    u16 getCelIcon(u8 row, u8 col);
-    float getPagePrg();
-    char* getEntryStr(u8 row, u8 col);
+    u8 getCellState(u8 row, u8 col);
+    u16 getCellBaseIcon(u8 row, u8 col);
+    float getPageProgress();
     char* getItemName(u8 row, u8 col);
+    char* getItemComment(u8 row, u8 col);
     bool isPageDone();
 }; // sizeof == 0x2804
 
@@ -117,9 +117,9 @@ public:
     nw4r::lyt::AnimTransform* mpAnimOn;     // +0x10
     u8 mActive;                                 // +0x14
     u8 mVisible;                                // +0x15
-    void rebindAnim();
+    void startLoop();
     void animate();
-    void drawLyt(nw4r::lyt::DrawInfo* drawInfo);
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
     void cleanup();
 };
 
@@ -137,7 +137,7 @@ struct CLPPageInfo {
     nw4r::lyt::AnimTransform* mpAnimIn;      // +0x08
     u8 mState;                                  // +0x0C 0 closed, 1 opening, 2 open, 3 closing
     u8 mAnimDone;                               // +0x0D the animation has ended
-    bool mDetailShown;                          // +0x0E
+    bool mShown;                                // +0x0E
 
     enum PageState {
         CLP_PAGE_STATE_CLOSED = 0,
@@ -145,18 +145,18 @@ struct CLPPageInfo {
         CLP_PAGE_STATE_OPEN = 2,
         CLP_PAGE_STATE_CLOSING = 3
     };
-    void pgOpenDone();
-    void pgCloseEnd();
-    void initPgInfo(nw4r::lyt::ArcResourceAccessor* pAccessor);
-    void setupDetPg();
-    void delPageLyt();
-    void updPgState();
-    void openDetail();
-    void closeDetPg();
-    void setPageNum(unsigned char count);
+    void stepOpening();
+    void stepClosing();
+    void init(nw4r::lyt::ArcResourceAccessor* pAccessor);
+    void initLayout();
+    void cleanup();
+    void update();
+    void open();
+    void close();
+    void setItemCount(unsigned char count);
     void setSysMessage01Pane();
-    void setPageTex(TPLPalette* buttonTex, TPLPalette* iconTex);
-    nw4r::math::VEC3 calcCurPos(u8 index);
+    void setItemPicture(TPLPalette* plate, TPLPalette* icon);
+    nw4r::math::VEC3 getAnswerPos(u8 index);
 };
 
 struct CCollepedia : public IWorkEvent {
@@ -182,7 +182,7 @@ struct CCollepedia : public IWorkEvent {
     /* 0x9C */ CSysWin mSysWin;
     /* 0xD8 */ s8 mCursorCol; // cell of the row, 0-4. name-guess
     /* 0xD9 */ s8 mCursorRow; // row of the page
-    /* 0xDA */ s8 mAskCursor; // answer of the detail page: 0 puts the item in, 1 does not. name-guess
+    /* 0xDA */ s8 mAnswer; // answer of the detail page: 0 puts the item in, 1 does not. name-guess
     /* 0xDC */ nw4r::math::VEC3 mPageHolePos; // position of the last page mark
     /* 0xE8 */ CLPCatalog mCatalog;
     /* 0x28EC */ CLPPageInfo mPageInfo;
@@ -211,46 +211,46 @@ struct CCollepedia : public IWorkEvent {
 
     ~CCollepedia();
     CCollepedia();
-    void startLoads();
-    void freeAllRes();
-    void reqCloseVw();
+    void load();
+    void cleanup();
+    void close();
     void cursorUp();
     void cursorDown();
     void cursorLeft();
     void cursorRight();
     void onCancel();
-    bool canClaim();
-    int winIsReady();
-    void beginOpenS();
-    void drawWindow(nw4r::lyt::DrawInfo* drawInfo);
-    void setPageVis();
+    bool canCollect();
+    int isReady();
+    void open();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void initPageMarks();
     void refreshPage();
-    void setSelTxt();
+    void refreshItemText();
     void refreshCur();
-    void nextCatPg();
-    void prevCatPg();
-    void enterBrows();
-    void waitOutro();
-    void enterIdle();
-    void enabDetCur();
-    void enterDetail();
-    void openComplete();
-    void playTblSe();
-    void waitIntro();
-    void doFrameUpd();
-    int getInputOk();
+    void nextPage();
+    void prevPage();
+    void waitInfoIn();
+    void waitInfoOut();
+    void waitOut();
+    void waitDetailOpen();
+    void waitDetailClosed();
+    void waitRowReward();
+    void givePageReward();
+    void waitIn();
+    void update();
+    int isIdle();
     void onConfirm();
-    bool isOverlay();
+    bool isWindowOpen();
     bool isBusy();
-    void tryShow();
-    void setSlotTex(u8 slot, u8 state);
-    void setSlotIcn(u8 slot, u8 state, u16 icon);
+    void onFileLoaded();
+    void setCellFrame(u8 slot, u8 state);
+    void setCellIcon(u8 slot, u8 state, u16 icon);
 
-    void createItemMulti();
+    void giveRowReward();
 };
 
-extern BdatHeader* gpClpCollectMsgTable;
-extern BdatHeader* gpClpItemMsgTable;
+extern BdatHeader* gpClpRewardTable;
+extern BdatHeader* gpClpItemMesTable;
 
 #include "kyoshin/KyoshinHeap.hpp"
 

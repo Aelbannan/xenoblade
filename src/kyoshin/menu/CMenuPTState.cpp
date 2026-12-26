@@ -39,7 +39,7 @@ void CMenuPTState::Term() {
     mScene->setDrawEnabled(1);
     mScene->removeRenderCB(this);
     mBgTex.release();
-    mPartyStateWin.TeardownWindow();
+    mPartyStateWin.Term();
     sInstance = nullptr;
     cf::CfGameManager::resumeNpcs();
     cf::CfGameManager::setTimeStop(false);
@@ -54,7 +54,7 @@ void CMenuPTState::Move() {
     }
     {
         if ((u8)(mPhase + 0xff) <= 1) {
-            if (mPartyStateWin.QueryMenuClose() == 0) {
+            if (!mPartyStateWin.IsBusy()) {
                 CPad* pad = cf::CfGameManager::getCurrentPad();
                 int leave;
                 if (cf::CfGameManager::isClassicController(-1)) {
@@ -63,41 +63,40 @@ void CMenuPTState::Move() {
                     leave = (pad->mPressedButtonFlags >> 10) & 1;
                 }
                 if (leave != 0) {
-                    mPartyStateWin.StepPartySub();
+                    mPartyStateWin.RefreshBattleUI();
                     CMainMenu* mainMenu = CMainMenu::getInstance();
                     if (mainMenu != nullptr) {
                         mainMenu->requestClose();
                         playUISound(6);
                     }
-                    mPhase = MENU_PT_PHASE_DONE;
+                    mPhase = MENU_PT_PHASE_CLOSED;
                 }
             }
         }
         switch (mPhase) {
-        case MENU_PT_PHASE_OPEN:
-            // Background layout finished loading -> start the window open-in.
+        case MENU_PT_PHASE_LOADING:
             if (mBgTex.isLoaded()) {
-                mPartyStateWin.OpenWindow();
-                mPhase = MENU_PT_PHASE_ADVANCE;
+                mPartyStateWin.Init();
+                mPhase = MENU_PT_PHASE_OPENING;
             }
             break;
-        case MENU_PT_PHASE_ADVANCE:
-            mPhase = MENU_PT_PHASE_WAIT_LATCH;
+        case MENU_PT_PHASE_OPENING:
+            mPhase = MENU_PT_PHASE_INPUT;
             break;
-        case MENU_PT_PHASE_WAIT_LATCH:
+        case MENU_PT_PHASE_INPUT:
             if (mPartyStateWin.IsClosed()) {
-                mPhase = MENU_PT_PHASE_DONE;
+                mPhase = MENU_PT_PHASE_CLOSED;
             }
             break;
-        case MENU_PT_PHASE_DONE:
+        case MENU_PT_PHASE_CLOSED:
             if (CUIBattleManager::isReady()) {
                 mRemoveRequest = true;
             }
             break;
         }
         mBgTex.update();
-        if (mPhase != MENU_PT_PHASE_DONE) {
-            mPartyStateWin.FrameStep();
+        if (mPhase != MENU_PT_PHASE_CLOSED) {
+            mPartyStateWin.Update();
         }
     }
 }
@@ -116,7 +115,7 @@ void CMenuPTState::cbRenderBefore(CScn*) {
     mBgTex.draw(&drawInfo);
 }
 inline CMenuPTState::CMenuPTState(CScn* scene)
-    : mScene(scene), mBgTex(0), mPartyStateWin(nullptr, nullptr), mPhase(MENU_PT_PHASE_OPEN) {}
+    : mScene(scene), mBgTex(0), mPartyStateWin(nullptr, nullptr), mPhase(MENU_PT_PHASE_LOADING) {}
 
 CMenuPTState* CMenuPTState::sInstance;
 
@@ -130,5 +129,4 @@ CMenuPTState* CMenuPTState::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-// Singleton-existence query.
 bool CMenuPTState::isCreated() { return sInstance != nullptr; }

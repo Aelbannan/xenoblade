@@ -18,11 +18,11 @@ class CProcess;
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/MenuUtil.hpp"
 
-// One entry of the internal message/queue array (stride 8).
+// One message that waits.
 struct BattleEndEntry {
-    BattleEndEntry() : flag(0), number(0) {}
+    BattleEndEntry() : mode(0), number(0) {}
 
-    u8 flag;   // +0x00
+    u8 mode;   // +0x00 a CMenuBattleEnd::Mode, MODE_NONE = free
     u8 _pad[3];
     u32 number; // +0x04
 };
@@ -57,7 +57,7 @@ public:
     };
 
     s8  mState;                            // 0xB4
-    // mMode and the flag of a queued request, after the animation it plays (name-guess)
+    // mMode and the mode of a queued request, after the animation it plays (name-guess)
     enum Mode {
         MODE_NONE = 0,
         MODE_BATTLE = 1,

@@ -27,7 +27,7 @@ inline CView* CView::getSplitView2() const {
                : nullptr;
 }
 
-ml::CCol4 CView::sSplitBorderColor(0.4f, 0.5f, 0.6f, 1.0f);
+ml::CCol4 CView::sTitleBarColor(0.4f, 0.5f, 0.6f, 1.0f);
 
 ml::CCol4 CView::sFrameColor = ml::CCol4::white;
 
@@ -53,7 +53,7 @@ CView::CView(const char* pName, CWorkThread* pParent)
     unk46A = 0;
 
     mFrame.mFrameColor = sFrameColor;
-    mFrame.mTitleBarColor = sSplitBorderColor;
+    mFrame.mTitleBarColor = sTitleBarColor;
 }
 
 CView::~CView() {
@@ -109,7 +109,7 @@ void CView::setRect(const ml::CRect16& rect) {
     }
 }
 
-// Recomputes the client rect from the frame. Views in split mode take their origin from the
+// Recomputes the client rect from the frame. Views that fit their parent take their origin from the
 // view offset and their size from the parent or the screen.
 void CView::updateViewRect(const ml::CRect16& frame) {
     ml::CRect16 rect = mFrame.getFrame2ViewRect(frame);
@@ -314,7 +314,7 @@ CView* CView::getParentView() {
     return convertToView(wkGetParent());
 }
 
-// True when this view is neither the current one nor a child of it.
+// True when this view is neither the current one nor one that contains it.
 bool CView::isInactive() const {
     bool result = false;
     if (!CViewRoot::isCurrent(this) && !CViewRoot::isCurrentChild(this, CViewRoot::getCurrent())) {

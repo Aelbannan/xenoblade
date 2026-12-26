@@ -55,22 +55,22 @@ public:
     virtual bool OnFileEvent(CEventFile* pEvent);
 
     void SetCursorToSelection();
-    void SetCursorToWindowPane();
+    void SetCursorToAnswer();
     void FitPanes();
     void RefreshList();
     void ShowDetail(u16 itemId, CItemData* data);
-    void ClearRanks();
-    void ShowEquipped(u16 itemId, CItemData* data);
-    void ShowEntryDetailPanes(u16 itemId, CItemData* data);
-    void ShowItemRank(u16 itemId, CItemData* data);
-    void ShowIdCategoryPanes(u16 itemId);
-    void FillEntryRankPane(CItemData* data);
-    void ShowCat13(u16 itemId);
-    void FillRankSlots(u16 itemId, CItemData* data);
+    void ClearDetail();
+    void ShowWeapon(u16 itemId, CItemData* data);
+    void ShowArmor(u16 itemId, CItemData* data);
+    void ShowGem(u16 itemId, CItemData* data);
+    void ShowCollect(u16 itemId);
+    void ShowCrystal(CItemData* data);
+    void ShowArtsBook(u16 itemId);
+    void ShowGemSlots(u16 itemId, CItemData* data);
     void HandlePad();
-    void PruneEntries();
-    void HandleWindowPadAuto();
-    void HandleWindowPadOnce();
+    void TakeItems();
+    void HandleLeaveAnswer();
+    void HandleFullAnswer();
     void SetPicture(const char* paneName, const char* textureName);
     void SelectNextAnswer();
     void SelectPrevAnswer();
@@ -80,8 +80,8 @@ public:
     void ShowSelectedDetail();
 
     static void clearSkillBdat();
-    static CMenuGetItemMulti* create(CProcess* pParent, CScn* pScene, u32 a, u32 b, u32 c, u32 d, bool e,
-                                     bool f, bool g);
+    static CMenuGetItemMulti* create(CProcess* pParent, CScn* pScene, u32 item0, u32 item1, u32 item2, u32 item3,
+                                     bool hasItemData, bool pauseItemMenu, bool hasSpecialItem);
     static CMenuGetItemMulti* createSimple(CProcess* parent, CScn* pScene, CItemFour* pItems);
     static bool isActive();
 
@@ -97,12 +97,12 @@ public:
     CCur18 mCursor;                          // +0x174
     CSysWin mSystemWindow;                   // +0x18C
     s8 mCursorIndex;                         // +0x1C8 0-3 an item, 4 "take all", 5 leave
-    u8 mHasSpecialItem;                      // +0x1C9
-    bool mPaneVisible[6];                    // +0x1CA
+    u8 mHasSpecialItem;                      // +0x1C9 an item that must not be left (a valuable, or "item_keep")
+    bool mIsFull[6];                    // +0x1CA there is no room for the item: "pic_full%02d" is shown
     CItemData* mVisibleEntries[6]; // +0x1D0
     u16 mVisibleItemIds[6];                  // +0x1E8
-    s8 mWindowPaneIndex;  // name-guess: +0x1F4 chosen answer of the window, 0 or 1
-    u8 mConfirmPending;   // name-guess: +0x1F5 the item menu shall open
+    s8 mAnswer;  // name-guess: +0x1F4 chosen answer of the window, 0 or 1
+    u8 mOpenItemMenu;    // name-guess: +0x1F5 the item menu shall open
     u8 mHasItemData;      // name-guess: +0x1F6
     u8 pad_1F7;
     // mMoveState (name-guess). FULL: there is no room, the window offers the item menu. LEAVE: the window asks

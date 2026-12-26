@@ -69,7 +69,7 @@ int winTalkNoName(VMThread* pThread) {
 int fadeIn_1(VMThread* pThread) {
     int time = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int dir = getIntArg(pThread, 2, 0);
-    CUICfManager::queueFadeMenu(2, dir, -1.0f, -1.0f, time);
+    CUICfManager::createFadeMenu(2, dir, -1.0f, -1.0f, time);
     return 0;
 }
 
@@ -77,7 +77,7 @@ int fadeIn_1(VMThread* pThread) {
 int fadeOut_1(VMThread* pThread) {
     int time = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int dir = getIntArg(pThread, 2, 0);
-    CUICfManager::queueFadeMenu(0, dir, -1.0f, time, -1.0f);
+    CUICfManager::createFadeMenu(0, dir, -1.0f, time, -1.0f);
     return 0;
 }
 
@@ -217,7 +217,7 @@ int setTrust(VMThread* pThread) {
         holder.get()->startEnumObjects(tbl.values[slotA], 0);
         if (holder.get()->mObjList.mCount >= 1) {
             if (!isKizunaTalk()) {
-                CTaskGameEff::bindIndexedEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
+                CTaskGameEff::createCasterEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
             }
             done++;
         }
@@ -225,7 +225,7 @@ int setTrust(VMThread* pThread) {
         holder.get()->startEnumObjects(tbl.values[slotB], 0);
         if (holder.get()->mObjList.mCount >= 1) {
             if (!isKizunaTalk()) {
-                CTaskGameEff::bindIndexedEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
+                CTaskGameEff::createCasterEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
             }
             done++;
         }
@@ -366,7 +366,7 @@ int isPrioReq(VMThread* pThread) {
 }
 
 int gameClear(VMThread* pThread) {
-    CUICfManager::queueGameClearMenu();
+    CUICfManager::createGameClearMenu();
     return 0;
 }
 

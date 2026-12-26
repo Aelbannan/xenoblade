@@ -1,6 +1,6 @@
 // CScnBlend full-screen color-blend filter effect.
-// Inherits CScnFilter (scene filter base) and adds a blend-rect region plus
-// GX blend/colour settings.
+// Inherits CScnFilter (scene filter base) and adds two colours and
+// GX blend settings.
 
 #include <types.h>
 #include <monolib/scn/CScnFilter.hpp>
@@ -16,22 +16,22 @@
 // Defined in MemManager.cpp.
 void operator delete(void* p) throw();
 
-struct RectRegion;
+struct BlendColors;
 
 
-// Default rectangle, tint and blend mode.
+// Default colour, tint and blend mode.
 CScnBlend::CScnBlend() {
     mBlendOp = 0;
 
-    RectRegion region;
-    region.color.r = 1.0f;
-    region.color.g = 1.0f;
-    region.color.b = 1.0f;
-    region.color.a = 0.5f;
-    region.tint.r = 0.0f;
-    region.tint.g = 0.0f;
-    region.tint.b = 0.0f;
-    mRect = region;
+    BlendColors colors;
+    colors.color.r = 1.0f;
+    colors.color.g = 1.0f;
+    colors.color.b = 1.0f;
+    colors.color.a = 0.5f;
+    colors.tint.r = 0.0f;
+    colors.tint.g = 0.0f;
+    colors.tint.b = 0.0f;
+    mColors = colors;
 
     mBlendFlags = (u8)((u32)mBlendOp | 3);
     mTexFormat = GX_TF_RGB565;
@@ -64,15 +64,15 @@ void CScnBlend::setHalfSize(u32 enable) {
 // ============================================================================
 // CScnBlend::drawFilter - full-screen blend filter draw.
 // Skips when the alpha of the colour is 0.
-// With flag bit0 clear the quad is drawn straight into the frame; with bit0
-// set the current view is first rendered into a texture (halved when bit1 is
-// set) and drawn back with a TEV stage modulated by the negated tint color.
+// The quad is drawn straight into the frame; with BLEND_TO_TEXTURE the current
+// view is first copied into a texture (halved with BLEND_HALF_SIZE) and
+// drawn back with a TEV stage modulated by the negated tint color.
 // ============================================================================
 void CScnBlend::drawFilter(CScn* scene) {
     CScnBlend* ths = this;
     ml::CRect16 rect = CView::getCurrentView()->getScreenClientRect();
 
-    if (ths->mRect.color.a) {
+    if (ths->mColors.color.a) {
         GXLoadPosMtxImm(ml::CMat34::identity.m, GX_PNMTX0);
         GXSetCurrentMtx(GX_PNMTX0);
         CDeviceGX::getCacheInstance()->updateOrthoGX();
@@ -97,7 +97,7 @@ void CScnBlend::drawFilter(CScn* scene) {
                 setupLightTevColor(GX_TEVSTAGE0, LIGHT_TEV_COLOR_RAS_ALPHA, GX_TEVPREV);
                 setupLightTevAlpha(GX_TEVSTAGE0, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
             }
-            drawFlatQuad(&rect, &ths->mRect.color);
+            drawFlatQuad(&rect, &ths->mColors.color);
         } else {
             // Texture path: render the view into a work texture first.
             CScnTexWorkMan* texWork = scene->mTexWorkMan;
@@ -129,11 +129,11 @@ void CScnBlend::drawFilter(CScn* scene) {
                               GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
             if (ths->mBlendType != GX_BM_SUBTRACT) {
                 // Single TEV stage: raster color * texture * (-tint*255)
-                // held in TEV register 3.
+                // held in GX_TEVREG2.
                 GXColorS10 tevColor = {0, 0, 0, 0};
-                tevColor.r = (s16)(255.0f * -ths->mRect.tint.r);
-                tevColor.g = (s16)(255.0f * -ths->mRect.tint.g);
-                tevColor.b = (s16)(255.0f * -ths->mRect.tint.b);
+                tevColor.r = (s16)(255.0f * -ths->mColors.tint.r);
+                tevColor.g = (s16)(255.0f * -ths->mColors.tint.g);
+                tevColor.b = (s16)(255.0f * -ths->mColors.tint.b);
                 GXSetTevColorS10(GX_TEVREG2, tevColor);
                 GXSetNumTevStages(1);
                 GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0,
@@ -158,7 +158,7 @@ void CScnBlend::drawFilter(CScn* scene) {
             GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
             ml::CCol4 blendColor(0.0f, 0.0f,
                                  1.0f, 1.0f);
-            drawTexturedQuad(&rect, &ths->mRect.color, &blendColor);
+            drawTexturedQuad(&rect, &ths->mColors.color, &blendColor);
             texWork->release(tex);
         }
 

@@ -18,7 +18,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include <revolution/gx/GXPixel.h>
 
-// Effect objects spawned when a vision slot's break animation completes.
+// The effect of each broken picture.
 cf::CfObject* sVisionBreakEffects[6];
 
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -101,7 +101,7 @@ inline void CMenuVisionEntry::begin() {
     mLayout->SetAnimationEnable(mAnimTimeStop, false);
     mLayout->SetAnimationEnable(mAnimIn, true);
     mAnimIn->SetFrame(0.0f);
-    mExpired = 0;
+    mEffectDone = 0;
     mState = STATE_IN;
     playUISound(0x1C3);
 }
@@ -116,7 +116,7 @@ inline void CMenuVisionEntry::beginSilent() {
     mLayout->SetAnimationEnable(mAnimTimeStop, false);
     mLayout->SetAnimationEnable(mAnimIn, true);
     mAnimIn->SetFrame(0.0f);
-    mExpired = 0;
+    mEffectDone = 0;
     mState = STATE_IN;
 }
 
@@ -140,7 +140,7 @@ bool CMenuVision::isCreated() {
 }
 
 // Whether the chosen picture is shown; only the lowest set bit counts.
-bool CMenuVision::isSlotAnimating(u32 flags) {
+bool CMenuVision::isPictureShown(u32 flags) {
     int index;
     if (flags & PICTURE_ATTACKER) {
         index = 0;
@@ -163,7 +163,7 @@ bool CMenuVision::isSlotAnimating(u32 flags) {
 }
 
 // Whether any picture is shown.
-bool CMenuVision::isAnimating() {
+bool CMenuVision::isAnyShown() {
     CMenuVision* menu = CMenuVision::sInstance;
     if (menu != nullptr) {
         for (u8 i = 0; i < 6; i++) {
@@ -271,7 +271,6 @@ void CMenuVision::Term() {
 }
 
 void CMenuVision::Move() {
-    // Early-out guards: game paused, UI-suppression bits, or no active entry.
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
@@ -282,44 +281,42 @@ void CMenuVision::Move() {
         return;
     }
 
-    // Nothing is shown.
-    bool noActive = true;
+    bool allIdle = true;
     for (u8 i = 0; i < 6; i++) {
         if (mEntries[i].mState != CMenuVisionEntry::STATE_IDLE) {
-            noActive = false;
+            allIdle = false;
             break;
         }
     }
-    if (noActive) {
+    if (allIdle) {
         return;
     }
 
-    cf::CVisionSub* bmObj;
+    cf::CVisionSub* vision;
     for (u8 i = 0; i < 6; i++) {
         CMenuVisionEntry* e = &mEntries[i];
 
         switch (e->mState) {
         case CMenuVisionEntry::STATE_IN:
-            // Intro anim (mAnimIn) finished -> switch to the sustain phase.
             if (advanceAnimTransform(e->mAnimIn, 1.0f)) {
                 e->mState = CMenuVisionEntry::STATE_SHOWN;
             }
             break;
 
         case CMenuVisionEntry::STATE_SHOWN: {
-            bmObj = cf::CBattleManager::getInstance()->getActiveVision();
-            if (bmObj != nullptr) {
-                // The gauge follows the target.
+            vision = cf::CBattleManager::getInstance()->getActiveVision();
+            if (vision != nullptr) {
+                // The bar shows the time that is left.
                 nw4r::lyt::Pane* pane1 = e->mLayout->GetRootPane()->FindPaneByName("nul_timegage", true);
                 if (pane1->IsVisible()) {
                     nw4r::lyt::Pane* posPane = e->mLayout->GetRootPane()->FindPaneByName("pic_bar", true);
                     nw4r::lyt::Size size = posPane->GetSize();
-                    size.width = 298.0f * bmObj->getRatio();
+                    size.width = 298.0f * vision->getRatio();
                     posPane = e->mLayout->GetRootPane()->FindPaneByName("pic_bar", true);
                     posPane->SetSize(size);
                 }
             } else {
-                // Battle ended: stop every anim except mAnimOut and play it from 0.
+                // The vision is over: the picture goes out.
                 e->mLayout->SetAnimationEnable(e->mAnimRebirth, false);
                 e->mLayout->SetAnimationEnable(e->mAnimBrightOut, false);
                 e->mLayout->SetAnimationEnable(e->mAnimChangeOut, false);
@@ -335,21 +332,19 @@ void CMenuVision::Move() {
         }
 
         case CMenuVisionEntry::STATE_OUT:
-            // mAnimOut finished -> idle.
             if (advanceAnimTransform(e->mAnimOut, 1.0f)) {
                 e->mState = CMenuVisionEntry::STATE_IDLE;
             }
             break;
 
         case CMenuVisionEntry::STATE_BRIGHT_OUT:
-            // mAnimBrightOut finished -> idle.
             if (advanceAnimTransform(e->mAnimBrightOut, 1.0f)) {
                 e->mState = CMenuVisionEntry::STATE_IDLE;
             }
             break;
 
         case CMenuVisionEntry::STATE_BREAK:
-            tickExpiry(e);
+            stepBreak(e);
             break;
         }
 
@@ -413,7 +408,7 @@ inline void CMenuVisionEntry::startBreak() {
     mState = STATE_BREAK;
 }
 
-// Disable/enable pass only (no SetFrame/state latch).
+// Only turns the break animation on; the caller starts it.
 inline void CMenuVisionEntry::enableBreak() {
     mLayout->SetAnimationEnable(mAnimTimeStop, false);
     mLayout->SetAnimationEnable(mAnimIn, false);
@@ -425,8 +420,8 @@ inline void CMenuVisionEntry::enableBreak() {
     mLayout->SetAnimationEnable(mAnimBreak, true);
 }
 
-// Breaks the chosen pictures, one after another; bit 0x10 breaks picture 4 as well.
-void CMenuVision::restartSlots(int flags) {
+// Breaks the chosen pictures, one after another. PICTURE_TIME breaks the bar as well.
+void CMenuVision::breakPictures(int flags) {
     if (CMenuVision::sInstance == nullptr) {
         return;
     }
@@ -440,7 +435,7 @@ void CMenuVision::restartSlots(int flags) {
             return;
         }
         e.startBreak();
-        e.mTimer = 0.0f;
+        e.mDelay = 0.0f;
     }
 
     if (flags & PICTURE_ARTS) {
@@ -456,7 +451,7 @@ void CMenuVision::restartSlots(int flags) {
         if (CMenuVision::sInstance->mEntries[0].mState == CMenuVisionEntry::STATE_BREAK) {
             t = 8.0f;
         }
-        e.mTimer = t;
+        e.mDelay = t;
     }
 
     if (flags & PICTURE_TARGET) {
@@ -475,7 +470,7 @@ void CMenuVision::restartSlots(int flags) {
         if (CMenuVision::sInstance->mEntries[0].mState == CMenuVisionEntry::STATE_BREAK) {
             t += 1.0f;
         }
-        e.mTimer = 8.0f * t;
+        e.mDelay = 8.0f * t;
     }
 
     if (flags & PICTURE_DAMAGE) {
@@ -497,11 +492,11 @@ void CMenuVision::restartSlots(int flags) {
         if (CMenuVision::sInstance->mEntries[0].mState == CMenuVisionEntry::STATE_BREAK) {
             t += 1.0f;
         }
-        e.mTimer = 8.0f * t;
+        e.mDelay = 8.0f * t;
     }
 
     if (flags & PICTURE_TIME) {
-        // Picture 4 breaks together with picture 5.
+        // The time and its bar break together.
         CMenuVisionEntry& entry = CMenuVision::sInstance->mEntries[5];
         if (entry.mState == CMenuVisionEntry::STATE_IDLE) {
             return;
@@ -528,8 +523,8 @@ void CMenuVision::restartSlots(int flags) {
             t += 1.0f;
         }
         t = 8.0f * t;
-        entry.mTimer = t;
-        CMenuVision::sInstance->mEntries[4].mTimer = t;
+        entry.mDelay = t;
+        CMenuVision::sInstance->mEntries[4].mDelay = t;
     }
 }
 
@@ -618,13 +613,14 @@ static inline void menuVisionEnemyIcon(TPLPalette*& image, cf::CfObjectActor* ac
     }
 }
 
-void CMenuVision::driveUpdate(int flags) {
+// Fills in and opens the chosen pictures.
+void CMenuVision::showPictures(int flags) {
     if (CMenuVision::sInstance == nullptr) {
         return;
     }
 
-    cf::CVisionSub* battle = cf::CBattleManager::getInstance()->getActiveVision();
-    if (battle == nullptr) {
+    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
+    if (vision == nullptr) {
         return;
     }
 
@@ -635,13 +631,13 @@ void CMenuVision::driveUpdate(int flags) {
             return;
         }
         TPLPalette* image = nullptr;
-        cf::CfObject* actor = findObjectById(battle->mActorId);
+        cf::CfObject* actor = findObjectById(vision->mActorId);
         if (actor == nullptr) {
             return;
         }
         if (actor->mKindFlags & cf::CfObject::KIND_ENE) {
             cf::CfObjectActor* actorBase = menuVisionActor(actor);
-            if (battle->mFlags & cf::CVisionSub::VISION_FATAL) {
+            if (vision->mFlags & cf::CVisionSub::VISION_FATAL) {
                 image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_god01.tpl",
                     nullptr));
             } else {
@@ -662,7 +658,7 @@ void CMenuVision::driveUpdate(int flags) {
     if (flags & PICTURE_ARTS) {
         CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[1];
-        const char* artsName = battle->getOptArts()->mName.c_str();
+        const char* artsName = vision->getOptArts()->mName.c_str();
         LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_u", artsName, nullptr);
         LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_o", artsName, nullptr);
         LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_l", artsName, nullptr);
@@ -673,15 +669,15 @@ void CMenuVision::driveUpdate(int flags) {
         u32 color1 = visionTextColorDefault;
         u32 color2 = visionPaneColorDefaultTop;
         u32 color3 = visionPaneColorDefaultBottom;
-        cf::CfObjectActor* actor = menuVisionActor(findObjectById(battle->mActorId));
+        cf::CfObjectActor* actor = menuVisionActor(findObjectById(vision->mActorId));
         if (actor == nullptr) {
             return;
         }
-        cf::CAttackParam* info = menuVisionActorInfo(actor);
-        if (info == nullptr) {
+        cf::CAttackParam* arts = menuVisionActorInfo(actor);
+        if (arts == nullptr) {
             return;
         }
-        switch ((int)info->mArtsType) {
+        switch ((int)arts->mArtsType) {
         case MENU_VISION_ARTS_TALENT:
             color1 = visionTextColorTalent;
             color2 = visionPaneColorTalentTop;
@@ -693,7 +689,7 @@ void CMenuVision::driveUpdate(int flags) {
             color3 = visionPaneColorEtherBottom;
             break;
         default:
-            switch ((int)info->mAtkType) {
+            switch ((int)arts->mAtkType) {
             case cf::CAttackParam::ARTS_ATK_TYPE_PHYSICAL:
                 color1 = visionTextColorPhysical;
                 color2 = visionPaneColorPhysicalTop;
@@ -714,7 +710,7 @@ void CMenuVision::driveUpdate(int flags) {
         TextBoxSetColorByName(entry.mLayout, "txt_action_r", color1);
         TextBoxSetColorsByName(entry.mLayout, "txt_action_01", color2, color3);
 
-        u16 range = battle->getArts()->mRangeType;
+        u16 range = vision->getArts()->mRangeType;
         TPLPalette* image;
         switch (range) {
         case cf::CAttackParam::ARTS_RANGE_TYPE_RANGE:
@@ -744,10 +740,10 @@ void CMenuVision::driveUpdate(int flags) {
             entry.mLayout->GetRootPane()->FindPaneByName("pic_targeticon", true);
         pane->SetVisible(true);
         TPLPalette* image = nullptr;
-        if (battle->mFlags & cf::CVisionSub::VISION_FATAL) {
+        if (vision->mFlags & cf::CVisionSub::VISION_FATAL) {
             image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_god00.tpl", nullptr));
         } else {
-            cf::CfObject* actor = findObjectById(battle->mTargetId);
+            cf::CfObject* actor = findObjectById(vision->mTargetId);
             if (actor == nullptr) {
                 return;
             }
@@ -806,14 +802,14 @@ void CMenuVision::driveUpdate(int flags) {
         statusAlt->SetVisible(false);
         panic->SetVisible(false);
 
-        if (battle->mFlags & cf::CVisionSub::VISION_FATAL) {
+        if (vision->mFlags & cf::CVisionSub::VISION_FATAL) {
             entry.mLayout->GetRootPane()->FindPaneByName("pic_infinity", true)->SetVisible(true);
         } else {
             entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetVisible(true);
-            if ((battle->mMove.mFlags[0].flags & cf::CActorMove::RESULT_HIT) ||
-                (battle->mMove.mFlags[1].flags & cf::CActorMove::MOVE_EVENT) || battle->getVisionDamage() > 0) {
+            if ((vision->mMove.mFlags[0].flags & cf::CActorMove::RESULT_HIT) ||
+                (vision->mMove.mFlags[1].flags & cf::CActorMove::MOVE_EVENT) || vision->getVisionDamage() > 0) {
                 setLayoutTextBoxNumber(
-                    entry.mLayout, "txt_damage_g", battle->getVisionDamage());
+                    entry.mLayout, "txt_damage_g", vision->getVisionDamage());
                 entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetScale(nw4r::math::VEC2(0.63f, 0.63f));
             } else {
                 char* text = BdatGetStrByTableKey("MNU_battle", "name", 11);
@@ -825,15 +821,15 @@ void CMenuVision::driveUpdate(int flags) {
             GXColorS10 second = visionTevColorDefaultWhite;
             u32 color1 = visionPaneColorDefaultTop;
             u32 color2 = visionPaneColorDefaultBottom;
-            cf::CfObjectActor* actor = menuVisionActor(findObjectById(battle->mActorId));
+            cf::CfObjectActor* actor = menuVisionActor(findObjectById(vision->mActorId));
             if (actor == nullptr) {
                 return;
             }
-            cf::CAttackParam* info = menuVisionActorInfo(actor);
-            if (info == nullptr) {
+            cf::CAttackParam* arts = menuVisionActorInfo(actor);
+            if (arts == nullptr) {
                 return;
             }
-            switch ((int)info->mArtsType) {
+            switch ((int)arts->mArtsType) {
             case MENU_VISION_ARTS_TALENT:
                 menuVisionCopyQuad(first, visionTevColorTalentBlack);
                 menuVisionCopyQuad(second, visionTevColorTalentWhite);
@@ -847,7 +843,7 @@ void CMenuVision::driveUpdate(int flags) {
                 color2 = visionPaneColorArtsType10Bottom;
                 break;
             default:
-                switch ((int)info->mAtkType) {
+                switch ((int)arts->mAtkType) {
                 case cf::CAttackParam::ARTS_ATK_TYPE_PHYSICAL:
                     menuVisionCopyQuad(first, visionTevColorPhysicalBlack);
                     menuVisionCopyQuad(second, visionTevColorPhysicalWhite);
@@ -866,7 +862,7 @@ void CMenuVision::driveUpdate(int flags) {
             TextBoxSetColorsByName(entry.mLayout, "txt_damage_g", color1, color2);
             PaneSetTevColorsByName(entry.mLayout, "txt_damage_g", &first, &second);
 
-            u32 buffIds[2] = {battle->mStatusIds[0], battle->mStatusIds[1]};
+            u32 buffIds[2] = {vision->mStatusIds[0], vision->mStatusIds[1]};
             if (buffIds[0] == buffIds[1]) {
                 buffIds[1] = 0;
             }
@@ -939,9 +935,9 @@ void CMenuVision::driveUpdate(int flags) {
                 }
             }
 
-            if (battle->mTargetId != 0) {
-                cf::CfObjectActor* target = menuVisionActor(findObjectById(battle->mTargetId));
-                if (target != nullptr && (battle->mFlags & cf::CVisionSub::VISION_TARGET_DIES)) {
+            if (vision->mTargetId != 0) {
+                cf::CfObjectActor* target = menuVisionActor(findObjectById(vision->mTargetId));
+                if (target != nullptr && (vision->mFlags & cf::CVisionSub::VISION_TARGET_DIES)) {
                     entry.mLayout->GetRootPane()->FindPaneByName("pic_pic_death", true)->SetVisible(true);
                 }
             }
@@ -952,7 +948,7 @@ void CMenuVision::driveUpdate(int flags) {
     if (flags & PICTURE_TIME) {
         CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[5];
-        int value = (int)battle->getTimeLeft();
+        int value = (int)vision->getTimeLeft();
         if (value > 999) {
             value = 999;
         } else if (value < 0) {
@@ -965,15 +961,15 @@ void CMenuVision::driveUpdate(int flags) {
         CMenuVisionEntry& barEntry = menu->mEntries[4];
         nw4r::lyt::Pane* bar = barEntry.mLayout->GetRootPane()->FindPaneByName("pic_bar", true);
         nw4r::lyt::Size size = bar->GetSize();
-        size.width = 298.0f * battle->getRatio();
+        size.width = 298.0f * vision->getRatio();
         bar = barEntry.mLayout->GetRootPane()->FindPaneByName("pic_bar", true);
         bar->SetSize(size);
         barEntry.begin();
     }
 }
 
-// Takes away the shown pictures, or only picture sel when it is not 0.
-void CMenuVision::resetSlots(int sel) {
+// Takes away the shown pictures with a flash, or only picture index when it is not 0.
+void CMenuVision::brightOut(int index) {
     if (CMenuVision::sInstance == nullptr) {
         return;
     }
@@ -986,7 +982,7 @@ void CMenuVision::resetSlots(int sel) {
         if (e.mState == CMenuVisionEntry::STATE_IDLE) {
             continue;
         }
-        if ((signed char)sel != 0 && (signed char)sel != (int)i) {
+        if ((signed char)index != 0 && (signed char)index != (int)i) {
             continue;
         }
         e.mLayout->SetAnimationEnable(e.mAnimChangeOut, false);
@@ -1002,14 +998,14 @@ void CMenuVision::resetSlots(int sel) {
     }
 }
 
-// When the time is up the breaking picture spawns its effect, once.
-void CMenuVision::tickExpiry(CMenuVisionEntry* entry) {
-    entry->mTimer -= 1.0f;
-    if (entry->mTimer >= 0.0f) {
+// The break starts after its delay and makes its effect once.
+void CMenuVision::stepBreak(CMenuVisionEntry* entry) {
+    entry->mDelay -= 1.0f;
+    if (entry->mDelay >= 0.0f) {
         return;
     }
-    // Cue-frame jingle once the timer lapses to the exact cue value.
-    if (!(-1.0f == entry->mTimer)) {
+    // The first frame of the break.
+    if (!(-1.0f == entry->mDelay)) {
     } else {
         playUISound(0x1c4);
     }
@@ -1019,41 +1015,41 @@ void CMenuVision::tickExpiry(CMenuVisionEntry* entry) {
     if (!(entry->mAnimBreak->GetFrame() >= 3.0f)) {
         return;
     }
-    if (entry->mExpired != 0) {
+    if (entry->mEffectDone != 0) {
         return;
     }
 
     nw4r::lyt::Pane* root = entry->mLayout->GetRootPane();
     int index = -1;
-    int kind = 0;
+    int effect = 0;
     nw4r::lyt::Pane* pane = root->FindPaneByName("nul_enemmy", true);
     if (pane->IsVisible()) {
-        index = 0; kind = 4;
+        index = 0; effect = 4;
     } else {
     pane = root->FindPaneByName("nul_action", true);
     if (pane->IsVisible()) {
-        index = 1; kind = 5;
+        index = 1; effect = 5;
     } else {
     pane = root->FindPaneByName("nul_target", true);
     if (pane->IsVisible()) {
-        index = 2; kind = 6;
+        index = 2; effect = 6;
     } else {
     pane = root->FindPaneByName("nul_damage", true);
     if (pane->IsVisible()) {
-        index = 3; kind = 7;
+        index = 3; effect = 7;
     } else {
     pane = root->FindPaneByName("nul_timegage", true);
     if (pane->IsVisible()) {
-        index = 4; kind = 8;
+        index = 4; effect = 8;
     } else {
     pane = root->FindPaneByName("nul_time", true);
     if (pane->IsVisible()) {
-        index = 5; kind = 9;
+        index = 5; effect = 9;
     }
     }}}}}
     if (index < 0) {
         return;
     }
-    sVisionBreakEffects[index] = cf::CfGameManager::createCommonEffect(kind);
-    entry->mExpired = 1;
+    sVisionBreakEffects[index] = cf::CfGameManager::createCommonEffect(effect);
+    entry->mEffectDone = 1;
 }

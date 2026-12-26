@@ -39,15 +39,13 @@ cf::CfGimmickObjectPMF cf::CfGimmickObject::sRunFuncs[6] = {
     &cf::CfGimmickObject::runNext,
 };
 
-
-
-
 using namespace cf;
 
 // A column as u16 or u8.
 static inline u16 ctorCol16(BdatHeader* table, const char* col, s32 row) {
     return getBdatStringColumnValue(table, col, row).h;
 }
+
 static inline u8 ctorCol8(BdatHeader* table, const char* col, s32 row) {
     return getBdatStringColumnValue(table, col, row).b;
 }
@@ -178,8 +176,6 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     if ((mSteps[2].mLodType & LOD_WEATHER) != 0)
         mStateFlags |= FLAG_WEATHER;
 
-    // Active-mode seeding: reset the step machine, and when either high mode
-    // bit is set force mode 3 and clear the working state.
     int stepInit = 1;
     mStep = STEP_1;
     mEneIdIndex = 0;
@@ -193,17 +189,17 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
         mCt = 3;
         u32 stateFlags = mStateFlags | FLAG_SCRIPT_ONLY;
         mStateFlags = stateFlags;
-        mCollider.kind = 0;
-        mClCollider.kind = 0;
+        mCollider.kind = CfGimmickCollider::KIND_EVERYWHERE;
+        mClCollider.kind = CfGimmickCollider::KIND_EVERYWHERE;
         mRectype = rectype & 0xFFDE; // without RECT_TRIGGER_TOUCH
     }
-    if ((mRectype & (RECT_TOUCH | RECT_TOGGLE | RECT_ENEMIES | RECT_SET)) == 0 && mCollider.kind != 0 &&
-        mClCollider.kind != 0)
+    if ((mRectype & (RECT_TOUCH | RECT_TOGGLE | RECT_ENEMIES | RECT_SET)) == 0 &&
+        mCollider.kind != CfGimmickCollider::KIND_EVERYWHERE &&
+        mClCollider.kind != CfGimmickCollider::KIND_EVERYWHERE)
         mRectype |= RECT_SET;
 
     if ((mRectype & RECT_TOGGLE) != 0) {
-        // Collision-gated: run the availability chain and jump straight to
-        // step 3 when the map object and both checks pass.
+        // It was used when the game was saved: go on with step 4.
         if (CfGimmick::isFlagSet(mRowId) &&
             waitStep1() != 0 && waitStep2() != 0) {
             applyStepResults(0, 3);
@@ -213,9 +209,8 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
         mStateFlags |= FLAG_FORBIDS_SAVE;
         if (CfGimmick::isFlagSet(mRowId)) {
             mStateFlags &= ~(FLAG_FORBIDS_SAVE | FLAG_SCRIPT_ONLY);
-            // Duplicate-area suppression: another spawned object sharing our
-            // LOD id and any area/effect id blocks the initial step-5 start.
-            int uniq = 1;
+            // It is finished, but the look of the LOD model belongs to a gimmick that waits for this one, if there is one.
+            int isLast = 1;
             if (mLod[0] != 0) {
                 int lod = mLod[0];
                 for (int j = 0; j < count; ++j) {
@@ -224,12 +219,12 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
                     if (mRowId == tail[j]->mGimId ||
                         mRowId == tail[j]->mConds[0].mGimId ||
                         mRowId == tail[j]->mConds[1].mGimId) {
-                        uniq = 0;
+                        isLast = 0;
                         break;
                     }
                 }
             }
-            if (uniq != 0 && stepInit != 0)
+            if (isLast != 0 && stepInit != 0)
                 applyStepResults(0, 5);
             else
                 mStep = STEP_FINISHED;
@@ -249,14 +244,14 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
         }
     }
 
-    // Neither special-effect bit set means the per-frame driver starts busy.
+    // Without these bits the marker is there from the start.
     if ((mVisible & VISIBLE_NO_MARKER) == 0 && (mVisible & VISIBLE_MARKER_AFTER_STEP1) == 0)
         mStateFlags |= FLAG_MARKER_ON;
 }
 
 cf::CfGimmickObject::~CfGimmickObject() {
     releaseEffectObj();
-    mMarker.UnregisterSpawnedObject();
+    mMarker.remove();
 }
 
 // Runs the steps: waits for the current one, runs it, and goes on until one has to wait.
@@ -302,19 +297,20 @@ void cf::CfGimmickObject::applyStepResults(int first, int end) {
         this->mStep = STEP_FINISHED;
     this->mStateFlags &= ~FLAG_STEP_READY;
 
-    if (this->mStep3ClearType == 9) {
+    if (this->mStep3ClearType == CLEAR_FADE_IN_30_B) {
         setMapVisible(1);
     } else {
         // Shown unless the last clear type hides it (4 to 6 and 8).
         int sel = 1;
         u8 mode = this->mStep3ClearType;
-        // The ranges are written as u8 differences: with `>=` and `<=` the code changes.
-        if ((u8)(mode + 0xfc) <= 2 || mode == 8) {
+        // The ranges (CLEAR_FADE_OUT_30 to _90, CLEAR_FADE_IN_30 to _90) are written as u8 differences:
+        // with `>=` and `<=` the code changes.
+        if ((u8)(mode + 0xfc) <= 2 || mode == CLEAR_HIDE) {
             u8 sub = this->mStep4ClearType;
-            sel = ((u8)(sub + 0xff) <= 2 || sub == 7) ? 1 : 0;
+            sel = (u8)(sub + 0xff) <= 2 || sub == CLEAR_SHOW;
         } else {
             u8 sub = this->mStep4ClearType;
-            if ((u8)(sub + 0xfc) <= 2 || sub == 8)
+            if ((u8)(sub + 0xfc) <= 2 || sub == CLEAR_HIDE)
                 sel = 0;
         }
 
@@ -351,7 +347,7 @@ void cf::CfGimmickObject::applyStepResults(int first, int end) {
         }
     }
 
-    int mgrId = 0;     // mEffect
+    int effId = 0;     // mEffect
     int effFlags = 0;  // mEffectAttr of the step that has it
     int sndId = 0;     // sound id (mSe)
     int sndFlag = 0;   // sound flag byte of the picked step
@@ -361,15 +357,15 @@ void cf::CfGimmickObject::applyStepResults(int first, int end) {
         for (int k = first; k < end; ++k) {
             if (this->mSteps[k].mEffect != 0) {
                 if ((this->mSteps[k].mEffectAttr & EFFECT_STAYS) != 0) {
-                    mgrId = this->mSteps[k].mEffect;
+                    effId = this->mSteps[k].mEffect;
                     effFlags = this->mSteps[k].mEffectAttr;
                     effClear = 0;
                 } else {
                     effClear = 1;
-                    mgrId = 0;
+                    effId = 0;
                 }
             } else if ((this->mSteps[k].mEffectAttr & (EFFECT_RELEASE | EFFECT_FADE_OUT)) != 0) {
-                mgrId = 0;
+                effId = 0;
                 effClear = 1;
             }
             if (this->mSteps[k].mSe != 0) {
@@ -388,10 +384,10 @@ void cf::CfGimmickObject::applyStepResults(int first, int end) {
         }
     }
 
-    if (mgrId != 0) {
+    if (effId != 0) {
         this->releaseEffectObj();
         cf::CfObjectEff* eff =
-            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(mgrId, 0));
+            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(effId, 0));
         this->mEffectObj = eff;
         if (eff != nullptr)
             eff->mListener = this;
@@ -409,7 +405,7 @@ void cf::CfGimmickObject::applyStepResults(int first, int end) {
         sndStop = 1;
     }
     if (sndId != 0) {
-        // Defer the start: record id/kind for the step driver to fire later.
+        // It starts as soon as sounds are allowed.
         this->mPendingSe = sndId;
         this->mStateFlags |= FLAG_SE_WAITING | FLAG_SE_LOOPS;
         if ((sndFlag & SE_NOT_POSITIONED) != 0)
@@ -422,7 +418,7 @@ void cf::CfGimmickObject::applyStepResults(int first, int end) {
             this->mPendingSeKind = 0;
     } else if (sndStop != 0) {
         if (this->mSoundHandle != 0) {
-            CfSoundMan::applySlotStop(1, this->mSoundHandle, 0xa);
+            CfSoundMan::stopSlot(1, this->mSoundHandle, 0xa);
             this->mSoundHandle = 0;
         }
         this->mStateFlags &= ~FLAG_SE_WAITING;
@@ -492,7 +488,6 @@ void cf::CfGimmickObject::applyStepResults(int first, int end) {
 // uses of it (applyClearType).
 f32 GimObjPoolTwenty() { return 20.0f; }
 
-
 // Shows or hides both LOD models and the map object.
 void cf::CfGimmickObject::setMapVisible(int mode) {
     for (int i = 0; i < 2; i++) {
@@ -516,7 +511,7 @@ void cf::CfGimmickObject::setMapVisible(int mode) {
 }
 
 // Starts the timer for the rest of the LOD animation when the next step has to wait for it.
-// `forward`: played towards the end level, else back to 0.
+// `forward`: played towards the end frame, else back to 0.
 void cf::CfGimmickObject::startLodTimer(u8 lod, int forward) {
     if ((this->mStateFlags & FLAG_FORCE_LOD_WAIT) == 0) {
         if ((this->mRectype & RECT_TOGGLE) == 0)
@@ -540,7 +535,7 @@ void cf::CfGimmickObject::startLodTimer(u8 lod, int forward) {
     this->mStateFlags |= FLAG_LOD_PLAYS;
 }
 
-// Fade both LODs to `alpha`.
+// Sets the alpha of both LODs.
 inline void cf::CfGimmickObject::refreshLods(f32 alpha) {
     for (int i = 0; i < 2; i++) {
         if (mLod[i] != 0)
@@ -548,15 +543,15 @@ inline void cf::CfGimmickObject::refreshLods(f32 alpha) {
     }
 }
 
-// Move both LODs on by `step`; past the end level they start over.
+// Move both LODs on by `step`; past the end frame they start over.
 inline void cf::CfGimmickObject::scrollLods(f32 step) {
     for (int i = 0; i < 2; i++) {
         if (mLod[i] != 0) {
-            f32 dist = CTaskLOD::getLODFrame(mLod[i]);
-            f32 level = CTaskLOD::getLODEndFrame(mLod[i]);
-            f32 next = dist + step;
-            if (level <= next)
-                next -= level;
+            f32 frame = CTaskLOD::getLODFrame(mLod[i]);
+            f32 endFrame = CTaskLOD::getLODEndFrame(mLod[i]);
+            f32 next = frame + step;
+            if (endFrame <= next)
+                next -= endFrame;
             CTaskLOD::setLODFrame(mLod[i], next);
         }
     }
@@ -732,11 +727,11 @@ void cf::CfGimmickObject::applyStep() {
     if (sndFlags & SE_STOP_ALL) {
         if (this->mSoundHandle != 0) {
             if (sndFlags & SE_STOP_10)
-                CfSoundMan::applySlotStop(1, this->mSoundHandle, 0xa);
+                CfSoundMan::stopSlot(1, this->mSoundHandle, 0xa);
             else if (sndFlags & SE_STOP_30)
-                CfSoundMan::applySlotStop(1, this->mSoundHandle, 0x1e);
+                CfSoundMan::stopSlot(1, this->mSoundHandle, 0x1e);
             else if (sndFlags & SE_STOP_60)
-                CfSoundMan::applySlotStop(1, this->mSoundHandle, 0x3c);
+                CfSoundMan::stopSlot(1, this->mSoundHandle, 0x3c);
             this->mSoundHandle = 0;
         }
         this->clrFlag(FLAG_SE_WAITING);
@@ -744,11 +739,11 @@ void cf::CfGimmickObject::applyStep() {
 
     if (step->mSe != 0) {
         if (this->mSoundHandle != 0)
-            CfSoundMan::applySlotStop(1, this->mSoundHandle, 0xa);
+            CfSoundMan::stopSlot(1, this->mSoundHandle, 0xa);
         if (CfSoundMan::isRecordActive(1)) {
             u8 f = step->mSeAttr;
             if (f & SE_NOT_POSITIONED) {
-                this->mSoundHandle = cf::CfSoundMan::playActorSound(1, step->mSe, 0, 0, 1.0f);
+                this->mSoundHandle = cf::CfSoundMan::playSound(1, step->mSe, 0, 0, 1.0f);
             } else {
                 if (f & SE_RANGE_240)
                     this->mSoundHandle = CfGimmick::playSoundAtPosScaled(step->mSe, &this->mPos, 240.0f);
@@ -757,7 +752,7 @@ void cf::CfGimmickObject::applyStep() {
                 else
                     this->mSoundHandle = CfGimmick::playSoundAtPos(step->mSe, &this->mPos);
                 if (this->mSoundHandle != 0xFFFF && (step->mSeAttr & SE_LOOP))
-                    CfSoundMan::writeSlotGain(1, this->mSoundHandle, 0x10);
+                    CfSoundMan::setSlotFlags(1, this->mSoundHandle, 0x10);
             }
             if (gGimmickPartyFlags & GIMMICK_PARTY_SCREEN_FADED)
                 this->setFlag(FLAG_SE_MUTED);
@@ -829,13 +824,13 @@ bool cf::CfGimmickObject::isPcLocked() {
         if ((flags & LOCK_PC_ABSENT) != 0) {
             for (int i = 0; i < 15; i++) {
                 if ((this->mStep2LockPc & (1 << i)) != 0 &&
-                    CtrlObjectParamWork::getSlots()->hasValue(i + 1))
+                    CtrlObjectParamWork::getSlots()->hasMember(i + 1))
                     return true;
             }
         } else {
             for (int i = 0; i < 15; i++) {
                 if ((this->mStep2LockPc & (1 << i)) != 0 &&
-                    !CtrlObjectParamWork::getSlots()->hasValue(i + 1))
+                    !CtrlObjectParamWork::getSlots()->hasMember(i + 1))
                     return true;
             }
         }
@@ -1053,7 +1048,7 @@ int cf::CfGimmickObject::waitTouchSe() {
             this->setFlag(FLAG_TOUCH_SE_WAITS);
             this->mPcWaitTimer = 30.0f;
             if (this->mSoundHandle != 0xFFFF)
-                CfSoundMan::applySlotStop(1, this->mSoundHandle, 0xa);
+                CfSoundMan::stopSlot(1, this->mSoundHandle, 0xa);
             this->mSoundHandle = CfGimmick::playSoundAtPos(this->mTouchSe, &this->mPos);
             if (gGimmickPartyFlags & GIMMICK_PARTY_SCREEN_FADED)
                 this->setFlag(FLAG_SE_MUTED);
@@ -1067,10 +1062,10 @@ int cf::CfGimmickObject::waitTouchSe() {
 // is faded.
 void cf::CfGimmickObject::updateMarkerAndSound() {
     if (this->isFlag(FLAG_SHOW_MARKER) && !(gGimmickPartyFlags & GIMMICK_PARTY_SCREEN_FADED)) {
-        this->mMarker.UpdateProximity(&this->mPos, this->mMsgId, 5.0f, 0, 0);
+        this->mMarker.updateNearPlayer(&this->mPos, this->mMsgId, 5.0f, 0, 0);
         this->clrFlag(FLAG_SHOW_MARKER);
     } else {
-        this->mMarker.UnregisterSpawnedObject();
+        this->mMarker.remove();
     }
 
     if (this->mEffectFadeTimer) {
@@ -1094,11 +1089,11 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
         if (flags & FLAG_ENV_SE_WAITING) {
             this->mStateFlags = cleared & ~FLAG_ENV_SE_WAITING;
             if (gGimmickEnvSound == 0)
-                gGimmickEnvSound = cf::CfSoundMan::playActorSound(1, 0xcb, 0, 0, 1.0f);
+                gGimmickEnvSound = cf::CfSoundMan::playSound(1, 0xcb, 0, 0, 1.0f);
         } else {
             switch ((u32)this->mPendingSeKind) {
             case 3:
-                this->mSoundHandle = cf::CfSoundMan::playActorSound(1, this->mPendingSe, 0, 0, 1.0f);
+                this->mSoundHandle = cf::CfSoundMan::playSound(1, this->mPendingSe, 0, 0, 1.0f);
                 break;
             default:
                 if (this->mPendingSeKind == 2)
@@ -1108,7 +1103,7 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
                 else
                     this->mSoundHandle = CfGimmick::playSoundAtPos(this->mPendingSe, &this->mPos);
                 if (this->isFlag(FLAG_SE_LOOPS) && this->mSoundHandle != 0xFFFF)
-                    CfSoundMan::writeSlotGain(1, this->mSoundHandle, 0x10);
+                    CfSoundMan::setSlotFlags(1, this->mSoundHandle, 0x10);
                 break;
             }
         }
@@ -1118,7 +1113,7 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
 
     if (this->isFlag(FLAG_SE_MUTED)) {
         if (this->mSoundHandle != 0) {
-            cf::CfSoundSlot* slot = CfSoundMan::touchSlotById(this->mSoundHandle);
+            cf::CfSoundSlot* slot = CfSoundMan::getSlotById(this->mSoundHandle);
             if (slot != nullptr) {
                 if (gGimmickPartyFlags & GIMMICK_PARTY_SCREEN_FADED) {
                     slot->mVolume = 0.0f;
@@ -1135,6 +1130,7 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
         }
     }
 }
+
 // Shows message `id` when the player touches the marker; true while it is on screen.
 inline bool cf::CfGimmickObject::pollNamePost(u16 id) {
     if (isFlag(FLAG_MESSAGE)) {
@@ -1175,6 +1171,7 @@ int cf::CfGimmickObject::waitStep1() {
             if (mPopEndHour < t && t < mPopStartHour)
                 return 0;
         } else {
+            // Never true, so hours of the same day do not count. This wanted an ||.
             if (mPopStartHour > t && t > mPopEndHour)
                 return 0;
         }
@@ -1189,19 +1186,19 @@ int cf::CfGimmickObject::waitStep2() {
     if (mStep2MsgId != 0 && isFlag(FLAG_MARKER_ON) && pollNamePost(mStep2MsgId))
         return 0;
     for (int i = 0; i < 2; i++) {
-        CfGimmickObjectCond* area = &mConds[i];
-        if (area->mStoryMax != 0) {
+        CfGimmickObjectCond* cond = &mConds[i];
+        if (cond->mStoryMax != 0) {
             u32 seq = cf::CfGameManager::getStoryProgress();
-            if (area->mStoryMin > seq || seq > area->mStoryMax)
+            if (cond->mStoryMin > seq || seq > cond->mStoryMax)
                 return 0;
         }
-        if (area->mQuestId != 0 && area->mQuestState != cf::CfGameManager::getQuestProgress(area->mQuestId))
+        if (cond->mQuestId != 0 && cond->mQuestState != cf::CfGameManager::getQuestProgress(cond->mQuestId))
             return 0;
-        if (area->mGimId != 0 && !CfGimmick::isFlagSet(area->mGimId))
+        if (cond->mGimId != 0 && !CfGimmick::isFlagSet(cond->mGimId))
             return 0;
-        if (area->mNamedId != 0 && !CfGimmick::isNamedDefeated(area->mNamedId))
+        if (cond->mNamedId != 0 && !CfGimmick::isNamedDefeated(cond->mNamedId))
             return 0;
-        if (area->mItemId != 0 && CItemBlock::findItemByFamily(area->mItemId) == nullptr)
+        if (cond->mItemId != 0 && CItemBlock::findItem(cond->mItemId) == nullptr)
             return 0;
     }
     if (isPcLocked())
@@ -1232,10 +1229,10 @@ int cf::CfGimmickObject::waitStep3() {
             }
         }
         for (int i = 0; i < 2; i++) {
-            CfGimmickObjectCond* area = &mConds[i];
-            if (area->mStoryMax != 0) {
+            CfGimmickObjectCond* cond = &mConds[i];
+            if (cond->mStoryMax != 0) {
                 u32 seq = cf::CfGameManager::getStoryProgress();
-                if (area->mStoryMin > seq || seq > area->mStoryMax) {
+                if (cond->mStoryMin > seq || seq > cond->mStoryMax) {
                     mStep = STEP_1;
                     return 0;
                 }
@@ -1245,9 +1242,9 @@ int cf::CfGimmickObject::waitStep3() {
     if (CfGimmick::queryTrigger(mRectype, &mCollider, &mPos, &mRot.x,
                                mMarker.mObject) != 0) {
         for (int i = 0; i < 2; i++) {
-            CfGimmickObjectCond* area = &mConds[i];
-            if (area->mItemId != 0 && area->mItemLost != 0)
-                CItemBlock::consumeFamily(area->mItemId, 1);
+            CfGimmickObjectCond* cond = &mConds[i];
+            if (cond->mItemId != 0 && cond->mItemLost != 0)
+                CItemBlock::removeItem(cond->mItemId, 1);
         }
         if (mVisible & VISIBLE_MARKER_OFF_AFTER_USE)
             clrFlag(FLAG_SHOW_MARKER | FLAG_MARKER_ON);
@@ -1266,6 +1263,7 @@ int cf::CfGimmickObject::waitStep3() {
 inline bool cf::CfGimmickObject::isInsideClose(const ml::CVec3* pos) { // name-guess
     return gGimmickCheckers[mClCollider.kind](&mClCollider, pos, &mPos);
 }
+
 // Step 4: until nobody is in the collider any more, or the enemies of s3gimENID are dealt with.
 int cf::CfGimmickObject::waitStep4() {
     if (isPcLocked())
@@ -1281,7 +1279,7 @@ int cf::CfGimmickObject::waitStep4() {
         } else {
             result = 0;
         }
-    } else if (mode != 0 && mClCollider.kind != 0) {
+    } else if (mode != 0 && mClCollider.kind != CfGimmickCollider::KIND_EVERYWHERE) {
         if (mode & RECT_TOUCH) {
             if (isInsideClose(&gGimmickPlayerPos))
                 result = 0;
@@ -1372,13 +1370,13 @@ int cf::CfGimmickObject::waitStep4() {
             if (mQuestId != 0 && mQuestState == cf::CfGameManager::getQuestProgress(mQuestId))
                 return 0;
             for (int i = 0; i < 2; i++) {
-                CfGimmickObjectCond* area = &mConds[i];
-                if (area->mStoryMax != 0) {
+                CfGimmickObjectCond* cond = &mConds[i];
+                if (cond->mStoryMax != 0) {
                     u32 seq = cf::CfGameManager::getStoryProgress();
-                    if (area->mStoryMin <= seq && seq <= area->mStoryMax)
+                    if (cond->mStoryMin <= seq && seq <= cond->mStoryMax)
                         return 0;
                 }
-                if (area->mQuestId != 0 && area->mQuestState == cf::CfGameManager::getQuestProgress(area->mQuestId))
+                if (cond->mQuestId != 0 && cond->mQuestState == cf::CfGameManager::getQuestProgress(cond->mQuestId))
                     return 0;
             }
             cf::CfObjectActor* found[10];
@@ -1524,7 +1522,7 @@ int cf::CfGimmickObject::runStep4() {
     if (isFlag(FLAG_WEATHER)) {
         setWeatherArea(0, 0);
         if (gGimmickEnvSound != 0) {
-            CfSoundMan::applySlotStop(1, gGimmickEnvSound, 0xa);
+            CfSoundMan::stopSlot(1, gGimmickEnvSound, 0xa);
             gGimmickEnvSound = 0;
         }
     }
@@ -1552,8 +1550,8 @@ int cf::CfGimmickObject::runStep5() {
         }
     }
     if (!CfGimmick::isFlagSet(mRowId)) {
-        CFlagBuffer::updateRecord(QUEST_GOAL_GIMMICK, mRowId, 0);
-        CItemFour::createBoxContents(mRowId);
+        CQuestData::reportToQuests(QUEST_GOAL_GIMMICK, mRowId, 0);
+        CItemFour::openGimmickBox(mRowId);
     }
     if (mRowId != 0 && !(mRectype & RECT_TOGGLE))
         CfGimmick::setFlag(mRowId, 1);

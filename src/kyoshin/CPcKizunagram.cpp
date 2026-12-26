@@ -15,7 +15,7 @@ CPcKizunaCur::CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
     mpLayout = nullptr;
     mpAnimLoop = nullptr;
     mpAnimOn = nullptr;
-    mState = 0;
+    mState = STATE_LOOP;
     mIdle = 1;
     mField16 = 0;
 }
@@ -36,15 +36,14 @@ void CPcKizunaCur::initLayout() {
     mpLayout->GetRootPane()->SetScale(nw4r::math::VEC2(0.78f, 0.78f));
 }
 
-// Step the current sub-state of the cursor, then always re-animate its layout.
 void CPcKizunaCur::update() {
     if (mpLayout == nullptr) return;
     switch (mState) {
     case STATE_LOOP:
         advanceAnimTransform(mpAnimLoop, 1.0f);
         break;
-    case STATE_SWAP:
-        advanceSwapAnim();
+    case STATE_ON:
+        stepOnAnim();
         break;
     }
     mpLayout->Animate(0);
@@ -61,7 +60,7 @@ void CPcKizunaCur::setPos(nw4r::math::VEC3 pos) {
     mpLayout->GetRootPane()->SetTranslate(pos);
 }
 
-void CPcKizunaCur::advanceSwapAnim() {
+void CPcKizunaCur::stepOnAnim() {
     if (advanceAnimTransform(mpAnimOn, 1.0f) == 0) return;
     mState = STATE_LOOP;
     mIdle = 1;
@@ -72,29 +71,29 @@ void CPcKizunaCur::advanceSwapAnim() {
 
 CPcKizunagram::CPcKizunagram()
     : mFileHandle(nullptr), mArcRes(nullptr), mLayout(nullptr), mAnimTransform(nullptr),
-      mActive(0), mState(0), mIsHidden(false), mIsOpen(true), mCursorRow(0),
+      mActive(0), mState(STATE_CLOSED), mIsReady(false), mIsIdle(true), mCursorRow(0),
       mKizunaCur(nullptr) {
-    mPulseState = PULSE_STATE_RISE;
-    mPulseFrame = 0.0f;
+    mBlinkState = BLINK_STATE_DIM;
+    mBlinkFrame = 0.0f;
 }
 
 CPcKizunagram::~CPcKizunagram() {}
 
-void CPcKizunagram::beginFileRead() {
+void CPcKizunagram::load() {
     mFileHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/PcKizunagram.arc", this, 0, 0);
     CDeviceFile::setHandleOptimalAlloc(mFileHandle);
 }
 
-void CPcKizunagram::updateMainState() {
+void CPcKizunagram::update() {
     if (mActive == 0) return;
-    if (mState == STATE_HIDDEN) return;
+    if (mState == STATE_CLOSED) return;
     switch (mState) {
     case STATE_OPENING:
         finishOpening();
         break;
     case STATE_OPEN:
-        tickPulse();
+        updateBlink();
         break;
     case STATE_CLOSING:
         finishClosing();
@@ -106,7 +105,7 @@ void CPcKizunagram::updateMainState() {
 
 void CPcKizunagram::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mActive == 0) return;
-    if (mState == STATE_HIDDEN) return;
+    if (mState == STATE_CLOSED) return;
     drawLayout(mLayout, drawInfo, 0, 1);
     nw4r::lyt::Layout* cursorLayout = mKizunaCur.mpLayout;
     if (cursorLayout != nullptr) {
@@ -126,21 +125,21 @@ void CPcKizunagram::term() {
     mMemRegion.deleteRegion();
 }
 
-bool CPcKizunagram::isHidden() { return mIsHidden; }
+bool CPcKizunagram::isReady() { return mIsReady; }
 
-bool CPcKizunagram::isOpen() { return mIsOpen; }
+bool CPcKizunagram::isIdle() { return mIsIdle; }
 
 void CPcKizunagram::open() {
-    if (mState != STATE_HIDDEN) return;
+    if (mState != STATE_CLOSED) return;
     mState = STATE_OPENING;
-    mIsOpen = false;
+    mIsIdle = false;
     playUISound(0x6d);
 }
 
 void CPcKizunagram::close() {
     if (mState != STATE_OPEN) return;
     mState = STATE_CLOSING;
-    mIsOpen = false;
+    mIsIdle = false;
     mKizunaCur.mpLayout->GetRootPane()
                       ->FindPaneByName("nul_curs02", true)->SetVisible(false);
     playUISound(6);
@@ -177,31 +176,31 @@ void CPcKizunagram::cursorPageDown() {
 void CPcKizunagram::finishOpening() {
     if (advanceAnimTransform(mAnimTransform, 1.0f) == 0) return;
     mState = STATE_OPEN;
-    mIsOpen = true;
+    mIsIdle = true;
     placeCursor();
     mKizunaCur.mpLayout->GetRootPane()
                       ->FindPaneByName("nul_curs02", true)->SetVisible(true);
 }
 
-void CPcKizunagram::tickPulse() {
-    switch (mPulseState) {
-    case PULSE_STATE_RISE:
-        pulseRise();
+void CPcKizunagram::updateBlink() {
+    switch (mBlinkState) {
+    case BLINK_STATE_DIM:
+        stepBlinkDim();
         break;
-    case PULSE_STATE_FALL:
-        pulseFall();
+    case BLINK_STATE_LIT:
+        stepBlinkLit();
         break;
     }
 }
 
 void CPcKizunagram::finishClosing() {
     if (AnimRewindFrame(mAnimTransform, 1.0f) != 0) {
-        mState = STATE_HIDDEN;
-        mIsOpen = true;
+        mState = STATE_CLOSED;
+        mIsIdle = true;
     }
 }
 
-// refreshRows: refresh all 6 affinity rows for the current character.
+// Shows the characters that are in the story now, and the lines between them.
 void CPcKizunagram::refreshRows() {
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
     u8 count = CBdat::getMaxRow(table);
@@ -211,10 +210,9 @@ void CPcKizunagram::refreshRows() {
         char* paneName = BdatGetStrDirect(table, "pain1", n);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
         char buf[0x20];
-        if (checkRowAvailable(table, n) != 0) {
-            // --- selected row ---
+        if (isRowAvailable(table, n) != 0) {
             if (pane != nullptr) pane->SetVisible(true);
-            if (checkRowHighlight(table, n) != 0) {
+            if (isRowGone(table, n) != 0) {
                 PaneSetVtxColorAll(pane, 0x777777FF);
             }
             for (u32 k = 1; k <= 6; k++) {
@@ -225,7 +223,7 @@ void CPcKizunagram::refreshRows() {
                 u8 pcId = 0;
                 u8 otherPcId = 0;
                 FetchRelatePair(&pcId, &otherPcId, relateId + 0x29);
-                if (checkMappedRowValid(table, pcId) != 0 && checkMappedRowValid(table, otherPcId) != 0) {
+                if (isPcAvailable(table, pcId) != 0 && isPcAvailable(table, otherPcId) != 0) {
                     visible = true;
                 }
                 char* str = BdatGetStrByTableKey("JNL_PClinelist", "pain2", relateId + 1);
@@ -244,7 +242,6 @@ void CPcKizunagram::refreshRows() {
                 if (textPane != nullptr) textPane->SetVisible(false);
             }
         } else {
-            // --- deselected row ---
             if (pane != nullptr) pane->SetVisible(false);
             if (n == 5) {
                 if (getGameFlag(FLAG_SCENARIO) <
@@ -267,10 +264,11 @@ void CPcKizunagram::refreshRows() {
             }
         }
     }
-    buildRowLookup();
+    refreshLines();
 }
 
-void CPcKizunagram::buildRowLookup() {
+// The lines of the character under the cursor get their pictures and numbers.
+void CPcKizunagram::refreshLines() {
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
     u8 count = CBdat::getMaxRow(table);
     for (u8 i = 0; i < count; i++) {
@@ -280,7 +278,7 @@ void CPcKizunagram::buildRowLookup() {
     for (u32 k = 1; k <= 6; k++) {
         char buf[0x20];
         sprintf(buf, "on_pain%d", (u8)k);
-        u8 relateId = BdatGetU8Direct(table, buf, (s8)mCursorRow + 1);
+        u8 relateId = BdatGetU8Direct(table, buf, mCursorRow + 1);
         int id;
         u16 val = getGameFlag(relateId + (FLAG_PC_RELATE + 1));
         id = relateId + 1;
@@ -290,16 +288,16 @@ void CPcKizunagram::buildRowLookup() {
         if (pane == nullptr) continue;
         if (!pane->IsVisible()) continue;
 
-        // Select a resource name for the mood/face texture by affinity value.
+        // The pictures depend on the affinity.
         const char* lineTexture = nullptr;
-        if (val < 0xbb8) {
-            if (val < 0x7d0)
-                lineTexture = (val < 0x3e8) ? "mf40_kiz_pclin_e.tpl" : "mf40_kiz_pclin_d.tpl";
+        if (val < 3000) {
+            if (val < 2000)
+                lineTexture = (val < 1000) ? "mf40_kiz_pclin_e.tpl" : "mf40_kiz_pclin_d.tpl";
             else
                 lineTexture = "mf40_kiz_pclin_c.tpl";
         } else {
-            if (val < 0x2711) {
-                if (val < 0x1388)
+            if (val < 10001) {
+                if (val < 5000)
                     lineTexture = "mf40_kiz_pclin_b.tpl";
                 else
                     lineTexture = "mf40_kiz_pclin_a.tpl";
@@ -310,14 +308,14 @@ void CPcKizunagram::buildRowLookup() {
 
         char* iconName = BdatGetStrByTableKey("JNL_PClinelist", "icon_pain", id);
         const char* iconTexture = nullptr;
-        if (val < 0xbb8) {
-            if (val < 0x7d0)
-                iconTexture = (val < 0x3e8) ? "mf40_kiz_pcicon_e00.tpl" : "mf40_kiz_pcicon_d00.tpl";
+        if (val < 3000) {
+            if (val < 2000)
+                iconTexture = (val < 1000) ? "mf40_kiz_pcicon_e00.tpl" : "mf40_kiz_pcicon_d00.tpl";
             else
                 iconTexture = "mf40_kiz_pcicon_c00.tpl";
         } else {
-            if (val < 0x2711) {
-                if (val < 0x1388)
+            if (val < 10001) {
+                if (val < 5000)
                     iconTexture = "mf40_kiz_pcicon_b00.tpl";
                 else
                     iconTexture = "mf40_kiz_pcicon_a00.tpl";
@@ -356,7 +354,7 @@ void CPcKizunagram::stepRow(u32 isBack) {
         } else {
             if (++idx > 7) idx = 0;
         }
-        if (checkRowAvailable(table, (u8)(order[idx] + 1)) != 0) {
+        if (isRowAvailable(table, (u8)(order[idx] + 1)) != 0) {
             mCursorRow = order[idx];
             break;
         }
@@ -374,25 +372,26 @@ void CPcKizunagram::placeCursor() {
     mKizunaCur.setPos(pos);
 }
 
-void CPcKizunagram::pulseRise() {
-    mPulseFrame += 1.0f;
-    if (mPulseFrame >= 17.0f) {
-        mPulseState = PULSE_STATE_FALL;
-        mPulseFrame = 0.0f;
-        updateMoodIcons(1);
+void CPcKizunagram::stepBlinkDim() {
+    mBlinkFrame += 1.0f;
+    if (mBlinkFrame >= 17.0f) {
+        mBlinkState = BLINK_STATE_LIT;
+        mBlinkFrame = 0.0f;
+        setLinePictures(1);
     }
 }
 
-void CPcKizunagram::pulseFall() {
-    mPulseFrame += 1.0f;
-    if (mPulseFrame >= 9.0f) {
-        mPulseState = PULSE_STATE_RISE;
-        mPulseFrame = 0.0f;
-        updateMoodIcons(0);
+void CPcKizunagram::stepBlinkLit() {
+    mBlinkFrame += 1.0f;
+    if (mBlinkFrame >= 9.0f) {
+        mBlinkState = BLINK_STATE_DIM;
+        mBlinkFrame = 0.0f;
+        setLinePictures(0);
     }
 }
 
-void CPcKizunagram::updateMoodIcons(u32 value) {
+// Changes the pictures on the lines of the character under the cursor; `frame` is 0 or 1.
+void CPcKizunagram::setLinePictures(u32 frame) {
     u8 count;
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
     count = CBdat::getMaxRow(table);
@@ -405,7 +404,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         sprintf(buf1, "on_pain%d", (u8)k);
         u8 relateId = BdatGetU8Direct(table, buf1, mCursorRow + 1);
         int id;
-        u16 val = getGameFlag((relateId & 0xff) + (FLAG_PC_RELATE + 1));
+        u16 val = getGameFlag(relateId + (FLAG_PC_RELATE + 1));
         id = relateId + 1;
 
         char* str1 = BdatGetStrByTableKey("JNL_PClinelist", "pain2", id);
@@ -413,16 +412,16 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         if (pane == nullptr) continue;
         if (!pane->IsVisible()) continue;
 
-        // The picture depends on the affinity.
+        // The pictures depend on the affinity.
         const char* lineTexture = nullptr;
-        if (val < 0xbb8) {
-            if (val < 0x7d0)
-                lineTexture = (val < 0x3e8) ? "mf40_kiz_pclin_e.tpl" : "mf40_kiz_pclin_d.tpl";
+        if (val < 3000) {
+            if (val < 2000)
+                lineTexture = (val < 1000) ? "mf40_kiz_pclin_e.tpl" : "mf40_kiz_pclin_d.tpl";
             else
                 lineTexture = "mf40_kiz_pclin_c.tpl";
         } else {
-            if (val < 0x2711) {
-                if (val < 0x1388)
+            if (val < 10001) {
+                if (val < 5000)
                     lineTexture = "mf40_kiz_pclin_b.tpl";
                 else
                     lineTexture = "mf40_kiz_pclin_a.tpl";
@@ -431,23 +430,22 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, lineTexture, nullptr));
         if (tex1 != nullptr) PaneSetTexPalette(pane, tex1);
 
-        // The line between the two as well.
         char* iconName = BdatGetStrByTableKey("JNL_PClinelist", "icon_pain", id);
         char buf2[0x20];
-        if (val < 0xbb8) {
-            if (val < 0x7d0) {
-                if (val < 0x3e8)
-                    sprintf(buf2, "mf40_kiz_pcicon_e%02d.tpl", value);
+        if (val < 3000) {
+            if (val < 2000) {
+                if (val < 1000)
+                    sprintf(buf2, "mf40_kiz_pcicon_e%02d.tpl", frame);
                 else
-                    sprintf(buf2, "mf40_kiz_pcicon_d%02d.tpl", value);
+                    sprintf(buf2, "mf40_kiz_pcicon_d%02d.tpl", frame);
             } else {
-                sprintf(buf2, "mf40_kiz_pcicon_c%02d.tpl", value);
+                sprintf(buf2, "mf40_kiz_pcicon_c%02d.tpl", frame);
             }
-        } else if (val < 0x2711) {
-            if (val < 0x1388)
-                sprintf(buf2, "mf40_kiz_pcicon_b%02d.tpl", value);
+        } else if (val < 10001) {
+            if (val < 5000)
+                sprintf(buf2, "mf40_kiz_pcicon_b%02d.tpl", frame);
             else
-                sprintf(buf2, "mf40_kiz_pcicon_a%02d.tpl", value);
+                sprintf(buf2, "mf40_kiz_pcicon_a%02d.tpl", frame);
         }
         TPLPalette* tex2 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf2, nullptr));
         if (tex2 != nullptr) {
@@ -463,16 +461,16 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
     }
 }
 
-int CPcKizunagram::checkMappedRowValid(BdatHeader* table, int val) {
-    // Whether the character at this place is in the story now.
+// Whether a character is in the story now.
+int CPcKizunagram::isPcAvailable(BdatHeader* table, int pcId) {
     u8 placeOfPc[8] = {0, 1, 4, 3, 6, 7, 2, 5};
     u8 rowOfPlace[8] = {0, 1, 7, 6, 3, 4, 2, 5};
-    u8 idx = placeOfPc[val - 1];
-    return checkRowAvailable(table, (u8)(rowOfPlace[idx] + 1));
+    u8 idx = placeOfPc[pcId - 1];
+    return isRowAvailable(table, (u8)(rowOfPlace[idx] + 1));
 }
 
-// Whether the story is between the two values of the row.
-int CPcKizunagram::checkRowAvailable(BdatHeader* table, int id) {
+// Whether the story is between the first two values of the row.
+int CPcKizunagram::isRowAvailable(BdatHeader* table, int id) {
     u16 flagStart = BdatGetU16Direct(table, "flg_s1", id);
     u16 flagEnd = BdatGetU16Direct(table, "flg_e1", id);
     u16 scenario = getGameFlag(FLAG_SCENARIO);
@@ -481,7 +479,8 @@ int CPcKizunagram::checkRowAvailable(BdatHeader* table, int id) {
     return result;
 }
 
-int CPcKizunagram::checkRowHighlight(BdatHeader* table, int id) {
+// name-guess: whether the story is between the second two values of the row: the character is shown grey.
+int CPcKizunagram::isRowGone(BdatHeader* table, int id) {
     u16 flagStart = BdatGetU16Direct(table, "flg_s2", id);
     u16 flagEnd = BdatGetU16Direct(table, "flg_e2", id);
     u16 scenario = getGameFlag(FLAG_SCENARIO);
@@ -502,7 +501,6 @@ bool CPcKizunagram::OnFileEvent(CEventFile* event) {
         buildLayout(&mLayout, mArcRes, "mf40_kiz_pcline.brlyt");
         bindLayoutAnimTransform(mLayout, &mAnimTransform, mArcRes, "mf40_kiz_pcline_in.brlan");
 
-        // Bind the font handle into the layout's root pane.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         IDeviceFontInfo* fontInfo = CDeviceFont::getFontInfo(1);
         nw4r::ut::Font* font = fontInfo->getFont();
@@ -515,7 +513,7 @@ bool CPcKizunagram::OnFileEvent(CEventFile* event) {
         mKizunaCur = CPcKizunaCur(mArcRes);
         mKizunaCur.initLayout();
 
-        mIsHidden = true;
+        mIsReady = true;
         mActive = 1;
         refreshRows();
         mFileHandle = nullptr;

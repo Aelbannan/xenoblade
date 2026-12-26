@@ -5,14 +5,15 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 #include "monolib/math/Random.hpp"
 
-// The party member (1..7) that a character id stands for: 8 is another form of
-// member 3; the ids after it move down by one.
+// The number of a character in the voice lines: the second form of Fiora counts as Fiora, and the ids after it move
+// down by one. The party members have 1 to 7.
 int getVoiceMemberId(cf::CfObjectActor* handle) {
     int id = handle->mDataIndex;
-    if (id == 8) {
-        return 3;
+    if (id == cf::CHARA_FIORA_MECHON) {
+        return cf::CHARA_FIORA;
     }
     if (id == 9) {
         return 8;
@@ -32,16 +33,16 @@ int getVoiceMemberId(cf::CfObjectActor* handle) {
     return id;
 }
 
-// Validates the voice iterator: nonzero only for the state range [1, 7].
-bool isVoiceMemberId(int iter) {
+// Whether it is one of the seven party members.
+bool isVoiceMemberId(int memberId) {
     bool result = false;
-    if (1 <= iter && iter <= 7) {
+    if (1 <= memberId && memberId <= 7) {
         result = true;
     }
     return result;
 }
 
-// Collects the members that can speak, except `exclude`, and returns their number.
+// Collects the members who are alive, except `exclude`, and returns their number.
 // `capacity` is not used.
 int collectLivingMembers(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude) {
     reslist<cf::CfObject*>* list = getPcObjList();
@@ -55,8 +56,8 @@ int collectLivingMembers(cf::CfObjectActor** out, int capacity, cf::CfObjectActo
     return count;
 }
 
-// name-guess: the number of members that can speak, except `exclude`.
-static inline int countIdle(cf::CfObjectActor* exclude) {
+// name-guess: the number of members who are alive, except `exclude`.
+static inline int countLiving(cf::CfObjectActor* exclude) {
     reslist<cf::CfObject*>* list = getPcObjList();
     int count = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
@@ -69,12 +70,12 @@ static inline int countIdle(cf::CfObjectActor* exclude) {
 }
 
 int countLivingMembers(cf::CfObjectActor* exclude) {
-    return countIdle(exclude);
+    return countLiving(exclude);
 }
 
-// A random member that can speak, other than `exclude`; NULL when there is none.
+// A random member who is alive, other than `exclude`; null when there is none.
 cf::CfObjectActor* pickLivingMember(cf::CfObjectActor* exclude) {
-    cf::CfObjectActor* out[3];  // one slot per active party member
+    cf::CfObjectActor* out[3];
     int count = collectLivingMembers(out, 3, exclude);
     if (count != 0) {
         return out[ml::math::mtRand(count)];
@@ -82,20 +83,20 @@ cf::CfObjectActor* pickLivingMember(cf::CfObjectActor* exclude) {
     return nullptr;
 }
 
-// Party member `match` if it can speak, else NULL.
-cf::CfObjectActor* findLivingMember(int match) {
+// A party member by voice member id, or null when he is dead or not there.
+cf::CfObjectActor* findLivingMember(int memberId) {
     cf::CfObjectActor* members[3];
     int count = collectLivingMembers(members, 3, nullptr);
     for (int i = 0; i < count; i++) {
-        if (getVoiceMemberId(members[i]) == match) {
+        if (getVoiceMemberId(members[i]) == memberId) {
             return members[i];
         }
     }
     return nullptr;
 }
 
-// Whether the actors are members 2 and 6, before point 0x91 of the story.
-bool isVoicePair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
+// Reyn and Riki, before point 0x91 of the story.
+bool isEarlyReynAndRiki(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (a == nullptr) {
         return false;
     }
@@ -104,11 +105,11 @@ bool isVoicePair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     }
     int memberA = getVoiceMemberId(a);
     int memberB = getVoiceMemberId(b);
-    return memberA == 2 && memberB == 6 && cf::CfGameManager::getStoryProgress() < 0x91u;
+    return memberA == cf::CHARA_REYN && memberB == cf::CHARA_RIKI && cf::CfGameManager::getStoryProgress() < 0x91u;
 }
 
-// Whether the actors are members 1 and 3, before point 0x24 of the story.
-bool isVoicePair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
+// Shulk and Fiora, before point 0x24 of the story.
+bool isEarlyShulkAndFiora(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (a == nullptr) {
         return false;
     }
@@ -117,20 +118,20 @@ bool isVoicePair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     }
     int memberA = getVoiceMemberId(a);
     int memberB = getVoiceMemberId(b);
-    return memberA == 1 && memberB == 3 && cf::CfGameManager::getStoryProgress() < 0x24u;
+    return memberA == cf::CHARA_SHULK && memberB == cf::CHARA_FIORA && cf::CfGameManager::getStoryProgress() < 0x24u;
 }
 
-// Whether the actor is member 3, before point 0x24 of the story.
-int checkVoiceHpBase(cf::CfObjectActor* handle) {
+// Fiora, before point 0x24 of the story.
+int isEarlyFiora(cf::CfObjectActor* handle) {
     if (handle == nullptr) {
         return 0;
     }
     int member = getVoiceMemberId(handle);
-    return member == 3 && cf::CfGameManager::getStoryProgress() < 0x24u;
+    return member == cf::CHARA_FIORA && cf::CfGameManager::getStoryProgress() < 0x24u;
 }
 
-// Whether the actors are members 7 and 1, before point 0x85 of the story.
-int checkVoicePairGate(cf::CfObjectActor* a, cf::CfObjectActor* b) {
+// Melia and Shulk, before point 0x85 of the story.
+int isEarlyMeliaAndShulk(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (a == nullptr) {
         return 0;
     }
@@ -139,19 +140,19 @@ int checkVoicePairGate(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     }
     int memberA = getVoiceMemberId(a);
     int memberB = getVoiceMemberId(b);
-    return memberA == 7 && memberB == 1 && cf::CfGameManager::getStoryProgress() < 0x85u;
+    return memberA == cf::CHARA_MELIA && memberB == cf::CHARA_SHULK && cf::CfGameManager::getStoryProgress() < 0x85u;
 }
 
-// Whether the actor is member 1, 3 or 7 and at most one member can speak.
-int checkVoiceIdleGate(cf::CfObjectActor* handle) {
+// Shulk, Fiora or Melia, when nobody else is alive.
+int isAloneShulkFioraOrMelia(cf::CfObjectActor* handle) {
     if (handle == nullptr) {
         return 0;
     }
     int member = getVoiceMemberId(handle);
-    return (member == 1 || member == 3 || member == 7) && countLivingMembers(nullptr) <= 1;
+    return (member == cf::CHARA_SHULK || member == cf::CHARA_FIORA || member == cf::CHARA_MELIA) && countLivingMembers(nullptr) <= 1;
 }
 
 // Whether the story is before point 0x94.
-bool isScenarioBelow94() {
+bool isBeforeStory94() {
     return cf::CfGameManager::getStoryProgress() < 0x94;
 }

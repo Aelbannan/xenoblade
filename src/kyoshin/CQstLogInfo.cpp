@@ -411,10 +411,10 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
         setPaneVisible("pic_chbx01", true);
         int kind = state;
         if (kind >= QUEST_STATE_FULFILLED_A) kind--;
-        CFlagBuffer* quest = CFlagBuffer::build(questId);
+        CQuestData* quest = CQuestData::loadById(questId);
         bool isRouteA = kind & 1;
         u32 route = !isRouteA;
-        if (quest->queryItemAvail(route, 0) != 0) {
+        if (quest->isGoalMet(route, 0) != 0) {
             setPaneVisible("pic_ch01", true);
         }
         char name[0x20];
@@ -444,7 +444,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                         lines++;
                     }
                 } else {
-                    if (quest->queryItemAvail(route, i + 1) != 0) {
+                    if (quest->isGoalMet(route, i + 1) != 0) {
                         sprintf(name, "pic_ch%02d", lines + 1);
                         setPaneVisible(name, true);
                     }

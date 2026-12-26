@@ -54,66 +54,66 @@ void CPlayAwardEntryArray::buildEntries() {
         }
     }
 
-    f32 present = mOwnedCount;
-    mPercent = present / mTotalCount * 100.0f;
+    f32 owned = mOwnedCount;
+    mPercent = owned / mTotalCount * 100.0f;
 
-    u8 buf[0x100];
-    // Fill the sort buffer with the award indices 1..count.
+    u8 awards[0x100];
+    // The rows of the table, from 1.
     for (u8 j = 0; j < mTotalCount; j++) {
-        buf[j] = j + 1;
+        awards[j] = j + 1;
     }
 
     // In the order of the column "order".
     for (u8 outer = 0; outer < mTotalCount - 1; outer++) {
         bool swapped = false;
         for (u8 inner = 0; inner < (mTotalCount - 1) - outer; inner++) {
-            u8 oa = BdatGetU8Direct(bdat, "order", buf[inner]);
-            u8 ob = BdatGetU8Direct(bdat, "order", buf[inner + 1]);
-            if (oa > ob) {
+            u8 order = BdatGetU8Direct(bdat, "order", awards[inner]);
+            u8 nextOrder = BdatGetU8Direct(bdat, "order", awards[inner + 1]);
+            if (order > nextOrder) {
                 swapped = true;
-                buf[inner] ^= buf[inner + 1];
-                buf[inner + 1] ^= buf[inner];
-                buf[inner] ^= buf[inner + 1];
+                awards[inner] ^= awards[inner + 1];
+                awards[inner + 1] ^= awards[inner];
+                awards[inner] ^= awards[inner + 1];
             }
         }
         if (!swapped) break;
     }
 
-    char* def = BdatGetStrByTableKey("MNU_update", "info", 0x10);
+    char* unknown = BdatGetStrByTableKey("MNU_update", "info", 0x10);
     for (u8 k = 0; k < mTotalCount; k++) {
-        u8 val = buf[k];
-        u8 page = BdatGetU8Direct(bdat, "genre", val) - 1;
-        int has = getGameFlag(FLAG_AWARD + val % 200) != 0;
+        u8 award = awards[k];
+        u8 page = BdatGetU8Direct(bdat, "genre", award) - 1;
+        int isOwned = getGameFlag(FLAG_AWARD + award % 200) != 0;
 
-        u8 key2 = BdatGetU8Direct(bdat, "com1_terms1", val);
-        u16 key3 = BdatGetU16Direct(bdat, "com1_terms2", val);
-        bool flag = key2 <= mOwnedCount && key3 <= getGameFlag(FLAG_SCENARIO);
+        u8 neededAwards = BdatGetU8Direct(bdat, "com1_terms1", award);
+        u16 neededScenario = BdatGetU16Direct(bdat, "com1_terms2", award);
+        bool isHintOpen = neededAwards <= mOwnedCount && neededScenario <= getGameFlag(FLAG_SCENARIO);
 
         char* title;
         char* comment;
-        if (has != 0) {
-            title = BdatGetStrDirect(fp, "title", val);
-            comment = BdatGetStrDirect(bdat, "comment2", val);
+        if (isOwned != 0) {
+            title = BdatGetStrDirect(fp, "title", award);
+            comment = BdatGetStrDirect(bdat, "comment2", award);
         } else {
-            title = def;
-            if (flag) {
-                comment = BdatGetStrDirect(bdat, "comment1", val);
+            title = unknown;
+            if (isHintOpen) {
+                comment = BdatGetStrDirect(bdat, "comment1", award);
             } else {
-                comment = def;
+                comment = unknown;
             }
         }
 
         mEntries[page][mEntryCounts[page]++] = CPlayAwardEntry(title, comment);
 
         // The list opens on the award that was received last.
-        u8 cur = getLastPlayAward();
-        if (cur != 0 && cur == val) {
+        u8 lastAward = getLastPlayAward();
+        if (lastAward != 0 && lastAward == award) {
             mPageIndex = page;
-            s16 c = mEntryCounts[page] - 1;
-            mCursorRow = c;
+            s16 row = mEntryCounts[page] - 1;
+            mCursorRow = row;
             mTopRow = 0;
-            if (c >= 9) {
-                mTopRow = c - 8;
+            if (row >= 9) {
+                mTopRow = row - 8;
                 mCursorRow = 8;
             }
         }
@@ -207,19 +207,19 @@ void CPlayAwardList::RequestOpen() {
     mIdle = false;
     EnableInAnim();
 
-    nw4r::math::VEC3 vec;
-    vec.x = 252.0f;
-    vec.y = 88.0f;
-    vec.z = 0.0f;
-    mScrollBar.setRootPaneTranslate(&vec);
+    nw4r::math::VEC3 pos;
+    pos.x = 252.0f;
+    pos.y = 88.0f;
+    pos.z = 0.0f;
+    mScrollBar.setRootPaneTranslate(&pos);
 
     mScrollBar.UpdateThumb(9, mEntryArray.mEntryCounts[mEntryArray.mPageIndex]);
 
-    u16 c = mEntryArray.mCursorRow;
-    u16 e = mEntryArray.mTopRow;
-    mCursorRow = c;
-    mTopRow = e;
-    if ((s16)c >= 9) mCursorRow = 8;
+    u16 cursorRow = mEntryArray.mCursorRow;
+    u16 topRow = mEntryArray.mTopRow;
+    mCursorRow = cursorRow;
+    mTopRow = topRow;
+    if ((s16)cursorRow >= 9) mCursorRow = 8;
     if (mCursorRow < 0) mCursorRow = 0;
     if (mTopRow < 0) mTopRow = 0;
 
@@ -252,10 +252,10 @@ void CPlayAwardList::MoveCursorUp() {
                 mCursorRow = 8;
                 mTopRow = count - 9;
             } else {
-                s16 c = count - 1;
-                mCursorRow = c;
+                s16 lastRow = count - 1;
+                mCursorRow = lastRow;
                 mTopRow = 0;
-                if (c < 0) {
+                if (lastRow < 0) {
                     mCursorRow = 0;
                 }
             }
@@ -272,8 +272,8 @@ void CPlayAwardList::MoveCursorDown() {
     if (count >= 9) {
         if (++mCursorRow >= 9) {
             mCursorRow = 8;
-            s16 off = ++mTopRow;
-            if (off > count - 9) {
+            s16 top = ++mTopRow;
+            if (top > count - 9) {
                 mCursorRow = 0;
                 mTopRow = 0;
             }
@@ -292,12 +292,12 @@ void CPlayAwardList::MoveCursorDown() {
 
 void CPlayAwardList::ScrollPageUp() {
     if (mEntryArray.mEntryCounts[mEntryArray.mPageIndex] >= 9) {
-        s16 scroll = mTopRow - 9;
-        mTopRow = scroll;
-        if (scroll < 0) {
-            mCursorRow = scroll + 8;
+        s16 top = mTopRow - 9;
+        mTopRow = top;
+        if (top < 0) {
+            mCursorRow = top + 8;
             mTopRow = 0;
-            if ((s16)(scroll + 8) < 0) {
+            if ((s16)(top + 8) < 0) {
                 mCursorRow = 0;
             }
         }
@@ -314,13 +314,13 @@ void CPlayAwardList::ScrollPageUp() {
 void CPlayAwardList::ScrollPageDown() {
     u8 count = mEntryArray.mEntryCounts[mEntryArray.mPageIndex];
     if (count >= 9) {
-        int delta = count - 9;
+        int lastTop = count - 9;
         mTopRow += 9;
-        if (mTopRow > delta) {
-            s16 diff = mTopRow - delta;
-            mCursorRow = diff;
-            mTopRow = delta;
-            if (diff >= 9) {
+        if (mTopRow > lastTop) {
+            s16 row = mTopRow - lastTop;
+            mCursorRow = row;
+            mTopRow = lastTop;
+            if (row >= 9) {
                 mCursorRow = 8;
             }
         }
@@ -415,31 +415,31 @@ void CPlayAwardList::RefreshCursor() {
     char buf[0x20];
     sprintf(buf, "txt_tit%02d", mCursorRow + 1);
     mCursor.SetVisible(1);
-    nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-    nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane1, pane2, mpLayout->GetRootPane());
+    nw4r::lyt::Pane* titlePane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* proportionPane = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(titlePane, proportionPane, mpLayout->GetRootPane());
     mCursor.setRootPaneTranslate(&pos);
 }
 
 void CPlayAwardList::RefreshPageTitles() {
     char* infoPage0;
-    BdatHeader* fp = CBdat::getFP("MNU_update");
-    infoPage0 = BdatGetStrDirect(fp, "info", 0xa);
-    char* infoPage1 = BdatGetStrDirect(fp, "info", 0xb);
+    BdatHeader* updateBdat = CBdat::getFP("MNU_update");
+    infoPage0 = BdatGetStrDirect(updateBdat, "info", 0xa);
+    char* infoPage1 = BdatGetStrDirect(updateBdat, "info", 0xb);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_cat00",
                   mPage != 0 ? infoPage1 : infoPage0, nullptr);
 
     char* helpPage0;
     char* helpPage1 = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x8a);
     helpPage0 = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x89);
-    const char* sel = cf::CfGameManager::isClassicController(-1)
+    const char* column = cf::CfGameManager::isClassicController(-1)
                           ? "fileID_2"
                           : "fileID_1";
-    u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x3a);
-    char* texName = MakeTplNameSysFile(msgId);
-    nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
+    u16 fileId = BdatGetU16ByTableKey("MNU_kyeassign", column, 0x3a);
+    char* texName = MakeTplNameSysFile(fileId);
+    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
     TPLPalette* palette = static_cast<TPLPalette*>(
-        mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+        accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
     if (palette != nullptr) {
         PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", palette);
         TPLHeader* header = palette->descriptorArray->textureHeader;
@@ -452,7 +452,6 @@ void CPlayAwardList::RefreshPageTitles() {
         }
     }
 
-    // Bind the page title/help strings (help string differs by page).
     LayoutSetTextBoxFmtValue(mpLayout, "txt_btn",
                   mPage == 0 ? helpPage0 : helpPage1, nullptr);
     char* buttonTitle = BdatGetStrByTableKey("MNU_battle", "name", 0x19);
@@ -479,13 +478,11 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
                                 "CPlayAwardList", 0);
         CLayoutRegionScope regionGuard(&mMemRegion);
 
-        // Detach the loaded file buffer and hand it to the layout accessor.
         u8* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
 
-        // Build the layout + forward/reverse anim transforms from the arc.
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(fileData, "arc");
         buildLayout(&mpLayout, mArcResAcc, "mf31_award00.brlyt");
@@ -494,7 +491,6 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         bindLayoutAnimTransform(mpLayout, &mAnimInfoIn, mArcResAcc,
                       "mf31_award00_info_in.brlan");
 
-        // Bind the shared font into the layout's root pane.
         nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
@@ -503,7 +499,6 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         EnableInAnim();
         mpLayout->Animate(0);
 
-        // Bind the three page-title/help strings.
         BdatHeader* fp = CBdat::getFP("MNU_update");
         LayoutSetTextBoxFmtValue(mpLayout, "txt_cat00",
                       BdatGetStrDirect(fp, "info", 0xa), nullptr);

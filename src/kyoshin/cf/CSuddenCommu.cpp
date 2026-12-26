@@ -11,7 +11,7 @@
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/Award.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"
-#include "kyoshin/cf/CfSoundMan.hpp" // cf::CfSoundMan::playActorSound
+#include "kyoshin/cf/CfSoundMan.hpp" // cf::CfSoundMan::playSound
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/CCharEffect.hpp" // setSignal (cue release)
@@ -67,7 +67,7 @@ void CSuddenCommu::reset() {
     mPartnerCount = 0;
     mType = 0;
     mVoiceType = 0;
-    cf::CCharVoiceMan::playNodeById(mVoiceId);
+    cf::CCharVoiceMan::endVoice(mVoiceId);
     mVoiceId = -1;
     mTimer = 450.0f;
     // Not a volatile store, that changes the code.
@@ -203,7 +203,7 @@ void CSuddenCommu::succeed() {
             }
         }
     }
-    tickAwardCounter5A();
+    countSuddenCommu();
 }
 
 // End of an encouragement without success: the initiator says something or loses tension, then reset.
@@ -449,16 +449,16 @@ void CSuddenCommu::enterBattle() {
     stopActors();
     cf::CBattleManager::getInstance()->applyTimeScale(0.2f, cf::CBattleManager::TIME_SCALE_MAP_OBJECTS |
         cf::CBattleManager::TIME_SCALE_ACTORS | cf::CBattleManager::TIME_SCALE_EFFECT_TASK);
-    cf::CCharVoiceMan::playNodeById(mVoiceId);
-    mVoiceId = cf::CCharVoiceMan::allocCommuVoiceId();
+    cf::CCharVoiceMan::endVoice(mVoiceId);
+    mVoiceId = cf::CCharVoiceMan::startCommuVoice();
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != nullptr) {
-        cf::CfObjectEff* cue = CTaskGameEff::bindIndexedEffect(0xC0, player);
+        cf::CfObjectEff* cue = CTaskGameEff::createCasterEffect(0xC0, player);
         mCue = cue;
         if (cue != nullptr) {
             cue->setActSpeed(5.0f);
             mCue->mListener = this;
-            cf::CfSoundMan::playActorSound(0, 0x8e, 0, 0, 1.0f);
+            cf::CfSoundMan::playSound(0, 0x8e, 0, 0, 1.0f);
         }
     }
     mCueTimer = 0.0f;
@@ -472,7 +472,7 @@ void CSuddenCommu::enterBattle() {
 
 // When the voice is over, lets the initiator or the first partner answer and shows the cue.
 void CSuddenCommu::waitStart() {
-    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isVoiceActive(mVoiceId);
     if (missing) {
         if (mInitiator != 0)
             playCue(0, CUE_ANSWER);
@@ -484,7 +484,7 @@ void CSuddenCommu::waitStart() {
 
 // When the voice is over, the button can be pressed.
 void CSuddenCommu::waitCue() {
-    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isVoiceActive(mVoiceId);
     if (missing) {
         mState = STATE_WAIT_INPUT;
     }
@@ -511,7 +511,7 @@ void CSuddenCommu::playPartner1Voice() {
 
 // When the voice is over, the second partner speaks too if there is one and the button was timed best.
 void CSuddenCommu::waitPartner1() {
-    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isVoiceActive(mVoiceId);
     if (missing) {
         if (mPartnerCount == 1 || (mFlags & COMMU_FOLLOW_UP) == 0) {
             mState = STATE_CLOSING_VOICE;
@@ -527,7 +527,7 @@ void CSuddenCommu::playPartner2Voice() {
 }
 
 void CSuddenCommu::waitPartner2() {
-    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isVoiceActive(mVoiceId);
     if (missing) {
         mState = STATE_CLOSING_VOICE;
     }
@@ -539,7 +539,7 @@ void CSuddenCommu::playClosingVoice() {
 }
 
 void CSuddenCommu::waitClosing() {
-    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isVoiceActive(mVoiceId);
     if (missing) {
         mState = STATE_RESET;
     }
@@ -551,7 +551,7 @@ void CSuddenCommu::playFailureVoice() {
 }
 
 void CSuddenCommu::waitFailure() {
-    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isVoiceActive(mVoiceId);
     if (missing) {
         mState = STATE_RESET;
     }
@@ -615,7 +615,7 @@ int CSuddenCommu::updateActive() {
                 mCueTimer += gmScene->getFrameDelta();
                 if (mCueTimer >= 30.0f) {
                     mFlags &= ~COMMU_CUE;
-                    CUICfManager::queueZealMenu(2, 1.2f);
+                    CUICfManager::createZealMenu(2, 1.2f);
                     mCueTimer = 0.0f;
                     mFlags |= COMMU_INPUT;
                 }
@@ -799,7 +799,7 @@ void CSuddenCommu::playCue(int playerIdx, int num) {
         break;
     }
     }
-    cf::CCharVoiceMan::forwardNodeCall(mVoiceId, static_cast<cf::CfObjectMove*>(player1), result);
+    cf::CCharVoiceMan::playVoice(mVoiceId, static_cast<cf::CfObjectMove*>(player1), result);
 }
 
 // State handlers, indexed by mState.

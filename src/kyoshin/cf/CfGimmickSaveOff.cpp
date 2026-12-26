@@ -16,8 +16,6 @@ cf::CfGimmickSaveOff::CfGimmickSaveOff(s32 row) {
     LoadBdatAreaExtents(&mCollider, mgr, &holder);
     LoadBdatAreaRotation(&mRot.x, mgr, &holder);
 
-    // Read three bdat string cells (the cells are string pointers); lower
-    // 16 bits go into the u16 bounds, the low byte into the type.
     mStoryMin = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row).h;
     mStoryMax = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row).h;
     mNaviOff = getBdatStringColumnValue(holder, "naviOff", row).b;
@@ -29,19 +27,19 @@ cf::CfGimmickSaveOff::~CfGimmickSaveOff() {}
 
 void cf::CfGimmickSaveOff::update() {
     if (mStoryMax != 0) {
-        u32 count = cf::CfGameManager::getStoryProgress();
-        if (mStoryMin > count || count > mStoryMax) {
+        u32 progress = cf::CfGameManager::getStoryProgress();
+        if (mStoryMin > progress || progress > mStoryMax) {
             return;
         }
     }
 
-    int dispatchResult =
+    int isInside =
         gGimmickCheckers[mCollider.kind](&mCollider, &gGimmickPlayerPos, &mPos);
-    if (dispatchResult == 0) {
+    if (isInside == 0) {
         return;
     }
 
-    if ((s32)mNaviOff == 2) {
+    if ((s32)mNaviOff == AREA_NO_BATTLE) {
         reslist<cf::CfObject*>* list = getEneObjList();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             cf::CtrlEnemy* target = static_cast<cf::CtrlEnemy*>((*it)->getController());
@@ -49,7 +47,7 @@ void cf::CfGimmickSaveOff::update() {
                 target->mMove.requestLeaveBattle();
             }
         }
-    } else if ((s32)mNaviOff == 1) {
+    } else if ((s32)mNaviOff == AREA_NO_NAVIGATION) {
         CfGimmick::setNaviOff();
     } else {
         CfGimmick::forbidSave();

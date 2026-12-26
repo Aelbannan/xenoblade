@@ -297,7 +297,7 @@ int learnArts(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     BdatHeader* fp = CBdat::getInstance()->getFP("pc_arts");
     u8 byte = getBdatStringColumnValue(fp, "pc", id).b;
-    cf::CtrlObjectParamWork::getCharEntry(byte)->claimArtsSlotRow(id);
+    cf::CtrlObjectParamWork::getCharEntry(byte)->learnArts(id);
     return 0;
 }
 

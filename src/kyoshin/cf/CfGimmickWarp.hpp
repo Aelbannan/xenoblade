@@ -7,13 +7,8 @@ namespace cf {
 
 class CfObjectEff;
 
-// Two-ended warp point (size 0x10C).  Side A uses the base area (mPos,
-// mRot, mCollider, mRectype, mMarker); side B has its own copies below.
-// Stepping into either end gathers the party, fades out, moves everyone to
-// the other end and fades back in.  Base fields used: mRowId (bdat row),
-// mMsgId (message id), mStoryMin / mStoryMax (event-count window),
-// mStateFlags (state flags), mEffectObj (first warp effect), mSoundHandle (warp sound
-// handle), mGimmickType (type id 4).
+// Warp between two places (size 0x10C). Side A uses the area of the base class, side B has its own copies below.
+// Who steps into one side fades out with the whole party and comes back at the other.
 class CfGimmickWarp : public CfGimmick {
 public:
     CfGimmickWarp(int row);
@@ -24,7 +19,7 @@ public:
 
     // name-guess: values of mState, rows of sStateFuncs.
     enum State {
-        STATE_TRY_FIRE = 0,
+        STATE_WAIT_ARMED = 0,
         STATE_CHECK_TRIGGER = 1,
         STATE_ARM_WARP = 2,
         STATE_CHECK_LAUNCH = 3,
@@ -52,7 +47,7 @@ public:
     enum { RECT_NO_ENTRY = 8 }; // name-guess: bit of mRectype and mRectypeB, the way out only
 
     // Motion states (dispatched through sStateFuncs by mState).
-    void tryFire();
+    void waitArmed();
     void checkTrigger();
     void armWarp();
     void checkLaunch();
@@ -76,15 +71,15 @@ public:
     /* 0xE8 */ u16 mWarpSe;                  // warpSE: warp sound id
     /* 0xEA */ s16 mRotYA;                   // A_roty: facing on arrival at side A (degrees)
     /* 0xEC */ s16 mRotYB;                   // B_roty: facing on arrival at side B (degrees)
-    /* 0xEE */ u16 mItemId;                  // item that must be held
-    /* 0xF0 */ u16 mItemCount;               // count of mItemId required
+    /* 0xEE */ u16 mQuestId;  // quest_FLG: quest, 0 for no condition
+    /* 0xF0 */ u16 mQuestMin;  // quest_STFLG: progress the quest must have reached
     /* 0xF2 */ u8 _padF2[4];
     /* 0xF6 */ u16 mState;
     /* 0xF8 */ u16 mSide;                    // side the party entered from (0 = A, 1 = B)
     /* 0xFC */ f32 mTimer;
     /* 0x100 */ CfObjectEff* mEffect1;       // warp effects on players 1 and 2
     /* 0x104 */ CfObjectEff* mEffect2;
-    /* 0x108 */ CfGimmickReg mMarkerB;    // side B proximity object
+    /* 0x108 */ CfGimmickMarker mMarkerB;    // side B proximity object
 };
 
 } // namespace cf

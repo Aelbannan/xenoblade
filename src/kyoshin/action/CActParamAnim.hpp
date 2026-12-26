@@ -39,7 +39,7 @@ public:
     virtual ~IActParamShift() {}
 };
 
-extern float sAnimGateThreshold; // (sbss anim gate, dynamic-init + startFallAnim)
+extern float sSteepGroundCos; // name-guess
 
 class CActParamAnim : public IActParamShift {
 public:
@@ -75,29 +75,29 @@ public:
 
     CActParamAnim();
     virtual ~CActParamAnim();
-    static void clrAnimGate();
+    static void allowVision(); // name-guess, like isVisionForbidden and forbidVision
     ml::CVec3* getFloorNormal() { return &mFloorNormal; }
     // name-guess: inline twin of getActData. Evidence: carryOutBlow takes the address for two calls at once.
     CActParamData* getActParam() { return &mData; }
     bool hasFallenOff() { return (mFlags.mFlags >> 19) & 1; }
-    int checkAnimDist(int sel) const;
+    int isAttachedAnimAtStart(int isOverlay) const;
     u32 getStartedActionNo() const;
-    static int getAnimGate();
-    static void setAnimGate();
+    static int isVisionForbidden();
+    static void forbidVision();
     virtual float getAttachedAnimTime();
     virtual float getAttachedAnimSpeed();
     virtual float getAttachedAnimLength();
     // name-guess: the slots up to setJumpVelocity are named by what the bodies test and
     // start. startIfXxx starts action `param` when Xxx holds and returns whether it did.
     // cf::CActParamAnimGame overrides the slots that are stubs here.
-    virtual void aimAtActorPos();
+    virtual void turnToTarget();
     virtual int startNextAction(u32 action, u32 isOverlay);
     virtual int startIfMoveForward(u32 action);
     virtual int startIfMoveLeft(u32 action);
     virtual int startIfMoveRight(u32 action);
     virtual int startIfMoveBack(u32 action);
     virtual int startIfNotRunning(u32 action);
-    virtual int fireBlendGate(u32 action);
+    virtual int startIfRunResumed(u32 action);
     virtual int startIfMoving(u32 action);
     virtual int startIfStopped(u32 action);
     virtual int startIfRunning(u32 action);
@@ -136,7 +136,7 @@ public:
     // `updates`: the action must have run for that many updates, or that many past its end.
     virtual int startAfterUpdates(u32 action, u16 updates);
     virtual int startAfterEndUpdates(u32 action, u16 updates);
-    virtual int checkDelayedAnim();
+    virtual int startLatchedAction();
     virtual int startIfTurning(u32 action);
     virtual int startIfNotTurning(u32 action);
     virtual bool startIfFalling(u32 type);
@@ -148,7 +148,7 @@ public:
     virtual int moveOnGround(ml::CVec3* pos, ml::CVec3* move);
     virtual void setJumpVelocity();
     // name-guess: named after the cf::CActParamAnimGame override.
-    virtual void syncYawToLink() = 0;
+    virtual void passRotYToObject() = 0;
 
     // name-guess: full speed in km/h.
     void setMoveRate(f32 rate) {
@@ -183,15 +183,14 @@ public:
     void setPcCollisionRaised();
     void setNpcCollision();
     void setEneCollision();
-    int checkRenderFlag();
-    // Attached-model fade query (sel picks the second fade distance).
-    bool isAttachedAnimAtEnd(u32 sel);
+    // The animation of the model is at its last frame, with `isOverlay` the one that plays on the overlay track.
+    bool isAttachedAnimAtEnd(u32 isOverlay);
     u32 getActionNo();
-    void startAnimSlot(u32 anim, u32 noBlend, s32 tag, int seed);
+    void startAnimSlot(u32 action, u32 noBlend, s32 branch, int forceMain);
     bool setTurnAngle(f32 value);
     void setVelocityY(f32 val);
-    void setSnapFlags(u32 hover, u32 snap, f32 height);
-    void startAnimDual(u32 action);
+    void setHover(u32 hover, u32 gently, f32 height);
+    void startActionOrRecord(u32 action);
     void setMoveState(u32 value);
     // The action that waits for its start (mLatchedActionNo).
     void clearLatchedAction();
@@ -287,21 +286,21 @@ public:
     }
 
     void clearVelocityY();
-    bool isSpeedInRange();
-    bool isSpeedAbove();
-    bool isSpeedBelow();
+    bool isWalking();
+    bool isRunning();
+    bool isStandingStill();
     void beginMove();
-    void steerAnimHead();
+    void updateRotation();
     void applyFriction();
     void scaleVelocityY(f32 scale);
     void endMove();
     void setOnGround(u32 isOnGround);
-    f32 getAnimWalkKmh();
+    f32 getFullSpeedKmh();
     void addVelocityY(f32 amount);
-    u32 testAnimMoveBit() const;
+    u32 isOnGround() const;
     void setAnimVelocity(const ml::CVec3* pos);
     bool snapRotY(f32 value);
-    void switchSubAnim(u32 animIndex, u32 sel, CScnItemAnim* anim, u32 useDefaultScale);
+    void playActionAnim(u32 animIndex, u32 isOverlay, CScnItemAnim* anim, u32 noBlend);
     void updateHover();
     void bendMoveToSlope(ml::CVec3* v);
     void updateInputMove();
@@ -312,41 +311,40 @@ public:
     void setAttachedAnimFrame(f32 value);
     CActParamData* getActData();
     CActInput* getInput() { return mInput; }
-    f32 getTurnTarget() { return mRotY; }
-    f32 getAnimPlayRate();
-    bool setAnimSubPos(const ml::CVec3& value);
-    bool setAnimLastPos(const ml::CVec3& value);
-    // name-guess: read and write mFallStartY for trackGroundAt's three ground steps.
+    f32 getRotY() { return mRotY; }
+    f32 getStepFrames();
+    bool setModelPos(const ml::CVec3& value);
+    bool teleport(const ml::CVec3& value);
+    // name-guess
     f32 getFallStartY() const { return mFallStartY; }
     void setFallStartY(f32 height) { mFallStartY = height; }
-    void moveTo(const ml::CVec3& pos) { setAnimSubPos(pos); }
-    // name-guess: the height the current jump or fall left the ground, and the collision sphere's radius, start height
-    // and lift for ScnColi_MoveOnGround. getMoveSpeedScale: factor of the stick speed on a wall (updateClimb).
+    void moveTo(const ml::CVec3& pos) { setModelPos(pos); }
+    // name-guess: the height the current jump or fall left the ground at.
     f32 getStartHeight() const { return mJumpStartY; }
-    // name-guess: startFallAnim's movement gate.
+    // name-guess
     const ml::CVec3& getAnimPos() const { return mPos; }
-    bool isFalling() const { return mFloorNormal.y < sAnimGateThreshold && mVelocity.y <= -3.0f; }
-    // name-guess: play-speed factors of the leaf anim (updatePlaySpeed, switchSubAnim).
+    bool isFalling() const { return mFloorNormal.y < sSteepGroundCos && mVelocity.y <= -3.0f; }
+    // name-guess
     f32 getPlaySpeed() const { return mPlaySpeed; }
     f32 getPlaySpeedScale() const { return mPlaySpeedScale; }
     // name-guess: scale of the attached model, 1 while hovering, which ignores it.
     f32 getModelScale() const { return mFlags.test(ANIM_HOVER) ? 1.0f : mModel->mScale.x; }
-    // name-guess: attribute word of the ground contact.
+    // name-guess
     s32 getGroundAttr() const { return mFloorAttr; }
-    // name-guess: factor of the sideways swing in beginMove-style moves (mAirMoveScale).
+    // name-guess
     f32 getAirMoveScale() const { return mAirMoveScale; }
     f32 getMoveKmh() const { return mMoveKmh; }
     f32 getMoveSpeedScale() const { return mMoveScale; }
     f32 getCollisionRadius() const { return mCollisionRadius; }
     f32 getCollisionHeight() const { return mCollisionHeight; }
     f32 getCollisionOffset() const { return mCollisionOffset; }
-    void startSlotAnim(u32 action, BOOL seed);
-    bool isAnimStopped() const;
+    void startSlotAnim(u32 action, BOOL forceMain);
+    bool isInputStopped() const;
     s32 getRequestedActionNo() const;
     BOOL testInputFlag(u32 mask) const;
 };
 
-extern u8 sAnimGateFlag;
+extern u8 sIsVisionForbidden; // name-guess
 
 f32 getAnimMinSpeed();
 // Sets mVelocity.

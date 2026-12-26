@@ -3,6 +3,7 @@ name: Build
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   ppc-equivalence:
@@ -36,19 +37,10 @@ jobs:
       run: python -c "import sys; from tools.coop import link_gate; sys.exit(link_gate.symbols_only())"
 
   build:
-    # This is a *private* build container.
-    # See docs/github_actions.md for more information.
-    # Overridable via the BUILD_IMAGE repo variable: the upstream
-    # ghcr.io/xbret/build image is private to xbret, so this fork must set
-    # BUILD_IMAGE to a fork-published image for the build matrix to run.
-    container: ${{ vars.BUILD_IMAGE || 'ghcr.io/xbret/build:main' }}
-
+    name: Build (us)
+    # Secrets are unavailable on pull requests from forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # Add game versions here
-        version: [jp, eu, us]
 
     steps:
     # Checkout the repository
@@ -58,21 +50,30 @@ jobs:
         fetch-depth: 0
         submodules: recursive
 
-    # Set Git config
-    - name: Git config
-      run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+
+    - name: Install Ninja
+      run: python -m pip install ninja
 
     # Normalize file mod times
     - name: Restore timestamps
       run: |
-        uv run https://raw.githubusercontent.com/MestreLion/git-tools/refs/tags/v2022.12/git-restore-mtime \
-            --merge --commit-time
-    
-    # Copy the original files to the workspace
-    - name: Prepare
-      run: cp -R /orig .
-    
-    # Restore cached files
+        curl -fsSL https://raw.githubusercontent.com/MestreLion/git-tools/refs/tags/v2022.12/git-restore-mtime \
+            -o /tmp/git-restore-mtime
+        python /tmp/git-restore-mtime --merge --commit-time
+
+    # Checkout private US retail files (orig/us/sys/main.dol)
+    - name: Checkout retail files (US)
+      uses: actions/checkout@v4
+      with:
+        repository: Aelbannan/xenoblade-orig
+        ssh-key: ${{ secrets.ORIG_DEPLOY_KEY }}
+        path: orig
+
+    # Restore cached files (including downloaded compilers, binutils, and tools)
     - name: Cache build
       uses: actions/cache@v4
       with:
@@ -80,30 +81,29 @@ jobs:
           build
           .ninja_deps
           .ninja_log
-        key: ${{ runner.os }}-${{ matrix.version }}-${{ github.sha }}
-        restore-keys: ${{ runner.os }}-${{ matrix.version }}-
+        key: ${{ runner.os }}-us-${{ github.sha }}
+        restore-keys: ${{ runner.os }}-us-
 
     # Build the project
     - name: Build
       run: |
-        python configure.py --map --version ${{ matrix.version }} \
-            --binutils /binutils --compilers /compilers
-        ninja all_source progress build/${{ matrix.version }}/report.json
+        python configure.py --map --version us
+        ninja all_source progress build/us/report.json
 
     # PLAN.md §17.7: code-only units may only extern-declare foreign data
     - name: Code-only declarations check
-      run: python tools/coop/code_only_check.py --region ${{ matrix.version }}
+      run: python tools/coop/code_only_check.py --region us
 
     # Upload map files
     - name: Upload map
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ matrix.version }}_maps
-        path: build/${{ matrix.version }}/**/*.MAP
+        name: us_maps
+        path: build/us/**/*.MAP
 
     # Upload progress report
     - name: Upload report
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ matrix.version }}_report
-        path: build/${{ matrix.version }}/report.json
+        name: us_report
+        path: build/us/report.json

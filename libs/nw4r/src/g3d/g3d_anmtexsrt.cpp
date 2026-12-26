@@ -337,13 +337,11 @@ bool AnmObjTexSrtRes::Bind(ResMdl mdl) {
 
     for (u16 i = 0; i < numMat; i++) {
         const ResAnmTexSrtMatData* pData = mRes.GetMatAnm(i);
-        const char* pName = reinterpret_cast<const char*>(
-            static_cast<ptrdiff_t>(pData->name) +
-            reinterpret_cast<ptrdiff_t>(pData));
 
-        ResMat mat = mdl.GetResMat(ResName(
-            reinterpret_cast<const ResNameData*>(
-                reinterpret_cast<const char*>(pName) - 4)));
+        // The offset leads to the text, its length stands 4 bytes before.
+        ResName name(ut::AddOffsetToPtr(pData, pData->name - 4));
+
+        ResMat mat = mdl.GetResMat(name);
 
         if (mat.IsValid()) {
             mpBinding[mat.ref().id] = i;
@@ -372,7 +370,7 @@ const TexSrtAnmResult* AnmObjTexSrtRes::GetResult(TexSrtAnmResult* pResult,
     return pResult;
 }
 
-void AnmObjTexSrtRes::G3dProc(u32 task, u32 arg, void* pArg) {
+void AnmObjTexSrtRes::G3dProc(u32 task, u32 param, void* pInfo) {
     switch (task) {
     case G3DPROC_UPDATEFRAME:
         UpdateFrame();
@@ -381,7 +379,7 @@ void AnmObjTexSrtRes::G3dProc(u32 task, u32 arg, void* pArg) {
         SetParent(NULL);
         break;
     case G3DPROC_ATTACH_PARENT:
-        SetParent(static_cast<G3dObj*>(pArg));
+        SetParent(static_cast<G3dObj*>(pInfo));
         break;
     default:
         break;

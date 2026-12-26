@@ -5,29 +5,34 @@
 namespace nw4r {
 namespace snd {
 
-FxDelayDpl2::FxDelayDpl2() : mIsActive(false), mHeap(NULL), mAllocCount(0) {
+FxDelayDpl2::FxDelayDpl2() : mIsActive(false) {
     detail::FxDelayParam param;
     SetParam(param);
 }
 
 u32 FxDelayDpl2::GetRequiredMemSize() {
-    u32 mono = (AXFXDelayExpGetMemSize(&mDelayExp) + 135) & ~31U;
-    u32 dpl2 = (AXFXDelayExpGetMemSizeDpl2(&mDelayExpDpl2) + 135) & ~31U;
-    return (dpl2 < mono) ? mono : dpl2;
+    u32 memSize = ut::RoundUp(AXFXDelayExpGetMemSize(&mDelayExp) +
+                                  detail::AxfxImpl::HEAP_SIZE_MIN,
+                              32);
+    u32 required = ut::RoundUp(AXFXDelayExpGetMemSizeDpl2(&mDelayExpDpl2) +
+                                  detail::AxfxImpl::HEAP_SIZE_MIN,
+                              32);
+    if (required < memSize) {
+        required = memSize;
+    }
+    return required;
 }
 
 bool FxDelayDpl2::AssignWorkBuffer(void* pBuffer, u32 size) {
-    return GetAxfxImpl()->CreateHeap(pBuffer, size);
+    return mImpl.CreateHeap(pBuffer, size);
 }
 
 void FxDelayDpl2::ReleaseWorkBuffer() {
-    GetAxfxImpl()->DestroyHeap();
+    mImpl.DestroyHeap();
 }
 
 bool FxDelayDpl2::StartUp() {
-    u32 memSize = GetRequiredMemSize();
-
-    if (memSize > GetAxfxImpl()->GetHeapTotalSize()) {
+    if (GetRequiredMemSize() > mImpl.GetHeapTotalSize()) {
         return false;
     }
 
@@ -37,15 +42,15 @@ bool FxDelayDpl2::StartUp() {
     BOOL success;
     if (detail::AxManager::GetInstance().GetOutputMode() == OUTPUT_MODE_DPL2) {
         mOutputMode = 1;
-        GetAxfxImpl()->HookAlloc(&allocHook, &freeHook);
+        mImpl.HookAlloc(&allocHook, &freeHook);
         success = AXFXDelayExpInitDpl2(&mDelayExpDpl2);
-        GetAxfxImpl()->RestoreAlloc(allocHook, freeHook);
+        mImpl.RestoreAlloc(allocHook, freeHook);
         (void)AXFXDelayExpGetMemSizeDpl2(&mDelayExpDpl2); // debug leftover
     } else {
         mOutputMode = 0;
-        GetAxfxImpl()->HookAlloc(&allocHook, &freeHook);
+        mImpl.HookAlloc(&allocHook, &freeHook);
         success = AXFXDelayExpInit(&mDelayExp);
-        GetAxfxImpl()->RestoreAlloc(allocHook, freeHook);
+        mImpl.RestoreAlloc(allocHook, freeHook);
         (void)AXFXDelayExpGetMemSize(&mDelayExp); // debug leftover
     }
 
@@ -62,7 +67,7 @@ void FxDelayDpl2::Shutdown() {
 
     AXFXAllocHook allocHook;
     AXFXFreeHook freeHook;
-    GetAxfxImpl()->HookAlloc(&allocHook, &freeHook);
+    mImpl.HookAlloc(&allocHook, &freeHook);
 
     if (mOutputMode == 1) {
         AXFXDelayExpShutdownDpl2(&mDelayExpDpl2);
@@ -70,13 +75,10 @@ void FxDelayDpl2::Shutdown() {
         AXFXDelayExpShutdown(&mDelayExp);
     }
 
-    GetAxfxImpl()->RestoreAlloc(allocHook, freeHook);
+    mImpl.RestoreAlloc(allocHook, freeHook);
 }
 
 bool FxDelayDpl2::SetParam(const detail::FxDelayParam& rParam) {
-    u32 memSize;
-    u32 required;
-
     mParam.delay = rParam.delay;
     mParam.feedback = rParam.feedback;
     mParam.outGain = rParam.outGain;
@@ -120,21 +122,7 @@ bool FxDelayDpl2::SetParam(const detail::FxDelayParam& rParam) {
         return true;
     }
 
-    memSize = (AXFXDelayExpGetMemSize(&mDelayExp) + 135) & ~31U;
-    required =
-        (AXFXDelayExpGetMemSizeDpl2(&mDelayExpDpl2) + 135) & ~31U;
-    if (required < memSize) {
-        required = memSize;
-    }
-
-    u32 total;
-    MEMiHeapHead* pHeap = mHeap;
-    if (pHeap == NULL) {
-        total = 0;
-    } else {
-        total = (u32)MEMGetHeapTotalSize(pHeap);
-    }
-    if (required > total) {
+    if (GetRequiredMemSize() > mImpl.GetHeapTotalSize()) {
         return false;
     }
 
@@ -142,7 +130,7 @@ bool FxDelayDpl2::SetParam(const detail::FxDelayParam& rParam) {
     if (changed) {
         AXFXAllocHook allocHook;
         AXFXFreeHook freeHook;
-        GetAxfxImpl()->HookAlloc(&allocHook, &freeHook);
+        mImpl.HookAlloc(&allocHook, &freeHook);
 
         if (mOutputMode == 1) {
             success = AXFXDelayExpSettingsDpl2(&mDelayExpDpl2);
@@ -150,7 +138,7 @@ bool FxDelayDpl2::SetParam(const detail::FxDelayParam& rParam) {
             success = AXFXDelayExpSettings(&mDelayExp);
         }
 
-        GetAxfxImpl()->RestoreAlloc(allocHook, freeHook);
+        mImpl.RestoreAlloc(allocHook, freeHook);
     } else if (mOutputMode == 1) {
         success = AXFXDelayExpSettingsUpdateDpl2(&mDelayExpDpl2);
     } else {
@@ -179,16 +167,16 @@ void FxDelayDpl2::UpdateBuffer(int channels, void** ppBuffer, u32 size,
 
     if (mOutputMode == 1) {
         AXFX_BUFFERUPDATE_DPL2 buf;
-        buf.left = (s32*)ppBuffer[0];
-        buf.right = (s32*)ppBuffer[1];
-        buf.left_surround = (s32*)ppBuffer[2];
-        buf.right_surround = (s32*)ppBuffer[3];
+        buf.left = static_cast<s32*>(ppBuffer[AX_DPL2_L]);
+        buf.right = static_cast<s32*>(ppBuffer[AX_DPL2_R]);
+        buf.left_surround = static_cast<s32*>(ppBuffer[AX_DPL2_LS]);
+        buf.right_surround = static_cast<s32*>(ppBuffer[AX_DPL2_RS]);
         AXFXDelayExpCallbackDpl2(&buf, &mDelayExpDpl2);
     } else {
         AXFX_BUFFERUPDATE buf;
-        buf.left = (s32*)ppBuffer[0];
-        buf.right = (s32*)ppBuffer[1];
-        buf.surround = (s32*)ppBuffer[2];
+        buf.left = static_cast<s32*>(ppBuffer[AX_STEREO_L]);
+        buf.right = static_cast<s32*>(ppBuffer[AX_STEREO_R]);
+        buf.surround = static_cast<s32*>(ppBuffer[AX_STEREO_S]);
         AXFXDelayExpCallback(&buf, &mDelayExp);
     }
 }

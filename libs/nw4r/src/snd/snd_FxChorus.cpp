@@ -4,7 +4,7 @@
 namespace nw4r {
 namespace snd {
 
-FxChorus::FxChorus() {
+FxChorus::FxChorus() : mIsActive(false) {
     ChorusParam param = {10.0f, 0.5f, 1.0f};
     SetParam(param);
 }
@@ -38,17 +38,17 @@ bool FxChorus::StartUp() {
     mImpl.RestoreAlloc(allocHook, freeHook);
 
     (void)AXFXChorusGetMemSize(&mAxfxParam); // debug leftover
-    mImpl.mIsActive = true;
+    mIsActive = true;
 
     return success;
 }
 
 void FxChorus::Shutdown() {
-    if (!mImpl.mIsActive) {
+    if (!mIsActive) {
         return;
     }
 
-    mImpl.mIsActive = false;
+    mIsActive = false;
 
     AXFXAllocHook allocHook;
     AXFXFreeHook freeHook;
@@ -70,7 +70,7 @@ bool FxChorus::SetParam(const ChorusParam& rParam) {
     mAxfxParam.variation = ut::Clamp<u32>(variation, 0, 50);
     mAxfxParam.period = ut::Clamp<u32>(period, 500, 10000);
 
-    if (!mImpl.mIsActive) {
+    if (!mIsActive) {
         return true;
     }
 

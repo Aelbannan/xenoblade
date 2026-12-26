@@ -4,7 +4,7 @@
 namespace nw4r {
 namespace snd {
 
-FxReverbHiDpl2::FxReverbHiDpl2() {
+FxReverbHiDpl2::FxReverbHiDpl2() : mIsActive(false) {
     ReverbHiDpl2Param param = {0.02f, 3.0f, 0.6f, 0.4f, 0.1f, 1.0f};
     SetParam(param);
 }
@@ -38,17 +38,17 @@ bool FxReverbHiDpl2::StartUp() {
     mImpl.RestoreAlloc(allocHook, freeHook);
 
     (void)AXFXReverbHiGetMemSizeDpl2(&mAxfxParam); // debug leftover
-    mImpl.mIsActive = true;
+    mIsActive = true;
 
     return success;
 }
 
 void FxReverbHiDpl2::Shutdown() {
-    if (!mImpl.mIsActive) {
+    if (!mIsActive) {
         return;
     }
 
-    mImpl.mIsActive = false;
+    mIsActive = false;
 
     AXFXAllocHook allocHook;
     AXFXFreeHook freeHook;
@@ -69,7 +69,7 @@ bool FxReverbHiDpl2::SetParam(const ReverbHiDpl2Param& rParam) {
     mAxfxParam.crosstalk = ut::Clamp(rParam.crossTalk, 0.0f, 1.0f);
     mAxfxParam.mix = ut::Clamp(rParam.outGain, 0.0f, 1.0f);
 
-    if (!mImpl.mIsActive) {
+    if (!mIsActive) {
         return true;
     }
 

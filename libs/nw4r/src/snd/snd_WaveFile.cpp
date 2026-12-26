@@ -30,10 +30,10 @@ WaveArchiveReader::WaveArchiveReader(const void* pData) {
     u32 ok;
     if (pFileHeader->fileHeader.signature != 'RWAR') {
         ok = 0;
-    } else if (pFileHeader->fileHeader.version < 0x100) {
+    } else if (pFileHeader->fileHeader.version < NW4R_VERSION(1, 0)) {
         ok = 0;
     } else {
-        ok = (pFileHeader->fileHeader.version <= 0x100);
+        ok = (pFileHeader->fileHeader.version <= NW4R_VERSION(1, 0));
     }
     if (!ok) {
         return;

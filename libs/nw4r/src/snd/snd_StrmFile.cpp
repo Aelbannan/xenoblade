@@ -62,16 +62,15 @@ bool StrmFileReader::ReadStrmInfo(StrmInfo* pStrmInfo) const {
     const StrmFile::StrmDataInfo* pStrmData =
         Util::GetDataRefAddress0(*pRef, pRef);
 
-    // File format tag -> runtime StrmInfo sample format.
     SampleFormat format;
     switch (pStrmData->format) {
-    case 2:
+    case WaveFile::FORMAT_ADPCM:
         format = SAMPLE_FORMAT_DSP_ADPCM;
         break;
-    case 1:
+    case WaveFile::FORMAT_PCM16:
         format = SAMPLE_FORMAT_PCM_S16;
         break;
-    case 0:
+    case WaveFile::FORMAT_PCM8:
         format = SAMPLE_FORMAT_PCM_S8;
         break;
     default:
@@ -127,8 +126,7 @@ bool StrmFileReader::ReadStrmTrackInfo(StrmTrackInfo* pTrackInfo,
         int channelCount = pSrcInfo->channelCount;
         pTrackInfo->channelCount = channelCount;
 
-        // Bounded channel-index copy; the bound defaults to STRM_CHANNEL_MAX.
-        int count = channelCount > 0x20 ? 0x20 : channelCount;
+        int count = ut::Min<int>(channelCount, sizeof(pTrackInfo->channelIndex));
 
         for (int i = 0; i < count; i++) {
             pTrackInfo->channelIndex[i] = pSrcInfo->channelIndexTable[i];
@@ -151,7 +149,7 @@ bool StrmFileReader::ReadStrmTrackInfo(StrmTrackInfo* pTrackInfo,
         int channelCount = pSrcInfo->channelCount;
         pTrackInfo->channelCount = channelCount;
 
-        int count = channelCount > 0x20 ? 0x20 : channelCount;
+        int count = ut::Min<int>(channelCount, sizeof(pTrackInfo->channelIndex));
 
         for (int i = 0; i < count; i++) {
             pTrackInfo->channelIndex[i] = pSrcInfo->channelIndex[i];

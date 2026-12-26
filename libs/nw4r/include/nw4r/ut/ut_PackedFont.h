@@ -26,8 +26,6 @@ public:
     virtual void GetGlyph(Glyph* pGlyph, u16 ch) const; // at 0x50
 
 private:
-    static const u16 SHEET_NOT_LOADED = 0xFFFF;
-
     struct SheetLink {
         u16 next; // at 0x0
         u16 prev; // at 0x2

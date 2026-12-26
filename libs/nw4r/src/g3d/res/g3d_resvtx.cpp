@@ -136,7 +136,7 @@ void ResVtxFurPos::SetArray(unsigned short idx) {
 
     u8* pData;
     if (valid != 0) {
-        pData = (u8*)&r + r.toFurPosArray + idx * r.ofsLayer;
+        pData = reinterpret_cast<u8*>(&r) + r.toFurPosArray + idx * r.ofsLayer;
     } else {
         pData = NULL;
     }

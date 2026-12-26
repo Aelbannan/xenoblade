@@ -417,7 +417,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
             pAdjustTable[i] = numSkip;
             numLoaded++;
         } else {
-            pAdjustTable[i] = 0xFFFF;
+            pAdjustTable[i] = SHEET_NOT_LOADED;
             numSkip += groups.pGroups->glyphsPerSheet;
         }
     }
@@ -461,7 +461,7 @@ int PackedFont::ConstructOpPrepairCopyPackedSheet(ConstructContext* pCtx,
     pReader->CopyTo(&word, sizeof(u32));
     u32 size = word;
 
-    if (pCtx->pAdjustTable[pCtx->sheetIndex] != 0xFFFF) {
+    if (pCtx->pAdjustTable[pCtx->sheetIndex] != SHEET_NOT_LOADED) {
         if (pCtx->GetRemainBufferSize() < size) {
             return CONSTRUCT_ERROR;
         }

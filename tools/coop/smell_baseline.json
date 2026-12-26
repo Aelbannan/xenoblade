@@ -1065,8 +1065,7 @@
   "libs/nw4r/src/g3d/dcc/g3d_maya.cpp": {},
   "libs/nw4r/src/g3d/dcc/g3d_xsi.cpp": {},
   "libs/nw4r/src/g3d/g3d_anmchr.cpp": {
-   "ptr_to_int_cast": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "libs/nw4r/src/g3d/g3d_anmclr.cpp": {
    "void_ptr": 2
@@ -1146,9 +1145,7 @@
    "void_ptr": 3
   },
   "libs/nw4r/src/g3d/platform/g3d_gpu.cpp": {},
-  "libs/nw4r/src/g3d/res/g3d_resanm.cpp": {
-   "ptr_pun_deref": 3
-  },
+  "libs/nw4r/src/g3d/res/g3d_resanm.cpp": {},
   "libs/nw4r/src/g3d/res/g3d_resanmamblight.cpp": {},
   "libs/nw4r/src/g3d/res/g3d_resanmcamera.cpp": {},
   "libs/nw4r/src/g3d/res/g3d_resanmchr.cpp": {
@@ -1220,7 +1217,6 @@
   },
   "libs/nw4r/src/lyt/lyt_textBox.cpp": {
    "const_cast": 1,
-   "manual_dtor_call": 1,
    "void_ptr": 1
   },
   "libs/nw4r/src/lyt/lyt_util.cpp": {},
@@ -1279,7 +1275,6 @@
    "void_ptr": 2
   },
   "libs/nw4r/src/snd/snd_FxChorusDpl2.cpp": {
-   "ptr_to_int_cast": 1,
    "void_ptr": 1
   },
   "libs/nw4r/src/snd/snd_FxDelay.cpp": {
@@ -1295,7 +1290,6 @@
    "void_ptr": 2
   },
   "libs/nw4r/src/snd/snd_FxReverbStdDpl2.cpp": {
-   "ptr_to_int_cast": 1,
    "void_ptr": 1
   },
   "libs/nw4r/src/snd/snd_InstancePool.cpp": {
@@ -1394,7 +1388,7 @@
    "void_ptr": 8
   },
   "libs/nw4r/src/snd/snd_VoiceManager.cpp": {
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "libs/nw4r/src/snd/snd_WaveFile.cpp": {
    "void_ptr": 5

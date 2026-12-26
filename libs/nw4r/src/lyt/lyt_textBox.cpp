@@ -489,14 +489,7 @@ const ut::Font* TextBox::GetFont() const {
 
 void TextBox::SetFont(const ut::Font* pFont) {
     if (mBits.bAllocFont) {
-        // Old font kept in a local so it stays live across the dtor call.
-        ut::Font* pOldFont = const_cast<ut::Font*>(mpFont);
-
-        if (pOldFont != NULL) {
-            pOldFont->~Font();
-            Layout::FreeMemory(pOldFont);
-        }
-
+        Layout::DeleteObj(const_cast<ut::Font*>(mpFont));
         mBits.bAllocFont = false;
     }
 

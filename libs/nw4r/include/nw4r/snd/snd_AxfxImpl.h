@@ -12,11 +12,10 @@ namespace detail {
 struct AxfxImpl {
     MEMiHeapHead* mHeap; // at 0x0
     u32 mAllocCount;     // at 0x4
-    bool mIsActive;      // at 0x8
 
     static const u32 HEAP_SIZE_MIN = MEM_FRM_HEAP_MIN_SIZE + 32;
 
-    AxfxImpl() : mHeap(NULL), mAllocCount(0), mIsActive(false) {}
+    AxfxImpl() : mHeap(NULL), mAllocCount(0) {}
 
     bool CreateHeap(void* pBuffer, u32 size);
     void DestroyHeap();

@@ -358,7 +358,7 @@ AnimResource::AnimResource() {
 
 void AnimResource::Set(const void *animResBuf) {
     Init();
-    const res::BinaryFileHeader *pFileHeader = (const res::BinaryFileHeader *)animResBuf;
+    const res::BinaryFileHeader *pFileHeader = static_cast<const res::BinaryFileHeader *>(animResBuf);
     if (detail::TestFileHeader(*pFileHeader, 'RLAN')) {
         if (detail::TestFileVersion(*pFileHeader)) {
             mpFileHeader = pFileHeader;
@@ -366,9 +366,9 @@ void AnimResource::Set(const void *animResBuf) {
                 detail::ConvertOffsToPtr<res::DataBlockHeader>(mpFileHeader, mpFileHeader->headerSize);
             for (int i = 0; i < mpFileHeader->dataBlocks; i++) {
                 switch (detail::GetSignatureInt(pDataBlockHead->kind)) {
-                    case 'pat1': mpTagBlock = (const res::AnimationTagBlock *)pDataBlockHead; break;
-                    case 'pah1': mpShareBlock = (const res::AnimationShareBlock *)pDataBlockHead; break;
-                    case 'pai1': mpResBlock = (const res::AnimationBlock *)pDataBlockHead; break;
+                    case 'pat1': mpTagBlock = reinterpret_cast<const res::AnimationTagBlock *>(pDataBlockHead); break;
+                    case 'pah1': mpShareBlock = reinterpret_cast<const res::AnimationShareBlock *>(pDataBlockHead); break;
+                    case 'pai1': mpResBlock = reinterpret_cast<const res::AnimationBlock *>(pDataBlockHead); break;
                 }
                 pDataBlockHead = detail::ConvertOffsToPtr<res::DataBlockHeader>(pDataBlockHead, pDataBlockHead->size);
             }
@@ -502,7 +502,7 @@ void AnimPaneTree::Set(Pane *pTargetPane, const AnimResource &animRes) {
 }
 
 AnimTransform *AnimPaneTree::Bind(Layout *pLayout, Pane *pTargetPane, ResourceAccessor *pResAccessor) const {
-    AnimTransformBasic *pAnimTrans = (AnimTransformBasic *)pLayout->CreateAnimTransform();
+    AnimTransformBasic *pAnimTrans = static_cast<AnimTransformBasic *>(pLayout->CreateAnimTransform());
     pAnimTrans->SetResource(mAnimRes.GetResourceBlock(), pResAccessor, mLinkNum);
 
     AnimationLink *pCrAnimLink = NULL;

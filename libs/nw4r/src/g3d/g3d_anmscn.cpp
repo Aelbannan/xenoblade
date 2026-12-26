@@ -286,7 +286,7 @@ void AnmScnRes::UpdateFrame() {
     }
 }
 
-void AnmScnRes::G3dProc(u32 task, u32 arg, void* pArg) {
+void AnmScnRes::G3dProc(u32 task, u32 param, void* pInfo) {
     switch (task) {
     case G3DPROC_UPDATEFRAME:
         UpdateFrame();
@@ -295,7 +295,7 @@ void AnmScnRes::G3dProc(u32 task, u32 arg, void* pArg) {
         SetParent(NULL);
         break;
     case G3DPROC_ATTACH_PARENT:
-        SetParent(static_cast<G3dObj*>(pArg));
+        SetParent(static_cast<G3dObj*>(pInfo));
         break;
     default:
         break;

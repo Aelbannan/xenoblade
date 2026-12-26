@@ -66,8 +66,8 @@ private:
     StrmSoundHandle* mTempSpecialHandle;       // at 0xE44
     SoundInstanceManager<StrmSound>* mManager; // at 0xE48
     MoveValue<f32, int> mMoveValue[8];         // at 0xE4C
-    char mFileStreamBuffer[FILE_STREAM_BUFFER_SIZE]; // at 0xECC
-    u8 field_0x10CC[4]; // at 0x10CC (retail allocates 0x10D0 bytes per sound)
+    u8 field_0xECC[4]; // at 0xECC (no code touches it)
+    char mFileStreamBuffer[FILE_STREAM_BUFFER_SIZE]; // at 0xED0
 };
 
 } // namespace detail

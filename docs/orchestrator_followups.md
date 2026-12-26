@@ -8873,3 +8873,9 @@ Leads that are still open: the camera flags; the methods of `CChainCamera` in `C
 - `isDead() != 0` and `hasActorStatus(..) == 0` are `isDead()` and `!hasActorStatus(..)` at the 671 places where the function returned `bool` before the last batch. Locals that only hold such an answer are bool.
 - In four functions a local keeps the answer as `f() != 0`: `collectShownObjects`, `removeByPopTime`, `changeLeader`, `updateGround`. Without the comparison the code differs, so they stay.
 - `== false` stays in `CDeviceException::wkStandbyLogout`, `CChainState::advance` and `canStart`: with `!` the two branches swap.
+
+### Batch 178: leftovers of nw4r
+
+- `AxfxImpl` is a real member of the Dpl2 sound effects; it holds the heap and a counter (8 bytes), each effect keeps its own `mIsActive`. Three casts and a view struct are gone. `FxChorus`, `FxDelay`, `FxReverbHi` and `FxReverbHiDpl2` were changed along with it; no unit of the game builds them, they were compiled by hand only.
+- `StrmSound`: the stream buffer is at 0xED0, not at 0xECC. Enumerators and constants that existed already stand in place of numbers; casts whose cause was a wrong type are gone.
+- The dirty functions of nw4r went from 252 to 246. What is left was read by cause: buffers and callbacks with `void*`, asm, `const_cast`. Most of these lines are the same in the public decompilation. nw4r is done.

@@ -57,15 +57,10 @@ public:
 private:
     bool mIsActive;                   // 0xC
     s32 mOutputMode;                  // 0x10
-    MEMiHeapHead* mHeap;              // 0x14
-    u32 mAllocCount;                  // 0x18
+    detail::AxfxImpl mImpl;           // 0x14
     detail::FxReverbStdParam mParam;  // 0x1C (0x28 bytes -> 0x44)
     AXFX_REVERBSTD_EXP mMono;         // 0x44 (0xE8 bytes)
     AXFX_REVERBSTD_EXP_DPL2 mDpl2;    // 0x12C (0x104 bytes)
-
-    detail::AxfxImpl* GetImpl() {
-        return reinterpret_cast<detail::AxfxImpl*>(&mHeap);
-    }
 };
 
 } // namespace snd

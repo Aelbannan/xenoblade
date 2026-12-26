@@ -32,12 +32,12 @@ ArchiveFontBase::~ArchiveFontBase() {}
 
 // ArchiveFontBase::GetCharWidths(u16) const - remaps the glyph index through
 // the archive width sheet (inlined AdjustIndex: an unmapped sheet yields
-// 0xFFFF), falls back to the alternate char, then forwards to
+// GLYPH_INDEX_NOT_FOUND), falls back to the alternate char, then forwards to
 // ResFontBase::GetCharWidthsFromIndex.
 CharWidths ArchiveFontBase::GetCharWidths(u16 ch) const {
     u16 index = GetGlyphIndex(ch);
 
-    if (AdjustIndex(index) == 0xFFFF) {
+    if (AdjustIndex(index) == GLYPH_INDEX_NOT_FOUND) {
         index = GetFontInfo()->alterCharIndex;
     }
     return GetCharWidthsFromIndex(index);
@@ -47,8 +47,8 @@ CharWidths ArchiveFontBase::GetCharWidths(u16 ch) const {
 bool ArchiveFontBase::HasGlyph(u16 ch) const {
     u16 index = FindGlyphIndex(ch);
 
-    if (index != 0xFFFF) {
-        return AdjustIndex(index) != 0xFFFF;
+    if (index != GLYPH_INDEX_NOT_FOUND) {
+        return AdjustIndex(index) != GLYPH_INDEX_NOT_FOUND;
     }
 
     return false;
@@ -71,14 +71,15 @@ void* ArchiveFontBase::RemoveResourceBuffer() {
     return ResFontBase::RemoveResourceBuffer();
 }
 
-// Index of a glyph among the loaded sheets; 0xFFFF if its sheet is not loaded.
+// Index of a glyph among the loaded sheets; GLYPH_INDEX_NOT_FOUND if its sheet
+// is not loaded.
 u16 ArchiveFontBase::AdjustIndex(u16 index) const {
     const FontTextureGlyph* pGlyph = GetFontInfo()->pGlyph;
     int cellsInASheet = pGlyph->sheetRow * pGlyph->sheetLine;
 
     u16 mapped = mAdjustTable[index / cellsInASheet];
-    if (mapped == 0xFFFF) {
-        return 0xFFFF;
+    if (mapped == SHEET_NOT_LOADED) {
+        return GLYPH_INDEX_NOT_FOUND;
     }
 
     return index - mapped;
@@ -135,7 +136,7 @@ bool ArchiveFontBase::IsValidResource(const void* pResource, u32 size) {
     const BinaryFileHeader* pHeader =
         static_cast<const BinaryFileHeader*>(pResource);
 
-    if (!IsValidBinaryFile(pHeader, 0x52464E41 /* 'RFNA' */,
+    if (!IsValidBinaryFile(pHeader, 'RFNA',
                            NW4R_VERSION(1, 4), 2)) {
         return false;
     }
@@ -144,7 +145,7 @@ bool ArchiveFontBase::IsValidResource(const void* pResource, u32 size) {
     const BinaryBlockHeader* pBlock =
         reinterpret_cast<const BinaryBlockHeader*>(pHeader + 1);
 
-    if (pBlock->kind != 0x474C4752 /* 'GLGR' */) {
+    if (pBlock->kind != 'GLGR') {
         return false;
     }
 
@@ -303,7 +304,7 @@ int ArchiveFontBase::ConstructOpAnalyzeTGLP(ConstructContext* pCtx,
 
     u16 numLoaded = 0;
     for (int i = 0; i < pCtx->numSheet; i++) {
-        if (pCtx->pAdjustTable[i] != 0xFFFF) {
+        if (pCtx->pAdjustTable[i] != SHEET_NOT_LOADED) {
             numLoaded++;
         }
     }

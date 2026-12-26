@@ -215,11 +215,7 @@ void AnmObjChrNode::Release() {
         }
     }
 
-    for (int i = 0, ofs = 0; i < mNumBinding; ofs += (int)sizeof(u16), i++) {
-        *(u16*)(reinterpret_cast<u8*>(mpBinding) + ofs) = BINDING_UNDEFINED;
-    }
-
-    SetAnmFlag(FLAG_ANM_BOUND, false);
+    AnmObjChr::Release();
 }
 
 // Release every child, mark everything UNDEFINED, then re-mark entries
@@ -234,11 +230,7 @@ void AnmObjChrNode::Release(const ResMdl mdl, u32 target, BindOption option) {
         }
     }
 
-    for (int j = 0, ofs = 0; j < mNumBinding; j++, ofs += (int)sizeof(u16)) {
-        *(u16*)(reinterpret_cast<u8*>(mpBinding) + ofs) = BINDING_UNDEFINED;
-    }
-
-    SetAnmFlag(FLAG_ANM_BOUND, false);
+    AnmObjChr::Release();
 
     for (int i = 0; i < mChildrenArraySize; i++) {
         AnmObjChrRes* pRes = mpChildrenArray[i];
@@ -302,33 +294,35 @@ AnmObjChrBlend* AnmObjChrBlend::Construct(MEMAllocator* pAllocator,
 
     // Layout: [object][u16 bindings][child ptrs][f32 weights], each region
     // 4-byte aligned after the previous one.
-    u32 childrenOfs =
-        (sizeof(AnmObjChrBlend) + numBinding * sizeof(u16) + 3) & ~3u;
-    u32 childSpan = numChildren * (u32)sizeof(AnmObjChrRes*);
-    u32 weightOfs = (childrenOfs + childSpan + 3) & ~3u;
-    u32 totalSize = (weightOfs + childSpan + 3) & ~3u;
+    u32 bindingSize = numBinding * sizeof(u16);
+    u32 childrenSize = numChildren * sizeof(AnmObjChrRes*);
+    u32 weightSize = numChildren * sizeof(f32);
 
+    u32 bindingOfs = ut::RoundUp(sizeof(AnmObjChrBlend), 4);
+    u32 childrenOfs = ut::RoundUp(bindingOfs + bindingSize, 4);
+    u32 weightOfs = ut::RoundUp(childrenOfs + childrenSize, 4);
+
+    u32 size = ut::RoundUp(weightOfs + weightSize, 4);
     if (pSize != NULL) {
-        *pSize = totalSize;
+        *pSize = size;
     }
 
     if (pAllocator == NULL) {
         return NULL;
     }
 
-    void* pMem = MEMAllocFromAllocator(pAllocator, totalSize);
-
-    if (pMem == NULL) {
+    u8* pBuffer = reinterpret_cast<u8*>(Alloc(pAllocator, size));
+    if (pBuffer == NULL) {
         return NULL;
     }
 
-    return new (pMem) AnmObjChrBlend(
+    return new (pBuffer) AnmObjChrBlend(
         pAllocator,
-        reinterpret_cast<u16*>(static_cast<char*>(pMem) + sizeof(AnmObjChrBlend)),
+        reinterpret_cast<u16*>(pBuffer + bindingOfs),
         numBinding,
-        reinterpret_cast<AnmObjChrRes**>(static_cast<char*>(pMem) + childrenOfs),
+        reinterpret_cast<AnmObjChrRes**>(pBuffer + childrenOfs),
         numChildren,
-        reinterpret_cast<f32*>(static_cast<char*>(pMem) + weightOfs));
+        reinterpret_cast<f32*>(pBuffer + weightOfs));
 }
 
 // Blended GetResult: weights every attached child's ChrAnmResult by
@@ -623,26 +617,22 @@ void AnmObjChrRes::UpdateFrame() {
 }
 
 bool AnmObjChrRes::Bind(ResMdl mdl) {
-    int numNode = mRes.ref().info.numNode;
+    int numNode = mRes.GetNumNode();
     bool bound = false;
-    u16 i = 0;
 
-    // Map chr-anm node i to the model node sharing its name; the model
-    // node's id becomes our binding entry.
-    if (numNode > 0) {
-    for (; i < numNode; i++) {
-        const ResDic dic = mRes.ofs_to_obj<ResDic>(mRes.ref().toChrDataDic);
-        const ResAnmChrNodeData* pData = static_cast<const ResAnmChrNodeData*>(dic[i]);
+    for (u16 i = 0; i < numNode; i++) {
+        const ResAnmChrNodeData* pData = mRes.GetNodeAnm(i);
 
-        ResName name((char*)(pData->name + (s32)pData - sizeof(u32)));
+        // The offset leads to the text, its length stands 4 bytes before.
+        ResName name(ut::AddOffsetToPtr(pData, pData->name - 4));
 
         ResNode node = mdl.GetResNode(name);
-
-        if (node.IsValid()) {
-            mpBinding[node.GetID()] = i;
-            bound = true;
+        if (!node.IsValid()) {
+            continue;
         }
-    }
+
+        mpBinding[node.GetID()] = i;
+        bound = true;
     }
 
     SetAnmFlag(FLAG_ANM_BOUND, true);

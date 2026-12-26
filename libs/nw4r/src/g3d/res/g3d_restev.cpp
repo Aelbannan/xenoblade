@@ -248,12 +248,12 @@ void ResTev::GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord,
     GXTexMapID map2;
 
     // Clear any stale texCoord -> texMap binding recorded for this stage
-    if (GXGetTevOrder(stage, &coord2, &map2, NULL) && coord2 != 0xFF &&
-        map2 != 0xFF) {
-        mpData->texCoordToTexMapID[coord2] = 0xFF;
+    if (GXGetTevOrder(stage, &coord2, &map2, NULL) && coord2 != GX_TEXCOORD_NULL &&
+        map2 != GX_TEXMAP_NULL) {
+        mpData->texCoordToTexMapID[coord2] = GX_TEXMAP_NULL;
     }
 
-    if (coord != 0xFF) {
+    if (coord != GX_TEXCOORD_NULL) {
         mpData->texCoordToTexMapID[coord] = static_cast<u8>(map);
     }
 
@@ -397,7 +397,7 @@ void ResTev::SetNumTevStages(u8 num) {
     if (num < 1) {
         return;
     }
-    if (num > 0x10) {
+    if (num > GX_MAX_TEVSTAGE) {
         return;
     }
 
@@ -409,18 +409,16 @@ void ResTev::SetNumTevStages(u8 num) {
         // Clear texCoord/texMap bindings for all stages past the new count
         for (s = num; (u32)s < d.nStages; s++) {
             GXSetTevOrder(static_cast<GXTevStageID>(s),
-                         static_cast<GXTexCoordID>(0xFF),
-                         static_cast<GXTexMapID>(0xFF),
-                         static_cast<GXChannelID>(0xFF));
+                         GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
         }
 
         // Zero whole variable DLs covering stage pairs beyond the new count
         j = (num + 1) / 2;
         p = reinterpret_cast<u8*>(&d.dl.dl.var[j]);
         for (; (u32)j < ((d.nStages + 1u) >> 1); j++) {
-            detail::ZeroMemory16ByteBlocks(p, 0x30);
-            DC::StoreRangeNoSync(p, 0x30);
-            p += 0x30;
+            detail::ZeroMemory16ByteBlocks(p, sizeof(ResTevVariableDL));
+            DC::StoreRangeNoSync(p, sizeof(ResTevVariableDL));
+            p += sizeof(ResTevVariableDL);
         }
     }
 

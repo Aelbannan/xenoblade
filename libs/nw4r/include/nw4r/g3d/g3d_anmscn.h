@@ -124,7 +124,7 @@ public:
 
     void UpdateCache();
 
-    virtual void G3dProc(u32 task, u32 arg, void* pArg); // at 0x18
+    virtual void G3dProc(u32 task, u32 param, void* pInfo); // at 0x18
 
     static AnmScnRes* Construct(MEMAllocator* pAllocator, u32* pSize,
                                 ResAnmScn res, bool pUserData);

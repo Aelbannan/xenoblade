@@ -40,7 +40,8 @@ public:
     bool SetParam(const ChorusParam& rParam);
 
 private:
-    detail::AxfxImpl mImpl; // at 0xC
+    bool mIsActive;         // at 0xC
+    detail::AxfxImpl mImpl; // at 0x10
     ChorusParam mParam;     // at 0x18
     AXFX_CHORUS mAxfxParam; // at 0x24
 };

@@ -24,22 +24,15 @@ u32 FxChorusDpl2::GetRequiredMemSize() {
 }
 
 bool FxChorusDpl2::AssignWorkBuffer(void* pBuffer, u32 size) {
-    return GetImpl()->CreateHeap(pBuffer, size);
+    return mImpl.CreateHeap(pBuffer, size);
 }
 
 void FxChorusDpl2::ReleaseWorkBuffer() {
-    GetImpl()->DestroyHeap();
+    mImpl.DestroyHeap();
 }
 
 bool FxChorusDpl2::StartUp() {
-    u32 memSize = ut::RoundUp(AXFXChorusExpGetMemSize(&mMono) +
-                                  detail::AxfxImpl::HEAP_SIZE_MIN,
-                              32);
-    u32 required = ut::RoundUp(AXFXChorusExpGetMemSizeDpl2(&mDpl2) +
-                                  detail::AxfxImpl::HEAP_SIZE_MIN,
-                              32);
-    u32 total = required < memSize ? memSize : required;
-    if (total > GetImpl()->GetHeapTotalSize()) {
+    if (GetRequiredMemSize() > mImpl.GetHeapTotalSize()) {
         return false;
     }
 
@@ -49,18 +42,18 @@ bool FxChorusDpl2::StartUp() {
     BOOL success;
     if (detail::AxManager::GetInstance().GetOutputMode() == OUTPUT_MODE_DPL2) {
         mOutputMode = 1;
-        GetImpl()->HookAlloc(&allocHook, &freeHook);
+        mImpl.HookAlloc(&allocHook, &freeHook);
 
         success = AXFXChorusExpInitDpl2(&mDpl2);
-        GetImpl()->RestoreAlloc(allocHook, freeHook);
+        mImpl.RestoreAlloc(allocHook, freeHook);
 
         (void)AXFXChorusExpGetMemSizeDpl2(&mDpl2); // debug leftover
     } else {
         mOutputMode = 0;
-        GetImpl()->HookAlloc(&allocHook, &freeHook);
+        mImpl.HookAlloc(&allocHook, &freeHook);
 
         success = AXFXChorusExpInit(&mMono);
-        GetImpl()->RestoreAlloc(allocHook, freeHook);
+        mImpl.RestoreAlloc(allocHook, freeHook);
 
         (void)AXFXChorusExpGetMemSize(&mMono); // debug leftover
     }
@@ -79,7 +72,7 @@ void FxChorusDpl2::Shutdown() {
 
     AXFXAllocHook allocHook;
     AXFXFreeHook freeHook;
-    GetImpl()->HookAlloc(&allocHook, &freeHook);
+    mImpl.HookAlloc(&allocHook, &freeHook);
 
     if (mOutputMode == 1) {
         AXFXChorusExpShutdownDpl2(&mDpl2);
@@ -87,7 +80,7 @@ void FxChorusDpl2::Shutdown() {
         AXFXChorusExpShutdown(&mMono);
     }
 
-    GetImpl()->RestoreAlloc(allocHook, freeHook);
+    mImpl.RestoreAlloc(allocHook, freeHook);
 }
 
 bool FxChorusDpl2::SetParam(const detail::FxChorusParam& rParam) {
@@ -124,21 +117,7 @@ bool FxChorusDpl2::SetParam(const detail::FxChorusParam& rParam) {
         return true;
     }
 
-    u32 memSize = (AXFXChorusExpGetMemSize(&mMono) + 135) & ~31U;
-    u32 required = (AXFXChorusExpGetMemSizeDpl2(&mDpl2) + 135) & ~31U;
-    if (required < memSize) {
-        required = memSize;
-    }
-
-    // Size of the work buffer
-    MEMiHeapHead* heap = mWorkHeap.mHeap;
-    u32 total;
-    if (heap == NULL) {
-        total = 0;
-    } else {
-        total = (u32)heap->end - (u32)heap;
-    }
-    if (required > total) {
+    if (GetRequiredMemSize() > mImpl.GetHeapTotalSize()) {
         return false;
     }
 
@@ -169,16 +148,16 @@ void FxChorusDpl2::UpdateBuffer(int channels, void** ppBuffer, u32 size,
 
     if (mOutputMode == 1) {
         AXFX_BUFFERUPDATE_DPL2 buffer;
-        buffer.left = (s32*)ppBuffer[0];
-        buffer.right = (s32*)ppBuffer[1];
-        buffer.left_surround = (s32*)ppBuffer[2];
-        buffer.right_surround = (s32*)ppBuffer[3];
+        buffer.left = static_cast<s32*>(ppBuffer[AX_DPL2_L]);
+        buffer.right = static_cast<s32*>(ppBuffer[AX_DPL2_R]);
+        buffer.left_surround = static_cast<s32*>(ppBuffer[AX_DPL2_LS]);
+        buffer.right_surround = static_cast<s32*>(ppBuffer[AX_DPL2_RS]);
         AXFXChorusExpCallbackDpl2(&buffer, &mDpl2);
     } else {
         AXFX_BUFFERUPDATE buffer;
-        buffer.left = (s32*)ppBuffer[0];
-        buffer.right = (s32*)ppBuffer[1];
-        buffer.surround = (s32*)ppBuffer[2];
+        buffer.left = static_cast<s32*>(ppBuffer[AX_STEREO_L]);
+        buffer.right = static_cast<s32*>(ppBuffer[AX_STEREO_R]);
+        buffer.surround = static_cast<s32*>(ppBuffer[AX_STEREO_S]);
         AXFXChorusExpCallback(&buffer, &mMono);
     }
 }

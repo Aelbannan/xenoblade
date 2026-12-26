@@ -40,7 +40,8 @@ public:
     bool SetParam(const DelayParam& rParam);
 
 private:
-    detail::AxfxImpl mImpl; // at 0xC
+    bool mIsActive;         // at 0xC
+    detail::AxfxImpl mImpl; // at 0x10
     DelayParam mParam;      // at 0x18
     AXFX_DELAY mAxfxParam;  // at 0x24
 };

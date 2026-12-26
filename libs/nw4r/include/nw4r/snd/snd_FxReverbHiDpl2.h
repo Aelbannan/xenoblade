@@ -43,7 +43,8 @@ public:
     bool SetParam(const ReverbHiDpl2Param& rParam);
 
 private:
-    detail::AxfxImpl mImpl;        // at 0xC
+    bool mIsActive;                // at 0xC
+    detail::AxfxImpl mImpl;        // at 0x10
     ReverbHiDpl2Param mParam;      // at 0x18
     AXFX_REVERBHI_DPL2 mAxfxParam; // at 0x30
 };

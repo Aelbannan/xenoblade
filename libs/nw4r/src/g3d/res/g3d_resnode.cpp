@@ -20,15 +20,15 @@ void ResNode::PatchChrAnmResult(ChrAnmResult* pResult) const {
             pResult->s.x = pResult->s.y = pResult->s.z = 1.0f;
         } else {
             // Propagate/clear the uniform fast-path flag...
-            u32 tmp;
+            u32 newFlags;
             if (r.flags & ResNodeData::FLAG_SCALE_UNIFORM) {
-                tmp = flags | ChrAnmResult::FLAG_SCALE_UNIFORM;
+                newFlags = flags | ChrAnmResult::FLAG_SCALE_UNIFORM;
             } else {
-                tmp = flags & ~ChrAnmResult::FLAG_SCALE_UNIFORM;
+                newFlags = flags & ~ChrAnmResult::FLAG_SCALE_UNIFORM;
             }
 
             // ...and invalidate any cached identity/uniform result
-            flags = tmp & ~(ChrAnmResult::FLAG_MTX_IDENT |
+            flags = newFlags & ~(ChrAnmResult::FLAG_MTX_IDENT |
                             ChrAnmResult::FLAG_SCALE_ONE);
 
             pResult->s = static_cast<const math::VEC3&>(r.scale);

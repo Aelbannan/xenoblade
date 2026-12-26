@@ -14,7 +14,7 @@ ResTexSrt ScnMdl::CopiedMatAccess::GetResTexSrt(bool markDirty) {
     if (mpScnMdl != NULL && mTexSrt.IsValid()) {
         if (markDirty) {
             u32* dirtyFlags = mpScnMdl->mpMatBufferDirtyFlag;
-            dirtyFlags[mMatID] |= 0x4;
+            dirtyFlags[mMatID] |= BUFFER_RESTEXSRT;
         }
         return mTexSrt;
     }
@@ -25,7 +25,7 @@ ResMatChan ScnMdl::CopiedMatAccess::GetResMatChan(bool markDirty) {
     if (mpScnMdl != NULL && mChan.IsValid()) {
         if (markDirty) {
             u32* dirtyFlags = mpScnMdl->mpMatBufferDirtyFlag;
-            dirtyFlags[mMatID] |= 0x8;
+            dirtyFlags[mMatID] |= BUFFER_RESCHAN;
         }
         return mChan;
     }
@@ -36,7 +36,7 @@ ResGenMode ScnMdl::CopiedMatAccess::GetResGenMode(bool markDirty) {
     if (mpScnMdl != NULL && mGenMode.IsValid()) {
         if (markDirty) {
             u32* dirtyFlags = mpScnMdl->mpMatBufferDirtyFlag;
-            dirtyFlags[mMatID] |= 0x10;
+            dirtyFlags[mMatID] |= BUFFER_RESGENMODE;
         }
         return mGenMode;
     }
@@ -1010,9 +1010,7 @@ void ScnMdl::CleanVisBuffer() {
 
 bool ScnMdl::SetAnmObj(AnmObj* pObj, AnmObjType type) {
     if (pObj != NULL && pObj->GetParent() == NULL) {
-        // Only SHP (and the NOT_SPECIFIED catch-all) are handled here; every
-        // other type falls through to the simple model implementation.
-        if ((u32)type - ANMOBJTYPE_SHP <= 1) {
+        if (type == ANMOBJTYPE_SHP || type == ANMOBJTYPE_NOT_SPECIFIED) {
             AnmObj* pAnmObj =
                 (pObj != NULL &&
                  pObj->IsDerivedFrom(AnmObjShp::GetTypeObjStatic()))
@@ -1020,18 +1018,15 @@ bool ScnMdl::SetAnmObj(AnmObj* pObj, AnmObjType type) {
                     : NULL;
 
             if (pAnmObj != NULL) {
-                if (!pAnmObj->TestAnmFlag(AnmObj::FLAG_ANM_BOUND)) {
+                if (!pAnmObj->IsBound()) {
                     return false;
                 }
 
-                if (mpAnmObjShp !=
-                    NULL) {
-                    RemoveAnmObj(
-                        mpAnmObjShp);
+                if (mpAnmObjShp != NULL) {
+                    RemoveAnmObj(mpAnmObjShp);
                 }
 
-                mpAnmObjShp =
-                    static_cast<AnmObjShp*>(pAnmObj);
+                mpAnmObjShp = static_cast<AnmObjShp*>(pAnmObj);
                 pAnmObj->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
 
                 mReplacement.flag &= ~1;

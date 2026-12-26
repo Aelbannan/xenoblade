@@ -141,7 +141,10 @@ u32 SoundArchivePlayer::GetRequiredMemSize(const SoundArchive* pArchive) {
         }
     }
 
-    size += (pArchive->GetGroupCount() * sizeof(Group) + 7) & ~3u;
+    // clang-format off
+    size += ut::RoundUp(
+        pArchive->GetGroupCount() * sizeof(Group) + (sizeof(GroupTable) - sizeof(Group)), 4);
+    // clang-format on
 
     SoundArchive::SoundArchivePlayerInfo info;
     if (pArchive->ReadSoundArchivePlayerInfo(&info)) {
@@ -151,10 +154,10 @@ u32 SoundArchivePlayer::GetRequiredMemSize(const SoundArchive* pArchive) {
         size += ut::RoundUp(info.seqTrackCount * sizeof(detail::MmlSeqTrack), 4);
     }
 
-    size += (pArchive->detail_GetFileCount() *
-                 sizeof(SoundArchive::FilePos) +
-             7) &
-            ~3u;
+    // clang-format off
+    size += ut::RoundUp(
+        pArchive->detail_GetFileCount() * sizeof(File) + (sizeof(FileTable) - sizeof(File)), 4);
+    // clang-format on
 
     return size;
 }
@@ -1059,8 +1062,7 @@ SoundStartable::StartResult SoundArchivePlayer::PrepareStrmImpl(
     }
 
     ut::FileStream* pFileStream = mSoundArchive->detail_OpenFileStream(
-        pSndInfo->fileId,
-        reinterpret_cast<char*>(pSound) + 0xED0, // file stream buffer
+        pSndInfo->fileId, pSound->GetFileStreamBuffer(),
         pSound->GetFileStreamBufferSize());
 
     if (pFileStream == NULL) {

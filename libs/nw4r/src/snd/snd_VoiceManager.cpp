@@ -30,11 +30,11 @@ void VoiceManager::Setup(void* pBuffer, u32 size) {
     }
 
     u32 count = size / sizeof(Voice);
-    void* pPtr = pBuffer;
+    u8* pPtr = static_cast<u8*>(pBuffer);
 
     for (u32 i = 0; i < count; i++) {
         mFreeVoiceList.PushBack(new (pPtr) Voice());
-        pPtr = static_cast<u8*>(pPtr) + sizeof(Voice);
+        pPtr += sizeof(Voice);
     }
 
     mInitialized = true;

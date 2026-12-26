@@ -4,7 +4,7 @@
 namespace nw4r {
 namespace snd {
 
-FxDelay::FxDelay() {
+FxDelay::FxDelay() : mIsActive(false) {
     DelayParam param = {160.0f, 0.4f, 1.0f};
     SetParam(param);
 }
@@ -38,17 +38,17 @@ bool FxDelay::StartUp() {
     mImpl.RestoreAlloc(allocHook, freeHook);
 
     (void)AXFXDelayGetMemSize(&mAxfxParam); // debug leftover
-    mImpl.mIsActive = true;
+    mIsActive = true;
 
     return success;
 }
 
 void FxDelay::Shutdown() {
-    if (!mImpl.mIsActive) {
+    if (!mIsActive) {
         return;
     }
 
-    mImpl.mIsActive = false;
+    mIsActive = false;
 
     AXFXAllocHook allocHook;
     AXFXFreeHook freeHook;
@@ -71,7 +71,7 @@ bool FxDelay::SetParam(const DelayParam& rParam) {
     mAxfxParam.output[0] = mAxfxParam.output[1] = mAxfxParam.output[2] =
         ut::Clamp<u32>(100.0f * rParam.outGain, 0, 100);
 
-    if (!mImpl.mIsActive) {
+    if (!mIsActive) {
         return true;
     }
 

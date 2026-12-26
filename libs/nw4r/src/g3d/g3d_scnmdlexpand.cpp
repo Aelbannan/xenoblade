@@ -194,7 +194,7 @@ void ScnMdlExpand::G3dProc(u32 task, u32 param, void* pInfo) {
 
 ScnMdlExpand::~ScnMdlExpand() {
     if (mpScnMdl != NULL) {
-        mpScnMdl->G3dProc(0x10003, 0, this);
+        mpScnMdl->G3dProc(G3DPROC_DETACH_PARENT, 0, this);
     }
 }
 

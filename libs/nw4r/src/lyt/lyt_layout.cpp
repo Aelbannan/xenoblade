@@ -64,7 +64,7 @@ Layout::~Layout() {
 }
 
 bool Layout::Build(const void *lytResBuf, ResourceAccessor *pResAcsr) {
-    const res::BinaryFileHeader *pFileHead = (const res::BinaryFileHeader *)lytResBuf;
+    const res::BinaryFileHeader *pFileHead = static_cast<const res::BinaryFileHeader *>(lytResBuf);
     if (!detail::TestFileHeader(*pFileHead, 'RLYT')) {
         return false;
     }
@@ -84,17 +84,17 @@ bool Layout::Build(const void *lytResBuf, ResourceAccessor *pResAcsr) {
         switch (detail::GetSignatureInt(pDataBlockHead->kind)) {
             case 'lyt1': // Main Layout
             {
-                const res::Layout *pResLyt = (const res::Layout *)pDataBlockHead;
+                const res::Layout *pResLyt = reinterpret_cast<const res::Layout *>(pDataBlockHead);
                 mLayoutSize = pResLyt->layoutSize;
             } break;
             case 'txl1': // Texture List
-                resBlockSet.pTextureList = (const res::TextureList *)pDataBlockHead;
+                resBlockSet.pTextureList = reinterpret_cast<const res::TextureList *>(pDataBlockHead);
                 break;
             case 'fnl1': // Font List
-                resBlockSet.pFontList = (const res::FontList *)pDataBlockHead;
+                resBlockSet.pFontList = reinterpret_cast<const res::FontList *>(pDataBlockHead);
                 break;
             case 'mat1': // Material
-                resBlockSet.pMaterialList = (const res::MaterialList *)pDataBlockHead;
+                resBlockSet.pMaterialList = reinterpret_cast<const res::MaterialList *>(pDataBlockHead);
                 break;
             case 'wnd1': // Window
             case 'pan1': // Pane
@@ -114,7 +114,7 @@ bool Layout::Build(const void *lytResBuf, ResourceAccessor *pResAcsr) {
                 }
             } break;
             case 'usd1': // User Data
-                pLastPane->SetExtUserDataList((const ExtUserDataList *)pDataBlockHead);
+                pLastPane->SetExtUserDataList(reinterpret_cast<const ExtUserDataList *>(pDataBlockHead));
                 break;
             case 'pas1': // PaneChildren Start
                 pParentPane = pLastPane;
@@ -129,7 +129,7 @@ bool Layout::Build(const void *lytResBuf, ResourceAccessor *pResAcsr) {
                     mpGroupContainer = NewObj<GroupContainer>();
                 } else {
                     if (mpGroupContainer && groupNestLevel == 1) {
-                        Group *pGroup = NewObj<Group>((const res::Group *)pDataBlockHead, mpRootPane);
+                        Group *pGroup = NewObj<Group>(reinterpret_cast<const res::Group *>(pDataBlockHead), mpRootPane);
                         if (pGroup) {
                             mpGroupContainer->AppendGroup(pGroup);
                         }
@@ -294,23 +294,23 @@ Pane *Layout::BuildPaneObj(s32 kind, const void *dataPtr, const ResBlockSet &res
     // Probably some analysis depth as 3 break statements do it
     switch (kind) {
         case 'pan1': {
-            const res::Pane *pResPane = (const res::Pane *)dataPtr;
+            const res::Pane *pResPane = static_cast<const res::Pane *>(dataPtr);
             return NewObj<Pane>(pResPane);
         } break;
         case 'pic1': {
-            const res::Picture *pResPic = (const res::Picture *)dataPtr;
+            const res::Picture *pResPic = static_cast<const res::Picture *>(dataPtr);
             return NewObj<Picture>(pResPic, resBlockSet);
         } break;
         case 'txt1': {
-            const res::TextBox *pBlock = (const res::TextBox *)dataPtr;
+            const res::TextBox *pBlock = static_cast<const res::TextBox *>(dataPtr);
             return NewObj<TextBox>(pBlock, resBlockSet);
         } break;
         case 'wnd1': {
-            const res::Window *pBlock = (const res::Window *)dataPtr;
+            const res::Window *pBlock = static_cast<const res::Window *>(dataPtr);
             return NewObj<Window>(pBlock, resBlockSet);
         } break;
         case 'bnd1': {
-            const res::Bounding *pResBounding = (const res::Bounding *)dataPtr;
+            const res::Bounding *pResBounding = static_cast<const res::Bounding *>(dataPtr);
             return NewObj<Bounding>(pResBounding, resBlockSet);
         } break;
         default: return NULL;

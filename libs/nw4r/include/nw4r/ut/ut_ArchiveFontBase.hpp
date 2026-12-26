@@ -73,6 +73,8 @@ protected:
     };
 
 protected:
+    static const u16 SHEET_NOT_LOADED = 0xFFFF;
+
     static bool IncludeName(const char* pList, const char* pName);
     static bool IsValidResource(const void* pResource, u32 size);
 
@@ -106,7 +108,7 @@ protected:
 
 private:
     // Per sheet: number to subtract from a glyph index to skip the sheets that
-    // were not loaded, 0xFFFF if the sheet itself was not loaded
+    // were not loaded, SHEET_NOT_LOADED if the sheet itself was not loaded
     u16* mAdjustTable; // at 0x1C
 };
 

@@ -338,11 +338,10 @@ bool AnmObjMatClrRes::Bind(ResMdl mdl) {
 
     for (u16 i = 0; i < numMat; i++) {
         const ResAnmClrMatData* pData = mRes.GetMatAnm(i);
-        const char* pName = reinterpret_cast<const char*>(
-            static_cast<ptrdiff_t>(pData->name) +
-            reinterpret_cast<ptrdiff_t>(pData));
 
-        ResName name(reinterpret_cast<const ResNameData*>(pName - sizeof(u32)));
+        // The offset leads to the text, its length stands 4 bytes before.
+        ResName name(ut::AddOffsetToPtr(pData, pData->name - 4));
+
         ResMat mat = mdl.GetResMat(name);
 
         if (mat.IsValid()) {
@@ -372,7 +371,7 @@ const ClrAnmResult* AnmObjMatClrRes::GetResult(ClrAnmResult* pResult,
     return pResult;
 }
 
-void AnmObjMatClrRes::G3dProc(u32 task, u32 arg, void* pArg) {
+void AnmObjMatClrRes::G3dProc(u32 task, u32 param, void* pInfo) {
     switch (task) {
     case G3DPROC_UPDATEFRAME:
         UpdateFrame();
@@ -381,7 +380,7 @@ void AnmObjMatClrRes::G3dProc(u32 task, u32 arg, void* pArg) {
         SetParent(NULL);
         break;
     case G3DPROC_ATTACH_PARENT:
-        SetParent(static_cast<G3dObj*>(pArg));
+        SetParent(static_cast<G3dObj*>(pInfo));
         break;
     default:
         break;

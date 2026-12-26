@@ -22,11 +22,12 @@ void SoundSystem::InitSoundSystem(s32 soundThreadPriority,
                                   s32 dvdThreadPriority) {
     SoundSystemParam param;
     param.soundThreadPriority = soundThreadPriority;
-    param.soundThreadStackSize = 0x4000;
+    param.soundThreadStackSize = DEFAULT_SOUND_THREAD_STACK_SIZE;
     param.dvdThreadPriority = dvdThreadPriority;
-    param.dvdThreadStackSize = 0x4000;
+    param.dvdThreadStackSize = DEFAULT_DVD_THREAD_STACK_SIZE;
     static __declspec(align(32)) char defaultSoundSystemWork[0x16E00];
-    InitSoundSystem(param, defaultSoundSystemWork, 0x16E00);
+    InitSoundSystem(param, defaultSoundSystemWork,
+                    sizeof(defaultSoundSystemWork));
 }
 
 void SoundSystem::InitSoundSystem(const SoundSystemParam& rParam, void* pWork,

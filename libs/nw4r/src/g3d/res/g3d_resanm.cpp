@@ -98,21 +98,16 @@ u32 GetResColorAnmResult(const ResColorAnmFramesData* pData, f32 frame) {
         return pColorArray[intFrame];
     }
 
-    GXColor left;
-    GXColor right;
-    *reinterpret_cast<u32*>(&left) = pColorArray[intFrame];
-    *reinterpret_cast<u32*>(&right) = pColorArray[intFrame + 1];
+    ut::Color left(pColorArray[intFrame]);
+    ut::Color right(pColorArray[intFrame + 1]);
 
     f32 biasedRatio = 32768.0f * frac32;
     s16 fpRatio = math::F32ToS16(biasedRatio);
 
-    GXColor result;
-    result.r = LinearInterpColorElem(left.r, right.r, fpRatio);
-    result.g = LinearInterpColorElem(left.g, right.g, fpRatio);
-    result.b = LinearInterpColorElem(left.b, right.b, fpRatio);
-    result.a = LinearInterpColorElem(left.a, right.a, fpRatio);
-
-    return *reinterpret_cast<u32*>(&result);
+    return ut::Color(LinearInterpColorElem(left.r, right.r, fpRatio),
+                     LinearInterpColorElem(left.g, right.g, fpRatio),
+                     LinearInterpColorElem(left.b, right.b, fpRatio),
+                     LinearInterpColorElem(left.a, right.a, fpRatio));
 }
 
 } // namespace detail

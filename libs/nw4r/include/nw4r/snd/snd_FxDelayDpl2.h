@@ -50,21 +50,14 @@ public:
     void OnChangeOutputMode();
 
 private:
-    // Work-buffer memory state, kept flat so the param mirrors at +0x1C can
-    // overlap where a nested AxfxImpl would place mIsActive.
     bool mIsActive;  // at 0xC
     int mOutputMode; // at 0x10
-    MEMiHeapHead* mHeap; // at 0x14
-    u32 mAllocCount;     // at 0x18
+    detail::AxfxImpl mImpl; // at 0x14
 
     detail::FxDelayParam mParam; // at 0x1C
 
     AXFX_DELAY_EXP mDelayExp;       // at 0x30
     AXFX_DELAY_EXP_DPL2 mDelayExpDpl2; // at 0x88
-
-    detail::AxfxImpl* GetAxfxImpl() {
-        return reinterpret_cast<detail::AxfxImpl*>(&mHeap);
-    }
 };
 
 } // namespace snd

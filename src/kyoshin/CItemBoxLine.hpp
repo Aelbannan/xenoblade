@@ -4,7 +4,7 @@
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CSysWin.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CColorS10.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/CNumSelect.hpp"
 #include "monolib/work/IWorkEvent.hpp"

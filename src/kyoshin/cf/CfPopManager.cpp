@@ -42,7 +42,6 @@ using cf::CfPartyInfo;
 using cf::CfPartyInfoSortKey;
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/menu/CMenuLvUp.hpp"
 
 // The enemies of the point come back after the respawn time of the map, in minutes.
 void CfPopPoint::startRespawnTimer() {

@@ -208,7 +208,7 @@ Fix semantics/types first, then expression order with normal C++ (named locals/h
 - unwanted inlining of a same-TU helper: `noinline` / `never_inline` / `DECOMP_DONT_INLINE` /
   `dont_inline` / `auto_inline off` are **hard faithfulness smells**. Find why retail didn't inline,
   checking unit flags first:
-  - `-inline noauto` — the most common real cause (CfRes, CfGameManager, LODMemMan, EffectScene…);
+  - `-inline noauto` — the most common real cause (CfRes, CfGameManager, LODMemMan, EffectNode…);
     helpers retail *does* fold then need an explicit `inline` keyword;
   - wrong opt level: some retail kyoshin TUs are `-O4,s` (per-function `#pragma optimize_for_size`
     toggles are the tell) — but `-O4,s` on a speed TU costs badly (CfRes 211 → 141), so measure;

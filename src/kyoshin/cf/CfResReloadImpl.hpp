@@ -17,10 +17,8 @@
 #include "kyoshin/cf/CfResImpl.hpp"
 
 #include <nw4r/snd/snd_BasicSound.h>
-
-namespace cf { class IResInfo; }
-class CScnItemAnim;
-namespace cf { class CfObjectModel; }
+#include "kyoshin/cf/CMcaFile.hpp"
+#include "kyoshin/CMapSounds.hpp"
 
 namespace cf {
 
@@ -86,11 +84,5 @@ typedef void (cf::CfResReloadImpl::*CfResReloadImplPMF)();
 
 namespace cf { class CfObjectMove; }
 
-namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
-#include "kyoshin/cf/CMcaFile.hpp"
-class CScn;
 void CfRes_stub_63990();
 // startAct is owned by kyoshin/cf/object/CfObjectMove.hpp.
-
-
-#include "kyoshin/CtrlWork.hpp"

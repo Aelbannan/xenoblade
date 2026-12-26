@@ -2,7 +2,6 @@
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/scn/CScn.hpp"
-#include "monolib/scn/CScn.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -11,7 +10,7 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 
 cf::CArtsComboTimer::CArtsComboTimer() {
     mCount = 0;

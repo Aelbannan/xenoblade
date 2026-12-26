@@ -2,10 +2,25 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/CModelDisp.hpp"
+#include "kyoshin/ResToken.hpp"
+#include <stdio.h>
+#include "kyoshin/CPartyMemBudget.hpp"
+#include "monolib/core/CSchedule.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
+#include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
+#include "monolib/scn/CScnItemCamera.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "libs/monolib/src/scn/CScnItemAnim.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/menu/parts/CModelDispEquip.hpp"
+#include <cstdlib>
+#include "kyoshin/cf/CMcaFile.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 
 CModelDisp::CModelDisp(CScn* scene) : mScene(scene) {

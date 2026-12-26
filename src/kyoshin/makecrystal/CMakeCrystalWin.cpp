@@ -3,6 +3,8 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/makecrystal/CMakeCrystalWin.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "kyoshin/CTaskGame.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include <revolution/gx/GXPixel.h>
 #include "kyoshin/CTitleAHelp.hpp"

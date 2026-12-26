@@ -164,8 +164,6 @@ public:
 } // namespace cf
 
 
-namespace cf { struct CfSpawnPose; }
-
 
 
 

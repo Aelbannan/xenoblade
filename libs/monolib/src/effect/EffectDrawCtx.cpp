@@ -1,5 +1,5 @@
 // Effect draw context (CDrawCtx): renders into a texture-work buffer sized to the
-// view rect (used by CLytBind.cpp and GradBands.cpp).
+// view rect (used by CLytBind.cpp and ViewBands.cpp).
 
 #include <types.h>
 #include <revolution/gx.h>

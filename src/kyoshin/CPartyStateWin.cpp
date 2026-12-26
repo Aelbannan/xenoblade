@@ -20,14 +20,12 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
-#include "monolib/util/MemManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/core/CProc.hpp"
-#include <revolution/GX.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/MenuUtil.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"

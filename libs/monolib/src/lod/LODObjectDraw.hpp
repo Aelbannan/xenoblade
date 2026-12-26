@@ -5,9 +5,7 @@
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include <nw4r/g3d/res/g3d_resmat.h>
 #include "monolib/math/CCol4.hpp"
-#include "monolib/math/CMat34.hpp"
 #include <revolution/MTX.h>
-#include <nw4r/g3d/res/g3d_resfile.h>
 #include "nw4r/math/math_types.h"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CVec4.hpp"

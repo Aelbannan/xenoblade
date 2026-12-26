@@ -14,6 +14,7 @@
 #include "monolib/math/CAttrTransform.hpp"
 #include "monolib/math/CQuat.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "kyoshin/cf/CtrlMoveBase.hpp"
 
 class CActParamAnim;
 class CActInput; // input/controller object driving the anim (mInput)
@@ -30,7 +31,6 @@ class CScnItemModel;
 inline f32 framesToSeconds(f32 frames) { return frames * CDeviceVI::getSecPerFrame(); }
 
 // addStream: C++ helper (kyoshin/action/CActParamData.hpp).
-#include "kyoshin/cf/CtrlMoveBase.hpp"
 
 // The interface that receives a shift of the position. The name is retail's (RTTI); its members are not known, only the
 // destructor is assumed.

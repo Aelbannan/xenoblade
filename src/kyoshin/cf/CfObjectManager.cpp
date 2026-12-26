@@ -17,7 +17,7 @@
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/IUIWindow.hpp"
-#include "monolib/effect/EffectScene.hpp"
+#include "monolib/effect/EffectNode.hpp"
 
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfHikariItemManager.hpp"
@@ -35,7 +35,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "monolib/math/MathConstants.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include <kyoshin/cf/CfGameManager.hpp>

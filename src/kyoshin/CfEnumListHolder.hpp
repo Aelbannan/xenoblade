@@ -1,7 +1,7 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 
 // A list of objects from the pool of CTaskGame, given back by the destructor.
 class CfEnumListHolder {

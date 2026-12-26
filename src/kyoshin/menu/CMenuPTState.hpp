@@ -2,7 +2,6 @@
 
 #include <types.h>
 
-namespace cf { class CfObjectMove; }
 #include <monolib/work/CProcess.hpp>
 #include <monolib/scn/IScnRender.hpp>
 #include "kyoshin/IUICf.hpp"

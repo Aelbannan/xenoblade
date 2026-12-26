@@ -1,5 +1,5 @@
 #pragma once
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include <types.h>
@@ -17,6 +17,7 @@
 #include "kyoshin/IUIWindow.hpp"
 
 #include "monolib/scn/CScn.hpp"
+#include "kyoshin/CTaskGame.hpp"
 
 // +0x90 Term destroys it; nothing else of it is known.
 class CQuestWinRes {
@@ -82,12 +83,7 @@ public:
 
 extern u32 gQuestWindowRefCount;
 
-#include "kyoshin/cf/CfGameManagerData.hpp"
-
 struct CTagProcessor;
-#include "kyoshin/KyoshinHeap.hpp"
-
-#include "kyoshin/CTaskGame.hpp"
 
 extern CQuestWindow* spQuestWindow;
 

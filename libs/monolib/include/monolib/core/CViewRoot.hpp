@@ -8,8 +8,6 @@
 
 class CProc;
 class CView;
-class CDesktop;
-class CViewFrame;
 
 // name-guess: CViewRootPool. Fixed 32-entry stack of areas on the screen (same
 // layout as CMsgParamRing: inline storage, array pointer, front, size,

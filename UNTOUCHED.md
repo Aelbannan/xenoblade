@@ -232,7 +232,7 @@ Generated from target registry.
 
 - src/kyoshin/cf/object/CfObjectPoint.cpp
 
-- src/kyoshin/BattleGaugeTierVoiceGate.cpp
+- src/kyoshin/cf/voice/cvsys/TpVoice.cpp
 
 - src/kyoshin/help/CHelp_ArtsAttack.cpp
 

@@ -5,7 +5,6 @@
 #include "kyoshin/cf/CfSpawnPose.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "monolib/coli/ColiShape.hpp"
-#include "kyoshin/cf/CBattleManager.hpp"
 
 #include "kyoshin/cf/CtrlMovePC.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"

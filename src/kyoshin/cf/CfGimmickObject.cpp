@@ -17,7 +17,7 @@ static float delta = 0.0f;
 #include "monolib/scn/CScnColiHandle.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 
 // State functions and column names; the digits in the names are replaced before use. They stand in front of the code,

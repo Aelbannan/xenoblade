@@ -1,10 +1,11 @@
 #pragma once
 
 #include <types.h>
-#include <monolib/coli/coli_types.hpp>
 #include <nw4r/math.h>
 #include <monolib/math/CVec3.hpp>
 #include <revolution/mtx/mtx.h>
+
+namespace ml { namespace coli { struct CColiObject; } }
 
 struct CColiProcTarget;
 class CColiProc;

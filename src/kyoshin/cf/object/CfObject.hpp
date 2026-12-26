@@ -14,7 +14,6 @@ extern f32 gObjectMoveRateScale;
 
 namespace cf {
 
-    class CfObjectModel;
     class CfObjectImpl;
 
     //size: 0x90
@@ -358,7 +357,6 @@ namespace cf {
         u16 mUpdateStep; // 0x8E row of sUpdateFuncs that update calls (maps and effects)
     };
 
-    class CfObjectModel;
 }
 
 namespace cf {

@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/CQuestWindow.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/MenuUtil.hpp"
@@ -453,7 +453,7 @@ void CQuestWindow::close() {
             if (cf::CfGameManager::isCharJoined(i) ||
                 (i == cf::CHARA_DUNBAN && obj->getWeaponType() != 0)) {
                 int v = 0x64;
-                obj->mStatusTable.ApplyBonusPercent(cf::SKILL_QUEST_EXP_UP, v);
+                obj->mSkillTable.ApplyBonusPercent(cf::SKILL_QUEST_EXP_UP, v);
                 obj->gainExpApSp(ml::math::round((f32)(mRewardExp * v) * 0.01f), 0, 0);
             }
         }

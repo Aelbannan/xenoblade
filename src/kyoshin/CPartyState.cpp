@@ -462,7 +462,7 @@ void CPartyState::refreshMembers() {
                 pane->SetVisible(false);
             } else {
                 pane->SetVisible(true);
-                sprintf(pcPaneName, "mf20_skl01_pc%02dcat%02d.tpl", member, entry->mStatusTable.mActiveSlot + 1);
+                sprintf(pcPaneName, "mf20_skl01_pc%02dcat%02d.tpl", member, entry->mSkillTable.mActiveSlot + 1);
                 TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, pcPaneName, nullptr));
                 if (tex != nullptr) {
                     sprintf(pcPaneName, "pic_sklcat%02d", i + 1);
@@ -526,7 +526,7 @@ void CPartyState::refreshPlayTime() {
 // Length of the skill gauge of a member: its skill points as a share of the cost of the next skill.
 void CPartyState::setSkillGauge(u16 pcId, const char* paneName) {
     cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(pcId);
-    cf::CActorParamStatusTable* table = &data->mStatusTable;
+    cf::CActorParamSkillTable* table = &data->mSkillTable;
     u32 required = 0;
     u8 slot = table->mActiveSlot;
     s32 cur = table->getSp(slot);

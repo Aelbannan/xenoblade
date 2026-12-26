@@ -1,7 +1,5 @@
 #pragma once
 
-namespace cf { class CfObjectMove; }
-
 #include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
 #include <types.h>
@@ -94,5 +92,4 @@ public:
 } // namespace cf
 
 
-class CScn;
 extern f32 cfCamWaterMargin;

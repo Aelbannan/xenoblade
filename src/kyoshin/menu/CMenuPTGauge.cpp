@@ -15,7 +15,6 @@
 #include <revolution/GX.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-#include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include "kyoshin/CUICfManager.hpp"
 

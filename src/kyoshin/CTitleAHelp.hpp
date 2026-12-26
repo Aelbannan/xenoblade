@@ -7,6 +7,7 @@
 #include "revolution/gx/GXTypes.h"
 
 #include <nw4r/lyt.h>
+#include "kyoshin/CColorS10.hpp"
 
 // The bar with the title of a menu and the help for its buttons.
 class CTitleAHelp : public IWorkEvent {
@@ -61,5 +62,3 @@ public:
         TITLE_HELP_OUT = 5
     };
 };
-
-#include "kyoshin/CItemBoxGrid_Color.hpp"

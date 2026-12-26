@@ -5,7 +5,7 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/OrderConfigVoice.hpp"  // findObjectById imports
+#include "kyoshin/cf/voice/cvsys/EncounterVoice.hpp"  // findObjectById imports
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::testGameFlags (static member)
 #include "kyoshin/cf/CfGameManagerData.hpp"
 

@@ -9,6 +9,7 @@
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CPassiveSkill.hpp"
 #include <nw4r/lyt.h>
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 class CScn;
 class CMenuPassiveSkill;
@@ -52,9 +53,3 @@ public:
         PASSIVE_SKILL_MENU_STATE_CLOSED = 4
     };
 };
-
-#include "kyoshin/MenuUtil.hpp"
-
-
-
-#include "kyoshin/cf/CfGameManagerData.hpp"

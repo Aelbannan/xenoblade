@@ -11,9 +11,6 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/coli/ColiShape.hpp"
 
-class CScn;
-class CView;
-
 ml::CVec3 randomAngleOffset(int seed) {
     // Quarter turns, taken in rotation so that successive points spread around the circle.
     static u8 quarter;

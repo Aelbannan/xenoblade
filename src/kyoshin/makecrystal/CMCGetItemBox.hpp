@@ -11,6 +11,8 @@
 #include "monolib/util/FixStr.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/cf/CItemImpl.hpp"
+#include "kyoshin/cf/CItem.hpp"
 
 struct CTagProcessor;
 
@@ -56,9 +58,6 @@ struct CMCGetItemList {
     CItemData* mItems;              // 0x1D0
     u8 mItemCount;                  // 0x1D4
 };
-
-#include "kyoshin/cf/CItemImpl.hpp"
-#include "kyoshin/plugin/ocBdat.hpp"
 
 // The list of the gems or crystals gained in the crystal menu, with the details of the item under
 // the cursor and a button that takes them all.
@@ -145,10 +144,6 @@ public:
     CMCGetItemList mList;                               // 0x314
 };
 
-#include "kyoshin/cf/CItemImpl.hpp"
-#include "kyoshin/plugin/ocBdat.hpp"
-
-#include "kyoshin/cf/CItem.hpp"
 // Item and message tables of the menu.
 extern BdatHeader* sItemMesATable;
 extern BdatHeader* sItemMesBTable;

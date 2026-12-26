@@ -12,12 +12,18 @@
 #include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-#include "kyoshin/cfsys/CfObjectImplWalker.hpp"
+#include "kyoshin/cf/CfAward.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
+#include "kyoshin/menu/CMenuKizunagram.hpp"
+#include "kyoshin/CTaskGameEff.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/CUICfManager.hpp"
+#include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
 #include "kyoshin/cf/CtrlBase.hpp"
 #include "kyoshin/cf/CtrlNpc.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
@@ -30,14 +36,12 @@
 #include "kyoshin/CQuestWindow.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
-#include "kyoshin/menu/CMenuKizunagram.hpp"
 #include "kyoshin/menu/CMenuQstCnt.hpp"
 #include "kyoshin/menu/CMenuQuestLog.hpp"
 #include "kyoshin/menu/CMenuTutorialList.hpp"
-#include "kyoshin/CUICfManager.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 #include "kyoshin/menu/CMenuBattleDamage.hpp"
 #include "kyoshin/menu/CMenuItemExchange.hpp"
 #include "kyoshin/menu/CMenuUpdate.hpp"
@@ -875,7 +879,7 @@ void cf::CfObjectImplWalker::startExchangeTalk() {
         int* base = CtrlObjectParamWork::getSlots()->ids.all;
         for (int j = 0; j < 9; j++) {
             if (base[j] != 0 &&
-                CtrlObjectParamWork::getCharEntry((u16)base[j])->mStatusTable
+                CtrlObjectParamWork::getCharEntry((u16)base[j])->mSkillTable
                     .TestBit(cf::SKILL_EXCHANGE_VALUE_UP) != 0) {
                 found = 1;
             }
@@ -1153,14 +1157,14 @@ void cf::CfObjectImplWalker::onZealSuccess(u32 result) {
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* rec = getObjectActor(
             holder.get()->getObjectAt((int)i));
-        if (rec->getStatusTable() == nullptr) continue;
+        if (rec->getSkillTable() == nullptr) continue;
 
         s32 effectValue;
         s32 chance;
         f32 effectTime;
         cf::CBattleStateEntry spawn;
-        // getStatusTable() is called again for every query.
-        cf::CActorParamStatusTable* sub = rec->getStatusTable();
+        // getSkillTable() is called again for every query.
+        cf::CActorParamSkillTable* sub = rec->getSkillTable();
         // The two for the resistances have a chance to work, the others always do. Each goes to the whole party.
         if (sub->QuerySumMaxFloat(cf::SKILL_PARTY_PHYS_RESIST_UP_ON_PRESS, &effectValue, &chance, &effectTime) &&
             (s32)ml::math::mtRand(100) < chance) {
@@ -1175,7 +1179,7 @@ void cf::CfObjectImplWalker::onZealSuccess(u32 result) {
                     cf::SKILL_PARTY_PHYS_RESIST_UP_ON_PRESS);
             }
         }
-        sub = rec->getStatusTable();
+        sub = rec->getSkillTable();
         if (sub->QuerySumMaxFloat(cf::SKILL_PARTY_ETHER_RESIST_UP_ON_PRESS, &effectValue, &chance, &effectTime) &&
             (s32)ml::math::mtRand(100) < chance) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
@@ -1189,7 +1193,7 @@ void cf::CfObjectImplWalker::onZealSuccess(u32 result) {
                     cf::SKILL_PARTY_ETHER_RESIST_UP_ON_PRESS);
             }
         }
-        sub = rec->getStatusTable();
+        sub = rec->getSkillTable();
         if (sub->QuerySumFloat(cf::SKILL_PARTY_ATTACK_SPEED_UP_ON_PRESS, &effectValue, &effectTime)) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
             spawn.mId = cf::BATTLE_STATUS_ATTACK_SPEED_UP;
@@ -1202,7 +1206,7 @@ void cf::CfObjectImplWalker::onZealSuccess(u32 result) {
                     cf::SKILL_PARTY_ATTACK_SPEED_UP_ON_PRESS);
             }
         }
-        sub = rec->getStatusTable();
+        sub = rec->getSkillTable();
         if (sub->GetSum(cf::SKILL_PARTY_TENSION_ON_PRESS, &effectValue)) {
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(

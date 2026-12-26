@@ -8,6 +8,12 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/IUICf.hpp"
 #include "kyoshin/MenuUtil.hpp"
+#include "monolib/scn/IScnRender.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
+#include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/CScriptObjectTable.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -17,10 +23,6 @@ class Layout;
 class Pane;
 }
 }
-
-#include "monolib/scn/IScnRender.hpp"
-
-#include "monolib/scn/CScn.hpp"
 
 // Clock frame step/base (defined in CMiniMap.cpp).
 extern float sClockFrameStep;
@@ -32,13 +34,6 @@ struct BdatHeader;
 extern BdatHeader* spMiniMapBdat;   // current map's floor table ("minimaplist%04d")
 // Per-map marker list names.
 extern const char* sMiniMapMarkerListNames[];
-
-#include "kyoshin/CTaskGame.hpp"
-
-#include "kyoshin/CGimmickGlobal.hpp"
-#include "kyoshin/CUICfManager.hpp"
-
-#include "kyoshin/CArtsSelectContainer.hpp"
 
 class CMMClock : public IWorkEvent {
 public:
@@ -238,4 +233,3 @@ public:
 
     u8 mDisplayState;             // 0x8D4 - name-guess: a DisplayState
 };
-

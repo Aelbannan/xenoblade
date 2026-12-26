@@ -6,7 +6,7 @@
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
 #include <math.h>
-#include "monolib/effect/EffectScene.hpp"
+#include "monolib/effect/EffectNode.hpp"
 #include "monolib/effect/EffectDrawCtx.hpp"
 #include "monolib/effect/CERand.hpp"
 #include "monolib/math/CVec3.hpp"

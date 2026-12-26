@@ -12,7 +12,7 @@
 #include "monolib/core/CEffectPool.hpp"
 #include "monolib/effect/CERand.hpp"
 
-#include "monolib/effect/EffectScene.hpp"
+#include "monolib/effect/EffectNode.hpp"
 #include "libs/monolib/src/effect/CETrailLight.hpp"
 #include "monolib/core/TexMtxSrc.hpp"
 #include <revolution/MTX.h>

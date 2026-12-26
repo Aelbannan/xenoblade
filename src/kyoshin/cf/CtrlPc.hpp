@@ -1,6 +1,9 @@
 #pragma once
 #include <types.h>
-#include "kyoshin/cf/CtrlPlayerObj.hpp"
+#include "kyoshin/menu/CMenuZeal.hpp"
+#include "kyoshin/cf/CtrlMoveBase.hpp"
+#include "kyoshin/cf/voice/CCharVoice.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CtrlAct.hpp"
 #include "kyoshin/cf/CtrlMovePC.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"

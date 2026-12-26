@@ -3,7 +3,7 @@
 #include <types.h>
 
 // Counts what the player does for the play awards (JNL_playaward), and earns them. name-guess: all names.
-namespace cf { class CfObjectActor; class CActorParam; class CActorParamStatusTable; struct CActorMove; }
+namespace cf { class CfObjectActor; class CActorParam; class CActorParamSkillTable; struct CActorMove; }
 
 u32 addAwardProgress(u32 id, u32 amount);
 void raiseAward(u32 id);
@@ -27,5 +27,5 @@ void countSuddenCommu();
 
 // AwardLevel.cpp
 void countVisionChange(s32 change);
-void awardLinkedSkillFromAll(cf::CActorParamStatusTable* table);
+void awardLinkedSkillFromAll(cf::CActorParamSkillTable* table);
 void awardFullSkillTrees();

@@ -14,6 +14,8 @@
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/CTaskGame.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -156,11 +158,4 @@ extern CMenuGetItemColor gItemMultiGemSlotMarkWhite;
 extern CMenuGetItemColor gItemMultiFixedGemMarkBlack;
 extern CMenuGetItemColor gItemMultiFixedGemMarkWhite;
 
-#include "kyoshin/cf/CfGameManagerData.hpp"
-
-#include "kyoshin/CTaskGame.hpp"
-
-namespace cf { class CfObject; }
-
 class CProcess;
-

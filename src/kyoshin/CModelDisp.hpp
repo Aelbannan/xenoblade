@@ -8,7 +8,7 @@ namespace cf {
 class CfObjectPc;
 }
 
-// The shown model of a party member, with the same start as CActParamHolder in menu/parts/CModelDispEquipClass.hpp.
+// The shown model of a party member, with the same start as CActParamHolder in menu/parts/CModelDispEquip.hpp.
 // name-guess: CModelDispSub
 struct CModelDispSub {
     CScnItemModel* mModel;               // 0x00

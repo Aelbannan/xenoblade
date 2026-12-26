@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 class CScn;
 
@@ -41,5 +42,3 @@ public:
 };
 
 } // namespace cf
-
-#include "kyoshin/cf/CfGameFlag.hpp"

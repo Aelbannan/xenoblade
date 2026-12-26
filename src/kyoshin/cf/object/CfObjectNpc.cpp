@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfResPcImpl.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"
-#include "kyoshin/cf/CVisionSub.hpp"
+#include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include <string.h>
 #include "kyoshin/cf/CfGameManager.hpp"

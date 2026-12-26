@@ -12,8 +12,6 @@
 #include "monolib/scn/IScnRender.hpp"
 #include <revolution/MEM.h>
 
-class CScnFogMan;
-class CScnLightMan;
 class CScnBloomView;
 class CScnItemModel;
 class CScnItemModelNw4r;

@@ -7,7 +7,7 @@
 #include "kyoshin/cf/chain/CChainActorPc.hpp"
 #include "kyoshin/cf/chain/CChainMember.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 
 namespace cf {
     // name-guess: clears a battle status on every member that has it.
@@ -25,8 +25,8 @@ namespace cf {
     inline bool CChainActorPc::isChainableWith(CfObjectActor* obj) { return (obj->mKindFlags & cf::CfObject::KIND_PC) != 0; }
 
     inline float getSkillRate(CfObjectActor* obj, int id) {
-        if (obj->getStatusTable() != nullptr) {
-            return 0.01f * (float)obj->getStatusTable()->SumValues(id);
+        if (obj->getSkillTable() != nullptr) {
+            return 0.01f * (float)obj->getSkillTable()->SumValues(id);
         }
         return 0.0f;
     }

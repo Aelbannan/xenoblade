@@ -26,7 +26,7 @@ compiler is not matched.
 ## Use
 
     # open functions of one unit; -s PREFIX shows one function, -s '' shows all, matched ones included
-    .venv/bin/python3 tools/coop/iro_forced.py unit monolib/src/effect/EffectScene
+    .venv/bin/python3 tools/coop/iro_forced.py unit monolib/src/effect/EffectNode
 
     # open functions of all incomplete units below the paths; prints only the disagreements (--all: everything)
     nice -n 15 .venv/bin/python3 tools/coop/iro_forced.py scan kyoshin monolib -j 3

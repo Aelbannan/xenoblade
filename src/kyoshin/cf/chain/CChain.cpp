@@ -1,8 +1,7 @@
 #include "kyoshin/action/CActParamAnim.hpp"
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"

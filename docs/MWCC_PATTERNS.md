@@ -235,7 +235,7 @@ The most valuable future feature is not a generic chatbot over the file. It is a
 - Compare:   `-f <symbol> --diff variant.txt [--with NAME]` compiles the unit as it is and with a variant (format of `variants.py`, headers too, or a whole source file) and compares the IR pass by pass. It names the first pass after which they differ, every pass that changes the difference, and whether they are equal at the end; add `--phase <pass>` for that pass alone with the reports that differ. Different sources mostly differ in the first dump already; then the line "First pass that changes the difference" is the interesting one. Equal at the end means that the frontend optimizer is not what separates the two.
 - Limits:    the listing prints no types, no const, floats with six digits, and not the order in which locals were declared. Two versions with equal IR text can still compile differently. "(optimizer off)" in `--list` marks functions IRO skipped (`docs/iro_forced_compilers.md`).
 - Reading:   each IR line is `index: OP operand-indexes <flags>`; operands point at earlier lines. `EINDIRECT n` is a load through node n, so `3: Operand this` / `4: EINDIRECT 3` / `5: Operand 528` / `6: EADD 4 5` / `7: EINDIRECT 6` is the load of `this->field_0x210`. `EASS` is an assignment, `IfNot` a branch. In the CSE view, a node listed in "Replacing common sub at N" was replaced by an earlier temporary, meaning the value was reused instead of recomputed. Compare a reload retail has against that list. To find *why* the optimizer did something, read the matching pass in mwcc-tools `gc2/src/optimizer/` (GC 2.x source; Wii-specific code is under `VERSION_WII_1_0RC1`). The GC 2.7 oracle is not a substitute: its IRO differs here.
-- Confidence: repo_proven. Whole objects of the patched and the stock compiler are identical for 27 Wii/1.3 and 8 Wii/1.1 units from 736 B to 199 KB; the log lists their functions in the order of the object. The 12 functions without passes in `EffectScene` are the 12 that `iro_forced.py` finds with the optimizer off. Checked against the code of matched functions: `CFileHandle::call` (CSE replaces the repeated reads of `*(this + 48)` and `*(this + 52)`, and the object has one `lwz` for each pair; `*(this + 40)` is not on the list, a call stands in between, and the object loads it twice), `CActorParam::clearAllHate` (loop over 8 unrolled; the last dump has the 40 stores of the object in the same order), `CMenuEnemyState::scalePaneWidths` (an added unused local is removed by `IRO_DeadStore`; the code stays the same).
+- Confidence: repo_proven. Whole objects of the patched and the stock compiler are identical for 27 Wii/1.3 and 8 Wii/1.1 units from 736 B to 199 KB; the log lists their functions in the order of the object. The 12 functions without passes in `EffectNode` are the 12 that `iro_forced.py` finds with the optimizer off. Checked against the code of matched functions: `CFileHandle::call` (CSE replaces the repeated reads of `*(this + 48)` and `*(this + 52)`, and the object has one `lwz` for each pair; `*(this + 40)` is not on the list, a call stands in between, and the object loads it twice), `CActorParam::clearAllHate` (loop over 8 unrolled; the last dump has the 40 stores of the object in the same order), `CMenuEnemyState::scalePaneWidths` (an added unused local is removed by `IRO_DeadStore`; the code stays the same).
 
 ### What the dump showed (Wii/1.3, rules for reading a residual)
 
@@ -251,7 +251,7 @@ The most valuable future feature is not a generic chatbot over the file. It is a
 - Symptom:   lone `fcmpu cr0, fK, fV` (decomp: constant first) vs retail `fcmpu cr0, fV, fK` (value first) on a compare against 0.0; everything else identical. Source and operand order do not move it (`x != 0.0f`, `0.0f != x`, named temps all give the constant first).
 - Cause:     an explicit `!= 0.0f` comparison is canonicalized with the literal as the first fcmpu operand. Using the float itself as the condition (implicit float→bool) emits `fcmpu value, 0.0` instead.
 - Fix:       write `return best;` in a `bool` function, or `|| entry->unk20)` / `if (x)`, in place of `!= 0.0f`. Also replaces an `extern const float lbl_...` zero used only for the compare.
-- Result:    FULL_MATCH: CActorParamStatusTable IdTable_QuerySumFloat, IdTable_QuerySumMaxFloat; CActorParam CActorParam_refreshBattleStatus.
+- Result:    FULL_MATCH: CActorParamSkillTable IdTable_QuerySumFloat, IdTable_QuerySumMaxFloat; CActorParam CActorParam_refreshBattleStatus.
 - Confidence: repo_proven
 - Applies to/a.k.a.: `mfcr; rlwinm 3; xori 1` bool returns, `bc 12,2` skip-on-zero float guards.
 
@@ -651,7 +651,7 @@ Together these shapes reach 98.8% CODE_MATCH, exact `0x650` size, zero structura
 | Struct offset off by 4/8 | Missing pad or wrong base layout | Fix header layout before tuning C++ |
 | Bitfield `extrwi` pos off by 2 (e.g. bit 19 vs 17) | Adjacent bitfields swapped in MWCC MSB-first layout | Reorder fields in the bitfield struct to match retail extract (nw4r `TexMap::mBits`: `paletteFormat` before `anisotropy`) |
 | `unk64`-style flag test: retail `rlwinm. r0,r0,0,28,28` but decomp `rlwinm.,0,27,27` (or branch direction inverted) | **PPC bit numbering is MSB-first**: `rlwinm mb=m,me=m` masks PPC bit `m` whose *value* is `0x80000000>>m` (PPC bit 0 = MSB/0x80000000, PPC bit 31 = LSB/0x1). A C source `(x & 0x8)` maps to PPC bit 28, while `(x >> 30)&1` extracts C-bit 30 = PPC bit 1 (value 0x40000000). Decomp agents repeatedly confused the two (wrote `>> 30` for the value-0x2 flag). Bit-test polarity also flips: retail `beq skip` (continue when bit set) vs `bne skip` (continue when clear) means the ternary is `(flag) ? 1 : 2` not `? 2 : 1` | Translate `extrwi rD,rS,1,b` → `(x >> (31-b)) & 1`; `rlwinm. rD,rS,0,m,m` (test) → `x & (0x80000000>>m)`. Match the exact `beq`/`bne` skip direction (it encodes true/false polarity). `isPC`/`isNPC`/`isENE` (`ocUnit.cpp`): retail `extrwi r0,r0,1,30; neg r5,r0; addi r0,r5,2` ↔ source `retVal.type = ((obj->unk64 >> 1) & 1) ? 1 : 2` (bit-extract cond → MWCC keeps the branchless `neg/addi` idiom) |
-| VM plugin funcs call `ArtsSelect_GetContainer` with a stale `r3`; decomp's `ArtsSelect_GetContainer(pThread)` emits an extra `mr r3,r30` → +4 bytes structural | `ArtsSelect_GetContainer` (`us-80187748`, FULL_MATCH) **ignores r3**; callers never need to set it. When a `vmArg*` precedes the call, retail leaves r3 stale while decomp reloads `mr r3,r30` | **RESOLVED**: `ArtsSelect_GetContainer` is now `void* ArtsSelect_GetContainer(void)` in `CArtsSelectContainer.hpp`+`.cpp`; all ~61 callsites in `ocUnit`/`pluginCfs`/`pluginCam`/`pluginBtl`/`CfObjectPoint` call `ArtsSelect_GetContainer()`. C-linkage symbol unchanged → impl FULL_MATCH preserved; ~40 ocUnit VM funcs jumped 50%→90%+. (Note: `pluginBtl`/`pluginCfs` have *pre-existing* unrelated compile errors — `cf::CfGameManager::getInstance` / `CtrlObjectParam_ResolveEquipItem` overloading — not caused by this change.) |
+| VM plugin funcs call `ArtsSelect_GetContainer` with a stale `r3`; decomp's `ArtsSelect_GetContainer(pThread)` emits an extra `mr r3,r30` → +4 bytes structural | `ArtsSelect_GetContainer` (`us-80187748`, FULL_MATCH) **ignores r3**; callers never need to set it. When a `vmArg*` precedes the call, retail leaves r3 stale while decomp reloads `mr r3,r30` | **RESOLVED**: `ArtsSelect_GetContainer` is now `void* ArtsSelect_GetContainer(void)` in `CScriptObjectTable.hpp`+`.cpp`; all ~61 callsites in `ocUnit`/`pluginCfs`/`pluginCam`/`pluginBtl`/`CfObjectPoint` call `ArtsSelect_GetContainer()`. C-linkage symbol unchanged → impl FULL_MATCH preserved; ~40 ocUnit VM funcs jumped 50%→90%+. (Note: `pluginBtl`/`pluginCfs` have *pre-existing* unrelated compile errors — `cf::CfGameManager::getInstance` / `CtrlObjectParam_ResolveEquipItem` overloading — not caused by this change.) |
 | `__dynamic_cast` RTTI args: decomp passes the global's **value** `(void*)lbl_eu_806618D8` → MWCC dereferences (`lwz`) | retail passes the **address** (`li r5, lbl_eu_806618D8@sda21`) | Pass `&lbl_eu_806618D8` (address-of), matching `CBattleManager.cpp`/`CVision.cpp`. Fixed across ocUnit.cpp |
 | Same RTTI address (0x806618D8) has **two reloc names** across functions | retail uses `__RTTI__Q22cf13CfObjectActor` in `invin`/`lookAt`/`sendBattleEvent` but `lbl_eu_806618D8` in `setColi`/`delBuff` — **per-function** | Match the exact name each function uses (check `hexdiff --symbol X --brief` “Reloc drift”); declare `extern "C" void* __RTTI__Q22cf13CfObjectActor;` (from `CVision.hpp`) where needed |
 | CfObject talk sub-object: source used `obj->mSubObj38` (offset 0x38) | retail reads `obj+0x74` for the `UIWin_CreateTalkWin`/`UIWin_CreateEveTalkWin`/vtable[0x50] sub-object arg | `mSubObj38` (header offset 0x38) is a **different** field used by other TUs — don't retarget the header. In ocUnit.cpp use `*(void**)((u8*)obj + 0x74)` for the talk sub-object (winTalk/talkMsg/sendNotify/getPartyHandle) |
@@ -2895,7 +2895,7 @@ to 100%:
 
 ### u16 flag clear — wrap mask rlwinm 17,15 via bitfield clear (func_804CE140, FULL_MATCH)
 
-`monolib/src/effect/EffectScene.cpp` func_804CE140 (us-804d22b4): retail `lhz r0,6(r3); rlwinm r0,r0,0,17,15; sth r0,6(r3)` — clears u16 bit 0x8000 with the WRAP mask 0xFFFF7FFF. The prior SOFT-CAP comment claimed MWCC "optimizes the wrapping mask to non-wrapping 0x7FFF (rlwinm 17,31)" and called it semantically equivalent — true, but the mask is **not** provably-from-`& ~0x8000`: a 17-compiler sweep (GC/1.3..Wii/1.7) × `u16 &= ~0x8000`, `& 0xFFFF7FFF`, `DECOMP_PPC_RLWINM`/`__rlwinm`, volatile reads, tmp-vs-direct, and cast variants ALL normalize to `rlwinm 17,31` (MWCC knows the lhz value's upper bits are zero and canonicalizes the mask).
+`monolib/src/effect/EffectNode.cpp` func_804CE140 (us-804d22b4): retail `lhz r0,6(r3); rlwinm r0,r0,0,17,15; sth r0,6(r3)` — clears u16 bit 0x8000 with the WRAP mask 0xFFFF7FFF. The prior SOFT-CAP comment claimed MWCC "optimizes the wrapping mask to non-wrapping 0x7FFF (rlwinm 17,31)" and called it semantically equivalent — true, but the mask is **not** provably-from-`& ~0x8000`: a 17-compiler sweep (GC/1.3..Wii/1.7) × `u16 &= ~0x8000`, `& 0xFFFF7FFF`, `DECOMP_PPC_RLWINM`/`__rlwinm`, volatile reads, tmp-vs-direct, and cast variants ALL normalize to `rlwinm 17,31` (MWCC knows the lhz value's upper bits are zero and canonicalizes the mask).
 
 **The working shape is a u16 bitfield clear** (same as `CScheduleFlags::b15` in code_804E36DC.cpp): `struct EffectSceneFlags { u16 b15 : 1; u16 : 15; };` then `((EffectSceneFlags*)&self->field_0x06)->b15 = 0;` → byte-exact `rlwinm r0,r0,0,17,15`. Bitfield clears bypass the mask canonicalization. 100.0% FULL_MATCH, no policy exception needed (no DECOMP_PPC_RLWINM).
 
@@ -3313,7 +3313,7 @@ be the intended fix rather than externing the data.
 ## Float `>` compare: write the negated le form to get retail's cror merge (func_804D401C fix, Wii/1.1 -O4,p)
 - Symptom:   `if (f > lim)` on floats emitted a direct `fcmpu; bc 4,1` (ble skip) while retail emits `fcmpu; cror cr0[eq], cr0[lt], cr0[eq]; bc 12,2` (materialized le then beq)
 - Cause:     retail wrote the negation explicitly; MWCC only builds the cror merge when the expression is the negated form
-- Fix:       write the condition as NOT(f le lim) instead of f > lim — 35.1% to 74.3% in one change on func_804D401C (monolib/src/effect/EffectScene), size went exact
+- Fix:       write the condition as NOT(f le lim) instead of f > lim — 35.1% to 74.3% in one change on func_804D401C (monolib/src/effect/EffectNode), size went exact
 - Result:    74.3% HIGH_MATCH (remaining residual is unrelated phi-copy placement)
 - Confidence: repo_proven
 - Applies to/a.k.a.: any float compare used as a branch condition; same family as the != 0 -O4,p/-O4,s lowering note. Try the De-Morgan/negated form first whenever a float branch shows cror on the compare result. SCOPE NOTE (CScnItemCamera/EFF8 negative result): the merge only appears when the compare runs on the plain value - if retail's branch follows a fneg of the compared value, the cror comes from elsewhere and negated-lt/ge rewrites are codegen-neutral
@@ -3361,7 +3361,7 @@ be the intended fix rather than externing the data.
 ## Magic-constant conversion helper: union store order sets the scratch colors (s16ToF_b0f0, Wii/1.1 -O4,p)
 - Symptom:   inline `(union){double,u32[2]}` helpers (0x43300000/exponent-trick s16-to-f32) emitted the magic-constant temp and the sign-xor temp with swapped scratch colors vs retail (lis r7/xoris r6 instead of lis r6/xoris r7)
 - Cause:     the helper wrote `c.w[0] = magic; c.w[1] = value;` — birth order of the two temps inside the inline expansion drives volatile coloring; the retail statement order is reversed
-- Fix:       write `c.w[1] = (u32)(s32)v ^ 0x80000000u;` FIRST, then `c.w[0] = 0x43300000u;` — cleared the swap and improved func_804CD9EC 24.1% to 28.9% (monolib/src/effect/EffectScene)
+- Fix:       write `c.w[1] = (u32)(s32)v ^ 0x80000000u;` FIRST, then `c.w[0] = 0x43300000u;` — cleared the swap and improved func_804CD9EC 24.1% to 28.9% (monolib/src/effect/EffectNode)
 - Result:    28.9% and counting; residual is local stack-slot layout (union temps vs destination struct mirrored)
 - Confidence: repo_proven
 - Applies to/a.k.a.: all 0x43300000/2^52 conversion helpers (s16ToF/u16ToF/u8ToF/s32ToF families); check each helper's store order against retail's stw sequence before blaming declaration order at the call site
@@ -3393,7 +3393,7 @@ be the intended fix rather than externing the data.
 ## Absolute value: use the float-width builtin (__fabsf), never double __fabs, on f32 expressions (Wii/1.1 -O4,p)
 - Symptom:   `__fabs(f32expr)` emitted width-conversion sequences and wrong shapes; function was 12 bytes over with 121 structural mismatches
 - Cause:     `__fabs` is the double builtin — MWCC widens the f32 operand, applies the 64-bit fabs pattern, and narrows back; retail used single-precision absolute value
-- Fix:       use `__fabsf(expr)` for every f32 operand — func_804CDF20 went 2.2% to 22.8% in one change (monolib/src/effect/EffectScene)
+- Fix:       use `__fabsf(expr)` for every f32 operand — func_804CDF20 went 2.2% to 22.8% in one change (monolib/src/effect/EffectNode)
 - Result:    22.8% STRUCTURAL (size delta shrank from exact to -12 pending PS-vector reconstruction of the distance block)
 - Confidence: repo_proven
 - Applies to/a.k.a.: any abs/fabs/negative-absolute on float math; audit all `__fabs(` uses when a function shows width-conversion noise around dominance/compare chains
@@ -3493,7 +3493,7 @@ reordering the pair before nibble construction handles both uniformly).
 - Symptom:   `data diff` .sbss short by the size of a retail object's anonymous tail bytes (e.g. retail `lbl_eu_80665A8A` is a 6-byte flag+pad object at +0x22; decomp .sbss 0x1C vs retail 0x28). Declaring the object as `u8[6]`, a u8-only struct, or wrapping in `__attribute__((aligned(1)))` / `__declspec(align(1))` all land it at +0x24 (section 0x2A) instead of +0x22
 - Cause:     under `-align powerpc` MWCC packs only true 1-byte scalars contiguously in .sbss; ANY object of 2+ bytes (arrays, structs, even u8-only aggregates) gets forced 4-byte alignment, and align(1) directives are ignored on section data (they can raise alignment, never lower it)
 - Fix:       declare the leading flag as a plain `extern "C" u8` scalar at its retail address and model the anonymous tail bytes as separate named 1-byte globals (`lbl_eu_..._pad`), kept alive via DECOMP_FORCEACTIVE (CLODCacheManagerS retail-tail recipe). The data gate compares NOBITS section size + alignment only, so extra pad symbol names are invisible to it; code relocs are unaffected since nothing references the pads
-- Result:    VERDICT MATCH on main/monolib/src/core/GradBands (.sbss exactly 0x28, A80 8-byte align-8 via `u8[8] __attribute__((aligned(8)))`, A8A..A8F packed at +0x22)
+- Result:    VERDICT MATCH on main/monolib/src/core/ViewBands (.sbss exactly 0x28, A80 8-byte align-8 via `u8[8] __attribute__((aligned(8)))`, A8A..A8F packed at +0x22)
 - Confidence: repo_proven
 - Applies to/a.k.a.: any TU whose retail .sbss/.bss slice has byte-granular objects or anonymous gaps after an aligned object; for FILE-BACKED sections the equivalent trick is folding the gap into the previous array's declared size (CDeviceFontLayer recipe); contrast drop_nobits_range which shrinks decomp-side padding when MWCC OVER-aligns relative to retail
 
@@ -3658,7 +3658,7 @@ The build preprocesses every source through `tools/sjiswrap.exe`; non-ASCII comm
 ## getBdatStringColumnValue signature: spell param 3 `s32` everywhere, never `int` (repo-wide header rule)
 - Symptom:   `(10197) illegal function overloading` at whichever header declares it SECOND, after a sibling agent touches any copy.
 - Cause:     defining TU is ocBdat.cpp: `extern "C" u32 getBdatStringColumnValue(void*, const char*, s32 index)`. Under MWCC `s32` = `signed long`, a distinct type from `int`; mixed spellings across headers are an extern-"C" overload error. Both directions have been tried; only all-s32 builds.
-- Fix:       every declaration (MenuUtil.hpp, CArtsSelectContainer.hpp, CUIWindowManager.hpp, CPcKizunagram.hpp, cfsys/CfObjectImplWalker.hpp, plugin/ocUnit.hpp, include/kyoshin/cf/CItem.hpp, cf/object/CfObjectPoint.hpp) must read `s32`. No ABI effect for extern "C" calls; int-expression args convert implicitly with zero codegen impact.
+- Fix:       every declaration (MenuUtil.hpp, CScriptObjectTable.hpp, CUIWindowManager.hpp, CPcKizunagram.hpp, cfsys/CfObjectImplWalker.hpp, plugin/ocUnit.hpp, include/kyoshin/cf/CItem.hpp, cf/object/CfObjectPoint.hpp) must read `s32`. No ABI effect for extern "C" calls; int-expression args convert implicitly with zero codegen impact.
 - Result:    resolves the recurring cross-agent build break permanently.
 - Confidence: repo_proven
 - Applies to/a.k.a.: any helper whose definition spells narrow-int params as s32/s64 typedefs - declarations must copy the DEFINITION'S spelling verbatim, not the "natural" type.
@@ -5929,11 +5929,11 @@ Wrap ONLY the leaf in `#pragma peephole off` ... `#pragma peephole on`, keep pla
 
 ## kyoshin unrolled null-walk: alternating-cursor flat gotos, not nested if/else (Wii/1.1 -O4,s, FULL_MATCH us-80261260)
 - Symptom:   nested-if/else 10-deep prev-chain walk sat at 56.6% hexdiff (+16 bytes, 4 extra lone `b` islands after the deeper or-pads); identical doubling reproduced in .scratch probes across Wii/1.0, 1.1, 1.3 and GC/3.0a5.2, and persisted through loop-context, do-while(0)+break, and call-vs-assign innermost variants. Inverted (`== 0`/else-deeper), standalone-if pairs, and sequential-break shapes all flipped branch senses to `bc 4,2`, moved loads out of line, or added dup tests / double moves.
-- Cause:     MWCC emits a join `b` per nesting level even when the level's else is an empty (coalesced no-op) assignment, so fully-nested unrolled walks always carry dead join branches; retail instead alternates the cursor between two variables with flat forward gotos (the IdTable_* accessors in CActorParamStatusTable.cpp used to be written this way too; they are now plain recursive-inline code, see "Hand-unrolled list walks"): odd levels load the scratch `t` (null falls straight to the shared tail, zero overhead) and even levels load `head` (null needs its own `head = t` copy block: single `or` + single `b`). The first level's null case is its own `head = pos` copy block (falls through to the tail, no `b`).
+- Cause:     MWCC emits a join `b` per nesting level even when the level's else is an empty (coalesced no-op) assignment, so fully-nested unrolled walks always carry dead join branches; retail instead alternates the cursor between two variables with flat forward gotos (the IdTable_* accessors in CActorParamSkillTable.cpp used to be written this way too; they are now plain recursive-inline code, see "Hand-unrolled list walks"): odd levels load the scratch `t` (null falls straight to the shared tail, zero overhead) and even levels load `head` (null needs its own `head = t` copy block: single `or` + single `b`). The first level's null case is its own `head = pos` copy block (falls through to the tail, no `b`).
 - Fix:       `E* head; E* t = pos->pField1C; if (t == 0) goto C0; head = t->pField1C; if (head == 0) goto C2; t = head->pField1C; if (t == 0) goto done; ... head = findHead(head); goto done;` with labels innermost-first (`C10..C2: head = t; goto done;` then `C0: head = pos;` falling into `done:` + shared stores). Uninitialized `head` builds warning-clean (same as the `result` precedent).
 - Result:    FULL_MATCH us-80261260 (100.0%, 0 structural, 0 reg_swap, size-exact 0x17c/0x17c).
 - Confidence: repo_proven (this target + IdTable_SumValues/MaxValueC family precedent)
-- Applies to/a.k.a.: any unrolled multi-level null-check walk whose residual is extra lone-`b` islands after or-pads with otherwise exact loads/senses; `goto done` to a shared tail is the established family spelling (CActorParamStatusTable.cpp), log `policy_exception: true` per PLAN §17.6 goto-gate rule.
+- Applies to/a.k.a.: any unrolled multi-level null-check walk whose residual is extra lone-`b` islands after or-pads with otherwise exact loads/senses; `goto done` to a shared tail is the established family spelling (CActorParamSkillTable.cpp), log `policy_exception: true` per PLAN §17.6 goto-gate rule.
 
 ## In-compare assignment operands: load emission + cmpl order + scratch colors (Wii/1.1, FULL_MATCH us-80435c98)
 - Symptom:   pure reg_swap on two ABI scratch loads (e.g. SDA-global vs member, r4/r5) where declaration/assignment permutations never move the colors, !=-operand swaps canonicalize to identical output, and hoisting either load to a named init flips the emission order but keeps the wrong colors. Witness-gate `abi-boundary | rho perm maps gpr rX -> rY` closes EQUIVALENT_MATCH: FULL_MATCH only.
@@ -6076,7 +6076,7 @@ Wrap ONLY the leaf in `#pragma peephole off` ... `#pragma peephole on`, keep pla
 - Cause:     Caching the bound in a local (`s16 count = obj->field; for (i=1; i<count; ...)`) lets MWCC prove loop invariance and select the counted-loop template. Retail re-reads the field every iteration.
 - Fix:       Compare against the field in the loop condition (`for (; i < obj->field; ...)` or `for (i=1; ...)` with the field spelling). Bonus color rule from the same functions: declare the index before the element pointer (`int i = 1; Elem* e = base+1;`) to land index=r4/ptr=r5 instead of the reverse.
 - Result:    CamEvtStepShk/PushCamEntry shake loops: ctr/bdnz eliminated, loop skeleton (b/COND/addi/addi/lha/cmp/bc) and r4/r5 colors now match retail; function % flat (other residuals dominate) but skeleton verified byte-aligned in --asm.
-- Confidence: repo_proven (before/after --asm on kyoshin/cf/CfCamEvent_1, GC/3.0a5.2).
+- Confidence: repo_proven (before/after --asm on kyoshin/cf/CfCamEventManager, GC/3.0a5.2).
 - Applies to/a.k.a.: any `for (i=1; i<cached; i++, ptr++)` over an object field where retail shows per-iteration lha; cf. declaration-order allocator contract (register_mapping.md).
 
 ## TU-wide C++-mangled vs retail-plain symbols silently disables reloc-name canonicalization (Wii/1.1, all TUs)
@@ -6264,7 +6264,7 @@ When a retail instruction idiom refuses every natural source shape, stop guessin
 unit's cflags* (`-O4,p -inline auto -ipa file -use_lmw_stmw on -func_align 4 -RTTI on …`) — flags change these
 decisions. The width lever above was found this way after nine if/goto/helper shapes failed one build at a time.
 
-### `|= mask` / `&= ~mask` in an if/else → emit the BITFIELD ASSIGNMENT instead (repo_proven, EffectScene)
+### `|= mask` / `&= ~mask` in an if/else → emit the BITFIELD ASSIGNMENT instead (repo_proven, EffectNode)
 - Symptom: retail has `mfcr` + `rlwinm 3,31,31` + `xori … ,1` + `rlwimi rD,rS,10,21,21` (a single-bit
   insert into a word); the decomp instead emits two unconditional blocks (`ori r0,r0,0x0400; sth` /
   `andi.`+`sth`) or an extra branch pair. Fuzzy ~50%, no way to close it with branch tweaks.
@@ -6275,13 +6275,13 @@ decisions. The width lever above was found this way after nine if/goto/helper sh
 - Fix: declare an MSB-first bitfield view of the flag word and assign it —
   `((SceneFlagBits*)&self->field_0x06)->b10 = self->field_0x1d8 != 0.0f;`. Same for the pure constant
   case (`bits.b14 = 0;` instead of `&= (u16)~0x4000`).
-- Result: EffectScene `func_804CE264` 50.7% → FULL_MATCH (0x11C → 0x114 = retail size); the
+- Result: EffectNode `func_804CE264` 50.7% → FULL_MATCH (0x11C → 0x114 = retail size); the
   `b14 = 0` variant is byte-neutral where the flag store is already inside a taken branch.
 - Confidence: repo_proven (retail bytes + the matching TU around it).
-- Applies to/a.k.a.: `EffectScene::field_0x06` flags 0x4000/0x1000/0x0800/0x0400; any u16/u32 flag
+- Applies to/a.k.a.: `EffectNode::field_0x06` flags 0x4000/0x1000/0x0800/0x0400; any u16/u32 flag
   word with an if/else or/and pair; `rlwimi` insertion idioms.
 
-### MWCC emits virtual slot k at vtable byte offset 4k+8 in this project's build (repo_proven, EffectScene)
+### MWCC emits virtual slot k at vtable byte offset 4k+8 in this project's build (repo_proven, EffectNode)
 - Symptom: every indirect call in a TU reads `lwz r12, N(r12)` with N exactly 8 higher than the slot the
   declared class should have; call sites look "off by two virtuals".
 - Cause: with `-RTTI on` MWCC places two non-virtual words at the head of the vtable image, so the
@@ -6289,10 +6289,10 @@ decisions. The width lever above was found this way after nine if/goto/helper sh
   matched function).
 - Fix: when modelling a retail polymorphic class from call-site offsets, declare `(offset-8)/4` leading
   virtuals, i.e. index = `offset/4 - 2`; keep the offset comments in terms of the emitted bytes.
-- Result: EffectScene `EffFxApplySceneMatrix` 5.1% → 6.2% (all three vcall offsets corrected; the
+- Result: EffectNode `EffFxApplySceneMatrix` 5.1% → 6.2% (all three vcall offsets corrected; the
   function still has an unrelated body/stack-frame residual).
 - Confidence: repo_proven.
-- Applies to/a.k.a.: `CFBC8Target` in EffectScene, view-struct polymorphic callbacks, "vtable +0x14"
+- Applies to/a.k.a.: `CFBC8Target` in EffectNode, view-struct polymorphic callbacks, "vtable +0x14"
   comments in this tree.
 
 ### Pre-mangled identifier declared as a C++ function gains a `__<params>` suffix → reloc identity breaks (repo_proven, CView)
@@ -6339,7 +6339,7 @@ decisions. The width lever above was found this way after nine if/goto/helper sh
      TUs, no argument-count hacks): convert it to a real member and
      `tools/coop/faithful/rename_syms.py old='<mangled member name>'`; the call ABI is identical.
   3. **The retail name is a plain placeholder but the callers reference the mangled name** (e.g.
-     `EffectScene` calls `drawGradBands__FPvP8DrawQuad…`): rename the retail symbol to the mangled
+     `EffectNode` calls `drawGradBands__FPvP8DrawQuad…`): rename the retail symbol to the mangled
      spelling (`rename_syms.py`), or make the caller's declarations `extern "C"`. Renames of that kind
      freeze our invented parameter-type names into `symbols.txt` — prefer the caller-side fix when the
      signature is still a guess.
@@ -6550,10 +6550,10 @@ emitted.
 - Symptom:   A small "walk to the end of a linked list" function is an N-level nested-if chain ending in a self tail call, and its callers carry a longer (2N-level) unrolled copy ending in a call to it. Reproducing either by hand needs flat goto ladders.
 - Cause:     MWCC auto-inlines the recursive call. In the function itself the expansion stops at 5 levels; in a caller it expands as far as the callee's estimated body cost allows. `if (p->next) return f(p->next); return p;` costs enough that a caller gets 5 levels, while the ternary `return p->next != 0 ? f(p->next) : p;` is cheap enough for 10.
 - Fix:       Write the walker as the one-line recursive ternary and call it plainly from the caller.
-- Result:    KizunaEntryFindListHead (0x58) and PersistSlotEntry (0x17C, 10 levels + call) in kyoshin/CPcKizunaChart both 100% from natural code; the 40-line goto ladder is gone.
+- Result:    KizunaEntryFindListHead (0x58) and registerSkill (0x17C, 10 levels + call) in kyoshin/cf/object/CActorParamSkillSlots both 100% from natural code; the 40-line goto ladder is gone.
 - Confidence: repo_proven (hexdiff; oracle trace `inl.can` shows the cost-gated refusal).
 - Applies to/a.k.a.: "unrolled N levels then calls itself", find-head/find-tail walkers, IdTable_* chains.
-- Depth by inline layer (CActorParamStatusTable, 2026-12-21): each static inline wrapper between the caller and the walker adds one more five-level pass. The walker `IdTable_WalkToLast` keeps the double-load ternary (its own 5-level body matches), `lastOf(p) { n = p->pField18; return n ? WalkToLast(n) : p; }` gives the 16-level unroll of IdTable_SumValues/MaxValueC/MaxValue10, and a second layer `deepestOf(p) { return lastOf(p); }` gives the 21-level unroll of QuerySumFloat/GetSumMax/QuerySumMaxFloat. IdTable_GetSum is just `IdTable_SumValues` inlined (the inlined call adds the layer). All eight accessors are 100% with no goto. Writing the chain loop in the caller matters: the same loop inside a value-returning helper colours the halfword max r4 instead of r0 in QuerySumMaxFloat.
+- Depth by inline layer (CActorParamSkillTable, 2026-12-21): each static inline wrapper between the caller and the walker adds one more five-level pass. The walker `IdTable_WalkToLast` keeps the double-load ternary (its own 5-level body matches), `lastOf(p) { n = p->pField18; return n ? WalkToLast(n) : p; }` gives the 16-level unroll of IdTable_SumValues/MaxValueC/MaxValue10, and a second layer `deepestOf(p) { return lastOf(p); }` gives the 21-level unroll of QuerySumFloat/GetSumMax/QuerySumMaxFloat. IdTable_GetSum is just `IdTable_SumValues` inlined (the inlined call adds the layer). All eight accessors are 100% with no goto. Writing the chain loop in the caller matters: the same loop inside a value-returning helper colours the halfword max r4 instead of r0 in QuerySumMaxFloat.
 
 ## A `(s8)` cast on a u8 field flips `mullw` operand order; declare the field signed (Wii/1.1 `-O4,s`, 2026-12-09)
 - Symptom:   Retail `lbz r0,field; extsb r0,r0; mullw r4,r0,r3` for `count * call()` (the call result in r3 on the right); ours gives `mullw r4,r3,r0` whatever the source operand order, and hoisting the call into a local adds an `mr`.

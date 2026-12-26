@@ -1,9 +1,9 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
@@ -30,7 +30,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
@@ -436,7 +436,7 @@ s16 CItemBoxGridFull::GetCellItemId(u16 idx) {
 // bonus of SKILL_PRICE_UP of the party. 0 for an empty cell.
 u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
     u16 itemNo;
-    cf::CActorParamStatusTable* statusTable;
+    cf::CActorParamSkillTable* statusTable;
     u16 offset = mPageIndex * 0x1e + idx;
     if (offset < mCount) {
         CItemData* obj = CItemBlock::getKindItem(mCategory, entries[offset].id);
@@ -459,7 +459,7 @@ u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
             for (u32 i = 0; (u8)i < partyCount; i++) {
                 u8 member = getPartyPcId((u8)i);
                 cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(member);
-                statusTable = &charData->mStatusTable;
+                statusTable = &charData->mSkillTable;
                 if (statusTable->TestBit(cf::SKILL_PRICE_UP)) {
                     rate += statusTable->SumValues(cf::SKILL_PRICE_UP);
                 }
@@ -483,7 +483,7 @@ u32 CItemBoxGridFull::GetExchangeValue(u16 id, CItemData* item, int npcId) {
     LookupItemTypeTable(itemNo);
     BdatGetItemType(itemNo);
     BdatGetItemId(itemNo);
-    cf::CActorParamStatusTable* statusTable;
+    cf::CActorParamSkillTable* statusTable;
     u32 result = GetShopItemValue(itemNo, item);
 
     if (item) {
@@ -492,7 +492,7 @@ u32 CItemBoxGridFull::GetExchangeValue(u16 id, CItemData* item, int npcId) {
         for (u8 i = 0; i < partyCount; i++) {
             u8 member = getPartyPcId(i);
             cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(member);
-            statusTable = &charData->mStatusTable;
+            statusTable = &charData->mSkillTable;
             if (statusTable->TestBit(cf::SKILL_EXCHANGE_VALUE_UP)) {
                 rate += statusTable->SumValues(cf::SKILL_EXCHANGE_VALUE_UP);
             }
@@ -3185,8 +3185,6 @@ void CItemBoxGrid::FinishOpenAnim() {
     }
 }
 
-namespace nw4r { namespace lyt { class AnimTransform; } }
-
 void CItemBoxGrid::animateGameClear() {
     if (mMode != ITEM_GRID_GAME_CLEAR) {
         return;
@@ -4315,10 +4313,10 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         }
         // In the exchange, colour the value when a party member has a skill that raises it.
         if (mMode == ITEM_GRID_EXCHANGE) {
-            cf::CActorParamStatusTable* chp;
+            cf::CActorParamSkillTable* chp;
             u8 cnt = getPartyCount();
             for (u8 j = 0; j < cnt; j++) {
-                chp = &cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(j))->mStatusTable;
+                chp = &cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(j))->mSkillTable;
                 if (chp->TestBit(cf::SKILL_EXCHANGE_VALUE_UP) || chp->TestBit(cf::SKILL_PRICE_UP)) {
                     CColorS10 cA = PaneGetTevColorByName(mpLayout, "txt_buyvalue02", 0);
                     CColorS10 cB = PaneGetTevColorByName(mpLayout, "txt_buyvalue02", 1);

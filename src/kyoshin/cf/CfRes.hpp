@@ -6,18 +6,16 @@
 #include "monolib/util/fixed_array.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
+#include "kyoshin/cf/CfResBuffer.hpp"
+#include "kyoshin/cf/CfResTag.hpp"
+#include "monolib/effect/EffectRoot.hpp"
 
-// The resource table of the CfRes singleton, null before the task exists.
 class CFileHandle;
 class IWorkEvent;
 
 CFileHandle* readCommonArchive(void* buffer, const char* path, IWorkEvent* event);
 
 class CScn;
-
-#include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/cf/CfResBuffer.hpp"
-#include "kyoshin/cf/CfResTag.hpp"
 
 void cfResNopValueSink(u32 value);
 
@@ -283,9 +281,6 @@ extern const char* gResKeyKyp;
 
 extern cf::CfResTask* gCfResManager;
 
-#include "monolib/effect/EffectRoot.hpp"
-
-
 void* findFileOfType(void* archive, int type, u32* outSize); // see findArchiveFile
 
 
@@ -293,8 +288,6 @@ void* findFileOfType(void* archive, int type, u32* outSize); // see findArchiveF
 inline unsigned long packShift27(unsigned long a, unsigned long b) {
     return (a & 0x7FFFFFF) | (b << 27);
 }
-
-#include "kyoshin/ResToken.hpp"
 
 bool stripExtension(ml::FixStr<64>& dest, const char* src);
 int getDeviceFileSize(const char* path);

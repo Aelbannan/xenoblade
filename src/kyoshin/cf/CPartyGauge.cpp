@@ -1,6 +1,6 @@
 #include <types.h>
 #include "kyoshin/cf/CPartyGauge.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -49,8 +49,8 @@ static bool hasPartyGaugeHold() {
     reslist<CfObject*>* list = getPcObjList();
     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
-        if ((actor->getStatusTable() != nullptr
-                 ? actor->getStatusTable()->TestBit(cf::SKILL_HOLDS_PARTY_GAUGE)
+        if ((actor->getSkillTable() != nullptr
+                 ? actor->getSkillTable()->TestBit(cf::SKILL_HOLDS_PARTY_GAUGE)
                  : 0) != 0) {
             return true;
         }

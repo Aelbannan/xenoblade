@@ -20,7 +20,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CQuat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

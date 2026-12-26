@@ -10,7 +10,7 @@ for e in t:
     if e.get('match_status') in ('FULL_MATCH', 'EQUIVALENT_MATCH'):
         units[u]['matched'] += 1
 
-agent_units = ['kyoshin/cf/CfCamEvent_1', 'kyoshin/cf/CtrlMoveEne', 'ScheduleList',
+agent_units = ['kyoshin/cf/CfCamEventManager', 'kyoshin/cf/CtrlMoveEne', 'ScheduleList',
                'code_800B06A4', 'code_800BD8E8', 'kyoshin/CUICfManager', 'kyoshin/CUIWindowManager',
                'kyoshin/cf/CtrlAct', 'RVL_SDK/src/revolution/wud/WUD', 'kyoshin/cf/CVision',
                'monolib/src/scn/CWalkGraph', 'kyoshin/cf/CPartsChange',
@@ -22,7 +22,7 @@ agent_units = ['kyoshin/cf/CfCamEvent_1', 'kyoshin/cf/CtrlMoveEne', 'ScheduleLis
                'kyoshin/cf/CBattleManager', 'kyoshin/makecrystal/CModelDispMakeCrystal',
                'monolib/src/scn/CScnEnvLgtCtrl', 'kyoshin/CFloorMap', 'kyoshin/CArtsInfo',
                'kyoshin/CItemBoxInfo', 'monolib/src/coli/ColiLodXform',
-               'monolib/src/effect/EffectScene', 'kyoshin/CItemBoxLine', 'rvl-data-2']
+               'monolib/src/effect/EffectNode', 'kyoshin/CItemBoxLine', 'rvl-data-2']
 
 total_unmatched_all = sum(v['total'] - v['matched'] for v in units.values())
 print('TOTAL unmatched across project:', total_unmatched_all)

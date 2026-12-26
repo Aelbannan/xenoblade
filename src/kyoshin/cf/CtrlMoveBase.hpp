@@ -12,8 +12,6 @@
 
 namespace cf {
 
-    class CfObject; 
-
     // Collision callback of the wall probes. The only instance is sEneColiProbeBuffer.
     class CtrlEneAiCall : public CColiProc {
     public:

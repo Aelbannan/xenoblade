@@ -55,8 +55,3 @@ public:
         SYS_WIN_BUFF_STATE_CLOSING = 3
     };
 };
-
-// Both are empty; CBattleManager calls them on a member of CSuddenCommu.
-namespace cf { class CfObjectActor; }
-void emptyStubB20(u32* state);
-void emptyStubB24(u32* state, cf::CfObjectActor* actor);

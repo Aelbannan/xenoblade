@@ -10,10 +10,6 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
-#include "monolib/device/CDeviceVI.hpp"
-#include "monolib/util/MemManager.hpp"
-#include "monolib/work/CProcess.hpp"
-#include "monolib/work/CWorkThreadSystem.hpp"
 
 #include <nw4r/lyt.h>
 #include <nw4r/math.h>

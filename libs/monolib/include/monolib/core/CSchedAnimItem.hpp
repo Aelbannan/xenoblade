@@ -350,7 +350,7 @@ struct CSchedEntryColor : CSchedEntry {
 };
 
 // Anim-item records embedded in the effect object (CEffectObj, 0x11c..0x22c)
-// and in the effect node (EffectScene, 0x20c..0x328). Every kind starts with
+// and in the effect node (EffectNode, 0x20c..0x328). Every kind starts with
 // the shared 0x0C-byte frame header below (frame counter, flag byte and the
 // entry-run window bytes); the kind-specific state follows at +0x0C. The
 // record sizes are the gaps between consecutive records in both embedders.

@@ -4,7 +4,7 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include <types.h>
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/menu/MenuSnd.hpp"
@@ -40,7 +40,7 @@
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/menu/parts/CModelDispEquipClass.hpp"
+#include "kyoshin/menu/parts/CModelDispEquip.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
@@ -52,11 +52,10 @@ CMCColorRates sColorRates[8] = { // a row for each character
 };
 
 #include "kyoshin/cf/CMcaFile.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/menu/CMenuItem.hpp"
 
 #include <cstdio>
-namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfGameFlag.hpp"
 
 static CMCColorDraw sColorDraw;
@@ -1526,7 +1525,7 @@ void CModelDispMakeCrystal::RefreshSkillList(u8 keepHeat) {
 
 // The affinity of the two gives the power and by it the least and most rounds; the others of the party can help.
 void CModelDispMakeCrystal::InitRounds() {
-    cf::CActorParamStatusTable* table;
+    cf::CActorParamSkillTable* table;
     int mainPcId = getPartyPcId(mMembers[0].mPartyIndex);
     int partnerPcId = getPartyPcId(mMembers[1].mPartyIndex);
     mPower = (s16)(0.04f * LookupRelateValue(mainPcId, partnerPcId) + 100.0f);
@@ -1544,9 +1543,9 @@ void CModelDispMakeCrystal::InitRounds() {
     mHelpers[mMembers[0].mPartyIndex] = 0;
     mHelpers[mMembers[1].mPartyIndex] = 0;
     mFeverBonus = 0;
-    table = &cf::CtrlObjectParamWork::getCharEntry(mainPcId)->mStatusTable;
+    table = &cf::CtrlObjectParamWork::getCharEntry(mainPcId)->mSkillTable;
     if (table->TestBit(cf::SKILL_CRYSTAL_FEVER_UP)) mFeverBonus += table->SumValues(cf::SKILL_CRYSTAL_FEVER_UP);
-    table = &cf::CtrlObjectParamWork::getCharEntry(partnerPcId)->mStatusTable;
+    table = &cf::CtrlObjectParamWork::getCharEntry(partnerPcId)->mSkillTable;
     if (table->TestBit(cf::SKILL_CRYSTAL_FEVER_UP)) mFeverBonus += table->SumValues(cf::SKILL_CRYSTAL_FEVER_UP);
 }
 

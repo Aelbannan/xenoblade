@@ -4,9 +4,6 @@
 
 #include "monolib/nand/CNRequest.hpp"
 
-void setGeneralNandErrorMessage(const char* msg);
-void setSaveNandErrorMessage(const char* msg);
-void setExtraNandErrorMessage(const char* msg);
 
 // Queue of NAND requests, run one at a time from update().
 class CNand {

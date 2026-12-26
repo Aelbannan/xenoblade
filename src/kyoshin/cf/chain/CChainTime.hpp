@@ -32,7 +32,5 @@ namespace cf {
     };
 }
 
-#include "kyoshin/cf/chain/CChainEffect.hpp"
 
 
-namespace cf { class CBattleManager; }

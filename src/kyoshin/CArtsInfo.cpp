@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CArtsInfo.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/CTitle.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CBaseCur.hpp"
@@ -557,7 +557,7 @@ int CArtsInfo::GetGemSkillValue(int skillId) {
 }
 
 int CArtsInfo::GetSkill5C() {
-    cf::CActorParamStatusTable* obj = &cf::CtrlObjectParamWork::getCharEntry(mCharId)->mStatusTable;
+    cf::CActorParamSkillTable* obj = &cf::CtrlObjectParamWork::getCharEntry(mCharId)->mSkillTable;
     if (obj->TestBit(cf::SKILL_CAST_FASTER) != 0) {
         return obj->SumValues(cf::SKILL_CAST_FASTER);
     }
@@ -565,7 +565,7 @@ int CArtsInfo::GetSkill5C() {
 }
 
 u32 CArtsInfo::GetSkill2D() {
-    cf::CActorParamStatusTable* obj = &cf::CtrlObjectParamWork::getCharEntry(mCharId)->mStatusTable;
+    cf::CActorParamSkillTable* obj = &cf::CtrlObjectParamWork::getCharEntry(mCharId)->mSkillTable;
     if (obj->TestBit(cf::SKILL_WEAPON_DAMAGE_UP) != 0) {
         return obj->SumValues(cf::SKILL_WEAPON_DAMAGE_UP);
     }

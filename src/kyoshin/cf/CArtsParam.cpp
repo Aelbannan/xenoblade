@@ -6,8 +6,8 @@
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -320,9 +320,9 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                     int rangeType = mRangeType;
                     f32 coneAngle = ml::math::degToRad(mRangeVal);
 
-                    if (owner->getStatusTable2() != nullptr) {
+                    if (owner->getSkillTable2() != nullptr) {
                         s32 bonus;
-                        if (owner->getStatusTable2()->GetSum(cf::SKILL_ARTS_RANGE_UP, &bonus) &&
+                        if (owner->getSkillTable2()->GetSum(cf::SKILL_ARTS_RANGE_UP, &bonus) &&
                             (mFlags & ARTS_FLAG_IS_ARTS) && radius >= 15.0f) {
                             radius += bonus;
                             if (radius > 25.0f) radius = 25.0f;

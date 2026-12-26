@@ -32,7 +32,6 @@ CUIBattleManager::MoveFunc UIBattleParkMovePmf = &CUIBattleManager::UIBattleMove
 CUIBattleManager* CUIBattleManager::spInstance;
 u32 UIBattleArtsSelectHandle;
 
-#include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/CUICfManager.hpp"

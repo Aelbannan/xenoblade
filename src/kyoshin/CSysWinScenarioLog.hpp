@@ -11,6 +11,9 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 struct CTagProcessor;
 
@@ -62,15 +65,4 @@ public:
     /* 0xa0 */ nw4r::lyt::AnimTransform* mpAnim;
 };
 
-#include "kyoshin/cf/CBattleManager.hpp"
-
 // Float thresholds used by awardBattleEnd's player-range check.
-
-
-#include "kyoshin/cf/CfGameManagerData.hpp"
-
-#include "kyoshin/Award.hpp"
-
-#include "kyoshin/KyoshinHeap.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/cf/CfObjectManager.hpp"

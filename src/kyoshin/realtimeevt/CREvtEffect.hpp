@@ -8,9 +8,9 @@
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "monolib/effect/EffectRoot.hpp" // gEffectSystem
 
 class CScnItemAnim;
-class IEffectAct;
 struct SchedResData;
 
 struct CREvtParam : CREvtRecord {
@@ -21,7 +21,6 @@ struct CREvtParam : CREvtRecord {
 
 namespace nw4r {
 namespace g3d {
-struct ChrAnmResult;
 struct ResFileData;
 }
 } // namespace nw4r::g3d
@@ -82,9 +81,7 @@ public:
 using cf::CREvtEffect;
 
 // Effect system
-#include "monolib/effect/EffectRoot.hpp" // gEffectSystem
 
 // Memory
 
 // Random
-

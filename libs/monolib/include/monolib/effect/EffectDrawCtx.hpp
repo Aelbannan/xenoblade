@@ -16,7 +16,7 @@ struct CVec2;
 void pushEffectFog(int enable);
 
 // Draw context built on the stack by the marker/overlay draw entry points
-// (CLytBind.cpp, GradBands.cpp): the owning scene, the
+// (CLytBind.cpp, ViewBands.cpp): the owning scene, the
 // texture-work buffer allocated for the view rect, and the half-resolution
 // flag.
 struct CDrawCtx {

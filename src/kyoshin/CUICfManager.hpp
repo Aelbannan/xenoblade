@@ -12,7 +12,6 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CfGameFlag.hpp"
 
-class CSysWinBuff;
 #include <stdio.h>
 class CScn;
 

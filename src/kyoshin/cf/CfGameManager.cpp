@@ -13,14 +13,14 @@
 #include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CfResBuffer.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/coli/ColiShape.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfAward.hpp"
 #include "kyoshin/cf/CTaskREvent.hpp"
-#include "kyoshin/CtrlWork.hpp"
+#include "kyoshin/CMapSounds.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/CTutorial.hpp"
@@ -46,16 +46,13 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
-#include "kyoshin/CArtsSelectContainer.hpp"
-#include "kyoshin/cf/CtrlPlayerObj.hpp"
-
-#include "kyoshin/cf/CBattleManager.hpp"
-
+#include "kyoshin/CScriptObjectTable.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
+
+
 #include "monolib/core/CPadManager.hpp"
 #include "monolib/core/CView.hpp"
 #include "monolib/math/CVec3.hpp"
-#include "monolib/scn/CScn.hpp"
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/fixed_ring.hpp"
 #include "monolib/util/flagword.hpp"
@@ -157,15 +154,10 @@ CfBgmEntry gmTownBgmEntry;
 
 #include "kyoshin/CPcKizunagram.hpp"
 #include <types.h>
-#include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
-#include <monolib/util/FixStr.hpp>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
-#include "kyoshin/menu/MenuSnd.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"
-#include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CUICfManager.hpp"
-#include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 namespace ml {
 template <>
@@ -175,10 +167,9 @@ inline FixStr<64>::FixStr() {
 }
 
 
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
-#include "kyoshin/CtrlWork.hpp"
 
 
 #include "monolib/math/CCol4.hpp"
@@ -195,12 +186,9 @@ cf::CfObject* createObjectFromRecord(
 #include "kyoshin/cf/ResourceIndexTable.hpp"
 
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/MenuUtil.hpp"
-#include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/menu/CMenuItemExchange.hpp"
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
 
 
 namespace cf { class CfObjectPc; }
@@ -1563,7 +1551,7 @@ void cf::CfGameManager::checkCharItems(u16 dataId) {
     cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(dataId);
     u32 total = 0; // nothing reads the sum
     for (s32 i = 0; i < 5; ++i) {
-        total += data->mStatusTable.getRowSp(i);
+        total += data->mSkillTable.getRowSp(i);
     }
     for (s32 i = 0; i <= 5; ++i) {
         u32 value = data->getSlotRowId(i);
@@ -1715,7 +1703,7 @@ void cf::CfGameManager::setParty(const s16* list, s32 compacts) {
             }
             if (charaId == cf::CHARA_FIORA_MECHON) {
                 cf::CtrlObjectParamEntry* fiora = CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA);
-                chara->mStatusTable.SetActiveSlot(fiora->mStatusTable.mActiveSlot);
+                chara->mSkillTable.SetActiveSlot(fiora->mSkillTable.mActiveSlot);
                 chara->mParam.setAp(fiora->mParam.getAp());
             }
         }
@@ -2772,7 +2760,7 @@ u32 cf::CfGameManager::playerHasSkillId(int playerIndex, u32 id) {
     cf::CfObjectMove* player = getPlayer(playerIndex);
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(player);
     if (actor != nullptr) {
-        cf::CActorParamStatusTable* table = actor->getStatusTable();
+        cf::CActorParamSkillTable* table = actor->getSkillTable();
         if (table != nullptr) {
             return table->testIdBit(id);
         }
@@ -2786,7 +2774,7 @@ s32 cf::CfGameManager::sumPlayerSkillValues(int playerIndex, int id) {
     cf::CfObjectMove* player = getPlayer(playerIndex);
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(player);
     if (actor != nullptr) {
-        cf::CActorParamStatusTable* table = actor->getStatusTable();
+        cf::CActorParamSkillTable* table = actor->getSkillTable();
         if (table != nullptr) {
             return table->SumValues(id);
         }

@@ -15,7 +15,6 @@ struct MpfFileHeader;
 
 namespace nw4r {
 namespace g3d {
-class G3dObj;
 class ScnProc;
 }
 } // namespace nw4r

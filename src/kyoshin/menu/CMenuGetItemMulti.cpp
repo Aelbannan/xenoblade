@@ -31,7 +31,7 @@
 #include "kyoshin/CErrMes.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/menu/CMenuItem.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 
 // TEV colours of the text panes: labels, values, and the gem marks or rank in txt_numNN. name-guess
 CMenuGetItemColor gItemMultiLabelBlack(0, 0, 0, 0);

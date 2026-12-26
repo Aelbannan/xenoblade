@@ -11,7 +11,8 @@
 
 #include <nw4r/lyt.h>
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
+#include <stdio.h>
 
 // The cursor on a character.
 class CPcKizunaCur {
@@ -101,23 +102,3 @@ public:
 
     void refreshLines();
 };
-
-// One slot, packed by CPcKizunaCompact::pack.
-struct CPcKizunaCompactSlot {         // 0xD bytes
-    u8 bytes[0xD];
-};
-
-// All slots, packed.
-struct CPcKizunaCompact {             // 0xAD bytes
-
-    void pack(cf::CActorParamStatusTable* src);
-    void unpack(cf::CActorParamStatusTable* dst);
-    CPcKizunaCompactSlot slots[0xb];  // 0x00 .. 0x8E
-    u8 _pad8F;                        // 0x8F
-    u32 mLinkPoints;                   // 0x90 (from mLinkPoints)
-    u8 mRowSp[0x14];                  // 0x94 .. 0xA7 (from mRowSp)
-    u32 mActiveSlot;                   // 0xA8
-};
-
-#include <stdio.h>
-

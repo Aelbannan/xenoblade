@@ -1,7 +1,6 @@
 #pragma once
 
 #include <types.h>
-#include <monolib/coli/coli_types.hpp>
 #include <monolib/coli/CColiNode.hpp>
 #include <monolib/coli/CColiProc.hpp>
 #include <nw4r/math.h>

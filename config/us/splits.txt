@@ -343,7 +343,7 @@ kyoshin/cf/CfCam.cpp:
 	.sbss        start:0x80663dc8 end:0x80663df8
 	.sdata        start:0x80661b38 end:0x80661bb8
 	.sdata2        start:0x80666288 end:0x80666418
-kyoshin/cf/CfCamEvent_1.cpp:
+kyoshin/cf/CfCamEventManager.cpp:
 	extab       start:0x800083CC end:0x8000847C
 	extabindex  start:0x80023A04 end:0x80023B0C
 	.text       start:0x800758E8 end:0x8007CA94
@@ -667,7 +667,7 @@ kyoshin/cf/CVisionSub.cpp:
 	.text       start:0x800F4D94 end:0x800F5280
 
 	.sdata2        start:0x80666e90 end:0x80666eb8
-kyoshin/cf/CfObjectEnumList.cpp:
+kyoshin/cf/CfObjEnumList.cpp:
 	extab       start:0x8000AC48 end:0x8000AD4C
 	extabindex  start:0x800266A4 end:0x8002680C
 	.text       start:0x800F5280 end:0x800FE190
@@ -872,7 +872,7 @@ kyoshin/CUIWindowManager.cpp:
 	.rodata        start:0x805008e0 end:0x805009A0
 	.sbss        start:0x80664088 end:0x80664090
 	.sdata        start:0x806621f8 end:0x80662228
-kyoshin/CFlagBuffer.cpp:
+kyoshin/CQuestData.cpp:
 	extab       start:0x8000CD8C end:0x8000CDF4
 	extabindex  start:0x80028240 end:0x800282DC
 	.text       start:0x8013FC48 end:0x80141E90
@@ -1216,7 +1216,7 @@ kyoshin/plugin/pluginBtl.cpp:
 	.data        start:0x80532360 end:0x805323f8
 	.rodata        start:0x80503820 end:0x805038c8
 	.sdata2     start:0x80667978 end:0x806679c0
-kyoshin/CArtsSelectContainer.cpp:
+kyoshin/CScriptObjectTable.cpp:
 	extab       start:0x8000EAE4 end:0x8000EAEC
 	extabindex  start:0x80029C14 end:0x80029C20
 	.text       start:0x80187748 end:0x80187A00
@@ -1302,7 +1302,7 @@ kyoshin/cf/CfResBuffer.cpp:
 
 	.data        start:0x805327F8 end:0x80532a28
 	.sdata2     start:0x80667a70 end:0x80667a90
-kyoshin/cf/CfChainPick.cpp:
+kyoshin/cf/CfPartyCommandPick.cpp:
 	extab       start:0x8000F284 end:0x8000F2C4
 	extabindex  start:0x8002A2E0 end:0x8002A2EC
 	.text       start:0x80192054 end:0x80192B3C
@@ -1421,7 +1421,7 @@ kyoshin/cf/CVision.cpp:
 	.rodata        start:0x80503f60 end:0x80503FA0
 	.sdata        start:0x80662578 end:0x80662580
 	.sdata2        start:0x80667CD0 end:0x80667D60
-kyoshin/CtrlWork.cpp:
+kyoshin/CMapSounds.cpp:
 	extab       start:0x8000FB44 end:0x8000FB8C
 	extabindex  start:0x8002AA18 end:0x8002AA84
 	.text       start:0x801AAA6C end:0x801AC454
@@ -2131,18 +2131,18 @@ kyoshin/CPcKizunagram.cpp:
 	.rodata        start:0x8050d848 end:0x8050db18
 	.sdata        start:0x80662970 end:0x80662980
 	.sdata2        start:0x80668878 end:0x806688a8
-kyoshin/CPcKizunaChart.cpp:
+kyoshin/cf/object/CActorParamSkillSlots.cpp:
 	extab       start:0x80017798 end:0x800177E0
 	extabindex  start:0x800301CC end:0x80030238
 	.text       start:0x80260D58 end:0x80261C5C
 	.rodata        start:0x8050db18 end:0x8050db38
 	.sdata2        start:0x806688a8 end:0x806688b8
-kyoshin/cf/object/CActorParamStatusTable.cpp:
+kyoshin/cf/object/CActorParamSkillTable.cpp:
 	extab       start:0x800177E0 end:0x80017820
 	extabindex  start:0x80030238 end:0x80030298
 	.text       start:0x80261C5C end:0x80263B68
 	.sdata2     start:0x806688B8 end:0x806688C0
-kyoshin/StagedText.cpp:
+kyoshin/Subtitles.cpp:
 	extab       start:0x80017820 end:0x80017890
 	extabindex  start:0x80030298 end:0x800302D4
 	.text       start:0x80263B68 end:0x802655C8
@@ -2240,7 +2240,7 @@ kyoshin/CSysWinBuff.cpp:
 	.sbss        start:0x806648e0 end:0x806648E8
 	.sdata        start:0x806629E8 end:0x806629F0
 
-kyoshin/code_80274B20.cpp:
+kyoshin/CSuddenCommuStub.cpp:
 	.text       start:0x80276FA4 end:0x80276FAC
 
 kyoshin/cf/ICamControl.cpp:
@@ -2309,7 +2309,7 @@ kyoshin/cf/chain/CChainChance.cpp:
 	.sdata      start:0x80662A80 end:0x80662A88
 	.sdata2     start:0x80668A68 end:0x80668A80
 
-kyoshin/cf/chain/CChainList.cpp:
+kyoshin/cf/chain/CChainMember.cpp:
 	extab       start:0x80018A64 end:0x80018ABC
 	extabindex  start:0x80031258 end:0x800312DC
 	.text       start:0x8027E8E0 end:0x8027F258
@@ -2321,7 +2321,7 @@ kyoshin/cf/chain/CChainTime.cpp:
 	.text       start:0x8027F258 end:0x8027F56C
 
 	.sdata2        start:0x80668a88 end:0x80668a90
-kyoshin/cf/chain/CChainTimer.cpp:
+kyoshin/cf/chain/CVisionTell.cpp:
 	extab       start:0x80018ADC end:0x80018B74
 	extabindex  start:0x8003130C end:0x80031390
 	.text       start:0x8027F56C end:0x80280934
@@ -2521,7 +2521,7 @@ kyoshin/CTutorial.cpp:
 	.data       start:0x80539230 end:0x805392C8
 	.sdata      start:0x80662C50 end:0x80662C58
 	.sbss       start:0x80664a30 end:0x80664a38
-kyoshin/code_8029DB60.cpp:
+kyoshin/CTutorialFlags.cpp:
 	extab       start:0x8001A28C end:0x8001A294
 	extabindex  start:0x80032458 end:0x80032464
 	.text       start:0x8029DB60 end:0x8029DBC4
@@ -3089,7 +3089,7 @@ kyoshin/cf/voice/cvsys/CVS_THREAD_ORDER.cpp:
 	.data        start:0x8053B7E8 end:0x8053B840
 	.rodata        start:0x80513970 end:0x80513988
 	.sdata        start:0x80662F20 end:0x80662F28
-kyoshin/OrderConfigVoice.cpp:
+kyoshin/cf/voice/cvsys/EncounterVoice.cpp:
 	extab       start:0x8001BF28 end:0x8001BF30
 	extabindex  start:0x80033CD0 end:0x80033CDC
 	.text       start:0x802BB7BC end:0x802BB9E0
@@ -3102,7 +3102,7 @@ kyoshin/plugin/pluginVoice.cpp:
 	.data        start:0x8053b880 end:0x8053b890
 	.rodata        start:0x80513988 end:0x80513990
 	.sdata2        start:0x80669008 end:0x80669018
-kyoshin/BattleGaugeTierVoiceGate.cpp:
+kyoshin/cf/voice/cvsys/TpVoice.cpp:
 	extab       start:0x8001BF38 end:0x8001BF40
 	extabindex  start:0x80033CE8 end:0x80033CF4
 	.text       start:0x802BBAD4 end:0x802BBC58
@@ -6644,7 +6644,7 @@ monolib/src/lod/CTaskLOD.cpp:
 	.sdata	start:0x806637F8 end:0x80663808
 	.text	start:0x804667A8 end:0x80467090
 	.sdata2        start:0x8066A5B8 end:0x8066A5C0
-monolib/src/lod/CLODCacheManagerS.cpp:
+monolib/src/lod/LODCurve.cpp:
 	.sbss	start:0x80665738 end:0x80665760
 	.text	start:0x80467090 end:0x8046765C
 	.sdata2     start:0x8066a5c0 end:0x8066a5e8
@@ -7040,7 +7040,7 @@ monolib/src/coli/CColiNode.cpp:
 monolib/src/coli/CColiProcBase.cpp:
 	.text	start:0x804B66D4 end:0x804B66EC
 	.data	start:0x8056F398 end:0x8056F3A8
-monolib/src/coli/CColiProc.cpp:
+monolib/src/coli/CColiWork.cpp:
 	.bss        start:0x8065D0E8 end:0x8065D138
 	extab       start:0x8001FDB4 end:0x8001FDF4
 	extabindex  start:0x80037BA0 end:0x80037C00
@@ -7130,7 +7130,7 @@ monolib/src/scn/CScnEnvLgtCtrl.cpp:
 	.sdata	start:0x80663B08 end:0x80663B18
 	.text	start:0x804C6AFC end:0x804CAD04
 	.sdata2	start:0x8066b010 end:0x8066b058
-monolib/src/scn/CScnEnvLgtWork.cpp:
+monolib/src/scn/CScnEnvLgtAnim.cpp:
 	.bss	start:0x8065FA40 end:0x8065FBE8
 	.ctors	start:0x804FA184 end:0x804FA188
 	.data	start:0x8056FA68 end:0x8056FC10
@@ -7154,12 +7154,12 @@ monolib/src/effect/EffectRoot.cpp:
 	.rodata     start:0x805244E0 end:0x805244EC
 	.bss        start:0x8065FC18 end:0x8065FCA0
 	.sdata2     start:0x8066B0C8 end:0x8066B0D8
-monolib/src/effect/EffectScene.cpp:
+monolib/src/effect/EffectNode.cpp:
 	.data	start:0x8056FC10 end:0x8056FC40
 	.sbss	start:0x806659A8 end:0x806659B8
 	.text	start:0x804D0414 end:0x804D80D4
 	.sdata2     start:0x8066B0D8 end:0x8066B140
-monolib/src/effect/EffectNode.cpp:
+monolib/src/effect/EffectNodeList.cpp:
 	.rodata	start:0x80524500 end:0x80524530 align:32
 	.text	start:0x804D80D4 end:0x804DA0C8
 	.sdata2     start:0x8066B140 end:0x8066B158
@@ -7377,17 +7377,17 @@ monolib/src/core/CLytBind.cpp:
 	.text	start:0x804F2AB4 end:0x804F47B4
 	.sdata2     start:0x8066b400 end:0x8066b440
 	.bss        start:0x80661748 end:0x806617C0
-monolib/src/core/GradBands.cpp:
+monolib/src/core/ViewBands.cpp:
 	.text       start:0x804F47B4 end:0x804F5488
 	.sdata2     start:0x8066B440 end:0x8066B478
 
-monolib/src/core/MarkerTrail.cpp:
+monolib/src/core/ViewCopies.cpp:
 	.text       start:0x804F5488 end:0x804F6474
 	.bss        start:0x806617C0 end:0x806617F0
 	.sbss       start:0x80665A68 end:0x80665A80
 	.sdata2     start:0x8066B478 end:0x8066B4B0
 
-monolib/src/core/BlitTexQuad.cpp:
+monolib/src/core/ViewFan.cpp:
 	.text       start:0x804F6474 end:0x804F6FE8
 	.sdata2     start:0x8066B4B0 end:0x8066B4E0
 
@@ -7395,7 +7395,7 @@ monolib/src/core/CAnimPlayerRef.cpp:
 	.text       start:0x804F6FE8 end:0x804F73A0
 	.sdata2     start:0x8066B4E0 end:0x8066B4F0
 
-monolib/src/core/GradQuad.cpp:
+monolib/src/core/ScreenTint.cpp:
 	.text       start:0x804F73A0 end:0x804F7EE4
 	.bss        start:0x806617F0 end:0x80661800
 	.sbss       start:0x80665A80 end:0x80665A88

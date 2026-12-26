@@ -1,7 +1,8 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/CPresentWin.hpp"
 #include "kyoshin/MenuUtil.hpp"
+#include <nw4r/lyt.h>
+#include "kyoshin/CPresentWin.hpp"
 
 #include <stdio.h>
 #include "kyoshin/CUICfManager.hpp"

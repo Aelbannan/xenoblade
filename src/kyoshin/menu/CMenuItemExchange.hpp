@@ -16,6 +16,8 @@ class IScnRender;
 
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/scn/IScnRender.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // The screen for changing equipment and giving items away.
 class CMenuItemExchange : public IUIWindow, public IScnRender {
@@ -66,9 +68,4 @@ public:
         ITEM_EXCHANGE_PHASE_WAIT_REOPEN = 8
     };
 };
-
-#include "monolib/scn/CScn.hpp"
-
-namespace nw4r { namespace lyt { class DrawInfo; } }
-#include "kyoshin/cf/CfGameManagerData.hpp"
 

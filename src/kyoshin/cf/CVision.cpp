@@ -15,13 +15,13 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CEquipChange.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/CUICfManager.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
-#include "kyoshin/CtrlWork.hpp"
+#include "kyoshin/CMapSounds.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
@@ -32,7 +32,7 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 #include "kyoshin/menu/CMenuGetItemMulti.hpp"
 #include "kyoshin/menu/CMenuVision.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -47,8 +47,6 @@ static const CVisionClassTableEntry visionEffectClassTable[4] = {
     {0xa1, 0xa2}, {0xa3, 0xa4}, {0xb8, 0xb8}, {0xbd, 0xbd}};
 
 // Functions of other files without a header.
-#include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
 #include "kyoshin/cf/CfGameFlag.hpp"
 
 // name-guess: a time given in frames at 30 per second.
@@ -572,9 +570,9 @@ void CVision::showTime() {
         }
         for (int i = 0; i < 3; i++) {
             CActorParam* p = static_cast<CActorParam*>(getObjectActor(cf::CfGameManager::getPlayer(i)));
-            if (p != nullptr && p->getStatusTable() != nullptr) {
+            if (p != nullptr && p->getSkillTable() != nullptr) {
                 s32 out;
-                if (p->getStatusTable()->GetSum(cf::SKILL_VISION_TIME_UP, &out)) {
+                if (p->getSkillTable()->GetSum(cf::SKILL_VISION_TIME_UP, &out)) {
                     seconds += out;
                 }
             }
@@ -1011,9 +1009,9 @@ void CVision::endState() {
     int i = 0;
     do {
         CActorParam* p = static_cast<CActorParam*>(getObjectActor(cf::CfGameManager::getPlayer(i)));
-        if (p != nullptr && p->getStatusTable() != nullptr) {
+        if (p != nullptr && p->getSkillTable() != nullptr) {
             s32 out;
-            if (p->getStatusTable()->GetSum(cf::SKILL_VISION_TP, &out)) {
+            if (p->getSkillTable()->GetSum(cf::SKILL_VISION_TP, &out)) {
                 p->addTp(out);
             }
         }
@@ -1336,8 +1334,8 @@ void CVision::applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         for (int i = 0; i < 3; i++) {
             cf::CfObjectActor* pl = getObjectActor(cf::CfGameManager::getPlayer(i));
             if (pl == nullptr) continue;
-            if (pl->getStatusTable() == nullptr) continue;
-            if (pl->getStatusTable()->TestBit(cf::SKILL_VISION_EXP) == 0) continue;
+            if (pl->getSkillTable() == nullptr) continue;
+            if (pl->getSkillTable()->TestBit(cf::SKILL_VISION_EXP) == 0) continue;
             rates = data;
             s32 n = (s32)(*(rates.f + mode - 1) * visionActor->getExp());
             cf::CtrlObjectParamEntry* handle = cf::CtrlObjectParamWork::getCharEntry(pl->mDataIndex);

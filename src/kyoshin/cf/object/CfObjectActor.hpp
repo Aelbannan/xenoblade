@@ -5,7 +5,6 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-class CActParamData;
 // getFaceOffset is now CActParamData::getFaceOffset (kyoshin/action/CActParamData.hpp).
 
 

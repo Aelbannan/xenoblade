@@ -1,8 +1,6 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
-#include "kyoshin/cfsys/CfObjectImplTbox.hpp"
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
-#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 

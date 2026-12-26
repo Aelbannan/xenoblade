@@ -8,8 +8,6 @@
 
 namespace cf { class CfObjectActor; class CfObjectEne; class CfPopManager; }
 
-struct BdatHeader;
-
 // Spawn point: a row of the map's "pop" sheet that names up to five enemy groups, and how many enemies of each group are
 // there. The counts are indexed by the group number; 0 is not used.
 struct CfPopPoint {

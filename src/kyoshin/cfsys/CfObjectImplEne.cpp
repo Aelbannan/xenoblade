@@ -2,14 +2,15 @@
 
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CfRes.hpp"
-#include "kyoshin/cfsys/CfObjectImplEne.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-#include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"  // findPartyInfoOf
 #include "kyoshin/cf/CfPopManager.hpp"  // cf::CfPartyInfo (real owner)
-#include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/math/CVec3.hpp"
@@ -18,9 +19,8 @@
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
-#include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
+#include "kyoshin/CQuestData.hpp"
 
 // name-guess: part of the file name of an enemy that is treated differently.
 const char* sEneTokenName = "en0153";

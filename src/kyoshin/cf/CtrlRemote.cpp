@@ -12,7 +12,7 @@
 
 #include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"

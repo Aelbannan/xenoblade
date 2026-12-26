@@ -11,6 +11,7 @@
 #include "kyoshin/CSelShopWin.hpp"
 #include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 class CScn;
 class CProcess;
@@ -54,5 +55,3 @@ public:
 };
 
 // Select-shop singleton pointer (.sbss) cleared by Term.
-
-#include "kyoshin/cf/CfGameManagerData.hpp"

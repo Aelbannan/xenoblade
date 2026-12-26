@@ -211,7 +211,7 @@ Review note: the patch also hand-expands `reslist<T>::push_back` twice ("written
 member call rotates scratch coloring"). That is an inlined-helper rewrite and should be held on its
 own merits.
 
-### 4.3 `libs/monolib/src/coli/code_804B2FF0.cpp` (WREG3-07) and `CColiProc.cpp`
+### 4.3 `libs/monolib/src/coli/code_804B2FF0.cpp` (WREG3-07) and `CColiWork.cpp`
 
 Retail pool, split `0x8066AEA8..0x8066AED0`:
 
@@ -219,7 +219,7 @@ Retail pool, split `0x8066AEA8..0x8066AED0`:
 
 That is three TUs:
 
-* `0x8066AEA8` is **CColiProc**'s own `0.0f`. Our `CColiProc.cpp` has
+* `0x8066AEA8` is **CColiProc**'s own `0.0f`. Our `CColiWork.cpp` has
   `extern "C" const f32 lbl_eu_8066AEA8` with the comment "Retail compares against the shared 0.0f
   pool entry … not a TU-local literal". That diagnosis is wrong: it *is* CColiProc's TU-local
   literal, and the CColiProc split simply has no `.sdata2` line.
@@ -234,14 +234,14 @@ reached by literals. The held patch's `lbl_eu_8066AEB0/B4/C0` references are exa
 `Coli_WalkQuery` even reads `*(const volatile f32*)&lbl_eu_8066AEC8`, a hack that the split fix
 also removes.
 
-### 4.4 `libs/monolib/src/effect/EffectScene.cpp` (WREG4-07) and `CETrail.cpp`
+### 4.4 `libs/monolib/src/effect/EffectNode.cpp` (WREG4-07) and `CETrail.cpp`
 
 Retail pool `0x8066B0D8..0x8066B188` splits into three clean groups (`poolusers.py`):
 
 | group | pool | text (unit-relative) | users |
 |---|---|---|---|
 | A | `0x8066B0D8..0x8066B140` (1, 0, 2³¹, 0.5, magicU/S, … 360) | `+0x0..+0x7cc0` | `EffFxInitSceneFromSrc` … `EffFxBuildScaleMatrix` |
-| B | `0x8066B140..0x8066B158` (0, 0.9, 2, 1, 255 +pad), all duplicates of A | `+0x7cc0..+0x9cb4` | EffectInit/EffectNode/RenderObj passes; touches `.rodata[0..0x20]` |
+| B | `0x8066B140..0x8066B158` (0, 0.9, 2, 1, 255 +pad), all duplicates of A | `+0x7cc0..+0x9cb4` | EffectInit/EffectNodeList/RenderObj passes; touches `.rodata[0..0x20]` |
 | C | `0x8066B158..0x8066B188` (1, 0, 2, 3, −2, magic, 0.5, magic) | `+0x9cb4..` | `EffFxAllocCubicTable`, `EffFxBuildTrailSegments` |
 
 Group C is also referenced by retail **CETrail** (`__dt__804D6C60`, `TrailNode_Init`,
@@ -284,9 +284,9 @@ values in the table already are.
 
 | # | unit(s) | change | evidence |
 |---|---|---|---|
-| S1 | `monolib/src/coli/CColiProc.cpp` | add `.sdata2 start:0x8066AEA8 end:0x8066AEB0` | only CColiProc references AEA8 |
+| S1 | `monolib/src/coli/CColiWork.cpp` | add `.sdata2 start:0x8066AEA8 end:0x8066AEB0` | only CColiProc references AEA8 |
 | S2 | `monolib/src/coli/code_804B2FF0.cpp` | `.sdata2 start:0x8066AEB0 end:0x8066AEC0`; `.text` end `0x804B8C7C`; move `.bss` (all), `.data` from `0x8056F468`, `.sbss` from `0x80665954` (or `…58`, check the TU1 sbss tail), and `.ctors` if its sinit is in TU2 → **new unit** `monolib/src/coli/CTaskColiManager.cpp` (`.text 0x804B8C7C..0x804B9B24`, `.sdata2 0x8066AEC0..0x8066AED0`) | dedup groups; sbss/bss/data partition |
-| S3 | `monolib/src/effect/EffectScene.cpp` | `.text` end **0x804DA0C8**, `.sdata2` end `0x8066B158`; recommended second cut: new unit for B at text `0x804D80D4` (+0x7cc0) … `0x804DA0C8`, `.sdata2 0x8066B140..0x8066B158`, `.rodata 0x80524500..0x80524520` | 3 dedup groups |
+| S3 | `monolib/src/effect/EffectNode.cpp` | `.text` end **0x804DA0C8**, `.sdata2` end `0x8066B158`; recommended second cut: new unit for B at text `0x804D80D4` (+0x7cc0) … `0x804DA0C8`, `.sdata2 0x8066B140..0x8066B158`, `.rodata 0x80524500..0x80524520` | 3 dedup groups |
 | S4 | `monolib/src/effect/CETrail.cpp` | `.text` start **0x804DA0C8**, `.sdata2` start **0x8066B158**, end `0x8066B190`/`0x8066B198`; new unit `CETrailLight.cpp` from text `0x804DC1F0` with `.sdata2` from the remainder, `.bss 0x8065FCA0..0x8065FD00`, `.sdata` from `0x80663B38` | retail CETrail refs to B158..B180; duplicate 0/1/3/magic |
 | S5 | `monolib/src/lod/LODMemMan.cpp` | `.sdata2` end `0x8066A718`; `.text` end at the cut (`0x80475420` or `0x8047543C`); new unit for the tail (`.sdata2 0x8066A718..0x8066A728`, `.rodata` from `0x80523D90`, `.sbss` from `0x80665830`) | duplicate 1.0/255; MPF cross-refs |
 | S6 | pairs from `splitcheck.txt` "cross-split" with a single neighbour: CMenuBattleDamage↔CMenuBattlePlayerState(+_ct), code_804E36DC→CSchedule, code_804645CC↔UnkClass_80466348, UnkClass_8046368C→code_804645CC/80468434, CActorParam→CfMapItemManager, code_800B06A4→CfGameManager, CfObjectPc→CfResPcImpl, `auto_11_80667700`→CfGameManager | move the referenced slots to the referrer's split, after the same check | one Opus/DeepSeek split-audit task per pair; the evidence is in the scripts |

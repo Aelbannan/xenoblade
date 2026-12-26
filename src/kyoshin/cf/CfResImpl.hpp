@@ -2,8 +2,6 @@
 
 #include <types.h>
 
-namespace nw4r { namespace snd { namespace detail { class BasicSound; } } }
-
 namespace cf {
 
 class CfObjectMove;

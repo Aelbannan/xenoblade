@@ -45,7 +45,7 @@ struct CScheduleChild {
     virtual void OnScheduleDelete(CSchedule* pSchedule) = 0;
 };
 
-// name-guess: the colour channel shown as grey, see DbgSetTevSwapMode and EffectNode::setSwapMode
+// name-guess: the colour channel shown as grey, see DbgSetTevSwapMode and EffectNodeList::setSwapMode
 enum ColorChannel { COLOR_CHANNEL_ALL, COLOR_CHANNEL_RED, COLOR_CHANNEL_GREEN, COLOR_CHANNEL_BLUE };
 
 // A running effect: the items of one schedule of an effect resource.
@@ -81,7 +81,7 @@ struct CSchedule {
     int Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsigned int autoDelete, unsigned int mainList,
              CScn* scene);
     int RebuildHandles();
-    u32 getColorChannel() const; // in EffectScene.cpp
+    u32 getColorChannel() const; // in EffectNode.cpp
     bool HasScale() const { return mFlags.mHasScale; }
     const ml::CVec3* getScale() const { return &mScale; }
     bool isStopped() const { return mFlags.mStopped; }

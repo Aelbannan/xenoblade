@@ -11,8 +11,11 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
+#include "kyoshin/CGimmickGlobal.hpp"
+#include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 namespace cf {
 
@@ -299,12 +302,6 @@ inline f32 cf::CtrlMoveEne::getMoveRate() {
                : 0.0f;
 }
 
-#include "monolib/coli/ColiShape.hpp"
 cf::CfPartyInfo* findPartyInfo(u32 id);
-#include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
-#include "kyoshin/CGimmickGlobal.hpp"
-#include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 extern const f32 sMoveAlignCosThreshold;

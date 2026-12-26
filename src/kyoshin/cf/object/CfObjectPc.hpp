@@ -2,7 +2,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -10,8 +10,6 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-
-namespace cf { class CfResPcImpl; }
 
 
 // cf::CfSoundMan lives on kyoshin/cf/CfSoundMan.hpp (single definition;

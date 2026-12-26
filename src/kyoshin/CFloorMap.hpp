@@ -12,6 +12,8 @@
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/CColorS10.hpp"
 
 class CSysWin;
 class CFileHandle;
@@ -405,9 +407,6 @@ public:
     void MoveToCursorRow();
     u8 FindPlayerFloor();
 };
-
-#include "kyoshin/MenuUtil.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
 
 // TEV colours of the floor rows; found: a part of that floor is uncovered. name-guess
 extern CColorS10 sFloorRowBlack;

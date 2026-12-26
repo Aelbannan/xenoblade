@@ -8,10 +8,9 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 
 namespace cf {
-class CtrlBase;
 class CBattleManager;
 class CActorParam;
 }

@@ -6,6 +6,8 @@
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/CBgTex.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 
 // Arts menu: background, title bar and the arts list.
 class CMenuArtsSet : public IUICf, public IScnRender {
@@ -46,11 +48,3 @@ public:
     u8 mState;              // 0x360
     float mTimer;           // 0x364
 };
-
-#include "kyoshin/MenuUtil.hpp"
-#include <types.h>
-#include "kyoshin/cf/object/CfObjectObj.hpp"
-#include "kyoshin/cf/object/CfObjectPc.hpp"
-#include <stdio.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"
-

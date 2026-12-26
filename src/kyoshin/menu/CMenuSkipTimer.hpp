@@ -7,6 +7,7 @@
 #include "kyoshin/CSkipTimer.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include <types.h>
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // The menu that changes the time of day; CSkipTimer does the work.
 class CMenuSkipTimer : public IUICf, public IScnRender {
@@ -42,6 +43,3 @@ public:
     CSkipTimer mSkipTimer;    // 0xB8
     u8 mState;                // 0x150
 };
-
-#include "kyoshin/cf/CfGameManagerData.hpp"
-

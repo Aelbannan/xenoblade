@@ -10,6 +10,9 @@
 #include "monolib/scn/IScnRender.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/MenuUtil.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // A window with a question and two answers.
 class CSysWinSelect : public IUIWindow, public IWorkEvent, public IScnRender {
@@ -42,10 +45,3 @@ public:
     static CSysWinSelect* create(CProcess* parent, CScn* scene, const char* str1, const char* str2,
                                  const char* str3);
 };
-
-#include "monolib/scn/CScn.hpp"
-
-#include "kyoshin/CTaskGame.hpp"
-
-#include "kyoshin/cf/CfGameManagerData.hpp"
-

@@ -6,7 +6,7 @@
 #include "kyoshin/cf/IBattleEvent.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
-#include "kyoshin/cf/chain/CChainTimer.hpp"
+#include "kyoshin/cf/chain/CVisionTell.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"

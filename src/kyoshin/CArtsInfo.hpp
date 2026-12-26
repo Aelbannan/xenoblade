@@ -1,5 +1,5 @@
 #pragma once
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 
 #include <types.h>
 #include "monolib/work/IWorkEvent.hpp"
@@ -8,8 +8,10 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "kyoshin/MenuUtil.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CColorS10.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
+#include <stdio.h>
 
 class CEventFile;
 
@@ -159,8 +161,3 @@ public:
         ARTS_INFO_STATE_LVUP_APPLY = 12
     };
 };
-
-#include "kyoshin/KyoshinHeap.hpp"
-#include <stdio.h>
-
-

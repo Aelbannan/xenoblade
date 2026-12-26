@@ -4,7 +4,9 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include <stdlib.h> // atoi
 
-#include "kyoshin/cfsys/CfObjectImplObj.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cfsys/CfObjectImplMove.hpp"
+#include <cstdlib>
 
 // The impl of a map object, with its effect table and its exchangeable parts.
 

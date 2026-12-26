@@ -73,9 +73,9 @@ void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
 }
 
 // The award for a skill linked from each of the six others (linkedSlots).
-void awardLinkedSkillFromAll(cf::CActorParamStatusTable* table) {
-    CPcKizunaSlot* p;
-    CPcKizunaSlotEntry* s;
+void awardLinkedSkillFromAll(cf::CActorParamSkillTable* table) {
+    CActorSkillSlot* p;
+    CActorSkillEntry* s;
     p = table->linkedSlots;
     for (int k = 0; k < 6; k++) {
         s = p->entries;
@@ -99,7 +99,7 @@ void awardFullSkillTrees() {
     int total = 0;
     for (int i = 1; i <= 7; i++) {
         if (i != cf::CHARA_FIORA) {
-            CPcKizunaSlot* p = cf::CtrlObjectParamWork::getCharEntry((u16)i)->mStatusTable.treeSlots;
+            CActorSkillSlot* p = cf::CtrlObjectParamWork::getCharEntry((u16)i)->mSkillTable.treeSlots;
             count = 0;
             for (int k = 0; k < 5; k++) {
                 if (p->FindFreeEntry() == -1) {
@@ -108,7 +108,7 @@ void awardFullSkillTrees() {
                 p++;
             }
         } else {
-            CPcKizunaSlot* links3 = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA)->mStatusTable.treeSlots;
+            CActorSkillSlot* links3 = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA)->mSkillTable.treeSlots;
             fioraCount = 0;
             for (int k = 0; k < 5; k++) {
                 if (links3->FindFreeEntry() == -1) {
@@ -116,8 +116,8 @@ void awardFullSkillTrees() {
                 }
                 links3++;
             }
-            CPcKizunaSlot* links8 =
-                cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON)->mStatusTable.treeSlots;
+            CActorSkillSlot* links8 =
+                cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON)->mSkillTable.treeSlots;
             count = 0;
             for (int k = 0; k < 5; k++) {
                 if (links8->FindFreeEntry() == -1) {

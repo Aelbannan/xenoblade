@@ -8,7 +8,7 @@
 #include "kyoshin/plugin/pluginCam.hpp"
 #include "monolib/vm/yvm2.h"
 #include "monolib/math.hpp"
-#include "kyoshin/CArtsSelectContainer.hpp"
+#include "kyoshin/CScriptObjectTable.hpp"
 #include "monolib/core.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 

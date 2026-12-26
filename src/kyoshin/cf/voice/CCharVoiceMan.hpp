@@ -6,6 +6,8 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfTime.hpp"
+#include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 namespace cf{
     class CfObjectMove;
@@ -104,15 +106,9 @@ namespace cf{
         u32 mBattleBeginEnemyId;  // enemy whose first line is due
     };
 }
-class CScn;
 extern u32 sVoiceEventIdCounter;
 namespace cf { class CfObjectActor; }
 cf::CVS_THREAD* playTargetChangeVoice(cf::CfObjectActor* enemy, u32 oldTargetId, u32 newTargetId);
 cf::CVS_THREAD* playEncounterVoice();
-class CfObjectManager;
-#include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/cf/CfTime.hpp"
 
 extern cf::CCharVoiceMan* spCharVoiceMan;

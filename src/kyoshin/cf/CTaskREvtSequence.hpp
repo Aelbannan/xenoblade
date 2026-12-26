@@ -1,6 +1,6 @@
 #pragma once
-#include "kyoshin/StagedText.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/Subtitles.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"

@@ -13,9 +13,6 @@
 #include "monolib/math/CCol4.hpp"
 #include "kyoshin/CTimeLightGrp.hpp"
 
-struct CScnEnvLgtCtrlResList;
-
-class CVirtualLightObj2;
 
 #include "monolib/work/CTTask.hpp"
 

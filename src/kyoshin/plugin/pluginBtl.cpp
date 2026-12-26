@@ -17,9 +17,9 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/CArtsSelectContainer.hpp"
+#include "kyoshin/CScriptObjectTable.hpp"
 #include "kyoshin/menu/CMenuPTState.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 

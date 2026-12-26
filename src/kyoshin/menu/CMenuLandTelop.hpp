@@ -1,5 +1,5 @@
 #pragma once
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 
 #include <types.h>
 #include "kyoshin/menu/MenuSnd.hpp"
@@ -11,6 +11,8 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/MenuUtil.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "kyoshin/CTaskGame.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -81,7 +83,3 @@ public:
         TELOP_STATE_OUT = 3
     };
 };
-
-#include "monolib/scn/CScn.hpp"
-
-#include "kyoshin/CTaskGame.hpp"

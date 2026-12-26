@@ -1,6 +1,5 @@
 #pragma once
 
-namespace cf { class CfObjectMove; }
 #include "kyoshin/menu/MenuSnd.hpp"  // MenuSndManager::stopSe
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"

@@ -13,7 +13,7 @@
 #include "monolib/util/reslist.hpp"
 #include "monolib/core/CProcRoot.hpp"
 #include "monolib/core/CViewRoot.hpp"
-#include "libs/monolib/src/core/CScriptCode.hpp"
+#include "monolib/core/CScriptCode.hpp"
 
 CScriptCode* CScriptCode::spInstance;
 

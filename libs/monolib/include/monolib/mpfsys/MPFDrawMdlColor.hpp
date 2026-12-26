@@ -4,10 +4,6 @@
 
 #include "monolib/mpfsys/MPFDraw.hpp"
 
-struct MPFDrawMdlData;
-struct MPFDrawMdlGroupList;
-struct MPFDrawMdlGroupPairList;
-
 namespace mpfsys {
 
 // Draw dispatcher object for textured models with vertex colors.

@@ -1414,14 +1414,14 @@ What stage 3 leaves, and why:
   sampling-rate multiplier of the real SDK body is not evidenced (no such pool constant) and is left
   out. KPAD 11/29 -> 22/29.
 
-## CPcKizunagram split: CPcKizunaChart.cpp tail TU (2026-12-09)
+## CPcKizunagram split: CActorParamSkillSlots.cpp tail TU (2026-12-09)
 
 Retail `kyoshin/CPcKizunagram.cpp` covered two TUs. The tail (KizunagramPackChart ..
-KizunagramClearChartEntry, 0x80260D58-0x80261C5C) has its own `.rodata` string pool
+unlinkSkill, 0x80260D58-0x80261C5C) has its own `.rodata` string pool
 (`lbl_eu_8050DB18`: "name", "skill", "val1", "val2", "time", "flag"), its own `.sdata2`
 ("val?", int->float magic), contiguous trailing extab/extabindex records, and speed-style
 codegen. The old single TU needed five `#pragma optimize_for_size off` / `use_lmw_stmw off`
-blocks to fake that. It is now `kyoshin/CPcKizunaChart.cpp` on the default (-O4,p) flags, with
+blocks to fake that. It is now `kyoshin/cf/object/CActorParamSkillSlots.cpp` on the default (-O4,p) flags, with
 no pragmas and every previous match kept. It is not part of code_8025FB10.cpp, which keeps
 its strings in `.data`. The name is ours (no retail evidence). Residual: retail's pool begins
 with "name", which no surviving function uses, so it most likely came from a dead-stripped
@@ -1445,8 +1445,8 @@ is a measurement change and lands on its own.
 
 ## CPcKizunaChart rework + code_8025FB10 follow-up (2026-12-09)
 
-- CPcKizunaChart.cpp now uses one chart struct (CPcKizunagramBig: `slots[11]` as a union with
-  `linkSlots[5]` + `charSlots[6]`, so the per-character functions address slots 5..10 through a
+- CActorParamSkillSlots.cpp now uses one chart struct (CPcKizunagramBig: `slots[11]` as a union with
+  `treeSlots[5]` + `linkedSlots[6]`, so the per-character functions address slots 5..10 through a
   displacement like retail), plus inline `ClearEntry`/`HasSkillId`/`FindFreeEntry` helpers and a
   recursive ternary `KizunaEntryFindListHead`; see the MWCC_PATTERNS entry on recursive
   auto-inline depth. CPcKizunaChart::* became CPcKizunagramBig::* (renamed).
@@ -1456,11 +1456,11 @@ is a measurement change and lands on its own.
   skill-name getter in a header) and instantiate it here.
 - code_8025FB10.cpp (the next TU, starting at 0x80261C5C) operates on the same object
   (11 x 0xC4 groups, bitmap at 0x870) with its own copies of the entry struct
-  (CUnkItem8025FB10 = CPcKizunaSlotEntry) and hand-unrolled 16-level goto ladders over
+  (CUnkItem8025FB10 = CActorSkillEntry) and hand-unrolled 16-level goto ladders over
   IdTable_WalkToLast. A ternary IdTable_WalkToLast matches by itself, but the callers then
   inline only ~10 levels (0x1F0 vs 0x250), even with a cast-free walker, so the casts are not
   the cause. The 16-level depth needs another caller shape (open). Folding
-  CUnkObj8025FB10/CUnkItem8025FB10 into CPcKizunagramBig/CPcKizunaSlotEntry is still worth
+  CUnkObj8025FB10/CUnkItem8025FB10 into CPcKizunagramBig/CActorSkillEntry is still worth
   doing for code quality.
 
 ## CBattleManager inline policy: dispatchBattleAI calls HandleMoveType45 (2026-12-10)
@@ -1909,7 +1909,7 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
   PartyStateWin_Thunk* hand thunks). Six real members (CTitleAHelp, CModelDisp, CPartyState, CModelDispEquip,
   CEquipChange, CSysWin) with init-list ctor and empty dtor; ctor/dtor stay ✓.
 - `__ct__CModelDisp` -> `__ct__10CModelDispFPUc` (the real ctor was already written; now pairs, +1 ✓).
-- New lean `kyoshin/menu/parts/CModelDispEquipClass.hpp` (class + CActParamHolder + FileSlot, no imports);
+- New lean `kyoshin/menu/parts/CModelDispEquip.hpp` (class + CActParamHolder + FileSlot, no imports);
   CModelDispEquip.hpp includes it and keeps the import tail. Embedders include only the lean header —
   the import tail's view-typed decls clash with the canonical ones in CfObjectMove.hpp etc.
 - Decl canonicalisation needed by the wider include graph (all to the definition's signature):
@@ -1950,7 +1950,7 @@ the collision region (`mField63C/640/644`), and `CamEvtCalcAimPoint` takes `cf::
 - `CModelDispMakeCrystal` gets its real third base `CScheduleChild` (private, with IActParamEvent);
   `MakeCrystal_ClearAnimSlot`/`releaseCrystalDispThunk` are the real `OnScheduleDelete` + its `@8@` thunk.
 - `CMakeCrystalWin` is a real `IWorkEvent + IScnRender` class in the lean header
-  `makecrystal/CMakeCrystalWinClass.hpp` (compiler vtable, `@4@` thunks, init-list ctor, empty dtor);
+  `makecrystal/CMakeCrystalWin.hpp` (compiler vtable, `@4@` thunks, init-list ctor, empty dtor);
   `CMenuMakeCrystal` embeds it by value and builds the temp in Init as a real scoped local.
 - Retail-faithful choice: TU-local import decls that leaked through headers (`CItem_kindPtr` in
   CMCCrystalBox.hpp, `CopyTabSlotVec` in CMCGetItemBox.hpp, `CItem_copyRecMasked` in
@@ -2172,11 +2172,11 @@ virtual calls. They are not hand-placed free functions.
      `SetNearFar` weak `@STRING@` assert strings after the vtables, own `.sdata2` pool (`0x8066AFD0..0x8066B010`).
   2. `monolib/src/scn/CScnEnvLgtCtrl.cpp` (`0x804C6AFC..0x804CAD04`): `__vt__14CScnEnvLgtCtrl` + base list + RTTI/strings,
      own `.sdata2` pool (`0x8066B010..0x8066B058`, `0.0f` pooled with `FSqrt`).
-  3. `monolib/src/scn/CScnEnvLgtWork.cpp` (`0x804CAD04..0x804CC7E0`): `CScnEnvLgtCtrlWorkBlob` + `sLgtTargetModeTable`/
-     `sLgtTargetMaskTable` + 35 PTMF constants + 3 `.bss` tables + `__sinit_\CScnEnvLgtWork_cpp`, own `.sdata2` pool.
+  3. `monolib/src/scn/CScnEnvLgtAnim.cpp` (`0x804CAD04..0x804CC7E0`): `CScnEnvLgtCtrlWorkBlob` + `sLgtTargetModeTable`/
+     `sLgtTargetMaskTable` + 35 PTMF constants + 3 `.bss` tables + `__sinit_\CScnEnvLgtAnim_cpp`, own `.sdata2` pool.
 - All three TUs report `VERDICT: MATCH` across every data section (`.data`, `.rodata`, `.sdata`, `.sdata2`, `.bss`,
   `.sdata2` +184 identical bytes), and `+3` newly matched functions (`__dt__22reslist<P10IScnEnvCtl>Fv`,
-  `scnLgtDispatchEnv`, `__sinit_\CScnEnvLgtWork_cpp`).
+  `scnLgtDispatchEnv`, `__sinit_\CScnEnvLgtAnim_cpp`).
 - Followup: `CScnEnvLgtCtrlListItem` in `CScnEnvLgtCtrl.hpp` is still kept for `CfObjectMap.cpp`/`CREvtLight.cpp`
   (because `CfObjectMap.cpp` calls 3-arg `v33` where `scnLgtWriteSlotScale` takes a 4th `float`).
 
@@ -2214,7 +2214,7 @@ virtual calls. They are not hand-placed free functions.
   `BdatFileData*`; `ArtsSelect_GetContainer()` → `CArtsSelectContainer*`; `ArtsSelect_Lookup` → `cf::CfObject*`;
   `getFP` / `CFileHandle::getData`. Do this as one header pass, then strip the redundant casts.
   `getReslistB48/B68/BC8/C08` and `firstReslist*` are declared with ~10 different return types across TUs
-  (CfGimmick.hpp, CFloorMap.hpp, CUIErrMesWin.hpp, CChain.cpp, CVS_THREAD_EHP.cpp, CfObjectEnumList.cpp …).
+  (CfGimmick.hpp, CFloorMap.hpp, CUIErrMesWin.hpp, CChain.cpp, CVS_THREAD_EHP.cpp, CfObjEnumList.cpp …).
   After WV1-01 the owner header `code_800B06A4.hpp` says `reslist<cf::CfObject*>*` / `cf::CfObject*`, so point
   every consumer at it. `EffSched_LookupA/B` + `SchedRes_FindOrClaim/ReleaseEntries` key: the defs take u32,
   but every caller passes a data pointer, so settle the real key type (WV1-29 held).
@@ -3000,7 +3000,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - CfGimmickWarp probe copy stays at 99.24 (see cp183).
 
 ## DONE cp186 — CfObjEnumList filters are members
-- The 18 scaffold `__ct__800Fxxxx` list operations are `cf::CfObjEnumList` members declared once in CfObjectEnumList.hpp: filterOnScreen, filterLineOfSight, filterInRange, filterInSweep, filterBattleStatus(1/2 tags), filterActorStatus(1/2 kinds), filterValueBelow/AtLeast, filterValue2Below/AtLeast, filterNotTargeting, filterNotEngaged, filterHasRival, filterArtsGroup, filterArtsKind, removeMarked. They are named by behaviour because retail names are unknown, and renamed in all regions. The ~30 per-TU declarations with conflicting signatures are gone. Those conflicts had left filterOnScreen, filterInRange and filterInSweep unpaired (0%); they now pair at 72/83/78%.
+- The 18 scaffold `__ct__800Fxxxx` list operations are `cf::CfObjEnumList` members declared once in CfObjEnumList.hpp: filterOnScreen, filterLineOfSight, filterInRange, filterInSweep, filterBattleStatus(1/2 tags), filterActorStatus(1/2 kinds), filterValueBelow/AtLeast, filterValue2Below/AtLeast, filterNotTargeting, filterNotEngaged, filterHasRival, filterArtsGroup, filterArtsKind, removeMarked. They are named by behaviour because retail names are unknown, and renamed in all regions. The ~30 per-TU declarations with conflicting signatures are gone. Those conflicts had left filterOnScreen, filterInRange and filterInSweep unpaired (0%); they now pair at 72/83/78%.
 - Call sites pass what retail passes: filterInSweep takes the position vec in r4 (CArtsParam and CBattleManager had dropped it). The position locals are `ml::CVec3` (CArtsParam vec70/sum, CtrlEnemy anchor/pos, CBattleManager idObj, CMiniMap, CActorParam, CUICfManager partyPos). `CfWalkerCore::mAC()` returns `ml::CVec3*`. CUICfManager's slot-0xAC callcast is now `party->CfObject_getPosVector()`.
 - Follow-up: CfObjectSelectorObj still has its own `cf::CfObjEnumList` view (reslist<CfObjEnumItem*>) and `CfSelUnitList` (reslist<cf::CfObject*>, embedded at CfSelectorUnit+4). The real class should derive from reslist (same 0x20 prefix layout), with its hand-built ctor/vtable (`__ct__cf_CfObjEnumList`, lbl_eu_8052BD80) made a real ctor. Then CfSelectorUnit::mList becomes a real CfObjEnumList and the three `reinterpret_cast<cf::CfObjEnumList*>(&self->mList)` calls go away. CfSelectorUnit::w3050 is the CScn* passed to filterOnScreen.
 - Follow-up: CfObjectEnumListApi.hpp's extern "C" entry points (startEnumObjects, getObjectIdAt, rebuildByDistanceCone, rebuildByDualCone, …) take `void*` lists and should become members the same way.
@@ -3046,7 +3046,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Decision (user-approved): retail UnkClass_805764CC ctor/dtor inline nothing, even reslist's in-class ctor/dtor (every other TU inlines them; -O4,s and out-of-line template members tested and rejected by neighbours; only -inline off reproduces). One `#pragma dont_inline` block covers the pair. Revisit if a real cause turns up.
 - Open: `resetState` 99.16 — top-level mList1/mList2 destroyList inlined with r3/r4 swapped vs retail (inner lists match). Variants tried: clear()+tail, local pointer, global access, inline reset() helper, clearList decl order.
 - Open: fold reslist<cf::TboxInfo> / reslist<cf::IFactoryEvent*> hand specializations into the real template (layouts fit: TboxInfo node item 0x1C).
-- DONE (cp193): ColiQuerySegment is declared in CfObjectEnumList.hpp (void*) and CfGeometry.cpp (ColiProbeObj*); the real def is CTaskColiManager.cpp (CTaskColiManager*, const Vec*) — sEneColiProbe is likely the CTaskColiManager; unify on that.
+- DONE (cp193): ColiQuerySegment is declared in CfObjEnumList.hpp (void*) and CfGeometry.cpp (ColiProbeObj*); the real def is CTaskColiManager.cpp (CTaskColiManager*, const Vec*) — sEneColiProbe is likely the CTaskColiManager; unify on that.
 - DONE (cp191): remaining 0x90E4 views over Selector_GetInstance() (CfObj90E4, CfWalkGlobal, Fe68CView, CfCamEvent_1, CfMapMineManager, ocUnit, CfObjectImplPc, CfCam cfCam_getInt90E4) → `Selector_GetInstance()->mPrimary.mResult`.
 
 ## DONE cp191 — selector 0x90E4 views folded onto CfObjectSelectorData::mPrimary.mResult
@@ -3114,28 +3114,28 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 ## DONE cp200
 
 - `fillReslistC28(UnkClass_805764CC*, int id)` (see cp198).
-- Status table: `CUnkObj8025FB10` is `cf::CActorParamStatusTable` (the +0x15E0 / char-entry +0x3534 table that `CActorParam_getStatusTable()` returns). The class is defined in code_8025FB10.cpp, and the `UnkClass_CActorParam15E0` alias is removed. 3 renames (`IdTable_{SumValues,MaxValueC,MaxValue10}__FP15CUnkObj8025FB10i` → `…FPQ22cf22CActorParamStatusTablei`).
-- `IdTable_GetSum` / `GetSumMax` / `QuerySumFloat` / `QuerySumMaxFloat` are declared once, in code_8025FB10.hpp, as `extern "C" bool (cf::CActorParamStatusTable*, int, s32*…)`; 14 conflicting `int(void*, …)` / `u32*` copies are removed. Callers drop their `(void*)` / `(s32*)&` casts. The out-locals are `s32`, and the int/u32→s32 retype was codegen-neutral everywhere except one place: SuddenCommuTallyParty converts the sum to float unsigned (retail loads only the unsigned 0x4330 magic in that function), so it is spelled `(f32)(u32)stat`. The view accessors `CfObjectImplPc18::vf290` and `CfWalkPlayerRec::CActorParam_getStatusTable` return the real type.
+- Status table: `CUnkObj8025FB10` is `cf::CActorParamSkillTable` (the +0x15E0 / char-entry +0x3534 table that `CActorParam_getStatusTable()` returns). The class is defined in code_8025FB10.cpp, and the `UnkClass_CActorParam15E0` alias is removed. 3 renames (`IdTable_{SumValues,MaxValueC,MaxValue10}__FP15CUnkObj8025FB10i` → `…FPQ22cf22CActorParamStatusTablei`).
+- `IdTable_GetSum` / `GetSumMax` / `QuerySumFloat` / `QuerySumMaxFloat` are declared once, in code_8025FB10.hpp, as `extern "C" bool (cf::CActorParamSkillTable*, int, s32*…)`; 14 conflicting `int(void*, …)` / `u32*` copies are removed. Callers drop their `(void*)` / `(s32*)&` casts. The out-locals are `s32`, and the int/u32→s32 retype was codegen-neutral everywhere except one place: SuddenCommuTallyParty converts the sum to float unsigned (retail loads only the unsigned 0x4330 magic in that function), so it is spelled `(f32)(u32)stat`. The view accessors `CfObjectImplPc18::vf290` and `CfWalkPlayerRec::CActorParam_getStatusTable` return the real type.
 - `calcBattleDamage` in CfObjectImplPc.hpp now matches the definition (`float(void*, void*, void*)`); the old `void(int, void*, int)` copy blocked including CfObjectActor.hpp.
 - CCharVoiceMan: CVoiceActorState / CVoiceActorBase / CVoiceF3F60* are folded into `cf::CfObjectActor`. Slot mapping: v130 → `CActorParam_UnkVirtualFunc39`, v108 → `getActorLevel`, v2BC → `isBattleLocked`, move sf4C → `CObjectParam_getSelfObjectId`. The `&actor->moveBase` guarded compare is the implicit upcast, and player lookups are `static_cast<cf::CfObjectActor*>(getPlayer(0))`. `CharVoiceMan_TryPlayCharVoice` is a CfObjectActor member (1 rename). CHelpManager's `updateBattleHelpState` takes the actor.
 - Open: `getCfObjectPc` is still declared as returning `CfObjectImplPc18*` in CfObjectImplPc.hpp, which conflicts with the real `cf::CfObjectPc*` (CfObjectObj.hpp). Folding CfObjectImplPc18 (45 uses in CfObjectImplPc.cpp) unblocks the last view in CCharVoiceMan (the `br->field_3ED4` = `mSubObj38->hasAnyFlags(0x800)` gate). CCharVoiceMan's `void*`-param helpers (`…__FPvPv`: PushChainVoiceNode, EnqueueCtrlActVoiceA/B/C, EnqueueGaugeResultVoice, EnqueueFreqAndLevelVoice, EnqueuePcActionVoice) take actors, but their mangled names are repo-chosen. Char-entry `+0x3534` casts (CArtsInfo, CItemBox*, CQuestWindow, CModelDispMakeCrystal, CfMapMineManager, CMenuLandTelop, CtrlObjectParam) should become a status-table member of the char record.
 
 ## DONE cp201
 
-- One status-table class. `CPcKizunagramBig`, `CUnk8025FB10`, `CUnkItem8025FB10` and `CUnkGroup8025FB10` were all the same 0x8A0-byte chart. They are now `cf::CActorParamStatusTable` in the new `cf/object/CActorParamStatusTable.hpp`: 11 `CPcKizunaSlot` (5 link + 6 char) + `field_0x86C` + `idBits[5]` + `field_0x884` + `data888[5]` + `field_0x89C`. 9 renames (`16CPcKizunagramBig` / `12CUnk8025FB10` → `Q22cf22CActorParamStatusTable`).
-- `CtrlObjectParamEntry` embeds it as `mStatusTable` at 0x3534. This replaces `artsGroups[11]` / `field_3DA0` / `artsCostCaps` / `field_3DD0`, and CtrlObjectParamArtsGroup(Slot) is removed.
-- CPassiveSkill views removed: CPSkillCharState / CPSkillRecord / CPSkillSlot / CPSkillLearnRecord → the status table / `CPcKizunaSlot` / `CPcKizunaSlotEntry`. Gains: updateLearnGrid +0.4, loadSkillData +1.4.
+- One status-table class. `CPcKizunagramBig`, `CUnk8025FB10`, `CUnkItem8025FB10` and `CUnkGroup8025FB10` were all the same 0x8A0-byte chart. They are now `cf::CActorParamSkillTable` in the new `cf/object/CActorParamSkillTable.hpp`: 11 `CActorSkillSlot` (5 link + 6 char) + `field_0x86C` + `idBits[5]` + `field_0x884` + `data888[5]` + `field_0x89C`. 9 renames (`16CPcKizunagramBig` / `12CUnk8025FB10` → `Q22cf22CActorParamStatusTable`).
+- `CtrlObjectParamEntry` embeds it as `mSkillTable` at 0x3534. This replaces `artsGroups[11]` / `field_3DA0` / `artsCostCaps` / `field_3DD0`, and CtrlObjectParamArtsGroup(Slot) is removed.
+- CPassiveSkill views removed: CPSkillCharState / CPSkillRecord / CPSkillSlot / CPSkillLearnRecord → the status table / `CActorSkillSlot` / `CActorSkillEntry`. Gains: updateLearnGrid +0.4, loadSkillData +1.4.
 - `CtrlObjectParam_GetCharEntry` returns `cf::CtrlObjectParamEntry*` (C linkage, so the symbol is unchanged). 43 redundant entry casts were dropped. pluginCfs reads `field_00[6]`; CfCmd_PartyRebuild uses `data->mParam`.
-- `Counter_TestBit` (C linkage) takes `cf::CActorParamStatusTable*`. Changes:
+- `Counter_TestBit` (C linkage) takes `cf::CActorParamSkillTable*`. Changes:
   - 7 duplicate `void*` declarations were removed, along with the unused C++-linkage copy in `code_8025FB10_TestBit.hpp` (file deleted).
-  - Every char-entry `+0x3534` byte cast is now `&CtrlObjectParam_GetCharEntry(i)->mStatusTable`: CArtsInfo, CItemBox{Line,Grid,Info}, CEquipItemBox, CQuestWindow, CModelDispMakeCrystal, CfMapMineManager, CMenuLandTelop, CfObjectImplWalker, CtrlObjectParam.
-  - `CItemBoxCharEntry::counterArea` is now a typed `mStatusTable`.
+  - Every char-entry `+0x3534` byte cast is now `&CtrlObjectParam_GetCharEntry(i)->mSkillTable`: CArtsInfo, CItemBox{Line,Grid,Info}, CEquipItemBox, CQuestWindow, CModelDispMakeCrystal, CfMapMineManager, CMenuLandTelop, CfObjectImplWalker, CtrlObjectParam.
+  - `CItemBoxCharEntry::counterArea` is now a typed `mSkillTable`.
   - The CVision view `vf290` returns the table.
 - Still open:
   - Fold the CItemBoxCharEntry view (~150 uses) into `cf::CtrlObjectParamEntry`. It needs `mBdatTable`/`mBdatRow`/`mArtRows` mapped onto `field_00[]` and `equipArts`.
   - Fold CfGameManager's `UnkClass_8009EC9C` (char-entry view; `itemCounts_0x3534` is the status table).
   - Fold `CtrlObjectParamArtsSlotOwner`.
-  - code_8028130C's CSysWinCharSlot loop (`linkSlots` free-entry scan).
+  - code_8028130C's CSysWinCharSlot loop (`treeSlots` free-entry scan).
   - The CfGameManager `cleanupPlayerEffectList` one-arg Counter_TestBit call (DEBT).
 
 ## DONE cp202
@@ -3144,11 +3144,11 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - Header layout is `u16 field_00` (character/row type id) + `u16 field_02[6]` (per-equip-slot bdat row ids) + `u16 field_0E[6]` (equip ids), replacing `u16 field_00[7]` + `s16 field_0E[6]`. Evidence: `func_8009E120` and `getBdatEntryIndex` index a u16 table at +2 with the raw slot. `resolveWpnTok(+0x18)` needs a `u16` load: the s16 form regressed lookupPackedToken / syncBdatDataCache / getBdatEntryColumn.
   - `func_8009E120` takes `(entry, u16 slot)`, declared once in CtrlObjectParamSymbols.hpp. Its u32 slot form cost getBdatEntryColumn a clrlwi.
 - Views folded into the entry:
-  - CItemBoxCharEntry `slotIds`/`mParam`/`counterArea` (~150 uses → `shortArr`/`mParam`/`mStatusTable`).
+  - CItemBoxCharEntry `slotIds`/`mParam`/`counterArea` (~150 uses → `shortArr`/`mParam`/`mSkillTable`).
   - `CtrlObjectParamData` (setArgType2/3/5, getShortAt1C are entry members).
   - CtrlObjectParamActorOwner / ArtsSlotOwner / U16RowTable / EquipRow / RowView.
   - CfResPcCharData.
-  - CfGameManager `UnkClass_8009EC9C` and `UnkF044Data`: `getItemSlotCount` reads `mStatusTable.data888`, and the x==8 branch is `obj->mStatusTable.SetActiveSlot(obj3->mStatusTable.field_0x89C)`.
+  - CfGameManager `UnkClass_8009EC9C` and `UnkF044Data`: `getItemSlotCount` reads `mSkillTable.data888`, and the x==8 branch is `obj->mSkillTable.SetActiveSlot(obj3->mSkillTable.field_0x89C)`.
   - 8 renames (`setArgType2/3`, `getShortAt1C`, `ActivateActorOwner`, `WriteU16RowEntry`, `RemoveEquipSlotEntry`).
 - The equip-slot value is an `s32` item index (stored as s16; -1 clears), not a pointer.
   - `CtrlObjectParam_WriteEquipSlotValue(entry, u32, s32)` is declared once, and so are `SetEquipSlot0/1/4/5(entry, s32)`. `setArgType2/3` mangle as `Fl` (2 renames). The 4 header-local `(void*, int)` copies are removed.
@@ -3180,7 +3180,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Still open:
   - pluginCfs `int*` entry view / ResolveEquipItem declaration.
   - CfObjectPcArtsData view (GetCurrentRowKey still takes `void*`).
-  - code_8028130C linkSlots scan.
+  - code_8028130C treeSlots scan.
   - CfGameManager one-arg Counter_TestBit DEBT.
   - SysWinLog_ScanGrid takes `u8*` of the arts rows.
 
@@ -3205,7 +3205,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Still open:
   - CfNandManager `CfNandWorkEntrySrc`/`Dst` are byte views of the 0x3DD4 entry (save pack/unpack). The refreshCharEntry call casts `src` to the entry until the views are folded.
   - Remaining pseudo-members on the entry: SyncParamFromActor(void*), GetArtsDataWord(void*), RampEntryArtsLevel, ApplyArtsRankUp, WriteArtsCounter, ActivateCharRow, GetCurrentRowKey(void*) (33 callers).
-  - code_8028130C linkSlots scan; CfGameManager Counter_TestBit DEBT; SysWinLog_ScanGrid `u8*`.
+  - code_8028130C treeSlots scan; CfGameManager Counter_TestBit DEBT; SysWinLog_ScanGrid `u8*`.
 
 ## DONE cp205
 
@@ -3237,7 +3237,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - CfNandManager `CfNandWorkEntrySrc`/`Dst` entry views (save pack/unpack).
   - CActorParamArtsRow vs CtrlObjectParamArtsBlock (sign differences).
   - B83ACCharObj (code_800B06A4).
-  - code_8028130C linkSlots scan; CfGameManager Counter_TestBit DEBT; SysWinLog_ScanGrid `u8*`.
+  - code_8028130C treeSlots scan; CfGameManager Counter_TestBit DEBT; SysWinLog_ScanGrid `u8*`.
 
 ## DONE cp206
 
@@ -3266,7 +3266,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
     - AvgPartyArtsLevel −0.16.
 - Still open:
   - The remaining GetSlotTableBase views: CItemBoxInfo `PartyData`/D8E copy loop, code_80135FDC `ListData`, CfMapMineManager, CfObjectImplWalker, CMenuEnemyState, CItemBoxGrid, code_800B06A4, code_8018F8D8 `PartySlotList`, CtrlMovePC `CfPartyList`.
-  - CfNandManager entry views; B83ACCharObj; code_8028130C linkSlots; Counter_TestBit DEBT; SysWinLog_ScanGrid.
+  - CfNandManager entry views; B83ACCharObj; code_8028130C treeSlots; Counter_TestBit DEBT; SysWinLog_ScanGrid.
 
 ## DONE cp207 (2026-12-14)
 - partyslots2: remaining CtrlObjectParamSlots views folded onto `ids.arr1/arr2` (CItemBoxGrid, CItemBoxInfo, code_80135FDC, CfMapMineManager, CfObjectImplWalker, CtrlMovePC, code_8018F8D8, CMenuEnemyState, code_800B06A4).
@@ -3283,21 +3283,21 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 
 ## DONE cp208 (2026-12-14)
 - FindCharByItemInst walks `work->party.ids.arr1` (9 ids, arr1+arr2) instead of a `u8*` +0x1F9C walk (94.38 -> 94.58). The residual is offset-vs-pointer induction (retail keeps base+`i*4` in lwzx).
-- SysWinLog_ScanGrid takes `cf::CtrlObjectParamArtsRow*` (arts[].mLevel walk, still ✓). SysWinLog_ScanSegmentSlots takes `cf::CActorParamStatusTable*` (charSlots / entries[1].field04, ✓).
-- SysWinLog_SweepSlotPressure uses `mStatusTable.linkSlots` + the inline `CPcKizunaSlot::FindFreeEntry()` (93.15 -> ✓). CSysWinCharSlot was removed.
+- SysWinLog_ScanGrid takes `cf::CtrlObjectParamArtsRow*` (arts[].mLevel walk, still ✓). SysWinLog_ScanSegmentSlots takes `cf::CActorParamSkillTable*` (linkedSlots / entries[1].field04, ✓).
+- SysWinLog_SweepSlotPressure uses `mSkillTable.treeSlots` + the inline `CActorSkillSlot::FindFreeEntry()` (93.15 -> ✓). CSysWinCharSlot was removed.
 - LookupItemBdatCol: it is the ItemImpl vtable slot 0x28 (an inline virtual emitted in CtrlObjectParam by first use). Fixing it is part of the CItem ItemImpl virtual recovery (the vtables still name free functions), so it is queued there.
 - Next: the CfObjectEnumList fake-actor classes (CfEnumActor/CfEnumActorView/ValueView/SubObj views → cf::CfObjectActor / CfObjectMove / CActorParam virtuals). The mapping table is ready (value128 = CActorParam_getHp 0x128, f31 = CfObject_queryTargetState 0x84, vfn13 = CObjectParam_getSelfObjectId 0x4C, 3F00/3F10 = CfObject unk64/field_0x74, vf298 = CActorParam_getBattleStats, 60C/63C = CfObjectMove::mColi).
 
 ## Queued: CfGameManager unity-TU pseudo-members (2026-12-14)
 - About 112 `extern "C" X__Q22cf13CfGameManagerFv(...)` definitions in CfGameManager.cpp carry the Fv spelling but take parameters. Most are out-of-line accessors of other classes emitted in the CfGameManager unity TU: Unk812Data resource words, CtrlObjectParamEntry bdat ids (getBdatTextId0..5 = `func_8009E120(entry, n)`), status-table counters, and so on.
 - Fix them per function: find the owner from the first parameter's real type, make it a member (or a static of CfGameManager when it takes a player index), and rename with rename_syms.
-- Done so far: playerHasSkillId / sumPlayerSkillValues (static), CActorParamStatusTable::testIdBit, isPlayerReadyForEvent (static, `(int, bool)`).
+- Done so far: playerHasSkillId / sumPlayerSkillValues (static), CActorParamSkillTable::testIdBit, isPlayerReadyForEvent (static, `(int, bool)`).
 - isObjectFlagMaskSet is still open. Its code_800B06A4 callers carry DEBT(callcast).
 
 ## DONE cp209 (2026-12-14)
 
 - skillbit: CfGameManager pseudo-members recovered: `playerHasSkillId(int, u32)` / `sumPlayerSkillValues(int, int)` are static
-  CfGameManager members; `CActorParamStatusTable::testIdBit(u32)` replaces the DEBT callcast `cleanupPlayerEffectList`.
+  CfGameManager members; `CActorParamSkillTable::testIdBit(u32)` replaces the DEBT callcast `cleanupPlayerEffectList`.
   CfPlayerExtraData/CfPlayerComposite views gone (`static_cast<cf::CfObjectActor*>`). All 100%.
 - readyevt: `isPlayerReadyForEvent(int, bool)` static member; stale extern decls removed (CPartyStateWin, CfGameManager.cpp).
 - enumreal: CfObjectEnumList fakes removed. CfEnumObject.hpp deleted; enum entries are `cf::CfObject`, type91 is
@@ -3326,7 +3326,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 ## DONE cp211 (2026-12-14)
 
 - gemslot: getItemCountForGroup/getItemSlotData/resetItemSlotA are static `CfGameManager::getGemSlotNum/getGemSlot/getGemSlotId(CItemData*, ...)`;
-  isItemEnabled is `CItemRec::isEnabled() const`; getItemSlotCount is `CActorParamStatusTable::getRowSp(u32) const`;
+  isItemEnabled is `CItemRec::isEnabled() const`; getItemSlotCount is `CActorParamSkillTable::getRowSp(u32) const`;
   getBdatEntryIndex is `CtrlObjectParamEntry::getSlotRow(u16) const` (u32 return; u16 changed the caller). UnkF0ACData/UnkEEE0Data views gone.
 - objflags: clearObjectMask/isObjectFlagMaskSet are `cf::CfObject::clearFlags(u32)` / `testFlags(u32) const`; both
   DEBT(callcast) sites in code_800B06A4 gone; processSortedBuffer now passes retail's 0x100000 mask (98.88 -> 99.74).
@@ -3459,7 +3459,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   cfCam_getFloat1E0F -> cfCam_getScnFovY, cfCam_getPlus9C -> cfCam_getScnLocalMat
   (&mTransform.mLocalMat). CfCam.hpp's bogus `bool ScnCamDepthUp` decl removed (real header
   included); ScnCamPointAt declared with its real signature.
-- Next: CfCam/CfCamFollow hand vtables (lbl_eu_80527260/805272E8vt are emitted from CfCamEvent_1.cpp
+- Next: CfCam/CfCamFollow hand vtables (lbl_eu_80527260/805272E8vt are emitted from CfCamEventManager.cpp
   but retail .data ownership is CfCam.cpp's split); CfCamEvent.hpp's duplicate CfCamEvent/CfCamSrc160
   layout views (CfCamEvent derives from CfCamFollow; CfCamBlock48/CfCamWordBlock48 are ml::CMat34).
 
@@ -3478,7 +3478,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   Data evidence for the real classes: retail CfCam.cpp .data is CfCamFollow vtable (0x78), then
   CfCamFollow's local base list `{&__RTTI__cf::CfCam, 0, 0}` + pad at 0x805272D8, then the CfCam
   vtable (0x70), then the AcosRad/triangular.h assert strings. `lbl_eu_80661B30` is
-  `__RTTI__Q22cf5CfCam`. Today the two vtables are hand arrays emitted from CfCamEvent_1.cpp (wrong
+  `__RTTI__Q22cf5CfCam`. Today the two vtables are hand arrays emitted from CfCamEventManager.cpp (wrong
   TU; CfCam .data 21.7%).
 - CfGameManager `Unk80EE4Data` is cf::CfObject (slot 0x70 setImpl = attachEffect, 0x10C
   createMoveTarget = setEffectMode, 0x48 CObjectParam_UnkVirtualFunc4 = initEffect,
@@ -3825,7 +3825,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   BmView and ActorHead are gone. Accesses go through CObjectState::getStateData,
   CfObjectImplPc::mField36C, CActorParam_UnkStruct1 flags, CfObjectEff (the cue) and
   CBattleManager::mChain / unk20C8. CBattleManagerTail (CChain.hpp) and CBattleManagerChainGate
-  (CChainTimer.cpp) were deleted.
+  (CVisionTell.cpp) were deleted.
 - All 28 SuddenCommu* functions are `cf::CSuddenCommu` members. The state table is
   `static void (CSuddenCommu::*sStateFuncs[14])()`, and external callers use
   `mSuddenCommu.isStateActive()` etc.
@@ -4017,7 +4017,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - LODMemMan: `LODChildDesc` was CLight. registerChildSlot takes `(CLight*, const Mtx, int)`
   (renamed), its slot records are GXLightObj, and it calls the real LightCtlInitGXLight prototype.
   LODMemMan.o now emits weak CScnItem* RTTI copies. The linker keeps CfResPcImpl's, as in retail.
-- Still hand-written (blocked on real classes): CfCam.cpp/CfCamEvent_1.cpp (CfCam/CfCamEvent
+- Still hand-written (blocked on real classes): CfCam.cpp/CfCamEventManager.cpp (CfCam/CfCamEvent
   RTTI hand-defined in CfCam.cpp/CfCamEvent.cpp; CfCamFollow is `novtable`), and CfResPcImpl.cpp
   (hand CfResPcImpl vtable lbl_eu_80532774 and the RTTI tables). Each needs its class converted to
   a real one first.
@@ -4830,7 +4830,7 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   MWCC unrolls, the slab test runs on `val != 0` first, and the hit axis is left uninitialised.
 - code_804CC2B8 (effect walk renderers, 2026-12-16): the seven walk renderers share retail's
   inlined prologue, now written once as `EffFxSceneCanDraw`, `EffFxSceneColor` (GXColor
-  return), `EffFxApplyNodeSpace` and `EffFxInitTexMtxSrc`. EffectScene 0x284/0x29c and
+  return), `EffFxApplyNodeSpace` and `EffFxInitTexMtxSrc`. EffectNode 0x284/0x29c and
   SceneSubObj 0x1a0..0x1c0 are `ml::CVec3` (lwz/stw copies), 0x10 is f32 scene time.
   Unresolved residuals, left for the near-miss pass: the bit-11 bool lowering
   (`neg/or/srwi.`), the gate's `cmpwi; bne; li 0; b; li 1` shape, the switch tree pivoting on
@@ -4841,7 +4841,7 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
     `0 <= z` (behaviour fix). UpdateNodeToneLight: retail returns straight after storing
     `field_0x18` when node bit 15 is clear (the old C kept going), AdvanceCursor reads sub
     `0xfc` (not `0xf8`), and the first processor block tests `active || mode != 0`.
-  - Processor flag bytes at EffectScene 0x210..0x314 are `AnimProcFlags` (active:1, mode:2).
+  - Processor flag bytes at EffectNode 0x210..0x314 are `AnimProcFlags` (active:1, mode:2).
   - EffFxMtxIsIdentity: retail materialises each `&&` step; reproduced with up-front
     `bool tN = false;` and `if (tN-1 && cond) tN = true;` chains (same idiom as CVec3::isZero).
   - Float literals (`0.0f`, `1.0f`) instead of the extern pool labels let MWCC share the loads
@@ -5052,10 +5052,10 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   PushPalette/PushPoly passes use the repeats, the `.rodata` palettes belong to them, and
   TU-wide dedup means a repeat in a later text-ordered group is a second TU. The 13
   functions from EffFxInitNodeHead (0x804D80D4) to the end moved to the new
-  EffectNode.cpp (`split:` allowance, us splits only). eu/jp splits are coarser here
+  EffectNodeList.cpp (`split:` allowance, us splits only). eu/jp splits are coarser here
   (eu has no data sections for this unit) and were not mirrored.
 - No TU-local views (owner, 2026-12-18): EffectInit, EffectStruct, EffectSceneFlags and
-  Vend now live in EffectNode.hpp, and code_804C8718 uses them. ListOwner/EffectInfo and
+  Vend now live in EffectNodeList.hpp, and code_804C8718 uses them. ListOwner/EffectInfo and
   RenderTypeObj/SwapHolder were views of the head's 0x14/0x10 objects and are folded into
   RenderMat/MtxHolder. EffFxFindLinkSlot takes the RenderObj head
   (`EffFxFindLinkSlot__FP9RenderObjPC4Vend`).
@@ -5163,13 +5163,13 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
         - `ml::CMat34` members flip SetupMatrixPair and ApplySceneMatrix. CMat34 is
           game-wide, though, so a real attribute there would turn IRO off far outside
           this TU. Implausible.
-        - `EffectScene::field_0x08` flips the walkers, InitSceneFromSrc and
+        - `EffectNode::field_0x08` flips the walkers, InitSceneFromSrc and
           UpdateLightColor, but breaks two proven IRO-on functions, so it is ruled out.
           `SceneSubObj::field_0x1c` flips only the 3 render functions that aren't walkers.
         - No member or type our source uses covers all 14 IRO-off functions and
           misses the 8 IRO-on ones. Covering them needs three or more unrelated aligned
           members, which is less likely than one construct we haven't modelled.
-        - EffectScene now lives in `monolib/effect/EffectScene.hpp`. That folds the
+        - EffectNode now lives in `monolib/effect/EffectNode.hpp`. That folds the
           view code_804C8718 had of it; landed as fx2B8-hdr, both TUs byte-identical.
       - Further candidates (2026-12-18), diagnostic builds only:
         - Ruled out:
@@ -5200,7 +5200,7 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
           builder fails; probed forms are helper return, helper return plus named local,
           out-pointer/reference, nested builder, and compound literal.
         - The other shape fixes, each with its evidence:
-          - `EffectScene::field_0x19c` and `RenderNode::mtx` are `ml::CMat34`. Several
+          - `EffectNode::field_0x19c` and `RenderNode::mtx` are `ml::CMat34`. Several
             sites already cast to it, and `getTranslation()` gives retail's reversed
             float registers for the walker `pos`.
           - 0x268..0x274 is an `ml::CVec4` (xy and zw are the two texgen scrolls).
@@ -5230,9 +5230,9 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
       - Scene/res permutation: passing the walk's `scene` local to the out-of-line
         projection kept `scene` from sharing the incoming argument register. Retail
         passes the walker's own incoming node. `EffFxProjectWorldToScreen` now takes
-        `EffectNode*`, the type the dispatcher (code_804D3F60) hands every walker. Its
+        `EffectNodeList*`, the type the dispatcher (code_804D3F60) hands every walker. Its
         `D3B14Cam`/`D3B14CamObj` view of the scene is gone; the camera comes from
-        `scene->field_0x08`'s MatFlags. Walkers taking `EffectScene*` directly would explain
+        `scene->field_0x08`'s MatFlags. Walkers taking `EffectNode*` directly would explain
         the bytes equally. It was not taken because it moves the cast into all six
         dispatcher call sites and renames six symbols, with no evidence either way. With
         this fix the node-first declarations are no longer needed and were dropped.
@@ -5296,7 +5296,7 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
         but mirrors green/blue/alpha (oracle traces `/tmp/xb/traces/chain{,2}.trace`). An
         unrolled `for (s16 j…)` over the three edge points stays a counted loop.
     - Landed 2026-12-18 (fx2B8-accum): AccumSubObjDir 66.7% → 93.2%.
-      - `EffectNode* node` is declared at the top (C style). That swaps r29/r30 to retail's:
+      - `EffectNodeList* node` is declared at the top (C style). That swaps r29/r30 to retail's:
         node r30, refresh mode r29.
       - The mode is a `u8`, so no `& 0xFF`.
       - `dir` goes through `ml::CVec3& d = dir`. Retail holds `&dir` in r29 across the
@@ -5322,7 +5322,7 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
         or `30 c0 c3` (always off). Copies: `/tmp/xb/iro_stage/cc_{on,off}`. Diagnostic only.
         Retail is IRO-off for InitSceneFromSrc, UpdateNodeToneLight, UpdateSceneAim and
         ApplySceneMatrix. SetupMatrixPair is IRO-on.
-      - Header `aligned(1)` sweep: only `EffectScene::field_0x1c` (fade countdown) flips exactly
+      - Header `aligned(1)` sweep: only `EffectNode::field_0x1c` (fade countdown) flips exactly
         InitSceneFromSrc, ToneLight and SceneAim without touching an IRO-on function. There is no
         retail evidence for it, so it is not landed; landing it is the user's call. No member is
         exclusive to ApplySceneMatrix, and any aligned local there gives identical code, so its
@@ -5345,7 +5345,7 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
       - Still open: UpdateSceneAim (forced-off 556 vs retail 584 instructions, retail frame 0x40
         larger, so locals are missing) and ApplySceneMatrix (forced-off same length, register
         coloring in the `EffFxMtxIsIdentity` inline; retail uses `_savegpr_16`).
-      - Landed (fx2B8-fade, user-approved): `EffectScene::field_0x1c` is `f32 ALIGN(4)`. The
+      - Landed (fx2B8-fade, user-approved): `EffectNode::field_0x1c` is `f32 ALIGN(4)`. The
         exclusive-flip result above was the evidence, and the stock build confirms it:
         UpdateNodeToneLight → ✓, InitSceneFromSrc 51.6% → 95.7% at retail size, UpdateSceneAim
         0.3% → 3.8%. No other function in either TU moved. InitSceneFromSrc has three residuals
@@ -5991,7 +5991,7 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   99.81% / 96.7%, both `0x5b8/0x5b8`): added `configure.py` entries plus new
   `libs/monolib/src/lod/code_8046859C.cpp` and `libs/monolib/src/lod/code_80468B54.cpp`, renamed
   the symbols in all three regions to their real two-argument static-member manglings, and moved
-  shared `LodDrawObj`/view members to `CLODCacheManagerS.hpp`. Faithful baselines entered for
+  shared `LodDrawObj`/view members to `LODCurve.hpp`. Faithful baselines entered for
   the new TUs (9 and 6) for their accepted `hard:label` allowances referencing existing
   `lbl_eu_8066A5F0` / `lbl_eu_80657FB0|FBC|FC8` LOD constants; `LODGXState.cpp` remains 137.
   New-TU smell baselines registered with the single required static-member `self_params` count.
@@ -6051,7 +6051,7 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
 ## 2026-12-20 VISLBL (kyoshin/menu/CMenuVision)
 - Source reordered to retail definition order (Init first: `-ipa file` pools strings in definition order; text follows declaration order). String pool, pane/icon local-array initialisers, sdata colours, sdata2 floats and the CColorS10 static initializer are now real source; the compiler thunks replace the hand `fwdVision*` forwarders. Faithful 176 -> 3.
 - Kept `extern "C" getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32)`: retail calls `CDeviceFont::getFontInfo` with r4 never set (one-argument call), which the real two-parameter declaration cannot produce.
-- CColorS10(s16,s16,s16,s16) inline ctor is defined in the TU (same as CTitleAHelp.cpp); moving it into CItemBoxGrid_Color.hpp would inline it in the -O4,s/-inline noauto TUs that retail shows calling it out of line.
+- CColorS10(s16,s16,s16,s16) inline ctor is defined in the TU (same as CTitleAHelp.cpp); moving it into CColorS10.hpp would inline it in the -O4,s/-inline noauto TUs that retail shows calling it out of line.
 - driveVisionUpdate 98.70% -> 99.68% (semantic fix: the status-icon loop continues when GetResource returns null; real CActorParam virtuals; VEC2 temporaries). Remaining: pure r25-r31 colouring.
 
 ## 2026-12-20 TAGASSERT (kyoshin/CTagProcessor + nw4r ut headers)
@@ -6246,7 +6246,7 @@ compiles byte-exact. Land it together with the unified shake-state type
   `MenuFxList::clear/update/apply/alloc/clearClampFlags/reset`).
   `CScnItemCamera::shiftBy` / `turnAim` replace the `ScnCam*` self functions.
 - Shake parameters are `FxParams` (posWidth/rotWidth are ml::CVec3). `cfCamEventWeightTable`
-  is a 12-row aggregate. The compiler-generated `__sinit_\CfCamEvent_1_cpp` (scope:local)
+  is a 12-row aggregate. The compiler-generated `__sinit_\CfCamEventManager_cpp` (scope:local)
   replaces the hand `sinit_8007BE74` and is objdiff 100%. Its ◇ is .sdata2 pool order, which
   stays open until the rest of the TU's float users match.
 - `CamEvtForwardShakeFlag` / `MenuFxList::alloc` take `bool`. Retail's forwarder has no
@@ -6484,8 +6484,8 @@ compiles byte-exact. Land it together with the unified shake-state type
   winTalk__FP10_sVMThreadi / winTalk__FP10_sVMThread.
 - MenuStateInitFlags gets C++ linkage; its hub re-declaration in CfGameManager.hpp is gone (CfGameManager.cpp and
   CTaskGameCf.cpp include code_80135FDC_State.hpp).
-- Reviewed raises: header void* rises where memberizing moved declarations into class headers (EffectNode,
-  EffectScene, CArtsParam.hpp); ScnData_Fwd* keep retail's unused r3 slot as void*.
+- Reviewed raises: header void* rises where memberizing moved declarations into class headers (EffectNodeList,
+  EffectNode, CArtsParam.hpp); ScnData_Fwd* keep retail's unused r3 slot as void*.
 
 ## 2026-12-20 — pointer identity casts (RC1)
 
@@ -6533,7 +6533,7 @@ item 1 (find the real-type source shape with the oracle). Restore the faithful b
 
 `tag_mismatch_counts` (tools/coop/faithful.py) compares struct/class tags by bare name, ignoring
 namespaces and nesting. nw4r lyt_layout.h has both an unrelated `struct Layout` and
-`class nw4r::lyt::Layout`, and CLODCacheManagerS.cpp has a local `struct Layout`, so any unit that
+`class nw4r::lyt::Layout`, and LODCurve.cpp has a local `struct Layout`, so any unit that
 forward-declares the real `nw4r::lyt::Layout` counts +1. CMenuBattleCommu landed with an allowance
 and a hand-set faithful baseline (2 -> 3). Tool fix (namespace-aware tag keys) is a measurement change:
 land it on its own with a snapshot refresh.
@@ -6752,7 +6752,7 @@ land it on its own with a snapshot refresh.
 - Arts block list is a real class: `CtrlObjectParamArtsList::init/alloc/allocTail/free/getMaxFreeSize/getTotalFreeSize/writeEntry/scanRows`; the event table is `CEventDataTable` (own header) with `init()`.
 - Stat-name table is real literals. Retail data order fixes the definition's place: .rodata puts the 9-byte literals before the perm tables, and .sdata2 puts "hp_lv99" between initArtsSlotSet's constant and rampArtsStatStep's floats. So the tables are defined just before `rampArtsStatStep`.
 - The bdat column pool `lbl_eu_804FBCB0` is this TU's `@stringBase0` ("flag"…"attach", "KEY:%d"). It stays a hand pool on purpose: its first-use order has a block (`pc_arts`, `idx`, `cast` … `icon_base`, `act_idx`) that no live retail function references (0 offset relocs). That is a dead-stripped arts-row loader between refreshCharEntry and initArtsSlotSet, and its name is not attested, so under the stripped-function policy the label stays (debt).
-- `__ct__8009D604` is `new (MEM1) CtrlObjectParamWork` (100%). Item slots, party (`field_00 = 0; clear()`), the entry header base (equip -1s and stats/arts-row memsets, in one ctor body, because CMenuGameClear's equip snapshots are built by an out-of-line `init()` call so the equip type has no ctor), then `CActorParam(&mObjParam, &mStatusTable)`, the inline `CObjectParam` ctor, and `CActorParamStatusTable()` (ex-KizunagramClearChart: it returns `self` and is only called here). 0x805280E8 is named `__vt__Q22cf12CObjectParam` (JP symbols attest it).
+- `__ct__8009D604` is `new (MEM1) CtrlObjectParamWork` (100%). Item slots, party (`field_00 = 0; clear()`), the entry header base (equip -1s and stats/arts-row memsets, in one ctor body, because CMenuGameClear's equip snapshots are built by an out-of-line `init()` call so the equip type has no ctor), then `CActorParam(&mObjParam, &mSkillTable)`, the inline `CObjectParam` ctor, and `CActorParamSkillTable()` (ex-KizunagramClearChart: it returns `self` and is only called here). 0x805280E8 is named `__vt__Q22cf12CObjectParam` (JP symbols attest it).
 - WriteArtsSlotIn takes the item's gem `CItemRec*` (getSlotGem result, bitfields `mSlot.hi/lo`, `mWord.mB/mD`). `CArtsParam::unk88` is the claimed slot's `CtrlObjectParamArtsState*`.
 - Open:
   - **CActorParam +0x3358 tension gauge.** The block is a 0x1C record: s16 value, s16 level, u8 per-level thresholds, f32 timer, f32 scale. Today it is viewed as `CfMapItem` (advanceItemTimer/stepItemNotch/initItemNotch/MapItemStoreBytes567 in CActorParam.cpp, CfObjectImplPc), as an s16 pair (CMenuBattlePlayerState) and as `CtrlObjectParamF2F4View`. It wants one real struct with member functions; retail's CActorParam ctor initialises it field by field (stw at +0x14), so it has no ctor.
@@ -6764,7 +6764,7 @@ land it on its own with a snapshot refresh.
 - **CTensionGauge (CActorParam +0x3358, 0x14 bytes).** One struct (`src/kyoshin/cf/object/CTensionGauge.hpp`): s16 mValue, s16 mLevel, u8 mThresholds[5], f32 mTimer, f32 mScale. It has no ctor, because retail CActorParam's ctor zeroes the fields itself, with scale 0. Its member functions (advance/add/resetToMid/setThresholds) replace the free `CfMapItem*` helpers. `add` and `advance` now match: `add` needed `switch (level)` and `mValue += delta`. The inline `setLevel` clamps the stored member (`if (mLevel < 0)`); that is what keeps retail's run-time compare of the constant 1 and removed the `static s16 sv` hack. The CfMapItem union views, `CtrlObjectParamF2F4View` and the s16-pair cast are gone. Virtual slots 0x2F0/0x2F4 are the const/non-const `CActorParam_getTensionGauge`.
   - Closed 2026-12-23 (it was `CTensionGauge`): `ItemWorkState` (CVision +0x47EC, CfNandManager scratch) has the same layout plus a ctor (scale 1.0). CfNandManager copies it as words (u32 at +4), so it stays a separate type until that copy is typed.
   - Floor: the `*(const s16*)&mTension.mLevel` reloads in Func158/159 are the const-qualified CSE split; a plain read loses ✓.
-- **CActorParam base typing.** The ctor is `(CObjectParam*, CActorParamStatusTable*)`; `CActorState(CObjectState*)`; `unk15DC` is a `CObjectParam*`. The no-op `CObjectState*` casts on `CActorState::unk4` were stripped in 10 cf TUs (code_8028130C.cpp still has one), as were 72 redundant `CBattleStateEntry*` casts on `CBattleState_findStatusEntry`. The `reinterpret_cast<CBattleState*>(this)->` calls are plain base calls: retail passes this+8.
+- **CActorParam base typing.** The ctor is `(CObjectParam*, CActorParamSkillTable*)`; `CActorState(CObjectState*)`; `unk15DC` is a `CObjectParam*`. The no-op `CObjectState*` casts on `CActorState::unk4` were stripped in 10 cf TUs (code_8028130C.cpp still has one), as were 72 redundant `CBattleStateEntry*` casts on `CBattleState_findStatusEntry`. The `reinterpret_cast<CBattleState*>(this)->` calls are plain base calls: retail passes this+8.
 - **monolib coli (worker A).** The handlers sit in 4-byte .data function-pointer tables, so they stay free functions with an object first parameter (floor). The shape records are folded into code_804B2FF0.hpp. The model argument is CScnItemModelNw4r. Open: retype CColiWork::field_0x4 / CColiNode::mKind to the model class.
 - **CMiniMap (worker B).** MiniMapInitTable3x5/MiniMapResetGimmickTables were out-of-line member ctors; CMMMapImg was folded into CMMTex. A string literal inside an explicitly `inline` function is not pooled into the TU's @stringBase; define it non-inline and let auto-inlining inline it. `MiniMapHasGlobalData` is C++ now (callers include CMiniMap.hpp). Floor: sinit_8011C418, because the 11.0f .sdata2 constant would land after the weak IUICf RTTI name.
 
@@ -7056,7 +7056,7 @@ land it on its own with a snapshot refresh.
   AdvanceColor10 (no local), EffFxAccumToneVec (plain s16 to f32 conversions).
 - CMenuTitle `sStateFuncs` was declared const; 1.3 puts it in .rodata, retail has .data. It was the only const member-function table in the tree; const dropped.
 - Exception: CSchedAnimItem stays on 1.1 for InitPosDir. Retail kept the optimizer on (conversion slots 8/16/24); 1.3 gives 8/8/8. Operators, pointer locals and value locals ruled out.
-- Still open on every version: TestCappedSphere, TestPartnerRows, setDist, advanceLodAnim. ALIGN(4) is still needed by the EffectScene and code_804BC9EC functions.
+- Still open on every version: TestCappedSphere, TestPartnerRows, setDist, advanceLodAnim. ALIGN(4) is still needed by the EffectNode and code_804BC9EC functions.
 - Retried on 1.3, no gain: code_804A7878 TestSphereOverlap/TestCappedSphere/TestPartnerRows/TestSphereCone with `ml::CVec3` operators (6 or more instructions too long, so these are
   nw4r VEC3s), raw VEC3Sub, or the length taken first; ColiTestQueryRadius with VEC3LenSq (8 -> 10 lines); setDist with the matrix passed directly (still 2 lines).
 - RVL_SDK stays on 1.1 (GXTransform __GXSetProjection is lost on 1.3). 1.5 and later break CFloorMap.
@@ -7325,7 +7325,7 @@ either zero and unrelocated in retail or present there at its raw offset. A whol
   type 9 down to tens. Ours read the skill list and bits 12 and up.
 - Menu cursor, page and counter bytes are s8 members. `field++; if (field >= n) field = 0;` then gives retail's code without casts.
 - OnFileEvent functions have no cached locals in retail: reload the layout members and nest the arguments.
-- `CActorParamStatusTable::GetActiveSkillName()` and `CfMapObjList::updateRow()` are reconstructed dead-stripped members. Evidence:
+- `CActorParamSkillTable::GetActiveSkillName()` and `CfMapObjList::updateRow()` are reconstructed dead-stripped members. Evidence:
   two pool strings no surviving function uses, and the pool order of "erase", "action", "act_*". Both names are guesses.
 - code_801862C0 and cf/CfMapObjList are two files (cut at 0x80187A00): two 8-aligned .sbss slots, all pools on one side.
 - CfMapObjList rotations and scale read the right end of their columns; the display flag is 0x10000000.
@@ -7535,7 +7535,7 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - CSchedAnimItem builds with Wii/1.3 like the rest of the game code. InitPosDir loses its match with that: on 1.3 the inlined vector asm turns
   the IR optimizer off, so retail wrote VEC3Add / VEC3Scale there in another way. Open.
 - `CEffectObj::updateNodes` is an inline member: retail keeps its locals at the bottom of EffFrame_Update's frame, below the caller's.
-- `EffectScene::field_0x10` carries the ALIGN(4) that was on field_0x1c. It fits most readers; AccumSubObjDir contradicts it. Not settled.
+- `EffectNode::field_0x10` carries the ALIGN(4) that was on field_0x1c. It fits most readers; AccumSubObjDir contradicts it. Not settled.
 - Trail strips are `CETrail::STRIP` with two `CURVE` members. EffFade and EffRange tables are typed.
 - Behaviour fixed in code_804C8718: the spawn count uses the camera distance factor, spawn timers sit at node+0x20, range table 0xe0, fade table 0xdc.
 
@@ -7603,7 +7603,7 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - One rule for ml::CVec3: members hand their vectors to the nw4r functions with plain casts, not through the conversion operators. Each conversion is one more
   inline call, and the depth decides the register numbers of the paired-single inlines. The same rule improves about ten open functions and breaks none,
   so the per-function conflict noted before (rotateActPose against updateFollow) is gone. CMat34::invert follows it too.
-- ALIGN settled for the effect code: the aligned type is the halfword of the effect resource tables (`EffResU16`), not EffectScene::field_0x10.
+- ALIGN settled for the effect code: the aligned type is the halfword of the effect resource tables (`EffResU16`), not EffectNode::field_0x10.
   Checked with 1.3 compiler copies that have the IR optimizer forced on or off: retail has it off exactly in the functions that read those tables.
 - An argument read through a getter gets its own temporary, in another order than a direct member read.
 - A dead compare after an allocation is an inlined `bool create()` whose result the caller ignores (CETrail constructor).
@@ -7725,7 +7725,7 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - In doubt: `n = n * 20u` in scnLgtWalkFogGateEntry (a reassigned unsigned product is the only form found), and `erase` in code_800B06A4.
 - Open: updateFrame has one value over the neighbour limit. The extra reload in sortChildViews happens before colouring.
 - CScnEnvLgtWork is finished. Its last object was a stand-in `lbl_sd_12`; `main` cleared the same byte as "gErrMesInitFlag", a name of ours. It is one `bool` that starts true and that no
-  remaining code reads, now `gScnEnvLgtWorkFlag` (guessed name).
+  remaining code reads, now `gScnEnvLgtAnimFlag` (guessed name).
 - Lead: `func_eu_804520B0` in main_imports.hpp is still declared extern "C" with a placeholder name.
 
 ## 2026-12-24: item boxes, ocUnit, real initialisers (w5 201-204)
@@ -7879,7 +7879,7 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 ## Batch 51 (2026-12-24)
 
 - w3 round 4: ten functions through existing or new getters, exact result types and declaration order; CItem finished. Rule: a local whose type is exactly the call's return type is replaced by the result; another type or a redundant cast keeps the named local.
-- Doubted: `getColiHit` (fixes ScnRes_RecordCrossing only, ScnRes_ValidateCrossing keeps the direct read); getter names getLayerScale, getFoldedLayerScale, getFetchCache, getStatusTable.
+- Doubted: `getColiHit` (fixes ScnRes_RecordCrossing only, ScnRes_ValidateCrossing keeps the direct read); getter names getLayerScale, getFoldedLayerScale, getFetchCache, getSkillTable.
 - CTaskREvent::Move matches with a statement in an else that leaves no instruction, such as assigning a float to itself. Not taken: nothing shows which statement it was. The function stays open.
 - w6 round 4: CScnEnvLgtCtrl, code_804F1F18 and code_804BC9EC finished. streamGradStrip has plain named locals (two single-use helpers of ours are gone). `CCol3::set(const float*)`: one user; retail reads the cell z, y, x, the order of call arguments.
 - Doubted: in CScnColiHandle::render one chunk address is computed in place while the other tables come from getData. CColiMoverState::getFaces does the same; why retail has both forms is unexplained.
@@ -7958,7 +7958,7 @@ Lane w4 round 5 (cleanliness):
 - CToken values are a union, CfRes slot tables are mtl::fixed_array, CCol4 has operator== (was a CfGameManager function), the walk node pool is typed.
 - CriWare functions used by the game are declared in public headers (cri_adxt.h, cri_adxf.h, cri_mwply.h). CWorkSystemPack and CDeviceFile functions are static members.
 - Units that need -inline noauto: CfSoundMan, code_80471450, CToken, CSchedule, CMCCylinderGauge. CInfoCf and CVS_THREAD_BATTLE_MAIN would only trade it for a pragma.
-- Names guessed from use: attachNodes, the no-disc, read-error and retry messages, drive check, language override, EffectScene fields.
+- Names guessed from use: attachNodes, the no-disc, read-error and retry messages, drive check, language override, EffectNode fields.
 ## Batch 61 (2026-12-24, lane w1, fresh reading)
 
 - CSuddenCommu and CfGimmickObject finished. CSuddenCommu: a writable table that one function reads past a store is a function-local static (1.3 moves loads from it like from a const table, not for a table at file scope). CfGimmickObject: three inline members replace eight copied LOD loops; a loop counter coloured before the named locals sits in an inlined function.
@@ -7999,7 +7999,7 @@ Open:
 ## Batch 64 (2026-12-24, lane w8 round 3)
 
 - CCollepedia finished. buildPages: retail's jump table comes from a chain of `==` tests around a loop with `continue`, not from a switch. Leads for the same cause: CLibHbmControl::wkUpdate, SArts3042C::syncSlots and getSelectedId, CQstLogList::OnFileEvent.
-- CPassiveSkill: refreshSkillCell, handleInput and updateSkillTabs match. refreshSkillCell had a wrong branch: the last two calls belong to the else side only. A pointer coloured before all named locals suggests an inline getter that returns an address (getStatusTable, getCharSlot; names are guesses, as is the enum PassiveSkillTypeMsg).
+- CPassiveSkill: refreshSkillCell, handleInput and updateSkillTabs match. refreshSkillCell had a wrong branch: the last two calls belong to the else side only. A pointer coloured before all named locals suggests an inline getter that returns an address (getSkillTable, getLinkedSlot; names are guesses, as is the enum PassiveSkillTypeMsg).
 - CMenuGetItemMulti::Init matches (u8 category). Token fields and the skill lock go through the shared getters everywhere now.
 ## Batch 65 (2026-12-24, lane w4 round 6)
 
@@ -8364,7 +8364,7 @@ Open:
 
 ## Batch 113 (2026-12-25, lane w9): last placeholder names in monolib core, device and lib
 
-- CView, CViewFrame, CLibHbm, CGXCache, CEventFile, CDeviceVI, LODSwing, CWalker, EffectScene, CfTFile and CfNandManager: members, flags and messages named from their use. Guesses are marked.
+- CView, CViewFrame, CLibHbm, CGXCache, CEventFile, CDeviceVI, LODSwing, CWalker, EffectNode, CfTFile and CfNandManager: members, flags and messages named from their use. Guesses are marked.
 - setHbmActiveFlag is now setHomeIgnored: true switches the HOME button off.
 - CBM_DONE and CBM_FAILED are guesses from CFileHandle::call.
 - Removed: two static members of CLibHbm and one CDeviceVI function that were declared but defined nowhere.
@@ -8522,7 +8522,7 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 
 - 213 files of the top level, menu/ and makecrystal/: declarations at first use, no self pointers, no copies used once. Each
   form was kept only where the object stayed the same. Comments that explained matching tricks for Wii/1.1 are gone.
-- Forms Wii/1.3 really needs: the constructors of CMenuGameClear, CMCEffUpPrm and CActorParamStatusTable, CPcKizunaCompact
+- Forms Wii/1.3 really needs: the constructors of CMenuGameClear, CMCEffUpPrm and CActorParamSkillTable, CActorSkillSave
   pack/unpack, checkLevelAwards / scanAwardSegmentSlots / sweepAwardSlotPressure, the fraction local in countEIBPages, p2
   before p1 in CTalkWindow.
 - isEIBSelectBlocked is canConfirmEIB: it is 1 when the sort menu is open or the selected item can be put on.
@@ -8572,7 +8572,7 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 
 - Hand-written walks over reslist nodes in monolib go through the container (iterator, size, empty, erase, remove). Exceptions: CProc::wkStandbyLogout, CView::detachRenderWork, the CScnLightMan constructor.
 - Sign-bit arithmetic such as `(u32)(-x | x) >> 31` is a plain comparison in 15 units, the code is the same.
-- EffectRoot, EffectScene, EffectNode and CEffectObj: the members lose the prefixes of the time when they were free functions (EffFx, EffSys, EffObj, EffRender). The names are guesses.
+- EffectRoot, EffectNode, EffectNodeList and CEffectObj: the members lose the prefixes of the time when they were free functions (EffFx, EffSys, EffObj, EffRender). The names are guesses.
 - CWorkSystemCache: 172 bytes of unwind data less, they belong to a function that the linker drops.
 - docs/MWCC_PATTERNS.md: three goto rules are marked as outdated, two new rules.
 
@@ -8654,7 +8654,7 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 ## Batch 148: file names
 - 59 units called code_XXXXXXXX (57 of ours, the two chain units) are named after the class or the functions they hold; list, reasons and weak guesses: free functions (ResToken, StagedText, GradQuad ...) have descriptive names. CfSoundMan.cpp is now CfSoundRecord.cpp and LODMemMan.cpp is LODManager.cpp, because the classes CfSoundMan and LODMemMan live in other files, which got those names.
 - Kept, no evidence: code_800A3B24, code_80135FDC, code_80274B20, code_8029DB60, code_803BFD20.c.
-- code_804CC2B8.hpp is folded into EffectScene.hpp, sfd_tst.hpp (included nowhere, older form of SfdTst) is deleted.
+- code_804CC2B8.hpp is folded into EffectNode.hpp, sfd_tst.hpp (included nowhere, older form of SfdTst) is deleted.
 
 ## Batch 149: removed functions of cftyp422_ppc
 - The unit is finished. 0x48 bytes of `.rodata` belonged to functions that the linker dropped; four marked reconstructions now hold them (`CFT_MakeYccToArgbTbl`, `CFT_MakeAlp3110Tbl`, `CFT_MakeAlpLumiTbl`, `CFT_MakeAlp3211Tbl`). Evidence: the constants, their order, and the table callbacks of `sfx_cnv.c`. Names, bodies and table layouts are guesses; the YCbCr table is the weakest.
@@ -8803,7 +8803,7 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - More enumerations at places that still had numbers: animation flags, sort orders of the item screens, quest states, tension levels, tutorial pages, entries of the main menu, the requests of `CObjectState` and the flags of `CfObjectImplBase`. All names are guesses and marked. Weakest: `FLAG_AIM_SUSPENDED`, `FLAG_PARTNER_TALK`. Flag 0x400 has two names, because the player and the other objects use it for different things.
 - 263 members nobody reads or writes are `pad_NN` now. Members that are written and never read keep their old names, also three file records (`SchedResData`, `ColiFaceChunk`, `CScnEnvLgtAnimCtl`).
 - No number is cast to a GX enumeration any more. `CDrawGX.cpp` named two wrong enumerators of the same value.
-- The compiler decides two spellings: `kind < ITEM_KIND_ARTS + 1` in `CItem.cpp` and the plain 0 beside `QUEST_STATE_FINISHED_A` in `code_8029DB60.cpp`.
+- The compiler decides two spellings: `kind < ITEM_KIND_ARTS + 1` in `CItem.cpp` and the plain 0 beside `QUEST_STATE_FINISHED_A` in `CTutorialFlags.cpp`.
 - Stays bare: tables from one number to another, steps of algorithms, camera flags, status ids and enemy families of unknown meaning.
 
 ### Batch 170: a second reader for the doubtful names
@@ -8909,3 +8909,10 @@ Readers who did not know the code went through it file by file and asked what ea
 - Things that said the opposite: `SCN_COLI_OUTDOORS` and the outdoors flag of the movers mean indoors, the update functions of the resource grid free files, the two halves of the skill table had each other's names.
 - Enumerators for the skills, statuses, action ids, effect slots, equipment slots, times of day, files of a map archive and pad buttons in place of numbers.
 - Odd in retail and kept: `CfObjectPoint::setPosXZ` tests for the scene the wrong way round, so its height stays -1.
+
+### Batch 183: files and classes
+
+- 24 files have the name of what they hold (`EncounterVoice`, `TpVoice`, `Subtitles`, `CQuestData`, `CScriptObjectTable`, `CMapSounds`, `CfPartyCommandPick`, `CVisionTell`, `LODCurve`, `ViewFan`, `ViewBands`, `ScreenTint`, `ViewCopies`, `CScnEnvLgtAnim`, `CColiWork`, ...); no replaced name stood in the image, where it has one (`CfObjEnumList`, `CChainMember`) that one is used.
+- The class called `EffectScene` was one node and `EffectNode` the list of them: `EffectNode` and `EffectNodeList` now. `CActorParamStatusTable` is the table of skills: `CActorParamSkillTable`, with `CActorSkillSlot` and `CActorSkillEntry`.
+- 17 headers that only passed others on and 18 empty files are gone, includes stand at the top of the headers, unused forward declarations are out.
+- The limits for `LODCurve.hpp` rise by two casts that moved there from a private header, where the counter does not look.

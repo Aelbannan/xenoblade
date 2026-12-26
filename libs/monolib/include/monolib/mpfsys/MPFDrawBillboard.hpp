@@ -4,10 +4,6 @@
 
 #include "monolib/mpfsys/MPFDraw.hpp"
 
-struct MPFDrawBillData;
-struct MPFDrawBillIndexList;
-struct MPFDrawBillPairList;
-
 namespace mpfsys {
 
 // Draw dispatcher for unlayered billboards.

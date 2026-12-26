@@ -19,7 +19,7 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/CPcKizunagram.hpp"
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -78,9 +78,9 @@ void CMenuGameClear::Init() {
 
     cf::CtrlObjectParamEntry* src = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON);
     cf::CtrlObjectParamEntry* dst = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA);
-    dst->mStatusTable.SetActiveSlot(src->mStatusTable.mActiveSlot);
+    dst->mSkillTable.SetActiveSlot(src->mSkillTable.mActiveSlot);
     for (u8 m = 0; m < 5; m++) {
-        dst->mStatusTable.SetRowSp(m, src->mStatusTable.mRowSp[m]);
+        dst->mSkillTable.SetRowSp(m, src->mSkillTable.mRowSp[m]);
     }
     dst->mParam.setAp(src->mParam.getAp());
 

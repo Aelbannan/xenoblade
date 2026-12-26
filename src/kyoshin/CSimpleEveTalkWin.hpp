@@ -12,6 +12,9 @@
 #include <nw4r/lyt.h>
 #include <nw4r/ut/ut_TagProcessorBase.h>
 #include "kyoshin/MenuUtil.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 class CScn;
 struct CTagProcessorSE;
@@ -65,10 +68,5 @@ public:
     };
 };
 
-#include "monolib/scn/CScn.hpp"
-
-#include "kyoshin/CTaskGame.hpp"
-
 extern CSimpleEveTalkWin* spEveTalkWinInstance;
 extern u8 sEveTalkWinTerminated;                  // set by Term
-#include "kyoshin/cf/CfGameManagerData.hpp"

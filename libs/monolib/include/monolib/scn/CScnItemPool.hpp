@@ -6,7 +6,6 @@
 #include "monolib/util/reslist.hpp"
 
 class CScn;
-class CScnRoot;
 class CScnItem;
 class CScnItemAnim;
 class CScnItemModel;

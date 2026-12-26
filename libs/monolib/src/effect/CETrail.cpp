@@ -205,7 +205,7 @@ inline bool CETrail::STRIP::create(s32 count, s32 segCount) {
 }
 
 CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams* params, u8* endData,
-                 bool alongX, EffectScene* bindSrc) {
+                 bool alongX, EffectNode* bindSrc) {
     if (count < 2) {
         count = 2;
     }

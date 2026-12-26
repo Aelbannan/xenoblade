@@ -6,6 +6,7 @@
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/CBaseCur.hpp"
+#include <stdio.h>
 
 // The arrows beside the info window for changing the party member.
 struct PassiveSkillArrows {
@@ -301,9 +302,6 @@ enum PassiveSkillTypeMsg {
 // The row of an affinity link in linkedSlots, by character and partner.
 extern const u8 sPassiveSkillCharRows[8][8];
 
-#include <stdio.h>
-
-
 struct BdatHeader;
 extern BdatHeader* gpPassiveSkillBdat;
 extern BdatHeader* gpPassiveSkillHelpBdat;
@@ -311,4 +309,3 @@ extern BdatHeader* gpPassiveSkillIconBdat;
 extern BdatHeader* gpPassiveSkillValueBdat;
 extern BdatHeader* gpPassiveSkillCharBdat;
 extern BdatHeader* gpPassiveSkillEffectBdat;
-

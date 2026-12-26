@@ -50,8 +50,6 @@
   "include/decomp.h": {
    "extern_c_nonlbl_decl": 1
   },
-  "include/kyoshin/BattleGaugeTierVoiceGate.hpp": {},
-  "include/kyoshin/CCur.hpp": {},
   "include/kyoshin/CTimeLightGrp.hpp": {},
   "include/kyoshin/cf/CItem.hpp": {
    "const_cast": 1
@@ -90,8 +88,8 @@
    "asm_code": 2
   },
   "libs/monolib/include/monolib/coli/ColiShape.hpp": {},
-  "libs/monolib/include/monolib/coli/coli_types.hpp": {},
   "libs/monolib/include/monolib/core.hpp": {},
+  "libs/monolib/include/monolib/core/CAnimPlayerRef.hpp": {},
   "libs/monolib/include/monolib/core/CArcItem.hpp": {},
   "libs/monolib/include/monolib/core/CDesktop.hpp": {},
   "libs/monolib/include/monolib/core/CDrawGX.hpp": {},
@@ -143,7 +141,6 @@
    "offset_name": 4
   },
   "libs/monolib/include/monolib/core/CViewFrame.hpp": {},
-  "libs/monolib/include/monolib/core/CViewRectData.hpp": {},
   "libs/monolib/include/monolib/core/CViewRectDataCore.hpp": {},
   "libs/monolib/include/monolib/core/CViewRoot.hpp": {},
   "libs/monolib/include/monolib/core/ScheduleList.hpp": {},
@@ -168,7 +165,6 @@
   "libs/monolib/include/monolib/device/CDeviceFont.hpp": {
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/device/CDeviceFontInfo.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceFontInfoExt.hpp": {
    "void_ptr": 5
   },
@@ -206,11 +202,10 @@
   "libs/monolib/include/monolib/effect/EffResType.hpp": {},
   "libs/monolib/include/monolib/effect/EffectDrawCtx.hpp": {},
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {},
+  "libs/monolib/include/monolib/effect/EffectNodeList.hpp": {},
   "libs/monolib/include/monolib/effect/EffectRoot.hpp": {
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/effect/EffectScene.hpp": {},
-  "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
   "libs/monolib/include/monolib/lib.hpp": {},
   "libs/monolib/include/monolib/lib/CLayoutRegion.hpp": {
    "void_ptr": 2
@@ -238,9 +233,12 @@
    "extern_c_nonlbl_decl": 5,
    "void_ptr": 4
   },
-  "libs/monolib/include/monolib/lod/CLODCacheManagerS.hpp": {},
   "libs/monolib/include/monolib/lod/CTaskLOD.hpp": {
    "void_ptr": 1
+  },
+  "libs/monolib/include/monolib/lod/LODCurve.hpp": {
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 1
   },
   "libs/monolib/include/monolib/lod/LODGXState.hpp": {},
   "libs/monolib/include/monolib/lod/LODManager.hpp": {
@@ -369,8 +367,8 @@
    "offset_name": 1,
    "void_ptr": 1
   },
+  "libs/monolib/include/monolib/scn/CScnEnvLgtAnim.hpp": {},
   "libs/monolib/include/monolib/scn/CScnEnvLgtData.hpp": {},
-  "libs/monolib/include/monolib/scn/CScnEnvLgtWork.hpp": {},
   "libs/monolib/include/monolib/scn/CScnFadeMan.hpp": {},
   "libs/monolib/include/monolib/scn/CScnFilter.hpp": {},
   "libs/monolib/include/monolib/scn/CScnItem.hpp": {
@@ -413,7 +411,6 @@
    "c_style_ptr_cast": 1
   },
   "libs/monolib/include/monolib/util.hpp": {},
-  "libs/monolib/include/monolib/util/BoolUtils.hpp": {},
   "libs/monolib/include/monolib/util/CChildListNode.hpp": {},
   "libs/monolib/include/monolib/util/CDoubleListNode.hpp": {
    "offset_name": 2
@@ -514,14 +511,14 @@
    "c_style_ptr_cast": 3,
    "dup_block": 99
   },
-  "libs/monolib/src/coli/CColiProc.cpp": {
+  "libs/monolib/src/coli/CColiProcBase.cpp": {},
+  "libs/monolib/src/coli/CColiTriTree.cpp": {},
+  "libs/monolib/src/coli/CColiWork.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 10,
    "dup_block": 26,
    "ptr_to_int_cast": 1
   },
-  "libs/monolib/src/coli/CColiProcBase.cpp": {},
-  "libs/monolib/src/coli/CColiTriTree.cpp": {},
   "libs/monolib/src/coli/CTaskColiManager.cpp": {},
   "libs/monolib/src/coli/ColiLodXform.cpp": {
    "c_style_ptr_cast": 1
@@ -529,12 +526,10 @@
   "libs/monolib/src/coli/ColiShape.cpp": {
    "c_style_ptr_cast": 10
   },
-  "libs/monolib/src/core/BlitTexQuad.cpp": {},
   "libs/monolib/src/core/CAnimPlayerRef.cpp": {
    "reinterpret_cast": 1
   },
   "libs/monolib/src/core/CDesktop.cpp": {},
-  "libs/monolib/src/core/CDesktop.hpp": {},
   "libs/monolib/src/core/CDrawGX.cpp": {},
   "libs/monolib/src/core/CEffectPool.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -555,7 +550,6 @@
    "void_ptr": 2
   },
   "libs/monolib/src/core/CProc.cpp": {},
-  "libs/monolib/src/core/CProc.hpp": {},
   "libs/monolib/src/core/CProcRoot.cpp": {},
   "libs/monolib/src/core/CResEntry.cpp": {},
   "libs/monolib/src/core/CRsrc.cpp": {
@@ -564,7 +558,6 @@
   "libs/monolib/src/core/CRsrcData.cpp": {
    "void_ptr": 1
   },
-  "libs/monolib/src/core/CRsrcData.hpp": {},
   "libs/monolib/src/core/CSchedAnimItem.cpp": {
    "bare_case": 6,
    "raw_mask": 1,
@@ -577,9 +570,7 @@
   "libs/monolib/src/core/CScriptCode.cpp": {
    "c_style_prim_ptr_cast": 1
   },
-  "libs/monolib/src/core/CScriptCode.hpp": {},
   "libs/monolib/src/core/CSplitFrame.cpp": {},
-  "libs/monolib/src/core/CSplitFrame.hpp": {},
   "libs/monolib/src/core/CTaskManager.cpp": {},
   "libs/monolib/src/core/CToken.cpp": {
    "c_style_prim_ptr_cast": 3,
@@ -591,17 +582,17 @@
   },
   "libs/monolib/src/core/CViewFrame.cpp": {},
   "libs/monolib/src/core/CViewRectDataCore.cpp": {},
-  "libs/monolib/src/core/CViewRectDataCore.hpp": {},
   "libs/monolib/src/core/CViewRoot.cpp": {},
   "libs/monolib/src/core/DbgProj.cpp": {},
-  "libs/monolib/src/core/GradBands.cpp": {
-   "reinterpret_cast": 1
-  },
-  "libs/monolib/src/core/GradQuad.cpp": {},
-  "libs/monolib/src/core/MarkerTrail.cpp": {},
   "libs/monolib/src/core/ScheduleList.cpp": {
    "void_ptr": 2
   },
+  "libs/monolib/src/core/ScreenTint.cpp": {},
+  "libs/monolib/src/core/ViewBands.cpp": {
+   "reinterpret_cast": 1
+  },
+  "libs/monolib/src/core/ViewCopies.cpp": {},
+  "libs/monolib/src/core/ViewFan.cpp": {},
   "libs/monolib/src/device/CDevice.cpp": {
    "extern_cpp_decl": 1
   },
@@ -610,11 +601,9 @@
    "dup_block": 62,
    "void_ptr": 1
   },
-  "libs/monolib/src/device/CDeviceFile.hpp": {},
   "libs/monolib/src/device/CDeviceFileCri.cpp": {},
   "libs/monolib/src/device/CDeviceFileDvd.cpp": {},
   "libs/monolib/src/device/CDeviceFileJob.cpp": {},
-  "libs/monolib/src/device/CDeviceFileJob.hpp": {},
   "libs/monolib/src/device/CDeviceFileJobReadDvd.cpp": {},
   "libs/monolib/src/device/CDeviceFont.cpp": {
    "c_style_prim_ptr_cast": 3,
@@ -627,7 +616,6 @@
    "reinterpret_cast": 1,
    "void_ptr": 3
   },
-  "libs/monolib/src/device/CDeviceFontInfoExt.hpp": {},
   "libs/monolib/src/device/CDeviceFontInfoRom.cpp": {},
   "libs/monolib/src/device/CDeviceFontLayer.cpp": {
    "c_style_prim_ptr_cast": 1,
@@ -638,7 +626,6 @@
    "ptr_to_int_cast": 3,
    "void_ptr": 2
   },
-  "libs/monolib/src/device/CDeviceGX.hpp": {},
   "libs/monolib/src/device/CDeviceRemotePad.cpp": {},
   "libs/monolib/src/device/CDeviceSC.cpp": {},
   "libs/monolib/src/device/CDeviceVI.cpp": {},
@@ -672,17 +659,16 @@
   "libs/monolib/src/effect/EffCtl.cpp": {},
   "libs/monolib/src/effect/EffectDrawCtx.cpp": {},
   "libs/monolib/src/effect/EffectFog.cpp": {},
-  "libs/monolib/src/effect/EffectNode.cpp": {},
+  "libs/monolib/src/effect/EffectNode.cpp": {
+   "bare_case": 6,
+   "ptr_pun_deref": 2
+  },
+  "libs/monolib/src/effect/EffectNodeList.cpp": {},
   "libs/monolib/src/effect/EffectRoot.cpp": {
    "c_style_prim_ptr_cast": 1,
    "ptr_to_int_cast": 1,
    "void_ptr": 1
   },
-  "libs/monolib/src/effect/EffectScene.cpp": {
-   "bare_case": 6,
-   "ptr_pun_deref": 2
-  },
-  "libs/monolib/src/effect/Unknown1.cpp": {},
   "libs/monolib/src/lib/CLayoutRegionScope.cpp": {},
   "libs/monolib/src/lib/CLib.cpp": {},
   "libs/monolib/src/lib/CLibCri.cpp": {
@@ -693,7 +679,6 @@
   },
   "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {},
   "libs/monolib/src/lib/CLibG3d.cpp": {},
-  "libs/monolib/src/lib/CLibG3d.hpp": {},
   "libs/monolib/src/lib/CLibHbm.cpp": {
    "extern_cpp_decl": 1,
    "reinterpret_cast": 1
@@ -704,7 +689,6 @@
   },
   "libs/monolib/src/lib/CLibStaticData.cpp": {},
   "libs/monolib/src/lib/CLibVM.cpp": {},
-  "libs/monolib/src/lib/CLibVM.hpp": {},
   "libs/monolib/src/lib/adler32.cpp": {
    "extern_c_nonlbl_decl": 1
   },
@@ -719,15 +703,14 @@
    "raw_mask": 1
   },
   "libs/monolib/src/lib/inftrees.cpp": {},
-  "libs/monolib/src/lod/CLODCacheManagerS.cpp": {},
-  "libs/monolib/src/lod/CLODCacheManagerS.hpp": {},
   "libs/monolib/src/lod/CTaskLOD.cpp": {
    "void_ptr": 1
   },
-  "libs/monolib/src/lod/CTaskLOD.hpp": {},
   "libs/monolib/src/lod/LODBillboard.cpp": {},
   "libs/monolib/src/lod/LODBillboardExt.cpp": {},
+  "libs/monolib/src/lod/LODCurve.cpp": {},
   "libs/monolib/src/lod/LODElemDraw.cpp": {},
+  "libs/monolib/src/lod/LODElemDraw.hpp": {},
   "libs/monolib/src/lod/LODElemDrawTexMtx.cpp": {},
   "libs/monolib/src/lod/LODGXState.cpp": {
    "void_ptr": 2
@@ -877,6 +860,9 @@
    "reinterpret_cast": 1
   },
   "libs/monolib/src/scn/CScnEffectActNw4r.hpp": {},
+  "libs/monolib/src/scn/CScnEnvLgtAnim.cpp": {
+   "reinterpret_cast": 2
+  },
   "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
@@ -890,9 +876,6 @@
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp": {},
   "libs/monolib/src/scn/CScnEnvLgtData.cpp": {},
-  "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
-   "reinterpret_cast": 2
-  },
   "libs/monolib/src/scn/CScnFadeMan.cpp": {},
   "libs/monolib/src/scn/CScnFilter.cpp": {},
   "libs/monolib/src/scn/CScnFilterMan.cpp": {},
@@ -922,7 +905,6 @@
   "libs/monolib/src/scn/CScnItemLightNw4r.cpp": {
    "void_ptr": 1
   },
-  "libs/monolib/src/scn/CScnItemLightNw4r.hpp": {},
   "libs/monolib/src/scn/CScnItemModel.cpp": {},
   "libs/monolib/src/scn/CScnItemModel.hpp": {},
   "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
@@ -965,14 +947,12 @@
   "libs/monolib/src/scn/CScnVirtualLight.cpp": {
    "c_style_ptr_cast": 1
   },
-  "libs/monolib/src/scn/CScnVirtualLight.hpp": {},
   "libs/monolib/src/scn/CVirtualLightAmb.cpp": {},
   "libs/monolib/src/scn/CVirtualLightAmb.hpp": {},
   "libs/monolib/src/scn/CVirtualLightDir.cpp": {},
   "libs/monolib/src/scn/CVirtualLightObj.cpp": {
    "bare_case": 3
   },
-  "libs/monolib/src/scn/CVirtualLightObj.hpp": {},
   "libs/monolib/src/scn/CWalkGraph.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 6,
@@ -990,6 +970,7 @@
   "libs/monolib/src/scn/IEffectAct.hpp": {},
   "libs/monolib/src/scn/IScnEnvCtl.hpp": {},
   "libs/monolib/src/scn/IScnPolyShadow.hpp": {},
+  "libs/monolib/src/scn/LightDraw.hpp": {},
   "libs/monolib/src/scn/ScnColi.cpp": {},
   "libs/monolib/src/scn/ScnColiHits.cpp": {
    "ptr_arith": 1
@@ -1023,7 +1004,6 @@
   "libs/monolib/src/work/CWorkFlowWiiReset.cpp": {},
   "libs/monolib/src/work/CWorkRoot.cpp": {},
   "libs/monolib/src/work/CWorkSystem.cpp": {},
-  "libs/monolib/src/work/CWorkSystem.hpp": {},
   "libs/monolib/src/work/CWorkSystemCache.cpp": {},
   "libs/monolib/src/work/CWorkSystemMem.cpp": {},
   "libs/monolib/src/work/CWorkSystemPack.cpp": {
@@ -1435,7 +1415,6 @@
    "bare_case": 8
   },
   "src/kyoshin/AwardLevel.cpp": {},
-  "src/kyoshin/BattleGaugeTierVoiceGate.cpp": {},
   "src/kyoshin/CArtsInfo.cpp": {
    "bare_case": 50,
    "c_style_ptr_cast": 1,
@@ -1449,8 +1428,6 @@
   "src/kyoshin/CArtsList.hpp": {
    "offset_name": 2
   },
-  "src/kyoshin/CArtsSelectContainer.cpp": {},
-  "src/kyoshin/CArtsSelectContainer.hpp": {},
   "src/kyoshin/CBaseCur.hpp": {},
   "src/kyoshin/CBattery.cpp": {},
   "src/kyoshin/CBattery.hpp": {
@@ -1476,6 +1453,7 @@
    "dup_block": 34
   },
   "src/kyoshin/CCollepedia.hpp": {},
+  "src/kyoshin/CColorS10.hpp": {},
   "src/kyoshin/CCur.cpp": {},
   "src/kyoshin/CEquipChange.cpp": {
    "dup_block": 76
@@ -1498,10 +1476,6 @@
   "src/kyoshin/CExchangeWin.hpp": {},
   "src/kyoshin/CFade.cpp": {},
   "src/kyoshin/CFade.hpp": {},
-  "src/kyoshin/CFlagBuffer.cpp": {},
-  "src/kyoshin/CFlagBuffer.hpp": {
-   "memset_this": 2
-  },
   "src/kyoshin/CFloorMap.cpp": {
    "bare_case": 36,
    "dup_block": 156,
@@ -1537,7 +1511,6 @@
    "bare_case": 12
   },
   "src/kyoshin/CItemBoxGridSubMenu.hpp": {},
-  "src/kyoshin/CItemBoxGrid_Color.hpp": {},
   "src/kyoshin/CItemBoxInfo.cpp": {
    "bare_case": 19,
    "dup_block": 2086
@@ -1571,6 +1544,8 @@
    "reinterpret_cast": 1
   },
   "src/kyoshin/CMapSel.hpp": {},
+  "src/kyoshin/CMapSounds.cpp": {},
+  "src/kyoshin/CMapSounds.hpp": {},
   "src/kyoshin/CMiniMap.cpp": {
    "bare_case": 3,
    "dup_block": 34,
@@ -1621,7 +1596,6 @@
   "src/kyoshin/CPassiveSkill.hpp": {
    "offset_name": 1
   },
-  "src/kyoshin/CPcKizunaChart.cpp": {},
   "src/kyoshin/CPcKizunagram.cpp": {
    "dup_block": 44
   },
@@ -1634,7 +1608,6 @@
    "c_style_ptr_cast": 16
   },
   "src/kyoshin/CPresentWin.hpp": {},
-  "src/kyoshin/CPresentWinClass.hpp": {},
   "src/kyoshin/CQstLogInfo.cpp": {
    "bare_case": 3,
    "dup_block": 94
@@ -1644,6 +1617,10 @@
    "bare_case": 3
   },
   "src/kyoshin/CQstLogList.hpp": {},
+  "src/kyoshin/CQuestData.cpp": {},
+  "src/kyoshin/CQuestData.hpp": {
+   "memset_this": 2
+  },
   "src/kyoshin/CQuestWindow.cpp": {
    "bare_case": 3,
    "dup_block": 110
@@ -1655,6 +1632,8 @@
   "src/kyoshin/CSaveLoad.hpp": {
    "void_ptr": 2
   },
+  "src/kyoshin/CScriptObjectTable.cpp": {},
+  "src/kyoshin/CScriptObjectTable.hpp": {},
   "src/kyoshin/CScrollBar.cpp": {},
   "src/kyoshin/CScrollBar.hpp": {},
   "src/kyoshin/CSelShopWin.cpp": {},
@@ -1671,6 +1650,7 @@
   "src/kyoshin/CSkipTimer.hpp": {},
   "src/kyoshin/CSortMenu.cpp": {},
   "src/kyoshin/CSortMenu.hpp": {},
+  "src/kyoshin/CSuddenCommuStub.cpp": {},
   "src/kyoshin/CSysWin.cpp": {},
   "src/kyoshin/CSysWin.hpp": {},
   "src/kyoshin/CSysWinBuff.cpp": {},
@@ -1725,6 +1705,7 @@
   "src/kyoshin/CTitleAHelp.hpp": {},
   "src/kyoshin/CTutorial.cpp": {},
   "src/kyoshin/CTutorial.hpp": {},
+  "src/kyoshin/CTutorialFlags.cpp": {},
   "src/kyoshin/CTutorialList.cpp": {},
   "src/kyoshin/CTutorialList.hpp": {},
   "src/kyoshin/CUIBattleManager.cpp": {
@@ -1743,8 +1724,6 @@
    "reinterpret_cast": 2
   },
   "src/kyoshin/CfEnumListHolder.hpp": {},
-  "src/kyoshin/CtrlWork.cpp": {},
-  "src/kyoshin/CtrlWork.hpp": {},
   "src/kyoshin/ErrMesData.cpp": {},
   "src/kyoshin/ErrMesData.hpp": {},
   "src/kyoshin/HeapBlockList.cpp": {
@@ -1774,15 +1753,13 @@
    "void_ptr": 1
   },
   "src/kyoshin/MenuUtil.hpp": {},
-  "src/kyoshin/OrderConfigVoice.cpp": {},
-  "src/kyoshin/OrderConfigVoice.hpp": {},
   "src/kyoshin/QstData.hpp": {},
   "src/kyoshin/ResToken.cpp": {},
   "src/kyoshin/ResToken.hpp": {},
-  "src/kyoshin/StagedText.cpp": {
+  "src/kyoshin/Subtitles.cpp": {
    "c_style_prim_ptr_cast": 1
   },
-  "src/kyoshin/StagedText.hpp": {},
+  "src/kyoshin/Subtitles.hpp": {},
   "src/kyoshin/action/CActInput.hpp": {},
   "src/kyoshin/action/CActParamAnim.cpp": {
    "dup_block": 24,
@@ -1906,7 +1883,6 @@
   "src/kyoshin/cf/CVisionSub.cpp": {
    "void_ptr": 1
   },
-  "src/kyoshin/cf/CVisionSub.hpp": {},
   "src/kyoshin/cf/CfAward.cpp": {
    "bare_case": 16
   },
@@ -1931,19 +1907,14 @@
   "src/kyoshin/cf/CfCamEvent.hpp": {
    "offset_name": 1
   },
-  "src/kyoshin/cf/CfCamEventManager.hpp": {
-   "offset_name": 1
-  },
-  "src/kyoshin/cf/CfCamEvent_1.cpp": {
+  "src/kyoshin/cf/CfCamEventManager.cpp": {
    "bare_case": 29,
    "dup_block": 26
   },
-  "src/kyoshin/cf/CfCamEvent_1.hpp": {},
-  "src/kyoshin/cf/CfCamUtil.hpp": {},
-  "src/kyoshin/cf/CfChainPick.cpp": {},
-  "src/kyoshin/cf/CfChainPick.hpp": {
+  "src/kyoshin/cf/CfCamEventManager.hpp": {
    "offset_name": 1
   },
+  "src/kyoshin/cf/CfCamUtil.hpp": {},
   "src/kyoshin/cf/CfGameFlag.cpp": {
    "offset_name": 1,
    "void_ptr": 6
@@ -2008,15 +1979,14 @@
    "offset_name": 2,
    "void_ptr": 3
   },
-  "src/kyoshin/cf/CfObjectEnumList.cpp": {
+  "src/kyoshin/cf/CfObjEnumList.cpp": {
    "dup_block": 24
   },
-  "src/kyoshin/cf/CfObjectEnumList.hpp": {},
+  "src/kyoshin/cf/CfObjEnumList.hpp": {},
   "src/kyoshin/cf/CfObjectManager.cpp": {
    "ptr_to_int_cast": 1,
    "raw_mask": 1
   },
-  "src/kyoshin/cf/CfObjectMove.cpp": {},
   "src/kyoshin/cf/CfObjectSelectorObj.cpp": {
    "raw_mask": 1
   },
@@ -2026,6 +1996,10 @@
   "src/kyoshin/cf/CfPadData.hpp": {},
   "src/kyoshin/cf/CfPadTask.cpp": {},
   "src/kyoshin/cf/CfPadTask.hpp": {},
+  "src/kyoshin/cf/CfPartyCommandPick.cpp": {},
+  "src/kyoshin/cf/CfPartyCommandPick.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/cf/CfPopManager.cpp": {
    "dup_block": 28,
    "raw_mask": 1
@@ -2122,7 +2096,6 @@
   "src/kyoshin/cf/CtrlPc.hpp": {
    "offset_name": 1
   },
-  "src/kyoshin/cf/CtrlPlayerObj.hpp": {},
   "src/kyoshin/cf/CtrlRemote.cpp": {
    "bare_case": 3
   },
@@ -2162,22 +2135,22 @@
   "src/kyoshin/cf/chain/CChainActorPc.hpp": {},
   "src/kyoshin/cf/chain/CChainActorPool.cpp": {},
   "src/kyoshin/cf/chain/CChainActorPool.hpp": {},
-  "src/kyoshin/cf/chain/CChainBattleObj.hpp": {},
   "src/kyoshin/cf/chain/CChainChance.cpp": {},
   "src/kyoshin/cf/chain/CChainChance.hpp": {},
   "src/kyoshin/cf/chain/CChainCombo.cpp": {},
   "src/kyoshin/cf/chain/CChainCombo.hpp": {},
   "src/kyoshin/cf/chain/CChainEffect.cpp": {},
   "src/kyoshin/cf/chain/CChainEffect.hpp": {},
-  "src/kyoshin/cf/chain/CChainList.cpp": {},
+  "src/kyoshin/cf/chain/CChainMember.cpp": {},
   "src/kyoshin/cf/chain/CChainMember.hpp": {},
   "src/kyoshin/cf/chain/CChainTemp.hpp": {},
   "src/kyoshin/cf/chain/CChainTime.cpp": {},
   "src/kyoshin/cf/chain/CChainTime.hpp": {},
-  "src/kyoshin/cf/chain/CChainTimer.cpp": {},
   "src/kyoshin/cf/chain/CChainTimer.hpp": {},
   "src/kyoshin/cf/chain/CChainVoice.cpp": {},
   "src/kyoshin/cf/chain/CChainVoice.hpp": {},
+  "src/kyoshin/cf/chain/CVisionTell.cpp": {},
+  "src/kyoshin/cf/chain/CVisionTell.hpp": {},
   "src/kyoshin/cf/object/CAIAction.cpp": {
    "dup_block": 70
   },
@@ -2196,11 +2169,12 @@
    "memset_this": 2,
    "offset_name": 11
   },
-  "src/kyoshin/cf/object/CActorParamStatusTable.cpp": {
+  "src/kyoshin/cf/object/CActorParamSkillSlots.cpp": {},
+  "src/kyoshin/cf/object/CActorParamSkillTable.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 2
   },
-  "src/kyoshin/cf/object/CActorParamStatusTable.hpp": {},
+  "src/kyoshin/cf/object/CActorParamSkillTable.hpp": {},
   "src/kyoshin/cf/object/CActorState.hpp": {},
   "src/kyoshin/cf/object/CBattleState.cpp": {
    "bare_case": 9,
@@ -2305,33 +2279,29 @@
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp": {},
+  "src/kyoshin/cf/voice/cvsys/EncounterVoice.cpp": {},
+  "src/kyoshin/cf/voice/cvsys/EncounterVoice.hpp": {},
   "src/kyoshin/cf/voice/cvsys/HpVoice.cpp": {},
   "src/kyoshin/cf/voice/cvsys/HpVoice.hpp": {},
+  "src/kyoshin/cf/voice/cvsys/TpVoice.cpp": {},
+  "src/kyoshin/cf/voice/cvsys/TpVoice.hpp": {},
   "src/kyoshin/cfsys/CfObjectImpl.hpp": {
    "offset_name": 1
   },
   "src/kyoshin/cfsys/CfObjectImplBase.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplEne.cpp": {},
-  "src/kyoshin/cfsys/CfObjectImplEne.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
    "bare_case": 3,
    "dup_block": 56
   },
   "src/kyoshin/cfsys/CfObjectImplMove.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {},
-  "src/kyoshin/cfsys/CfObjectImplNpc.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.cpp": {},
-  "src/kyoshin/cfsys/CfObjectImplObj.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
    "goto_count": 1
   },
-  "src/kyoshin/cfsys/CfObjectImplPc.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplTbox.cpp": {},
-  "src/kyoshin/cfsys/CfObjectImplTbox.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {},
-  "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {},
-  "src/kyoshin/code_80274B20.cpp": {},
-  "src/kyoshin/code_8029DB60.cpp": {},
   "src/kyoshin/help/CHelp.cpp": {},
   "src/kyoshin/help/CHelp.hpp": {},
   "src/kyoshin/help/CHelp_Always.hpp": {},
@@ -2429,7 +2399,6 @@
   "src/kyoshin/makecrystal/CMCGetItemBox.hpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWin.cpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWin.hpp": {},
-  "src/kyoshin/makecrystal/CMakeCrystalWinClass.hpp": {},
   "src/kyoshin/makecrystal/CMenuMakeCrystal.cpp": {},
   "src/kyoshin/makecrystal/CMenuMakeCrystal.hpp": {},
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
@@ -2600,8 +2569,7 @@
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 2
   },
-  "src/kyoshin/menu/parts/CModelDispEquip.hpp": {},
-  "src/kyoshin/menu/parts/CModelDispEquipClass.hpp": {
+  "src/kyoshin/menu/parts/CModelDispEquip.hpp": {
    "void_ptr": 1
   },
   "src/kyoshin/plugin/CBdat.cpp": {
@@ -2739,7 +2707,7 @@
    "reason": "func_804DA47C (stripped retail name, C linkage) is defined after its NandMgrEnqueue* callers to match retail .text order, so it needs one forward extern \"C\" declaration"
   },
   {
-   "tu": "libs/monolib/src/coli/CColiProc.cpp",
+   "tu": "libs/monolib/src/coli/CColiWork.cpp",
    "metric": "extern_c_nonlbl_decl",
    "from": 4,
    "to": 12,
@@ -2819,7 +2787,7 @@
    "reason": "raised by: 367eb3e19 2026-11-19 +36 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ); d398665d6 2026-11-20 +3 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "libs/monolib/src/core/GradBands.cpp",
+   "tu": "libs/monolib/src/core/ViewBands.cpp",
    "metric": "extern_c_nonlbl_def",
    "from": 1,
    "to": 8,
@@ -3363,7 +3331,7 @@
    "reason": "raised by: 907d44fdd 2026-11-19 +10 (Checkpoint 9: hy4 wave i + Opus batches \u2014 +222 functions (14,724/19,31); 785c81161 2026-12-13 +1 (cp143: wave WF3 (15/15 small unmatched/low-match patches landed via om) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "src/kyoshin/cf/CfObjectEnumList.cpp",
+   "tu": "src/kyoshin/cf/CfObjEnumList.cpp",
    "metric": "extern_c_nonlbl_def",
    "from": 4,
    "to": 22,
@@ -3483,7 +3451,7 @@
    "reason": "raised by: 2c2c653df 2026-11-23 +7 (Checkpoint 21: land gate in repo + batches 52-127 (wave-1 cheap-agent ) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "src/kyoshin/cf/chain/CChainTimer.cpp",
+   "tu": "src/kyoshin/cf/chain/CVisionTell.cpp",
    "metric": "extern_c_nonlbl_def",
    "from": 2,
    "to": 3,
@@ -3675,7 +3643,7 @@
    "reason": "raised by: 9033fdf55 2026-12-09 +1 (KyoshinHeap: real singleton with getInstance local static, static Arts); 048ca1852 2026-12-09 +24 (KyoshinHeap: one canonical API header; merge CtrlObjectParamArtsSlot i) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "src/kyoshin/CtrlWork.cpp",
+   "tu": "src/kyoshin/CMapSounds.cpp",
    "metric": "extern_c_nonlbl_def",
    "from": 6,
    "to": 9,
@@ -3683,7 +3651,7 @@
    "reason": "raised by: 7a394c2fa 2026-11-29 +4 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "src/kyoshin/cf/object/CActorParamStatusTable.cpp",
+   "tu": "src/kyoshin/cf/object/CActorParamSkillTable.cpp",
    "metric": "extern_c_nonlbl_def",
    "from": 2,
    "to": 4,
@@ -3691,7 +3659,7 @@
    "reason": "raised by: 7a394c2fa 2026-11-29 +6 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "src/kyoshin/cf/object/CActorParamStatusTable.cpp",
+   "tu": "src/kyoshin/cf/object/CActorParamSkillTable.cpp",
    "metric": "void_ptr",
    "from": 2,
    "to": 3,
@@ -3971,7 +3939,7 @@
    "reason": "CfRes_findIdInRange uses the real ResInfoContainer member; the scanner counts `(const ResInfoContainer*)self)` as a self/register-style parameter although it is a routine cast expression (line has no function signature), a false positive in the line regex."
   },
   {
-   "tu": "src/kyoshin/cf/CfCamEvent_1.cpp",
+   "tu": "src/kyoshin/cf/CfCamEventManager.cpp",
    "metric": "goto_count",
    "from": 13,
    "to": 17,
@@ -4155,12 +4123,12 @@
    "reason": "extern C sched pool definitions moved to typed C++ (extC 42->29); one byte-pointer cast at a typed boundary"
   },
   {
-   "tu": "libs/monolib/src/effect/EffectScene.cpp",
+   "tu": "libs/monolib/src/effect/EffectNode.cpp",
    "metric": "c_style_ptr_cast",
    "from": 89,
    "to": 92,
    "date": "2026-12-20",
-   "reason": "EffectScene/EffectNode pseudo-members memberized (void* 35->26); SchedRes_EntryByIndex now returns its real entry type so two U16Pair views cast, plus a CTexLoader init cast"
+   "reason": "EffectNode/EffectNodeList pseudo-members memberized (void* 35->26); SchedRes_EntryByIndex now returns its real entry type so two U16Pair views cast, plus a CTexLoader init cast"
   },
   {
    "tu": "libs/monolib/src/effect/EffectFog.cpp",
@@ -4259,20 +4227,20 @@
    "reason": "reclassification: extern C blocks removed (extC 28->5, self 3->0); label/data externs now count as C++ decls; 4 float labels stay until pool order matches"
   },
   {
-   "tu": "libs/monolib/include/monolib/effect/EffectNode.hpp",
+   "tu": "libs/monolib/include/monolib/effect/EffectNodeList.hpp",
    "metric": "void_ptr",
    "from": 4,
    "to": 10,
    "date": "2026-12-20",
-   "reason": "EffectNode pseudo-members memberized: their declarations (and still-untyped anim/source params) moved from code_804CC2B8/EffectNode into the class; the .cpp files lost 23 void* lines and gained 13"
+   "reason": "EffectNodeList pseudo-members memberized: their declarations (and still-untyped anim/source params) moved from code_804CC2B8/EffectNodeList into the class; the .cpp files lost 23 void* lines and gained 13"
   },
   {
-   "tu": "libs/monolib/include/monolib/effect/EffectScene.hpp",
+   "tu": "libs/monolib/include/monolib/effect/EffectNode.hpp",
    "metric": "void_ptr",
    "from": 11,
    "to": 12,
    "date": "2026-12-20",
-   "reason": "EffectScene per-frame helpers memberized; one untyped anim-block param moves into the class declaration"
+   "reason": "EffectNode per-frame helpers memberized; one untyped anim-block param moves into the class declaration"
   },
   {
    "tu": "libs/monolib/src/scn/CScnColiHandle.cpp",
@@ -4307,7 +4275,7 @@
    "reason": "w2 helper hub cleanup moved existing extern \"C\" declarations out of CfGameManager.hpp into their owner header (hub count fell by more); converting their definitions to C++ linkage is queued"
   },
   {
-   "tu": "libs/monolib/src/effect/EffectScene.cpp",
+   "tu": "libs/monolib/src/effect/EffectNode.cpp",
    "metric": "c_style_ptr_cast",
    "from": 92,
    "to": 93,
@@ -4475,7 +4443,7 @@
    "reason": "CUM7: SchedAnim_*/coli helpers memberized (pseudo_member gone); callers on the untyped EffObject/node views now cast to the owner class at the call; typing EffObject anim-item sub-regions queued for the monolib batch"
   },
   {
-   "tu": "libs/monolib/src/effect/EffectScene.cpp",
+   "tu": "libs/monolib/src/effect/EffectNode.cpp",
    "metric": "c_style_ptr_cast",
    "from": 93,
    "to": 101,
@@ -4563,7 +4531,7 @@
    "reason": "W4CORE2: extern C declarations moved into their owner header (reclassification, tree void* total down 22); lookupCA0By45C0 work slot and gmFileObject untyped-view param are queued for core2 round 2"
   },
   {
-   "tu": "libs/monolib/include/monolib/effect/EffectScene.hpp",
+   "tu": "libs/monolib/include/monolib/effect/EffectNode.hpp",
    "metric": "extern_c_nonlbl_decl",
    "from": 10,
    "to": 11,
@@ -4603,7 +4571,7 @@
    "reason": "W4R2: spawnFromRecord/mapKindToSpawn return untyped spawn objects, typing queued as core2 round 3 item 1"
   },
   {
-   "tu": "src/kyoshin/CArtsSelectContainer.cpp",
+   "tu": "src/kyoshin/CScriptObjectTable.cpp",
    "metric": "reinterpret_cast",
    "from": 8,
    "to": 9,
@@ -4611,12 +4579,12 @@
    "reason": "W4R2: gmFileObject now typed cf::CfObject*, caller mObjects array still untyped (moved from callee)"
   },
   {
-   "tu": "src/kyoshin/cf/object/CActorParamStatusTable.cpp",
+   "tu": "src/kyoshin/cf/object/CActorParamSkillTable.cpp",
    "metric": "c_style_ptr_cast",
    "from": 1,
    "to": 3,
    "date": "2026-12-21",
-   "reason": "W4R2: CActorParamStatusTable::DeepCopy pointer relocation by byte delta, retail-faithful floor (3 new matches)"
+   "reason": "W4R2: CActorParamSkillTable::DeepCopy pointer relocation by byte delta, retail-faithful floor (3 new matches)"
   },
   {
    "tu": "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp",
@@ -4667,7 +4635,7 @@
    "reason": "W4MONO2: opaque schedule-resource key retyped u32 to void* (callers pass 0 or a resource address, not an instance), removes int<->ptr casts"
   },
   {
-   "tu": "libs/monolib/src/effect/EffectScene.cpp",
+   "tu": "libs/monolib/src/effect/EffectNode.cpp",
    "metric": "c_style_ptr_cast",
    "from": 64,
    "to": 65,
@@ -4827,12 +4795,12 @@
    "reason": "W4CFEVT+CORE2C: canonical CItemBlockApi/CfMapMineManager declarations now take real types, so callers holding CItemExt/u32 views cast at the call (moved from callee); the CItemData/CItemExt fold into CItem.hpp is queued for cfevt round 2"
   },
   {
-   "tu": "libs/monolib/include/monolib/effect/EffectScene.hpp",
+   "tu": "libs/monolib/include/monolib/effect/EffectNode.hpp",
    "metric": "void_ptr",
    "from": 5,
    "to": 11,
    "date": "2026-12-21",
-   "reason": "W4MONO3: six EffFxRender*Walk member declarations moved here from EffectNode.hpp with their untyped dispatch arg (net-zero move, EffectNode.hpp void* 10->0); typing the dispatch arg is queued for mono"
+   "reason": "W4MONO3: six EffFxRender*Walk member declarations moved here from EffectNodeList.hpp with their untyped dispatch arg (net-zero move, EffectNodeList.hpp void* 10->0); typing the dispatch arg is queued for mono"
   },
   {
    "tu": "libs/monolib/include/monolib/scn/CScnFilter.hpp",
@@ -4891,7 +4859,7 @@
    "reason": "W4MONO4: casts moved to callers after code_804F0258 helpers got C++ linkage and typed params (code_804F0258 void* 13->5, extC 47->4)"
   },
   {
-   "tu": "libs/monolib/src/effect/EffectScene.cpp",
+   "tu": "libs/monolib/src/effect/EffectNode.cpp",
    "metric": "c_style_prim_ptr_cast",
    "from": 6,
    "to": 7,
@@ -5011,7 +4979,7 @@
    "reason": "class2 .sdata2 pool restore by the near-miss agent (commits 1bc52e935..c1b898566 and the UnkClass_8046368C landing): named extern const pool constants reproduce retail .sdata2 order; recorded at the 2026-12-22 checkpoint and flagged in orchestrator_followups for literal-form review"
   },
   {
-   "tu": "libs/monolib/src/coli/CColiProc.cpp",
+   "tu": "libs/monolib/src/coli/CColiWork.cpp",
    "metric": "c_style_prim_ptr_cast",
    "from": 18,
    "to": 20,
@@ -5019,7 +4987,7 @@
    "reason": "worker A coli fold: the two CColiHead member calls (ShiftMtxHist/CopyBoneMtx) take the kyoshin CColiMtxOut word-copy type, so each keeps one cast until CColiWork::field_0x4 / CColiNode::mKind are retyped (net severity 95 -> 82)"
   },
   {
-   "tu": "libs/monolib/src/coli/CColiProc.cpp",
+   "tu": "libs/monolib/src/coli/CColiWork.cpp",
    "metric": "c_style_ptr_cast",
    "from": 28,
    "to": 30,
@@ -5187,7 +5155,7 @@
    "reason": "sMoveAlignCosThreshold .sdata2 pool pin (fbb3fe210, class2): forward decl + EOF definition reproduces retail pool order"
   },
   {
-   "tu": "src/kyoshin/cf/object/CActorParamStatusTable.cpp",
+   "tu": "src/kyoshin/cf/object/CActorParamSkillTable.cpp",
    "metric": "extern_cpp_decl",
    "from": 0,
    "to": 1,
@@ -5371,15 +5339,15 @@
    "reason": "MONO-64 light-cluster fold moved CTimeLightGrp/CScnVirtualLight decls into the real headers (view structs gone, -129 tree-wide); CTimeLightGrp real-class carve (MONO-65) removes them"
   },
   {
-   "tu": "libs/monolib/include/monolib/effect/EffectNode.hpp",
+   "tu": "libs/monolib/include/monolib/effect/EffectNodeList.hpp",
    "metric": "void_ptr",
    "from": 0,
    "to": 1,
    "date": "2026-12-22",
-   "reason": "EFFFX-01: renderDispatch(void* arg) moved from free fn decl in code_804CC2B8.hpp onto EffectNode (same opaque render arg)"
+   "reason": "EFFFX-01: renderDispatch(void* arg) moved from free fn decl in code_804CC2B8.hpp onto EffectNodeList (same opaque render arg)"
   },
   {
-   "tu": "libs/monolib/src/lod/CLODCacheManagerS.cpp",
+   "tu": "libs/monolib/src/lod/LODCurve.cpp",
    "metric": "reinterpret_cast",
    "from": 1,
    "to": 8,
@@ -5739,7 +5707,7 @@
    "reason": "handlers of one table share a raw payload parameter; retail register order needs the separate typed local"
   },
   {
-   "tu": "libs/monolib/src/coli/CColiProc.cpp",
+   "tu": "libs/monolib/src/coli/CColiWork.cpp",
    "metric": "c_style_ptr_cast",
    "from": 26,
    "to": 37,
@@ -5891,7 +5859,7 @@
    "reason": "file read buffers are raw memory, the parameter was an integer before"
   },
   {
-   "tu": "libs/monolib/src/scn/CScnEnvLgtWork.cpp",
+   "tu": "libs/monolib/src/scn/CScnEnvLgtAnim.cpp",
    "metric": "reinterpret_cast",
    "from": 0,
    "to": 3,
@@ -6747,7 +6715,7 @@
    "reason": "mExtOffset and mQuadOffset are read where the block is known to exist"
   },
   {
-   "tu": "libs/monolib/src/effect/EffectScene.cpp",
+   "tu": "libs/monolib/src/effect/EffectNode.cpp",
    "metric": "c_style_ptr_cast",
    "from": 1,
    "to": 2,
@@ -7243,7 +7211,7 @@
    "reason": "the effect file gets its type where the bytes of the file handle arrive"
   },
   {
-   "tu": "src/kyoshin/menu/parts/CModelDispEquipClass.hpp",
+   "tu": "src/kyoshin/menu/parts/CModelDispEquip.hpp",
    "metric": "void_ptr",
    "from": 0,
    "to": 1,
@@ -7385,6 +7353,22 @@
    "to": 7496,
    "date": "2026-12-26",
    "reason": "the copied blocks of CItemBoxInfo, wrapped over more lines"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/lod/LODCurve.hpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-26",
+   "reason": "LODCacheHeader::getData moved here from the private src/lod header, where the counter does not look; same line as before"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/lod/LODCurve.hpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-26",
+   "reason": "LODCacheHeader::getData moved here from the private src/lod header, where the counter does not look; same line as before"
   }
  ]
 }

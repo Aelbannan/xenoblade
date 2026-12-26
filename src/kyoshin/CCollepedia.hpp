@@ -12,6 +12,7 @@
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 
 struct CTagProcessor;
 
@@ -251,6 +252,3 @@ struct CCollepedia : public IWorkEvent {
 
 extern BdatHeader* gpClpRewardTable;
 extern BdatHeader* gpClpItemMesTable;
-
-#include "kyoshin/KyoshinHeap.hpp"
-

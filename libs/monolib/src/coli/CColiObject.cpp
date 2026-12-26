@@ -8,7 +8,7 @@
 #include <monolib/coli/CColiProc.hpp>
 #include <monolib/coli/ColiShape.hpp>
 #include <monolib/coli/ColiQueryState.hpp>
-#include <monolib/lod/CLODCacheManagerS.hpp>
+#include <monolib/lod/LODCurve.hpp>
 #include <monolib/math/CVec3.hpp>
 #include <monolib/util/MemManager.hpp>
 #include <nw4r/math.h>

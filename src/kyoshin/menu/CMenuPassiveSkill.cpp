@@ -7,7 +7,6 @@
 #include "monolib/util/MemManager.hpp"
 #include <revolution/GX.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
-#include "kyoshin/menu/CMenuPassiveSkill.hpp"
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/MenuUtil.hpp"

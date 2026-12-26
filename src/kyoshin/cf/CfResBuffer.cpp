@@ -1,6 +1,6 @@
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/CtrlWork.hpp"
+#include "kyoshin/CMapSounds.hpp"
 #include "kyoshin/cf/CfScript.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
@@ -21,7 +21,6 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
@@ -29,7 +28,7 @@
 #include "kyoshin/CItemBoxGrid.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/CMiniMap.hpp"  // CMenuMiniMap2::isCreated
 #include "kyoshin/cf/CfNandManager.hpp"  // getNandPartySnapshot / CfNandManager::isQueueBusy
@@ -41,7 +40,6 @@
 // Handler of one command, called by pumpCommands.
 typedef int (CfResBuffer::*MenuCmdHandler)(u16, u32, u32*, u32);
 
-namespace cf {}
 using namespace cf;
 
 // Areas that stay dark after the change of map; at these steps of the story an event follows. name-guess

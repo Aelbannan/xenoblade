@@ -1,6 +1,5 @@
 #pragma once
 
-namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfGeometry.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -12,8 +11,7 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CtrlBase.hpp"
 #include "kyoshin/cf/CtrlMoveNpc.hpp"
-
-namespace cf { class CActParamAnimGame; }
+#include "kyoshin/plugin/ocBdat.hpp"
 
 namespace cf {
 
@@ -100,8 +98,6 @@ public:
 namespace cf { class CtrlMoveNpc; }
 
 
-#include "kyoshin/plugin/ocBdat.hpp"
-
 // Names of bdat columns, used by CtrlNpc::updateTalk.
 extern const char* gNpcAutotalkColumnNames[];     // 6 per-kind column names
 extern const char* gNpcTimeColumnNames[];     // one for every three hours of the day
@@ -113,4 +109,3 @@ extern cf::CtrlNpc::Handler gNpcWalkSteps[4];   // MOVE_MODE_WALK, MOVE_MODE_WAL
 extern cf::CtrlNpc::Handler gNpcLoopMotionSteps[2];     // MOVE_MODE_LOOP_MOTION
 extern cf::CtrlNpc::Handler gNpcCorpMotionSteps[3];       // MOVE_MODE_CORP_MOTION
 extern cf::CtrlNpc::Handler gNpcMovePointsSteps[3];   // MOVE_MODE_POINTS
-

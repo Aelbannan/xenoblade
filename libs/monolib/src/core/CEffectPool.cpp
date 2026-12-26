@@ -8,7 +8,7 @@
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/core/CScheduleItem.hpp"
 #include "monolib/effect/CEffectObj.hpp"
-#include "monolib/effect/EffectScene.hpp"
+#include "monolib/effect/EffectNode.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 #include "monolib/core/CEffectPool.hpp"
 #include "monolib/core/CResEntry.hpp"
@@ -233,7 +233,7 @@ void EffDrawList_Free() {
 
 CEffectPool<CScheduleItem> sScheduleItemPool;
 CEffectPool<CEffectObj> sEffectPool;
-CEffectPool<EffectScene> sEffectNodePool;
+CEffectPool<EffectNode> sEffectNodePool;
 RenderNode* spEffectNodeWork;
 
 void EffDrawList_Clear() {
@@ -414,7 +414,7 @@ u32 SchedNode_AllocPool(u32 mem, s32 count) {
 }
 
 s32 SchedNode_ClaimActivate(const EffSrc3* src) {
-    EffectScene* node = sEffectNodePool.claim();
+    EffectNode* node = sEffectNodePool.claim();
     if (node == nullptr) {
         return -1;
     }
@@ -431,7 +431,7 @@ void SchedNode_ReleaseHandle(s16 handle) {
 
 u32 SchedNode_CountTotal() { return sEffectNodePool.mCount; }
 
-EffectScene* SchedNode_FetchByIndex(s32 index) {
+EffectNode* SchedNode_FetchByIndex(s32 index) {
     if (index < 0) {
         return nullptr;
     }

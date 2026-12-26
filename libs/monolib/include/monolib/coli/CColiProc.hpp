@@ -3,7 +3,8 @@
 #include <types.h>
 #include <nw4r/math/math_types.h>
 #include <monolib/math/CVec3.hpp>
-#include <monolib/coli/coli_types.hpp>
+
+namespace ml { namespace coli { struct CColiObject; } }
 
 // Collision spec file (CColiNode::mpSpec): the shapes that follow the bones of
 // a model. Each section is an (offset, count) pair, the offset from the start of

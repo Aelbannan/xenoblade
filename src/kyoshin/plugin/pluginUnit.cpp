@@ -17,7 +17,6 @@ namespace cf {
 class CfObjectActor;
 }
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
 // CBdat::getInstance (learnArts / clearPcBtlState): plugin/ocBdat.hpp.

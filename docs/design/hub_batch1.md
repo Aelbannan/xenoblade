@@ -294,7 +294,7 @@ ml::CRect16 getFrame2ViewRect(const ml::CRect16& rect) const;
      - CProc.cpp:~9 (declaration)
      - CViewRoot.hpp:~84 and CViewRoot.cpp:~812
      - CPartyStateWin.cpp:~1443
-     - CfObjectEnumList.cpp:~1259 (plus one more site)
+     - CfObjEnumList.cpp:~1259 (plus one more site)
      - CMakeCrystalWin (through the removed wrapper)
 
      Also drop the `(ml::CRect16*)&ifPos` casts.

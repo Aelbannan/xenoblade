@@ -5,7 +5,7 @@
 #include "monolib/scn/CScnTexWorkMan.hpp"
 #include "monolib/scn/ExtendedTexObj.hpp"
 #include "monolib/device/CDeviceGX.hpp"
-#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
+#include "libs/monolib/src/scn/LightDraw.hpp"
 #include <new>
 
 CScnBloomBase::CScnBloomBase() {

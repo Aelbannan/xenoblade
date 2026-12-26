@@ -5,7 +5,6 @@
 // The gimmicks of the current map.
 
 namespace cf {
-class CActorParam;
 class CfGimmick;
 class CfObject;
 class CfObjectEne;

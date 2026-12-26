@@ -5,6 +5,9 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 
 #include "monolib/work/IWorkEvent.hpp"
+#include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -49,7 +52,7 @@ public:
     void stepIn();
     void stepInfoOut();
     void beginClose();
-    // Marks every tutorial as shown or not (code_8029DB60.cpp).
+    // Marks every tutorial as shown or not (CTutorialFlags.cpp).
     static void setAllShown(bool enable); // name-guess
     void update();
     void prevPage();
@@ -87,7 +90,3 @@ public:
         TUTORIAL_STATE_OUT = 5
     };
 };
-
-#include "kyoshin/MenuUtil.hpp"
-#include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/CfGameFlag.hpp"

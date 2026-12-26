@@ -1,6 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CItem.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CPassiveSkill.hpp"
@@ -427,7 +427,7 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 kind, u8 pcId, u8 row, u8 col, u
         text = BdatGetStrDirect(gpPassiveSkillEffectBdat, "name", effectId);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp03", text, nullptr);
         u8 valueType = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", effectId);
-        CPcKizunaSlot* rec = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable.treeSlots[row];
+        CActorSkillSlot* rec = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable.treeSlots[row];
         u8 complete = 1;
         for (u8 i = 1; i <= 5; i++) {
             if (rec->entries[i].word == 0) {
@@ -778,8 +778,8 @@ void UI::CPassiveSkillInfo::stepRewind() {
 // Shows the free and the total link points: every linked skill costs its point_SP.
 void UI::CPassiveSkillInfo::showLinkPoints(int pcId) {
     u32 total;
-    cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry((u8)pcId)->mStatusTable;
-    CPcKizunaSlot* rec;
+    cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry((u8)pcId)->mSkillTable;
+    CActorSkillSlot* rec;
     u32 sum = 0;
     for (u8 row = 0; row < 6; row++) {
         rec = &charSkills->linkedSlots[row];
@@ -803,8 +803,8 @@ void UI::CPassiveSkillInfo::showLinkPoints(int pcId) {
 // Shows the skill points of the row and the cost of the cell. Without a character, or for a learned cell, both are
 // the placeholder message 0x19.
 void UI::CPassiveSkillInfo::showSkillPoints(u8 pcId, u8 row, u8 slot) {
-    cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable;
-    CPcKizunaSlot* rec = &charSkills->treeSlots[row];
+    cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable;
+    CActorSkillSlot* rec = &charSkills->treeSlots[row];
     if (rec->entries[slot + 1].word != 0 || pcId == 0) {
         char* msg4 = BdatGetStrByTableKey("MNU_passive", "name", 4);
         char* msgE = BdatGetStrByTableKey("MNU_passive", "name", 0xe);
@@ -1134,8 +1134,8 @@ void UI::CPassiveSkillLine::beginOpen() {
     u8 valueType = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", effectId);
 
     // Look for the first skill of the row that is not learned.
-    CPcKizunaSlot* rec =
-        &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable.slots[row];
+    CActorSkillSlot* rec =
+        &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable.slots[row];
     u8 i, complete;
     for (complete = 1, i = 1; i <= 5; i++) {
         if (rec->entries[i].word == 0) {
@@ -1554,18 +1554,18 @@ void UI::CPassiveSkillLine::confirm() {
                     // Link the chosen skill.
                     u8 pcId = getPartyPcId(mPartyIndex);
                     u8 friendId = mFriendId;
-                    cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable;
+                    cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable;
                     u8 row = sPassiveSkillCharRows[pcId - 1][friendId - 1];
                     charSkills->storeLinkedSkill(row, mLinkSlot + 1,
                                                          (u8)(1 + mFriendSlot + mFriendRow * 5 + (friendId - 1) * 0x19));
-                    charSkills->linkedSlots[row].entries[mLinkSlot + 1].mFlag |= CPcKizunaSlotEntry::FLAG_OPEN;
+                    charSkills->linkedSlots[row].entries[mLinkSlot + 1].mFlag |= CActorSkillEntry::FLAG_OPEN;
                     awardLinkedSkillFromAll(charSkills);
                     startChoiceFadeOut();
                     playUISound(0x93);
                 } else if (mIsUnlink == 1) {
                     // Take the skill out of the link slot.
                     u8 pcId = getPartyPcId(mPartyIndex);
-                    cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable;
+                    cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable;
                     u8 skillRow;
                     u8 friendRow = 0;
                     skillRow = 0;
@@ -1575,17 +1575,17 @@ void UI::CPassiveSkillLine::confirm() {
                         if (friendPcId == pcId) continue;
                         if (friendRow == mLinkRow) {
                             u8 row = sPassiveSkillCharRows[pcId - 1][friendPcId - 1];
-                            CPcKizunaSlotEntry* entry = &charSkills->linkedSlots[row].entries[mLinkSlot + 1];
+                            CActorSkillEntry* entry = &charSkills->linkedSlots[row].entries[mLinkSlot + 1];
                             skillRow = entry->word;
-                            closed = !(entry->mFlag & CPcKizunaSlotEntry::FLAG_OPEN);
+                            closed = !(entry->mFlag & CActorSkillEntry::FLAG_OPEN);
                             if (!closed && skillRow != 0) {
                                 mLostArmorSkill = 0;
                                 charSkills->clearLinkedSkill(row, mLinkSlot + 1);
-                                entry->mFlag |= CPcKizunaSlotEntry::FLAG_OPEN;
+                                entry->mFlag |= CActorSkillEntry::FLAG_OPEN;
                                 updateOwnTree();
                                 updateFriendPage();
                                 skillRow = 0;
-                                closed = !(entry->mFlag & CPcKizunaSlotEntry::FLAG_OPEN);
+                                closed = !(entry->mFlag & CActorSkillEntry::FLAG_OPEN);
                                 playUISound(0x77);
                             }
                             break;
@@ -1603,7 +1603,7 @@ void UI::CPassiveSkillLine::confirm() {
         }
     } else if (mState == PASSIVE_SKILL_STATE_OPENED) {
         u8 pcId = getPartyPcId(mPartyIndex);
-        cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable;
+        cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable;
         if (mSelfRow == charSkills->mActiveSlot) {
             playUISound(5);
         } else {
@@ -1626,9 +1626,9 @@ void UI::CPassiveSkillLine::confirm() {
         if (canLinkCell()) {
             u8 pcId = getPartyPcId(mPartyIndex);
             u8 friendId = mFriendId;
-            cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable;
+            cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable;
             int linked = friendId - 1;
-            CPcKizunaSlot* slot = &charSkills->linkedSlots[sPassiveSkillCharRows[pcId - 1][linked]];
+            CActorSkillSlot* slot = &charSkills->linkedSlots[sPassiveSkillCharRows[pcId - 1][linked]];
             if (slot->entries[mLinkSlot + 1].word != 0) {
                 // The slot is taken: losing a skill that allows an armour type asks first.
                 u8 skill = BdatGetU8Direct(gpPassiveSkillBdat, "skill", slot->entries[mLinkSlot + 1].word);
@@ -1662,7 +1662,7 @@ void UI::CPassiveSkillLine::confirm() {
                     mLostArmorSkill = 0;
                     charSkills->storeLinkedSkill(sPassiveSkillCharRows[pcId - 1][linked], mLinkSlot + 1,
                                                          (u8)(1 + mFriendSlot + mFriendRow * 5 + linked * 0x19));
-                    slot->entries[mLinkSlot + 1].mFlag |= CPcKizunaSlotEntry::FLAG_OPEN;
+                    slot->entries[mLinkSlot + 1].mFlag |= CActorSkillEntry::FLAG_OPEN;
                     awardLinkedSkillFromAll(charSkills);
                     startChoiceFadeOut();
                     playUISound(0x93);
@@ -1671,7 +1671,7 @@ void UI::CPassiveSkillLine::confirm() {
                 mLostArmorSkill = 0;
                 charSkills->storeLinkedSkill(sPassiveSkillCharRows[pcId - 1][linked], mLinkSlot + 1,
                                                          (u8)(1 + mFriendSlot + mFriendRow * 5 + linked * 0x19));
-                slot->entries[mLinkSlot + 1].mFlag |= CPcKizunaSlotEntry::FLAG_OPEN;
+                slot->entries[mLinkSlot + 1].mFlag |= CActorSkillEntry::FLAG_OPEN;
                 awardLinkedSkillFromAll(charSkills);
                 startChoiceFadeOut();
                 playUISound(0x93);
@@ -1709,7 +1709,7 @@ void UI::CPassiveSkillLine::unlink() {
         return;
     }
     u8 pcId = getPartyPcId(mPartyIndex);
-    cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable;
+    cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable;
     u8 friendRow = 0;
     u8 skillRow = 0;
     u8 closed = 0;
@@ -1721,9 +1721,9 @@ void UI::CPassiveSkillLine::unlink() {
         if (friendRow == mLinkRow) {
             const u8* rowTab = sPassiveSkillCharRows[pcId - 1];
             u8 row = rowTab[friendPcId - 1];
-            CPcKizunaSlotEntry* entry = charSkills->linkedSlots[row].GetEntry(mLinkSlot + 1);
+            CActorSkillEntry* entry = charSkills->linkedSlots[row].GetEntry(mLinkSlot + 1);
             skillRow = entry->word;
-            closed = !(entry->mFlag & CPcKizunaSlotEntry::FLAG_OPEN);
+            closed = !(entry->mFlag & CActorSkillEntry::FLAG_OPEN);
             if (!closed) {
                 if (skillRow != 0) {
                 u8 skill = BdatGetU8Direct(gpPassiveSkillBdat, "skill", skillRow);
@@ -1754,11 +1754,11 @@ void UI::CPassiveSkillLine::unlink() {
                 } else {
                     mLostArmorSkill = 0;
                     charSkills->clearLinkedSkill(row, mLinkSlot + 1);
-                    entry->mFlag |= CPcKizunaSlotEntry::FLAG_OPEN;
+                    entry->mFlag |= CActorSkillEntry::FLAG_OPEN;
                     updateOwnTree();
                     updateFriendPage();
                     skillRow = 0;
-                    closed = !(entry->mFlag & CPcKizunaSlotEntry::FLAG_OPEN);
+                    closed = !(entry->mFlag & CActorSkillEntry::FLAG_OPEN);
                     playUISound(0x77);
                 }
                 } else {
@@ -2148,7 +2148,7 @@ void UI::CPassiveSkillLine::updateOwnTree() {
             cells[4][i].mpLayout->GetRootPane()->SetVisible(false);
         }
     }
-    cf::CActorParamStatusTable* charSkills = cf::CtrlObjectParamWork::getCharEntry(pcId)->getStatusTable();
+    cf::CActorParamSkillTable* charSkills = cf::CtrlObjectParamWork::getCharEntry(pcId)->getSkillTable();
     u32 cur = charSkills->mActiveSlot;
     for (u8 row = 0; row < 5; row++) {
         sprintf(buf, "pic_ef%02d_00", row + 1);
@@ -2338,7 +2338,7 @@ void UI::CPassiveSkillLine::updateFriendTree() {
             PaneSetTexPaletteByName(mSelfLayout, "pic_bis03", res3);
         }
     }
-    cf::CActorParamStatusTable* charSkills = cf::CtrlObjectParamWork::getCharEntry(friendId)->getStatusTable();
+    cf::CActorParamSkillTable* charSkills = cf::CtrlObjectParamWork::getCharEntry(friendId)->getSkillTable();
     for (u8 row = 0; row < 5; row++) {
         sprintf(bufB, "pic_ef%02d_00", row + 1);
         nw4r::lyt::Pane* paneA = mSelfLayout->GetRootPane()->FindPaneByName(bufB, true);
@@ -2427,8 +2427,8 @@ void UI::CPassiveSkillLine::updateFriendTree() {
             mSelfLayout->GetRootPane()->FindPaneByName(bufB, true)->SetVisible(shape == slotShape);
             u8 ch = getPartyPcId(mPartyIndex);
             u8 tab = mFriendId;
-            CPcKizunaSlot* linked =
-                &cf::CtrlObjectParamWork::getCharEntry(ch)->mStatusTable
+            CActorSkillSlot* linked =
+                &cf::CtrlObjectParamWork::getCharEntry(ch)->mSkillTable
                     .linkedSlots[sPassiveSkillCharRows[ch - 1][tab - 1]];
             BOOL found = FALSE;
             for (u8 slot = 1; slot <= 5; slot++) {
@@ -2451,7 +2451,7 @@ void UI::CPassiveSkillLine::updateFriendTree() {
                     }
                 } else {
                     // Link points left to the character once the selected slot is empty, against the cost of this skill.
-                    cf::CActorParamStatusTable* own = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex))->getStatusTable();
+                    cf::CActorParamSkillTable* own = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex))->getSkillTable();
                     int used = 0;
                     for (u8 r = 0; r < 6; r++) {
                         for (u8 s = 1; s <= 5; s++) {
@@ -2494,7 +2494,7 @@ void UI::CPassiveSkillLine::updateFriendTree() {
 // Fills the friend page: for every other party member the face and the five link slots with their icons and colours.
 void UI::CPassiveSkillLine::updateFriendPage() {
     u8 pcId = getPartyPcId(mPartyIndex);
-    cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable;
+    cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable;
     mFriendLayout->GetRootPane()->FindPaneByName("nul_pt01", true)->SetVisible(false);
     mFriendLayout->GetRootPane()->FindPaneByName("nul_pt02", true)->SetVisible(false);
     mFriendLayout->GetRootPane()->FindPaneByName("nul_pt03", true)->SetVisible(false);
@@ -2523,10 +2523,10 @@ void UI::CPassiveSkillLine::updateFriendPage() {
         for (u8 s = 1; s <= 5; s++) {
             sprintf(buf, "rvs_effect%02d", s);
             u8 shape = BdatGetU8Direct(gpPassiveSkillIconBdat, buf, catBase + friendId);
-            CPcKizunaSlotEntry* slot = charSkills->linkedSlots[row].GetEntry(s);
+            CActorSkillEntry* slot = charSkills->linkedSlots[row].GetEntry(s);
             TPLPalette* res2 = nullptr;
             TPLPalette* res3;
-            if ((slot->mFlag & CPcKizunaSlotEntry::FLAG_OPEN) == 0) {
+            if ((slot->mFlag & CActorSkillEntry::FLAG_OPEN) == 0) {
                 switch (shape) {
                 case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_e00.tpl", nullptr)); break;
                 case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_e01.tpl", nullptr)); break;
@@ -2576,7 +2576,7 @@ void UI::CPassiveSkillLine::updateFriendPage() {
                 PaneSetTexPaletteByName(mFriendLayout, buf, res3);
                 CColorS10 black = PaneGetTevColorByName(mFriendLayout, buf, 0);
                 CColorS10 white = PaneGetTevColorByName(mFriendLayout, buf, 1);
-                if ((slot->mFlag & CPcKizunaSlotEntry::FLAG_OPEN) == 0) {
+                if ((slot->mFlag & CActorSkillEntry::FLAG_OPEN) == 0) {
                     CColorS10* whiteColor = &CColorS10(0xf0, 0xf0, 0xeb, white.a);
                     CColorS10* blackColor = &CColorS10(0xf0, 0xf0, 0xeb, black.a);
                     PaneSetTevColorsByName(mFriendLayout, buf, blackColor, whiteColor);
@@ -2586,7 +2586,7 @@ void UI::CPassiveSkillLine::updateFriendPage() {
                     PaneSetTevColorsByName(mFriendLayout, buf, blackColor, whiteColor);
                 }
             }
-            if (s > 1 && (slot->mFlag & CPcKizunaSlotEntry::FLAG_OPEN) != 0) {
+            if (s > 1 && (slot->mFlag & CActorSkillEntry::FLAG_OPEN) != 0) {
                 openCount++;
             }
         }
@@ -2606,7 +2606,7 @@ void UI::CPassiveSkillLine::updateFriendPage() {
 // Moves the cursor to the selected cell of the page and shows the cell in the info window.
 void UI::CPassiveSkillLine::updateCursor() {
     char buf[0x20];
-    CPcKizunaSlot* rec;
+    CActorSkillSlot* rec;
     if (mState <= PASSIVE_SKILL_STATE_OPENED) {
         if (mSelfSlot == 0) {
             sprintf(buf, "pic_cat%02d", mSelfRow + 1);
@@ -2639,7 +2639,7 @@ void UI::CPassiveSkillLine::updateCursor() {
             text = BdatGetStrDirect(gpPassiveSkillEffectBdat, "name", effectId);
             LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp03", text, nullptr);
             u8 valueType = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", effectId);
-            rec = &cf::CtrlObjectParamWork::getCharEntry(id)->mStatusTable.treeSlots[row];
+            rec = &cf::CtrlObjectParamWork::getCharEntry(id)->mSkillTable.treeSlots[row];
             u8 i, complete;
             for (complete = 1, i = 1; i <= 5; i++) {
                 if (rec->entries[i].word == 0) {
@@ -2694,7 +2694,7 @@ void UI::CPassiveSkillLine::updateCursor() {
         nw4r::math::VEC3 pos = ScalePaneWorldPos(cell, scale, mFriendLayout->GetRootPane());
         mSlotCur.setPos(pos);
         u8 id = getPartyPcId(mPartyIndex);
-        cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(id)->mStatusTable;
+        cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(id)->mSkillTable;
         u8 friendRow = 0;
         u8 skill = 0;
         u8 closed = 0;
@@ -2705,9 +2705,9 @@ void UI::CPassiveSkillLine::updateCursor() {
             }
             if (friendRow == mLinkRow) {
                 u8 row = sPassiveSkillCharRows[id - 1][friendId - 1];
-                CPcKizunaSlotEntry* rec = &charSkills->linkedSlots[row].entries[mLinkSlot + 1];
+                CActorSkillEntry* rec = &charSkills->linkedSlots[row].entries[mLinkSlot + 1];
                 skill = rec->word;
-                closed = !(rec->mFlag & CPcKizunaSlotEntry::FLAG_OPEN);
+                closed = !(rec->mFlag & CActorSkillEntry::FLAG_OPEN);
             }
             friendRow++;
             if (friendRow >= 6) {
@@ -2735,7 +2735,7 @@ bool UI::CPassiveSkillLine::canLinkCell() {
 // Whether the link slot under the cursor is open.
 bool UI::CPassiveSkillLine::isSlotOpen() {
     u8 id = getPartyPcId(mPartyIndex);
-    cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(id)->mStatusTable;
+    cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(id)->mSkillTable;
     const u8* table = sPassiveSkillCharRows[id - 1];
     u8 count = mFriendCount;
     u8 friendRow = 0;
@@ -2746,8 +2746,8 @@ bool UI::CPassiveSkillLine::isSlotOpen() {
         }
         if (friendRow == mLinkRow) {
             u8 row = table[friendId - 1];
-            CPcKizunaSlotEntry* slot = charSkills->linkedSlots[row].GetEntry(mLinkSlot + 1);
-            if ((slot->mFlag & CPcKizunaSlotEntry::FLAG_OPEN) != 0) {
+            CActorSkillEntry* slot = charSkills->linkedSlots[row].GetEntry(mLinkSlot + 1);
+            if ((slot->mFlag & CActorSkillEntry::FLAG_OPEN) != 0) {
                 return true;
             }
         }
@@ -2762,7 +2762,7 @@ bool UI::CPassiveSkillLine::isSlotOpen() {
 // Whether the link slot under the cursor holds a skill.
 bool UI::CPassiveSkillLine::isSlotTaken() {
     u8 id = getPartyPcId(mPartyIndex);
-    cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(id)->mStatusTable;
+    cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(id)->mSkillTable;
     const u8* table = sPassiveSkillCharRows[id - 1];
     u8 count = mFriendCount;
     u8 friendRow = 0;
@@ -2773,7 +2773,7 @@ bool UI::CPassiveSkillLine::isSlotTaken() {
         }
         if (friendRow == mLinkRow) {
             u8 row = table[friendId - 1];
-            CPcKizunaSlotEntry* slot = charSkills->linkedSlots[row].GetEntry(mLinkSlot + 1);
+            CActorSkillEntry* slot = charSkills->linkedSlots[row].GetEntry(mLinkSlot + 1);
             if (slot->word != 0) {
                 return true;
             }
@@ -2927,9 +2927,9 @@ void UI::CPassiveSkillLine::fadeCells() {
 
 // How often the character has the skill, own and linked ones counted.
 u8 UI::CPassiveSkillLine::countSkill(int skill) {
-    cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex))->mStatusTable;
+    cf::CActorParamSkillTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex))->mSkillTable;
     u8 count = 0;
-    CPcKizunaSlot* rec;
+    CActorSkillSlot* rec;
     for (u8 row = 0; row < 5; row++) {
         rec = &charSkills->treeSlots[row];
         for (u8 slot = 1; slot <= 5; slot++) {
@@ -2983,7 +2983,7 @@ void UI::CPassiveSkill::loadSkillData() {
         u8 otherPcId = 0;
         FetchRelatePair(&pcId, &otherPcId, relateFlag);
 
-        cf::CActorParamStatusTable* charSkills1 = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable;
+        cf::CActorParamSkillTable* charSkills1 = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable;
         u8 slotCount1 = 0;
         u8 row1 = sPassiveSkillCharRows[pcId - 1][otherPcId - 1];
         if (affinity < 3000) {
@@ -3004,13 +3004,13 @@ void UI::CPassiveSkill::loadSkillData() {
             }
         }
         for (u8 s = 1; s <= slotCount1; s++) {
-            CPcKizunaSlotEntry* entry = charSkills1->linkedSlots[row1].GetEntry(s);
-            if ((entry->mFlag & CPcKizunaSlotEntry::FLAG_OPEN) == 0) {
-                entry->mFlag |= CPcKizunaSlotEntry::FLAG_OPEN;
+            CActorSkillEntry* entry = charSkills1->linkedSlots[row1].GetEntry(s);
+            if ((entry->mFlag & CActorSkillEntry::FLAG_OPEN) == 0) {
+                entry->mFlag |= CActorSkillEntry::FLAG_OPEN;
             }
         }
 
-        cf::CActorParamStatusTable* charSkills2 = &cf::CtrlObjectParamWork::getCharEntry(otherPcId)->mStatusTable;
+        cf::CActorParamSkillTable* charSkills2 = &cf::CtrlObjectParamWork::getCharEntry(otherPcId)->mSkillTable;
         u8 slotCount2 = 0;
         u8 row2 = sPassiveSkillCharRows[otherPcId - 1][pcId - 1];
         if (affinity < 3000) {
@@ -3031,9 +3031,9 @@ void UI::CPassiveSkill::loadSkillData() {
             }
         }
         for (u8 s = 1; s <= slotCount2; s++) {
-            CPcKizunaSlotEntry* entry = charSkills2->linkedSlots[row2].GetEntry(s);
-            if ((entry->mFlag & CPcKizunaSlotEntry::FLAG_OPEN) == 0) {
-                entry->mFlag |= CPcKizunaSlotEntry::FLAG_OPEN;
+            CActorSkillEntry* entry = charSkills2->linkedSlots[row2].GetEntry(s);
+            if ((entry->mFlag & CActorSkillEntry::FLAG_OPEN) == 0) {
+                entry->mFlag |= CActorSkillEntry::FLAG_OPEN;
             }
         }
     }
@@ -3229,15 +3229,15 @@ void UI::CPassiveSkill::openFirstSlots() {
             FetchRelatePair(&pcId, &otherPcId, relateFlag);
             cf::CtrlObjectParamEntry* entry1 = cf::CtrlObjectParamWork::getCharEntry(pcId);
             u8 row1 = sPassiveSkillCharRows[pcId - 1][otherPcId - 1];
-            CPcKizunaSlotEntry* slot1 = &entry1->mStatusTable.linkedSlots[row1].entries[1];
-            if ((slot1->mFlag & CPcKizunaSlotEntry::FLAG_OPEN) == 0) {
-                slot1->mFlag |= CPcKizunaSlotEntry::FLAG_OPEN;
+            CActorSkillEntry* slot1 = &entry1->mSkillTable.linkedSlots[row1].entries[1];
+            if ((slot1->mFlag & CActorSkillEntry::FLAG_OPEN) == 0) {
+                slot1->mFlag |= CActorSkillEntry::FLAG_OPEN;
             }
             cf::CtrlObjectParamEntry* entry2 = cf::CtrlObjectParamWork::getCharEntry(otherPcId);
             u8 row2 = sPassiveSkillCharRows[otherPcId - 1][pcId - 1];
-            CPcKizunaSlotEntry* slot2 = &entry2->mStatusTable.linkedSlots[row2].entries[1];
-            if ((slot2->mFlag & CPcKizunaSlotEntry::FLAG_OPEN) == 0) {
-                slot2->mFlag |= CPcKizunaSlotEntry::FLAG_OPEN;
+            CActorSkillEntry* slot2 = &entry2->mSkillTable.linkedSlots[row2].entries[1];
+            if ((slot2->mFlag & CActorSkillEntry::FLAG_OPEN) == 0) {
+                slot2->mFlag |= CActorSkillEntry::FLAG_OPEN;
             }
     }
 }

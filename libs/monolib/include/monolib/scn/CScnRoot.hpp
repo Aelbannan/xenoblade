@@ -3,7 +3,6 @@
 #include <types.h>
 
 class CScn;
-class IScnRender;
 class IScnRenderPair;
 class CScnBloomView;
 class CScnItemCamera;

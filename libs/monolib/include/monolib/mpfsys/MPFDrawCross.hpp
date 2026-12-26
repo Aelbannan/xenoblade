@@ -6,8 +6,6 @@
 #include "monolib/mpfsys/MPFDraw.hpp"
 
 struct MPFDrawBillData;
-struct MPFDrawBillIndexList;
-struct MPFDrawBillPairList;
 
 namespace mpfsys {
 

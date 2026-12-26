@@ -2,7 +2,7 @@
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/menu/CMenuBattleDamage.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -31,9 +31,8 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "monolib/work.hpp"
-#include "kyoshin/cf/CVisionSub.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
@@ -124,10 +123,9 @@ CBattleManager* cf::CBattleManager::spInstance = nullptr;
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
-#include "kyoshin/Award.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 
 namespace cf {
 void playHitSound(CfObjectActor* attacker, CfObjectActor* target);
@@ -434,26 +432,26 @@ f32 getHateRate(cf::CfObjectActor* actor, cf::CActorMove* move) {
         result -= 0.01f * (f32)entry->mValue;
     }
 
-    if (actor->getStatusTable() != nullptr) {
+    if (actor->getSkillTable() != nullptr) {
         if (move->mFlags[1].flags & (cf::CActorMove::MOVE_ARTS | cf::CActorMove::MOVE_TALENT_ARTS)) {
-            if (actor->getStatusTable()->GetSum(cf::SKILL_ARTS_HATE_DOWN, &percent)) {
+            if (actor->getSkillTable()->GetSum(cf::SKILL_ARTS_HATE_DOWN, &percent)) {
                 result -= 0.01f * (f32)percent;
             }
         }
 
         if (move->mDamage > 0.0f) {
-            if (actor->getStatusTable()->GetSum(cf::SKILL_DAMAGE_HATE_UP, &percent)) {
+            if (actor->getSkillTable()->GetSum(cf::SKILL_DAMAGE_HATE_UP, &percent)) {
                 result += 0.01f * (f32)percent;
             }
         }
 
-        if (actor->getStatusTable()->GetSum(cf::SKILL_HELD_STATUS_HATE_DOWN, &percent)) {
+        if (actor->getSkillTable()->GetSum(cf::SKILL_HELD_STATUS_HATE_DOWN, &percent)) {
             if (actor->mHeldStatusId != 0) {
                 result -= 0.01f * (f32)percent;
             }
         }
 
-        if (actor->getStatusTable()->GetSum(cf::SKILL_UNARMOURED_HATE_UP, &percent)) {
+        if (actor->getSkillTable()->GetSum(cf::SKILL_UNARMOURED_HATE_UP, &percent)) {
             if (actor->mActorFlags & cf::CActorParam::ACTOR_FLAG_UNARMOURED) {
                 result += 0.01f * (f32)percent;
             }
@@ -486,9 +484,9 @@ float cf::CBattleManager::getHealRate(cf::CfObjectActor* giver, cf::CfObjectActo
             result += 0.01f * (f32)entry->mValue;
         }
 
-        if (target->getStatusTable() != nullptr && arts != nullptr &&
+        if (target->getSkillTable() != nullptr && arts != nullptr &&
             (arts->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) && artsCategory(arts) == cf::CAttackParam::ARTS_ATK_TYPE_EFFECT) {
-            if (target->getStatusTable()->GetSum(cf::SKILL_HEAL_TAKEN_UP, &percent)) {
+            if (target->getSkillTable()->GetSum(cf::SKILL_HEAL_TAKEN_UP, &percent)) {
                 result += 0.01f * (f32)percent;
             }
         }
@@ -502,22 +500,22 @@ float cf::CBattleManager::getHealRate(cf::CfObjectActor* giver, cf::CfObjectActo
             }
         }
 
-        if (giver->getStatusTable() != nullptr) {
+        if (giver->getSkillTable() != nullptr) {
             if (arts != nullptr && (arts->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) && artsCategory(arts) == cf::CAttackParam::ARTS_ATK_TYPE_EFFECT) {
-                if (giver->getStatusTable()->GetSum(cf::SKILL_HEAL_UP, &percent)) {
+                if (giver->getSkillTable()->GetSum(cf::SKILL_HEAL_UP, &percent)) {
                     result += 0.01f * (f32)percent;
                 }
             }
 
             if (arts != nullptr && (arts->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) && artsElem(arts) == cf::ELEMENT_WATER) {
-                if (giver->getStatusTable()->GetSum(cf::SKILL_WATER_HEAL_UP, &percent)) {
+                if (giver->getSkillTable()->GetSum(cf::SKILL_WATER_HEAL_UP, &percent)) {
                     result += 0.01f * (f32)percent;
                 }
             }
 
             // More for one of its own side with less than half of its HP.
             if (arts != nullptr && (arts->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS)) {
-                if (giver->getStatusTable()->GetSum(cf::SKILL_HEAL_UP_FOR_LOW_HP, &percent) &&
+                if (giver->getSkillTable()->GetSum(cf::SKILL_HEAL_UP_FOR_LOW_HP, &percent) &&
                     target != nullptr &&
                     giver->isSameSide(target) &&
                     target->getHpRatio() < 0.5f) {
@@ -596,7 +594,7 @@ void cf::CBattleManager::update() {
     mChain.UpdatePerFrame();
     mVisionTell.update();
     mSuddenCommu.update();
-    emptyStubB20(&mSuddenCommu.unk28);
+    suddenCommuStubUpdate(&mSuddenCommu.unk28);
     awardBattleEnd();
 
     if (mTimeScaleLeft > 0.0f) {
@@ -868,8 +866,8 @@ void cf::CBattleManager::startMove(cf::CfObjectActor* actor, u32 param) {
 
         // A skill raises the range of the art.
         s32 bonus;
-        if (actor->getStatusTable() != nullptr &&
-            actor->getStatusTable()->GetSum(cf::SKILL_ARTS_RANGE_UP, &bonus) &&
+        if (actor->getSkillTable() != nullptr &&
+            actor->getSkillTable()->GetSum(cf::SKILL_ARTS_RANGE_UP, &bonus) &&
             (subObj->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) && 20.0f >= power && power >= 15.0f) {
             power += (f32)bonus;
             if (power > 25.0f) {
@@ -1033,8 +1031,8 @@ void cf::CBattleManager::startMove(cf::CfObjectActor* actor, u32 param) {
             if (subObj->mArtsId != 1) {
                 CTaskGameEff::createCasterEffect(0x7A, static_cast<cf::CfObjectMove*>(actor));
                 s32 tension = 0;
-                if (actor->getStatusTable() != nullptr) {
-                    cf::CActorParamStatusTable* skills = actor->getStatusTable();
+                if (actor->getSkillTable() != nullptr) {
+                    cf::CActorParamSkillTable* skills = actor->getSkillTable();
                     skills->GetSum(cf::SKILL_ARTS_TENSION, &tension);
                 }
                 cf::CBattleManager::spInstance->applyTensionEvent(actor, nullptr, cf::CBattleManager::TENSION_EVENT_ARTS_USED, tension);
@@ -1057,9 +1055,9 @@ void cf::CBattleManager::startMove(cf::CfObjectActor* actor, u32 param) {
         }
     }
 
-    if (actor->getStatusTable() != nullptr) {
+    if (actor->getSkillTable() != nullptr) {
         if (isFirstTargetMove(sub) != 0) {
-            cf::CActorParamStatusTable* skill3 = actor->getStatusTable();
+            cf::CActorParamSkillTable* skill3 = actor->getSkillTable();
             if (skill3->TestBit(cf::SKILL_TALENT_ARTS_TENSION) != 0) {
                 if (sub->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS) {
                     if (subObj->mArtsId != 1) {
@@ -1212,8 +1210,8 @@ void cf::CBattleManager::workOutBlow(cf::CfObjectActor* attacker, cf::CfObjectAc
                 knockBack(target, move);
             } else if (type == 2) {
                 int canApply = 1;
-                if (target->getStatusTable()) {
-                    if (target->getStatusTable()->TestBit(cf::SKILL_BLOW_GUARD)) canApply = 0;
+                if (target->getSkillTable()) {
+                    if (target->getSkillTable()->TestBit(cf::SKILL_BLOW_GUARD)) canApply = 0;
                 }
                 if (target->isStatusActive(cf::BATTLE_STATUS_BLOW_GUARD)) {
                     cf::CBattleStateEntry* e = target->findStatusEntry(cf::BATTLE_STATUS_BLOW_GUARD);
@@ -1253,8 +1251,8 @@ void cf::CBattleManager::workOutEffect(cf::CfObjectActor* attacker, cf::CfObject
                 knockBack(target, move);
             } else if (type == 2) {
                 int canApply = 1;
-                if (target->getStatusTable()) {
-                    if (target->getStatusTable()->TestBit(cf::SKILL_BLOW_GUARD)) canApply = 0;
+                if (target->getSkillTable()) {
+                    if (target->getSkillTable()->TestBit(cf::SKILL_BLOW_GUARD)) canApply = 0;
                 }
                 if (target->isStatusActive(cf::BATTLE_STATUS_BLOW_GUARD)) {
                     cf::CBattleStateEntry* e = target->findStatusEntry(cf::BATTLE_STATUS_BLOW_GUARD);
@@ -1326,12 +1324,12 @@ void cf::CBattleManager::rollHit(cf::CfObjectActor* attacker, cf::CfObjectActor*
                 f32 hi = 95.0f;
                 f32 mod = 1.0f;
                 chance = lo;
-                if (attacker->getStatusTable() != nullptr) {
+                if (attacker->getSkillTable() != nullptr) {
                     s32 q;
-                    if (attacker->getStatusTable()->GetSum(cf::SKILL_LOW_TENSION_HIT_UP, &q)) {
+                    if (attacker->getSkillTable()->GetSum(cf::SKILL_LOW_TENSION_HIT_UP, &q)) {
                         mod -= (f32)q / 100.0f;
                     }
-                    if (attacker->getStatusTable()->GetSum(cf::SKILL_BACK_HIT_UP, &q) &&
+                    if (attacker->getSkillTable()->GetSum(cf::SKILL_BACK_HIT_UP, &q) &&
                         (move->mFlags[0].flags & cf::CActorMove::RESULT_BACK)) {
                         chance = lo - (f32)q;
                     }
@@ -1388,12 +1386,12 @@ void cf::CBattleManager::rollHit(cf::CfObjectActor* attacker, cf::CfObjectActor*
                 if ((attacker->mKindFlags & cf::CfObject::KIND_PC) && attacker->getTensionLevel() == TENSION_LOWEST) res = 3;
                 if (target->isStatusActive(cf::BATTLE_STATUS_EVADES_ALL)) res = 3;
                 if ((attacker->mKindFlags & cf::CfObject::KIND_PC) && attacker->getTensionLevel() == TENSION_LOW) chance += 25.0f;
-                if (attacker->getStatusTable() != nullptr) {
-                    if (attacker->getStatusTable()->TestBit(cf::SKILL_ETHER_HIT_UP)) {
+                if (attacker->getSkillTable() != nullptr) {
+                    if (attacker->getSkillTable()->TestBit(cf::SKILL_ETHER_HIT_UP)) {
                         chance -= (f32)(sub->mDex * sub->getArtsLevel());
                     }
                     s32 q;
-                    if (attacker->getStatusTable()->GetSum(cf::SKILL_BACK_HIT_UP, &q) &&
+                    if (attacker->getSkillTable()->GetSum(cf::SKILL_BACK_HIT_UP, &q) &&
                         (move->mFlags[0].flags & cf::CActorMove::RESULT_BACK)) {
                         chance -= (f32)q;
                     }
@@ -1740,13 +1738,13 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
                     critRate = 100;
                 }
                 {
-                    cf::CActorParamStatusTable* skills = attacker->getStatusTable();
+                    cf::CActorParamSkillTable* skills = attacker->getSkillTable();
                     if (skills != nullptr) {
-                        skills = attacker->getStatusTable();
+                        skills = attacker->getSkillTable();
                         if (skills->TestBit(cf::SKILL_COUNTER_CRITICAL) && (move->mFlags[1].flags & cf::CActorMove::MOVE_COUNTER)) {
                             critRate = 100;
                         }
-                        skills = attacker->getStatusTable();
+                        skills = attacker->getSkillTable();
                         if (skills->TestBit(cf::SKILL_DOUBLE_ATTACK_CRITICAL) && (move->mFlags[1].flags & cf::CActorMove::MOVE_DOUBLE_ATTACK)) {
                             critRate = 100;
                         }
@@ -1763,9 +1761,9 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
                         critBonus += 0.25f;
                     }
                     if (onFlying) critBonus += 0.25f;
-                    if (attacker->getStatusTable() != nullptr) {
+                    if (attacker->getSkillTable() != nullptr) {
                         s32 percent;
-                        if (attacker->getStatusTable()->GetSum(cf::SKILL_CRITICAL_DAMAGE_UP, &percent)) {
+                        if (attacker->getSkillTable()->GetSum(cf::SKILL_CRITICAL_DAMAGE_UP, &percent)) {
                             critBonus += (f32)percent / 100.0f;
                         }
                     }
@@ -1888,21 +1886,21 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
                 }
                 // Skills of the attacker that raise ether damage.
                 {
-                    cf::CActorParamStatusTable* skills = attacker->getStatusTable();
+                    cf::CActorParamSkillTable* skills = attacker->getSkillTable();
                     if (skills != nullptr) {
                         s32 percent;
-                        skills = attacker->getStatusTable();
+                        skills = attacker->getSkillTable();
                         if (skills->GetSum(cf::SKILL_ETHER_UP, &percent)) {
                             move->mDamageRate += (f32)percent / 100.0f;
                         }
                         if ((int)arts->mElem == cf::ELEMENT_ELECTRIC) {
-                            skills = attacker->getStatusTable();
+                            skills = attacker->getSkillTable();
                             if (skills->GetSum(cf::SKILL_ELECTRIC_UP, &percent)) {
                                 move->mDamageRate += (f32)percent / 100.0f;
                             }
                         }
                         if ((int)arts->mElem == cf::ELEMENT_WIND) {
-                            skills = attacker->getStatusTable();
+                            skills = attacker->getSkillTable();
                             if (skills->GetSum(cf::SKILL_WIND_UP, &percent)) {
                                 move->mDamageRate += (f32)percent / 100.0f;
                             }
@@ -2004,9 +2002,9 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
                         critBonus += 0.25f;
                     }
                     if (onFlying) critBonus += 0.25f;
-                    if (attacker->getStatusTable() != nullptr) {
+                    if (attacker->getSkillTable() != nullptr) {
                         s32 percent;
-                        if (attacker->getStatusTable()->GetSum(cf::SKILL_CRITICAL_DAMAGE_UP, &percent)) {
+                        if (attacker->getSkillTable()->GetSum(cf::SKILL_CRITICAL_DAMAGE_UP, &percent)) {
                             critBonus += (f32)percent / 100.0f;
                         }
                     }
@@ -2057,10 +2055,10 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
                 (f32)entry->mValue / 100.0f;
         }
         {
-            cf::CActorParamStatusTable* skills = attacker->getStatusTable();
+            cf::CActorParamSkillTable* skills = attacker->getSkillTable();
             if (skills != nullptr) {
                 s32 percent;
-                skills = attacker->getStatusTable();
+                skills = attacker->getSkillTable();
                 if (skills->GetSum(cf::SKILL_FIRST_ATTACK_UP, &percent)) {
                     move->mDamageRate += (f32)percent / 100.0f;
                 }
@@ -2068,10 +2066,10 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
         }
     }
     {
-        cf::CActorParamStatusTable* skills = attacker->getStatusTable();
+        cf::CActorParamSkillTable* skills = attacker->getSkillTable();
         if (skills != nullptr) {
             s32 percent;
-            skills = attacker->getStatusTable();
+            skills = attacker->getSkillTable();
             if (skills->GetSum(cf::SKILL_HELD_STATUS_DAMAGE_UP, &percent) &&
                 attacker->mHeldStatusId != 0 &&
                 (s32)target->getFamily() == 9) {
@@ -2087,9 +2085,9 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
     }
     if (target->isStatusActive(cf::BATTLE_STATUS_SLEEP)) {
         move->mDamageRate += 0.5f;
-        if (attacker->getStatusTable() != nullptr) {
+        if (attacker->getSkillTable() != nullptr) {
             s32 percent;
-            if (attacker->getStatusTable()->GetSum(cf::SKILL_SLEEP_DAMAGE_UP, &percent)) {
+            if (attacker->getSkillTable()->GetSum(cf::SKILL_SLEEP_DAMAGE_UP, &percent)) {
                 move->mDamageRate += (f32)percent / 100.0f;
             }
         }
@@ -2112,31 +2110,31 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
 
     // The target's skills that change the damage it takes; the first two raise it.
     {
-        cf::CActorParamStatusTable* skills = target->getStatusTable();
+        cf::CActorParamSkillTable* skills = target->getSkillTable();
         if (skills != nullptr) {
             s32 percent;
             if (move->mFlags[1].flags & cf::CActorMove::MOVE_ARTS) {
-                skills = target->getStatusTable();
+                skills = target->getSkillTable();
                 if (skills->GetSum(cf::SKILL_ETHER_UP, &percent) && (int)arts->mElem == cf::ELEMENT_ELECTRIC) {
                     move->mDamageRate += (f32)percent / 100.0f;
                 }
-                skills = target->getStatusTable();
+                skills = target->getSkillTable();
                 if (skills->GetSum(cf::SKILL_ETHER_UP, &percent) && (int)arts->mElem == cf::ELEMENT_WIND) {
                     move->mDamageRate += (f32)percent / 100.0f;
                 }
             }
             if ((int)arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_PHYSICAL ||
                 (int)arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_AURA_PHYSICAL) {
-                skills = target->getStatusTable();
+                skills = target->getSkillTable();
                 if (skills->GetSum(cf::SKILL_PHYS_DAMAGE_CUT, &percent)) {
                     move->mDamageRate *= 1.0f - (f32)percent / 100.0f;
                 }
             } else {
-                skills = target->getStatusTable();
+                skills = target->getSkillTable();
                 if (skills->GetSum(cf::SKILL_ETHER_DAMAGE_CUT, &percent)) {
                     move->mDamageRate *= 1.0f - (f32)percent / 100.0f;
                 }
-                skills = target->getStatusTable();
+                skills = target->getSkillTable();
                 if (skills->GetSum(cf::SKILL_AREA_DAMAGE_CUT, &percent) && arts->mRangeType != cf::CAttackParam::ARTS_RANGE_TYPE_NORMAL) {
                     move->mDamageRate *= 1.0f - (f32)percent / 100.0f;
                 }
@@ -2288,9 +2286,9 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
                     break;
                 }
             }
-            if (target->getStatusTable() != nullptr) {
+            if (target->getSkillTable() != nullptr) {
                 s32 percent;
-                if (target->getStatusTable()->GetSum(cf::SKILL_SPIKE_UP, &percent)) {
+                if (target->getSkillTable()->GetSum(cf::SKILL_SPIKE_UP, &percent)) {
                     mult *= 1.0f + (f32)percent / 100.0f;
                 }
             }
@@ -2339,10 +2337,10 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
         f32 baseVal = val;
         f32 rateMul = 1.0f;
         s32 percent;
-        if (target->getStatusTable() != nullptr) {
+        if (target->getSkillTable() != nullptr) {
             if (target->findStatusEntry(cf::BATTLE_STATUS_SPIKE_B) != nullptr ||
                 target->findStatusEntry(cf::BATTLE_STATUS_SPIKE_AURA_B) != nullptr) {
-                if (target->getStatusTable()->GetSum(cf::SKILL_SPIKE_UP, &percent)) {
+                if (target->getSkillTable()->GetSum(cf::SKILL_SPIKE_UP, &percent)) {
                     val = (s32)((f32)val *
                                 (1.0f + (f32)percent / 100.0f));
                 }
@@ -2353,8 +2351,8 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
             cf::CBattleStateEntry* e = attacker->findStatusEntry(cf::BATTLE_STATUS_SPIKE_CUT);
             rateMul -= 0.01f * (f32)e->mValue;
         }
-        if (attacker->getStatusTable() != nullptr) {
-            if (attacker->getStatusTable()->GetSum(cf::SKILL_SPIKE_DAMAGE_CUT, &percent)) {
+        if (attacker->getSkillTable() != nullptr) {
+            if (attacker->getSkillTable()->GetSum(cf::SKILL_SPIKE_DAMAGE_CUT, &percent)) {
                 rateMul -= 0.01f * (f32)percent;
             }
         }
@@ -2479,8 +2477,8 @@ void cf::CBattleManager::workOutEvents(cf::CfObjectActor* attacker, cf::CfObject
                     if (move->mFlags[1].flags & cf::CActorMove::MOVE_WORKED_OUT) break;
                     move->mDamageRate += (f32)(subObj->mSpVal1 - 1);
                     move->mDamage = move->mBaseDamage * move->mDamageRate;
-                    if (attacker->getStatusTable() != nullptr &&
-                        attacker->getStatusTable()->TestBit(cf::SKILL_BACK_ARTS_UP) &&
+                    if (attacker->getSkillTable() != nullptr &&
+                        attacker->getSkillTable()->TestBit(cf::SKILL_BACK_ARTS_UP) &&
                         (int)subObj->mSpCond == cf::CAttackParam::ARTS_COND_BACK) {
                         move->mDamageRate += 1.0f;
                     }
@@ -2768,7 +2766,7 @@ void cf::CBattleManager::hitTargets(cf::CfObjectActor* actor) {
                 mChain.onHit(actor);
                 mVisionTell.raiseDamage(actor);
             }
-            emptyStubB24(&mSuddenCommu.unk28, actor);
+            suddenCommuStubHit(&mSuddenCommu.unk28, actor);
             CCharVoiceMan::noteVisionBreaker(actor, target);
             carryOutMove(actor, target, src);
             if (target->mKindFlags & cf::CfObject::KIND_ENE) {
@@ -3091,9 +3089,9 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                     }
                 }
 
-                if (target->getStatusTable() != nullptr) {
+                if (target->getSkillTable() != nullptr) {
                     s32 v;
-                    if (target->getStatusTable()->GetSum(cf::SKILL_SPIKE_UP, &v)) {
+                    if (target->getSkillTable()->GetSum(cf::SKILL_SPIKE_UP, &v)) {
                         rate += 0.01f * (f32)v;
                     }
                 }
@@ -3201,9 +3199,9 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                     }
                 }
 
-                if (attacker->getStatusTable() != nullptr) {
+                if (attacker->getSkillTable() != nullptr) {
                     s32 value, chance;
-                    if (attacker->getStatusTable()->GetSumMax(cf::SKILL_HIT_DRAIN_TP, &value, &chance) &&
+                    if (attacker->getSkillTable()->GetSumMax(cf::SKILL_HIT_DRAIN_TP, &value, &chance) &&
                         (s32)move->mRolls[cf::CActorMove::ROLL_STATUS] < chance) {
                         cf::CBattleStateEntry drainEvent;
                         std::memset(&drainEvent, 0, sizeof(drainEvent));
@@ -3295,7 +3293,7 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                 if (localMove.mFlags[0].flags & cf::CActorMove::RESULT_CRITICAL) {
                     if (attacker->isKind(cf::CfObject::KIND_PC)) {
                         s32 v = 0;
-                        if (attacker->getStatusTable()) attacker->getStatusTable()->GetSum(cf::SKILL_CRITICAL_TENSION, &v);
+                        if (attacker->getSkillTable()) attacker->getSkillTable()->GetSum(cf::SKILL_CRITICAL_TENSION, &v);
                         cf::CBattleManager::spInstance->applyTensionEvent(attacker, target, cf::CBattleManager::TENSION_EVENT_CRITICAL, v);
                         mPartyGauge.addClamped(0xA);
                     }
@@ -3317,7 +3315,7 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
 
                 {
                     s32 v = 0;
-                    if (attacker->getStatusTable()) attacker->getStatusTable()->GetSum(cf::SKILL_MISS_TENSION, &v);
+                    if (attacker->getSkillTable()) attacker->getSkillTable()->GetSum(cf::SKILL_MISS_TENSION, &v);
                     if (localMove.mFlags[0].flags & (cf::CActorMove::RESULT_BLOCKED | cf::CActorMove::RESULT_STATUS_RESISTED)) {
                         cf::CBattleManager::spInstance->applyTensionEvent(attacker, nullptr, cf::CBattleManager::TENSION_EVENT_BLOCKED, v);
                     }
@@ -3389,18 +3387,18 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                         f32 baseVal = val;
                         f32 rate = 1.0f;
                         s32 v;
-                        if (target->getStatusTable() != nullptr &&
+                        if (target->getSkillTable() != nullptr &&
                             (target->findStatusEntry(cf::BATTLE_STATUS_SPIKE_B) != nullptr ||
                                 target->findStatusEntry(cf::BATTLE_STATUS_SPIKE_AURA_B) != nullptr)) {
-                            if (target->getStatusTable()->GetSum(cf::SKILL_SPIKE_UP, &v)) {
+                            if (target->getSkillTable()->GetSum(cf::SKILL_SPIKE_UP, &v)) {
                                 val = (s32)((f32)val * (1.0f + (f32)v / 100.0f));
                             }
                         }
                         if (attacker->isStatusActive(cf::BATTLE_STATUS_SPIKE_CUT)) {
                             rate -= 0.01f * (f32)attacker->findStatusEntry(cf::BATTLE_STATUS_SPIKE_CUT)->mValue;
                         }
-                        if (attacker->getStatusTable() != nullptr) {
-                            if (attacker->getStatusTable()->GetSum(cf::SKILL_SPIKE_DAMAGE_CUT, &v)) {
+                        if (attacker->getSkillTable() != nullptr) {
+                            if (attacker->getSkillTable()->GetSum(cf::SKILL_SPIKE_DAMAGE_CUT, &v)) {
                                 rate -= 0.01f * (f32)v;
                             }
                         }
@@ -3542,7 +3540,7 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
 
             {
                 s32 v = 0;
-                if (attacker->getStatusTable()) attacker->getStatusTable()->GetSum(cf::SKILL_MISS_TENSION, &v);
+                if (attacker->getSkillTable()) attacker->getSkillTable()->GetSum(cf::SKILL_MISS_TENSION, &v);
                 cf::CBattleManager::spInstance->applyTensionEvent(attacker, nullptr, cf::CBattleManager::TENSION_EVENT_MISSED, v);
             }
             mSuddenCommu.onEvade(attacker, target);
@@ -3588,10 +3586,10 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                 target->addTp(5.0f);
             }
 
-            if (attacker->getStatusTable() != nullptr) {
+            if (attacker->getSkillTable() != nullptr) {
                 s32 value, chance;
                 f32 rate;
-                if (attacker->getStatusTable()->QuerySumMaxFloat(cf::SKILL_ATTACK_SPEED_UP_ON_MISS, &value, &chance, &rate) &&
+                if (attacker->getSkillTable()->QuerySumMaxFloat(cf::SKILL_ATTACK_SPEED_UP_ON_MISS, &value, &chance, &rate) &&
                     (s32)localMove.mRolls[cf::CActorMove::ROLL_MISS_SKILL] < chance) {
                     cf::CBattleStateEntry ev;
                     std::memset(&ev, 0, sizeof(ev));
@@ -3631,9 +3629,9 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
 
     f32 hateRate = getHateRate(attacker, &localMove);
     f32 rateMul = 1.0f;
-    if (target->getStatusTable() != nullptr) {
+    if (target->getSkillTable() != nullptr) {
         s32 percent;
-        if (target->getStatusTable()->GetSum(cf::SKILL_HIT_HATE_LOSS_UP, &percent)) {
+        if (target->getSkillTable()->GetSum(cf::SKILL_HIT_HATE_LOSS_UP, &percent)) {
             rateMul = rateMul + (f32)percent / 100.0f;
         }
     }
@@ -3700,9 +3698,9 @@ void cf::CBattleManager::carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectAc
                     }
                 }
 
-                if (target->getStatusTable() != nullptr) {
+                if (target->getSkillTable() != nullptr) {
                     s32 v;
-                    if (target->getStatusTable()->GetSum(cf::SKILL_SPIKE_UP, &v)) {
+                    if (target->getSkillTable()->GetSum(cf::SKILL_SPIKE_UP, &v)) {
                         rate *= 1.0f + (f32)v / 100.0f;
                     }
                 }
@@ -3770,18 +3768,18 @@ void cf::CBattleManager::carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectAc
                     f32 baseVal = val;
                     f32 rate = 1.0f;
                     s32 v;
-                    if (target->getStatusTable() != nullptr &&
+                    if (target->getSkillTable() != nullptr &&
                         (target->findStatusEntry(cf::BATTLE_STATUS_SPIKE_B) != nullptr ||
                             target->findStatusEntry(cf::BATTLE_STATUS_SPIKE_AURA_B) != nullptr)) {
-                        if (target->getStatusTable()->GetSum(cf::SKILL_SPIKE_UP, &v)) {
+                        if (target->getSkillTable()->GetSum(cf::SKILL_SPIKE_UP, &v)) {
                             val = (s32)((f32)val * (1.0f + (f32)v / 100.0f));
                         }
                     }
                     if (actor->isStatusActive(cf::BATTLE_STATUS_SPIKE_CUT)) {
                         rate -= 0.01f * (f32)actor->findStatusEntry(cf::BATTLE_STATUS_SPIKE_CUT)->mValue;
                     }
-                    if (actor->getStatusTable() != nullptr) {
-                        if (actor->getStatusTable()->GetSum(cf::SKILL_SPIKE_DAMAGE_CUT, &v)) {
+                    if (actor->getSkillTable() != nullptr) {
+                        if (actor->getSkillTable()->GetSum(cf::SKILL_SPIKE_DAMAGE_CUT, &v)) {
                             rate -= 0.01f * (f32)v;
                         }
                     }
@@ -4397,8 +4395,8 @@ void cf::CBattleManager::onActorDefeated(cf::CfObjectActor* target, cf::CfObject
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                     cf::CfObjectActor* obj = getObjectActor(holder.get()->getObjectAt(i));
                     if (obj == attacker) {
-                        if ((obj)->getStatusTable() &&
-                            (obj)->getStatusTable()->QuerySumMaxFloat(cf::SKILL_ATTACK_SPEED_UP_ON_WIN, &value, &chance, &time) &&
+                        if ((obj)->getSkillTable() &&
+                            (obj)->getSkillTable()->QuerySumMaxFloat(cf::SKILL_ATTACK_SPEED_UP_ON_WIN, &value, &chance, &time) &&
                             ml::math::mtRand(100) < chance) {
                             // One skill gives the whole party this effect.
                             std::memset(&ev, 0, sizeof(ev));
@@ -4418,8 +4416,8 @@ void cf::CBattleManager::onActorDefeated(cf::CfObjectActor* target, cf::CfObject
                         }
                     }
                     if (obj != attacker) {
-                        if (obj->getStatusTable() &&
-                            obj->getStatusTable()->QuerySumFloat(cf::SKILL_ETH_UP_ON_ALLY_WIN, &value, &time)) {
+                        if (obj->getSkillTable() &&
+                            obj->getSkillTable()->QuerySumFloat(cf::SKILL_ETH_UP_ON_ALLY_WIN, &value, &time)) {
                             // Another answers the victory of someone else.
                             std::memset(&ev, 0, sizeof(ev));
                             ev.mValue = value;
@@ -4810,15 +4808,15 @@ s32 cf::CBattleManager::workOutEvent(cf::CfObjectActor* giver, cf::CfObjectActor
     }
 
     // A skill guards against bad statuses by chance.
-    if (target->getStatusTable() != nullptr) {
+    if (target->getSkillTable() != nullptr) {
         s32 val;
         if (move != nullptr) {
             if (isDebuffStatus(evt->mId) &&
-                target->getStatusTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &val) &&
+                target->getSkillTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &val) &&
                 (s32)move->mRolls[cf::CActorMove::ROLL_STATUS_GUARD] < val) goto resisted;
         } else {
             if (isDebuffStatus(evt->mId) &&
-                target->getStatusTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &val) &&
+                target->getSkillTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &val) &&
                 ml::math::mtRand(100) < val) goto resisted;
         }
     }
@@ -5089,30 +5087,30 @@ s32 cf::CBattleManager::workOutEvent(cf::CfObjectActor* giver, cf::CfObjectActor
         break;
 
     case cf::BATTLE_STATUS_STR_DOWN:
-        if (target->getStatusTable() != nullptr) {
-            if (target->getStatusTable()->TestBit(cf::SKILL_STR_DOWN_GUARD)) goto resisted;
-            if (target->getStatusTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) goto resisted;
+        if (target->getSkillTable() != nullptr) {
+            if (target->getSkillTable()->TestBit(cf::SKILL_STR_DOWN_GUARD)) goto resisted;
+            if (target->getSkillTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) goto resisted;
         }
         break;
 
     case cf::BATTLE_STATUS_ETH_DOWN:
-        if (target->getStatusTable() != nullptr) {
-            if (target->getStatusTable()->TestBit(cf::SKILL_ETH_DOWN_GUARD)) goto resisted;
-            if (target->getStatusTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) goto resisted;
+        if (target->getSkillTable() != nullptr) {
+            if (target->getSkillTable()->TestBit(cf::SKILL_ETH_DOWN_GUARD)) goto resisted;
+            if (target->getSkillTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) goto resisted;
         }
         break;
 
     case cf::BATTLE_STATUS_AGI_DOWN:
     case cf::BATTLE_STATUS_MAX_HP_DOWN:
-        if (target->getStatusTable() != nullptr) {
-            if (target->getStatusTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) goto resisted;
+        if (target->getSkillTable() != nullptr) {
+            if (target->getSkillTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) goto resisted;
         }
         break;
 
     case cf::BATTLE_STATUS_PHYS_RESIST_DOWN:
     case cf::BATTLE_STATUS_ETHER_RESIST_DOWN:
-        if (target->getStatusTable() != nullptr) {
-            if (target->getStatusTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) goto resisted;
+        if (target->getSkillTable() != nullptr) {
+            if (target->getSkillTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) goto resisted;
         }
         break;
 
@@ -5415,10 +5413,10 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
 
     // A skill lengthens held statuses.
     if (giver != nullptr) {
-        if (giver->getStatusTable() != nullptr) {
+        if (giver->getSkillTable() != nullptr) {
             if (isHeldStatus(evt->mId)) {
                 s32 stackVal;
-                if (giver->getStatusTable()->GetSum(cf::SKILL_HELD_STATUS_LONGER, &stackVal)) {
+                if (giver->getSkillTable()->GetSum(cf::SKILL_HELD_STATUS_LONGER, &stackVal)) {
                     f32 statMul = (f32)stackVal;
                     evt->mTimeLeft += statMul;
                 }
@@ -5427,17 +5425,17 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     }
 
     // A skill guards against bad statuses by chance.
-    if (target->getStatusTable() != nullptr) {
+    if (target->getSkillTable() != nullptr) {
         s32 stackVal2;
         if (move != nullptr) {
             if (isDebuffStatus(evt->mId) &&
-                target->getStatusTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &stackVal2) &&
+                target->getSkillTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &stackVal2) &&
                 (s32)move->mRolls[cf::CActorMove::ROLL_STATUS_GUARD] < stackVal2) {
                 return markResisted(target, evt, move);
             }
         } else {
             if (isDebuffStatus(evt->mId) &&
-                target->getStatusTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &stackVal2) &&
+                target->getSkillTable()->GetSum(cf::SKILL_DEBUFF_GUARD, &stackVal2) &&
                 ml::math::mtRand(100) < stackVal2) {
                 return markResisted(target, evt, move);
             }
@@ -5866,9 +5864,9 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
         if (giver != nullptr && giver->isStatusActive(cf::BATTLE_STATUS_DOT_B_UP)) {
             raiseEventValue(evt, giver->findStatusEntry(cf::BATTLE_STATUS_DOT_B_UP)->mValue);
         }
-        if (giver != nullptr && giver->getStatusTable() != nullptr) {
+        if (giver != nullptr && giver->getSkillTable() != nullptr) {
             s32 bonus;
-            if (giver->getStatusTable()->GetSum(cf::SKILL_DOT_B_LONGER, &bonus)) {
+            if (giver->getSkillTable()->GetSum(cf::SKILL_DOT_B_LONGER, &bonus)) {
                 evt->mTimeLeft += (f32)bonus;
             }
         }
@@ -5890,9 +5888,9 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
         if (giver != nullptr && giver->isStatusActive(cf::BATTLE_STATUS_DOT_C_UP)) {
             raiseEventValue(evt, giver->findStatusEntry(cf::BATTLE_STATUS_DOT_C_UP)->mValue);
         }
-        if (giver != nullptr && giver->getStatusTable() != nullptr) {
+        if (giver != nullptr && giver->getSkillTable() != nullptr) {
             s32 bonus;
-            if (giver->getStatusTable()->GetSum(cf::SKILL_DOT_C_LONGER, &bonus)) {
+            if (giver->getSkillTable()->GetSum(cf::SKILL_DOT_C_LONGER, &bonus)) {
                 evt->mTimeLeft += (f32)bonus;
             }
         }
@@ -5914,9 +5912,9 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
         if (giver != nullptr && giver->isStatusActive(cf::BATTLE_STATUS_DOT_D_UP)) {
             raiseEventValue(evt, giver->findStatusEntry(cf::BATTLE_STATUS_DOT_D_UP)->mValue);
         }
-        if (giver != nullptr && giver->getStatusTable() != nullptr) {
+        if (giver != nullptr && giver->getSkillTable() != nullptr) {
             s32 bonus;
-            if (giver->getStatusTable()->GetSum(cf::SKILL_DOT_D_LONGER, &bonus)) {
+            if (giver->getSkillTable()->GetSum(cf::SKILL_DOT_D_LONGER, &bonus)) {
                 evt->mTimeLeft += (f32)bonus;
             }
         }
@@ -5957,11 +5955,11 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     }
 
     case cf::BATTLE_STATUS_STR_DOWN: {
-        if (target->getStatusTable() != nullptr) {
-            if (target->getStatusTable()->TestBit(cf::SKILL_STR_DOWN_GUARD)) {
+        if (target->getSkillTable() != nullptr) {
+            if (target->getSkillTable()->TestBit(cf::SKILL_STR_DOWN_GUARD)) {
                 return markResisted(target, evt, move);
             }
-            if (target->getStatusTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) {
+            if (target->getSkillTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) {
                 return markResisted(target, evt, move);
             }
         }
@@ -5969,11 +5967,11 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     }
 
     case cf::BATTLE_STATUS_ETH_DOWN: {
-        if (target->getStatusTable() != nullptr) {
-            if (target->getStatusTable()->TestBit(cf::SKILL_ETH_DOWN_GUARD)) {
+        if (target->getSkillTable() != nullptr) {
+            if (target->getSkillTable()->TestBit(cf::SKILL_ETH_DOWN_GUARD)) {
                 return markResisted(target, evt, move);
             }
-            if (target->getStatusTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) {
+            if (target->getSkillTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) {
                 return markResisted(target, evt, move);
             }
         }
@@ -5982,8 +5980,8 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
 
     case cf::BATTLE_STATUS_AGI_DOWN:
     case cf::BATTLE_STATUS_MAX_HP_DOWN: {
-        if (target->getStatusTable() != nullptr) {
-            if (target->getStatusTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) {
+        if (target->getSkillTable() != nullptr) {
+            if (target->getSkillTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) {
                 return markResisted(target, evt, move);
             }
         }
@@ -5993,8 +5991,8 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
     case cf::BATTLE_STATUS_PHYS_RESIST_DOWN:
 
     case cf::BATTLE_STATUS_ETHER_RESIST_DOWN: {
-        if (target->getStatusTable() != nullptr) {
-            if (target->getStatusTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) {
+        if (target->getSkillTable() != nullptr) {
+            if (target->getSkillTable()->TestBit(cf::SKILL_STAT_DOWN_GUARD)) {
                 return markResisted(target, evt, move);
             }
         }
@@ -6174,13 +6172,13 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
 
         f32 power = getHateRate(giver, move);
         if (giver != nullptr) {
-            if (giver->getStatusTable() != nullptr) {
+            if (giver->getSkillTable() != nullptr) {
                 s32 sv;
-                if (giver->getStatusTable()->GetSum(cf::SKILL_TP_HATE_UP, &sv)) {
+                if (giver->getSkillTable()->GetSum(cf::SKILL_TP_HATE_UP, &sv)) {
                     power += (f32)sv / 100.0f;
                 }
                 // This one counts only while the target aims at someone else.
-                if (giver->getStatusTable()->GetSum(cf::SKILL_TP_HATE_UP_FOR_NEW_TARGET, &sv)) {
+                if (giver->getSkillTable()->GetSum(cf::SKILL_TP_HATE_UP_FOR_NEW_TARGET, &sv)) {
                     objId = giver->mObjectId;
                     u32 targetId = target->getTargetId();
                     if (targetId != objId) {
@@ -6606,9 +6604,9 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
         }
 
         s32 amount = 0x23;
-        if (target->getStatusTable() != nullptr) {
+        if (target->getSkillTable() != nullptr) {
             s32 sv;
-            if (target->getStatusTable()->GetSum(cf::SKILL_STANCE_TP_LOSS, &sv)) {
+            if (target->getSkillTable()->GetSum(cf::SKILL_STANCE_TP_LOSS, &sv)) {
                 amount /= (f32)(0x64 - sv) / 100.0f;
             }
         }
@@ -6639,9 +6637,9 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
         s32 amount = 0x0F;
         cf::CBattleStateEntry part = *evt;
         evt->mFlags |= cf::CBattleStateEntry::FLAG_GROUP_MAIN;
-        if (target->getStatusTable() != nullptr) {
+        if (target->getSkillTable() != nullptr) {
             s32 sv;
-            if (target->getStatusTable()->GetSum(cf::SKILL_STANCE_TP_LOSS, &sv)) {
+            if (target->getSkillTable()->GetSum(cf::SKILL_STANCE_TP_LOSS, &sv)) {
                 amount /= (f32)(0x64 - sv) / 100.0f;
             }
         }
@@ -7060,9 +7058,9 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
             case 2: itemDrop = 1; voice = 2; break;
             case 3: {
                 if (giver != nullptr) {
-                    cf::CActorParamStatusTable* statObj = giver->getStatusTable();
+                    cf::CActorParamSkillTable* statObj = giver->getSkillTable();
                     if (statObj != nullptr) {
-                        statObj = giver->getStatusTable();
+                        statObj = giver->getSkillTable();
                         if (statObj->TestBit(cf::SKILL_STEAL_EXP)) {
                             for (s32 n = 1; n <= 8; n++) {
                                 cf::CtrlObjectParamEntry* obj = CtrlObjectParamWork::getCharEntry(n);
@@ -7078,9 +7076,9 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* giver, cf::CfObjectA
             }
             case 4: {
                 if (giver != nullptr) {
-                    cf::CActorParamStatusTable* statObj = giver->getStatusTable();
+                    cf::CActorParamSkillTable* statObj = giver->getSkillTable();
                     if (statObj != nullptr) {
-                        statObj = giver->getStatusTable();
+                        statObj = giver->getSkillTable();
                         if (statObj->TestBit(cf::SKILL_STEAL_AP)) {
                             for (s32 n = 1; n <= 8; n++) {
                                 cf::CtrlObjectParamEntry* obj = CtrlObjectParamWork::getCharEntry(n);

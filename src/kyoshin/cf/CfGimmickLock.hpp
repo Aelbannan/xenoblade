@@ -2,10 +2,11 @@
 
 #include <types.h>
 #include "kyoshin/cf/CfGimmick.hpp"
-class CView;
 #include "monolib/coli/CColiNode.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"  // real type of mEffectObj
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"  // owning header for sColiManager
+#include "kyoshin/cf/CfBdat.hpp"  // cf::CfBdat::spCurFieldLockFileData
 
 namespace cf {
 
@@ -65,6 +66,4 @@ public:
 
 
 // Small-data constants / globals.
-#include "kyoshin/cf/CfObjectEnumList.hpp"  // owning header for sColiManager
-#include "kyoshin/cf/CfBdat.hpp"  // cf::CfBdat::spCurFieldLockFileData
 extern char* sGimmickLockIdColumns[2];      // sda21 pointer table (first word is lock-id column name buffer)

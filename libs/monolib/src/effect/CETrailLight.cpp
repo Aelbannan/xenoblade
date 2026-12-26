@@ -9,7 +9,7 @@
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "libs/monolib/src/effect/CETrailLight.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
-#include "monolib/effect/EffectScene.hpp"
+#include "monolib/effect/EffectNode.hpp"
 
 // The fog a fade starts from, and the current fog.
 nw4r::g3d::FogData sTrailFogBackup;

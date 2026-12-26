@@ -17,11 +17,10 @@
 #include "kyoshin/cf/CArtsParam.hpp" // artsFlatIndex
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
-#include "kyoshin/cf/CVisionSub.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/CUIBattleManager.hpp" // getObjectActor
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"

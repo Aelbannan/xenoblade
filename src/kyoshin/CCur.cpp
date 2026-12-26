@@ -2,7 +2,6 @@
 
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/MenuUtil.hpp"
-#include "kyoshin/CCur.hpp"
 
 const char* sCurPaneNameTable[4] = {
     "nul_curs06s", "nul_curs06l", "nul_curs07s", "nul_curs07l",

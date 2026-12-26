@@ -9,7 +9,7 @@
 
 struct CSchedule;
 struct CSchedEmitterParams;
-struct EffectScene;
+struct EffectNode;
 
 // Trail strip vertex (0x1C). The empty ctor is needed for the array of vertices.
 struct CETrailVertex {
@@ -91,7 +91,7 @@ public:
         ml::CVec4 m_texScale;     // 0x80
     };
 
-    CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams* params, u8* endData, bool alongX, EffectScene* bindSrc);
+    CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams* params, u8* endData, bool alongX, EffectNode* bindSrc);
 
     void AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
                      const ml::CVec4* texOfs, const ml::CVec4* texLength);
@@ -114,7 +114,7 @@ public:
     CLytBind m_link0;         // 0x0C8
     CLytBind m_link1;         // 0x110
     u8 m_alongX;              // 0x158: mode 2 shifts the ends along x, not y; name-guess
-    EffectScene* m_bindSrc;   // 0x15C: explicit bind-matrix source for CLytBind::refreshTrans (callers pass none)
+    EffectNode* m_bindSrc;   // 0x15C: explicit bind-matrix source for CLytBind::refreshTrans (callers pass none)
     s32 m_mode;               // 0x160
     ml::CVec4 m_texOfs;        // 0x164
     ml::CVec4 m_scale;        // 0x174

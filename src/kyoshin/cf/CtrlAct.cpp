@@ -11,13 +11,12 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
-#include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 
 // Angle of each CtrlActFlags::MoveDir from the way to mCentre. (name-guess)
 f32 gCtrlActMoveDirAngles[4] = {

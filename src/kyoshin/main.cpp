@@ -5,6 +5,7 @@
 #include "kyoshin/CGame.hpp"
 #include "kyoshin/action/CActParamData.hpp"
 #include "monolib/nand/CNand.hpp"
+#include "monolib/nand/CNReqtask.hpp" // set...NandErrorMessage
 #include "monolib/vm/yvm2.h"
 #include "monolib/core.hpp"
 #include "monolib/lib.hpp"
@@ -13,7 +14,7 @@
 #include "monolib/util.hpp"
 #include "monolib/device/CDeviceFileCri.hpp"
 #include "monolib/device/CDeviceGX.hpp"
-#include "monolib/scn/CScnEnvLgtWork.hpp"
+#include "monolib/scn/CScnEnvLgtAnim.hpp"
 #include "revolution/gx/GXTypes.h"
 
 #include "monolib/core/CDesktop.hpp"
@@ -154,7 +155,7 @@ int main(){
     setGeneralNandErrorMessage(getNandErrorText());
     setSaveNandErrorMessage(getSaveNandErrorText());
     setExtraNandErrorMessage(getExtraNandErrorText());
-    gScnEnvLgtWorkFlag = false;
+    gScnEnvLgtAnimFlag = false;
     mtl::MemManager::MemRegion::setRegionMaxSize(0x686000, 0);
     CDeviceVI::setUseStaticHandle(true);
     CDeviceGX::setValues(GX_PF_RGB8_Z24, 0x180000);

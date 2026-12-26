@@ -2,7 +2,7 @@
 #include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "libs/monolib/src/scn/CScnItemLight.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"
-#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
+#include "libs/monolib/src/scn/LightDraw.hpp"
 #include "monolib/scn/CScnEnvLgtData.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 

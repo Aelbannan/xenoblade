@@ -1,7 +1,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 
 #include "kyoshin/menu/CMenuLandTelop.hpp"
 #include "kyoshin/menu/CMenuGetItem.hpp"
@@ -121,7 +121,7 @@ void CMenuLandTelop::Move() {
 
                     cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry((u16)i);
                     int percent = 100;
-                    entry->mStatusTable.ApplyBonusPercent(cf::SKILL_DISCOVERY_EXP_UP, percent);
+                    entry->mSkillTable.ApplyBonusPercent(cf::SKILL_DISCOVERY_EXP_UP, percent);
                     s32 gain = (s32)(0.01f * (u32)(exp * percent) +
                                        ((0.01f * (u32)(exp * percent) > 0.0f) ? 0.5 : -0.5));
                     switch (kind) {

@@ -1,6 +1,6 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -101,7 +101,7 @@ void CIBLTab::buildEntries(u8 kind, u16 row, u8 pc) {
                     }
                     if (mCategory != ITEM_KIND_WEAPON) {
                         u8 armType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item));
-                        cf::CActorParamStatusTable* skills = &cf::CtrlObjectParamWork::getCharEntry(pc)->mStatusTable;
+                        cf::CActorParamSkillTable* skills = &cf::CtrlObjectParamWork::getCharEntry(pc)->mSkillTable;
                         if (armType == ARM_TYPE_HEAVY) {
                             if (skills->TestBit(cf::SKILL_WEARS_HEAVY_ARMOUR) == 0) entry->isUsable = false;
                         } else if (armType == ARM_TYPE_MEDIUM) {
@@ -176,7 +176,7 @@ void CIBLTab::buildEntries(u8 kind, u16 row, u8 pc) {
                     }
                     if (mCategory != ITEM_KIND_WEAPON) {
                         u8 armType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item));
-                        cf::CActorParamStatusTable* skills = &cf::CtrlObjectParamWork::getCharEntry(pc)->mStatusTable;
+                        cf::CActorParamSkillTable* skills = &cf::CtrlObjectParamWork::getCharEntry(pc)->mSkillTable;
                         if (armType == ARM_TYPE_HEAVY) {
                             if (skills->TestBit(cf::SKILL_WEARS_HEAVY_ARMOUR) == 0) entry->isUsable = false;
                         } else if (armType == ARM_TYPE_MEDIUM) {

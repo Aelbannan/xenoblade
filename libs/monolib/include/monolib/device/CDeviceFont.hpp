@@ -33,8 +33,6 @@ public:
     virtual bool isDeleteReady() = 0;                                   // 0x38 (name-guess)
 };
 
-namespace nw4r { namespace lyt { class Layout; } }
-
 //size: 0x1f0
 class CDeviceFont : public CDeviceBase {
 public:

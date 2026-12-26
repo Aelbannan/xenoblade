@@ -4,19 +4,17 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 
-namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; class CChain; }
+namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; }
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
-#include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 

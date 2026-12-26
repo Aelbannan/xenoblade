@@ -1,5 +1,5 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CPcKizunagram.hpp"
 #include "monolib/math/MathConstants.hpp"
@@ -608,7 +608,7 @@ void cf::CtrlObjectParamWork::copyCharRow(u32 rowA, u32 rowB) {
 // nonzero `idOnly` leaves all of that out.
 void cf::CtrlObjectParamEntry::refreshCharEntry(u32 idOnly) {
     cf::CfObjectActor* actor = findPcByDataId(mCharaId);
-    mStatusTable.mCharaId = mCharaId;
+    mSkillTable.mCharaId = mCharaId;
     if (idOnly == 0) {
         BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
         int level = mParam.getLevel();
@@ -1203,7 +1203,7 @@ void cf::CtrlObjectParamEntry::learnArts(int artsId) {
 // `bonus`, plus those of the skills and of the two statuses.
 void cf::CtrlObjectParamWork::getExpApRates(u32 charaId, int* expRate, int* apRate,
                               int level, int enemyLevel, int bonus) {
-    cf::CActorParamStatusTable* skills = &spCtrlObjectParamWork->entries[(u16)charaId].mStatusTable;
+    cf::CActorParamSkillTable* skills = &spCtrlObjectParamWork->entries[(u16)charaId].mSkillTable;
     *apRate = 100;
     *expRate = 100;
     if (bonus != 0) {
@@ -1299,7 +1299,7 @@ void cf::CtrlObjectParamEntry::scaleRewards(int* exp, int* ap, int* sp,
     BdatValue enemyAp;
     int index;
     int group;
-    cf::CActorParamStatusTable* skills;
+    cf::CActorParamSkillTable* skills;
     u32 level = mParam.getLevel();
     cf::CfObjectActor* actor = findPcByDataId(mCharaId);
     if (actor != nullptr) {
@@ -1338,7 +1338,7 @@ void cf::CtrlObjectParamEntry::scaleRewards(int* exp, int* ap, int* sp,
     partySlots()->findTypeIndex(mCharaId, &group, &index);
     int expShare = (group == cf::CtrlObjectParamPartyIds::PARTY_BATTLE) ? 100 : 90;
     int apShare = expShare;
-    skills = &spCtrlObjectParamWork->entries[mCharaId].mStatusTable;
+    skills = &spCtrlObjectParamWork->entries[mCharaId].mSkillTable;
     if (skills->TestBit(cf::SKILL_FULL_EXP_IN_RESERVE)) expShare = 100;
     if (skills->TestBit(cf::SKILL_FULL_AP_IN_RESERVE)) apShare = 100;
     *exp = *exp * expShare / 100;
@@ -1389,7 +1389,7 @@ void cf::CtrlObjectParamEntry::gainExpApSp(u32 exp, u32 ap, u32 sp) {
     }
     mParam.addExp(exp);
     mParam.addAp(ap);
-    mStatusTable.AddRowSp(mStatusTable.mActiveSlot, sp);
+    mSkillTable.AddRowSp(mSkillTable.mActiveSlot, sp);
     bool levelled = false;
     while (levelUpIfDue(this)) {
         levelled = true;
@@ -1453,7 +1453,7 @@ void cf::CtrlObjectParamEntry::addLinkPoints(int points) {
     if (mCharaId == cf::CHARA_FIORA) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
-    mStatusTable.addLinkPoints(points);
+    mSkillTable.addLinkPoints(points);
 }
 
 void cf::CtrlObjectParamEntry::setLinkPoints(u32 points) {
@@ -1465,7 +1465,7 @@ void cf::CtrlObjectParamEntry::setLinkPoints(u32 points) {
     if (mCharaId == cf::CHARA_FIORA) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
-    mStatusTable.setLinkPoints(points);
+    mSkillTable.setLinkPoints(points);
 }
 
 u32 cf::CActorParam::getExp() {
@@ -1488,8 +1488,8 @@ void cf::CActorParam::setExp(u32 val) {
 // Copies the skills to another character.
 inline void cf::CtrlObjectParamEntry::mirrorChart(int type) {
     cf::CtrlObjectParamEntry* other = &spCtrlObjectParamWork->entries[type];
-    other->mStatusTable.DeepCopy(&mStatusTable);
-    other->mStatusTable.mCharaId = type;
+    other->mSkillTable.DeepCopy(&mSkillTable);
+    other->mSkillTable.mCharaId = type;
 }
 
 // Spends the SP of the selected skill tree: learns the next skill of the tree when its cost
@@ -1499,30 +1499,30 @@ int cf::CtrlObjectParamEntry::learnSkills() {
     if (mCharaId >= 9) return 0;
     if (mCharaId == cf::CHARA_FIORA && cf::CfGameManager::getStoryProgress() >= 0x1D) return 0;
 
-    int points = mStatusTable.mRowSp[mStatusTable.mActiveSlot];
-    int row = mStatusTable.mActiveSlot;
+    int points = mSkillTable.mRowSp[mSkillTable.mActiveSlot];
+    int row = mSkillTable.mActiveSlot;
     BdatHeader* table = ::cf::CfBdat::spBtlPsvSkillFileData;
     for (int g = 0; g < 11; g++) {
         for (int s = 0; s < 5; s++) {
-            CPcKizunaSlot* group = &mStatusTable.slots[g];
+            CActorSkillSlot* group = &mSkillTable.slots[g];
             if (group->entries[s + 1].word == 0 && row == g) {
                 int idx = s + row * 5 + (mCharaId - 1) * 25 + 1;
                 int cost = getBdatStringColumnValue(table, "point_PP", idx).b * 100;
                 if (cost <= points) {
-                    mStatusTable.AddRowSp(mStatusTable.mActiveSlot, -cost);
-                    mStatusTable.storeSkill(row, s + 1, idx);
+                    mSkillTable.AddRowSp(mSkillTable.mActiveSlot, -cost);
+                    mSkillTable.storeSkill(row, s + 1, idx);
                     learnSkills();
-                    points = mStatusTable.mRowSp[mStatusTable.mActiveSlot];
+                    points = mSkillTable.mRowSp[mSkillTable.mActiveSlot];
                     learned = 1;
                 }
                 break;
             } else if (group->entries[s + 1].word != 0 && group->entries[s + 1].mSkill == 0) {
-                mStatusTable.reloadSkill(g, s + 1, group->entries[s + 1].word);
+                mSkillTable.reloadSkill(g, s + 1, group->entries[s + 1].word);
             }
         }
     }
-    if (mStatusTable.slots[mStatusTable.mActiveSlot].entries[0].mSkill == 0 || learned != 0) {
-        mStatusTable.updateActiveTreeSkill();
+    if (mSkillTable.slots[mSkillTable.mActiveSlot].entries[0].mSkill == 0 || learned != 0) {
+        mSkillTable.updateActiveTreeSkill();
     }
     // Fiora keeps her skills in both of her bodies.
     if (mCharaId == cf::CHARA_FIORA) {

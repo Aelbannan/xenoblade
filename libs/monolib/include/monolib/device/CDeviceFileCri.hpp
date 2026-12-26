@@ -6,8 +6,6 @@
 
 class CDeviceFileJobReadDvd;
 class CFileHandle;
-class CDeviceFileJob;
-class CException;
 class IException;
 
 // The IException interface is a private base: the RTTI lists only IWorkEvent and

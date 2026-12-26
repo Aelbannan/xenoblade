@@ -19,7 +19,7 @@
 #include "monolib/core/TexMtxSrc.hpp"
 #include "monolib/core/CLytBind.hpp"
 #include "monolib/core/CSchedule.hpp"
-#include "monolib/effect/EffectScene.hpp"
+#include "monolib/effect/EffectNode.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/effect/EffectDrawCtx.hpp"
 #include "monolib/effect/CERot.hpp"
@@ -103,7 +103,7 @@ void CLytBind::refreshPlayer() {
 
 // Rebuild the world matrix from the bound source,
 // preserving the current translation.
-void CLytBind::refreshMatrix(EffectScene* src) {
+void CLytBind::refreshMatrix(EffectNode* src) {
     ml::CVec3 translation(mMtx.m[0][3], mMtx.m[1][3], mMtx.m[2][3]);
 
     mMtx = ml::CMat34::identity;
@@ -163,7 +163,7 @@ void CLytBind::refreshMatrix(EffectScene* src) {
 }
 
 // Rebuild the translation from the bound source.
-void CLytBind::refreshTrans(EffectScene* src) {
+void CLytBind::refreshTrans(EffectNode* src) {
     ml::CVec3 pos = getTrans();
 
     u32 mt = mType;

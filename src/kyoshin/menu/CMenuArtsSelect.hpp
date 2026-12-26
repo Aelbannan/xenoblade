@@ -13,7 +13,7 @@ struct CTagProcessor;
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/menu/CArtsSelectState.hpp"
 
-namespace cf { class CfObjectModel; class CfObjectEff; }
+namespace cf { class CfObjectEff; }
 
 // The arts palette of the battle screen: eight arts and the talent slot in the middle.
 class CMenuArtsSelect : public IUIBattle,

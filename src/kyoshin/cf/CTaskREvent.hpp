@@ -4,8 +4,6 @@
 #include "kyoshin/cf/EvtSeq.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
 
-class CScnItemCamera;
-
 #include <types.h>
 
 #include "monolib/work/CTTask.hpp"
@@ -50,7 +48,6 @@ extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, clea
 extern s32 gDimmingCountdown; // frames until the screen may dim
 // Frames until the Wii Remote may sleep.
 extern s32 gAutoSleepCountdown[2];
-#include "kyoshin/cf/CfGameManagerData.hpp"
 // Every event name without its "vs".
 extern const char* sCTaskREventNameSuffixes[];
 // The 32 events of CEventDataTable, without "vs".

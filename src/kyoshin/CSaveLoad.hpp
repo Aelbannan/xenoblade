@@ -3,7 +3,6 @@
 #include <types.h>
 #include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CBaseCur.hpp"
-class CBaseCur;
 #include <nw4r/lyt.h>
 
 #include "kyoshin/CScrollBar.hpp"

@@ -8,9 +8,9 @@
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
-
-class CfObjectManager;
-namespace cf { class CfObjectMove; class CActParamAnimGame; }
+#include "kyoshin/CGimmickGlobal.hpp"
+#include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 // Marker of a gimmick, a point with a name on it; it exists while the player is near. name-guess
 struct CfGimmickMarker {
@@ -22,8 +22,6 @@ struct CfGimmickMarker {
 };
 
 namespace cf {
-
-class CfGameManager;
 
 // Area of a gimmick (0x48).
 struct CfGimmickCollider {
@@ -182,13 +180,6 @@ public:
 };
 
 } // namespace cf
-
-#include "kyoshin/CGimmickGlobal.hpp"
-#include "kyoshin/cf/CfSoundMan.hpp"
-
-
-class CfObjectManager;
-#include "kyoshin/cf/CfObjectManager.hpp"
 
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
 // Marker object the player has touched this frame.

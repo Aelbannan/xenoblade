@@ -11,7 +11,7 @@
 struct CEffectObj;
 struct CResEntry;
 struct CSchedule;
-struct EffectScene;
+struct EffectNode;
 struct EffSrc3;
 struct SchedResData;
 struct ScheduleEntry;
@@ -131,7 +131,7 @@ struct RenderNode {
 u32 SchedNode_AllocPool(u32 mem, s32 count);
 s32 SchedNode_ClaimActivate(const EffSrc3* src);
 void SchedNode_ReleaseHandle(s16 handle);
-EffectScene* SchedNode_FetchByIndex(s32 index);
+EffectNode* SchedNode_FetchByIndex(s32 index);
 u32 SchedNode_CountTotal();
 RenderNode* SchedNode_FetchRenderNode(s32 index);
 

@@ -35,4 +35,3 @@ int removeChainEffects(s32 id, cf::CfObjectActor* actor);
 
 
 cf::CfObjectEff* getObjectEff(cf::CfObject* object);
-class CfObjectManager;

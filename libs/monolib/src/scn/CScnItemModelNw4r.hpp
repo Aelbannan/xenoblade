@@ -11,7 +11,7 @@
 #include "monolib/scn/CScnEnvLgtData.hpp"
 #include "monolib/scn/CMdlDynamics.hpp"
 #include "monolib/scn/CMdlMaterial.hpp"
-#include "libs/monolib/src/scn/IScnPolyShadow.hpp"
+#include "libs/monolib/src/scn/CScnMaruShadowNw4r.hpp"
 #include "libs/monolib/src/scn/CScnEffectActNw4r.hpp"
 #include <monolib/scn/CScn.hpp>
 #include <nw4r/g3d/g3d_calcworld.h>
@@ -23,8 +23,6 @@
 #include <nw4r/g3d/g3d_anmtexsrt.h>
 #include <nw4r/g3d/g3d_anmtexpat.h>
 
-class CScnVirtualLight;
-struct CScnEnvLgtCtrlResList;
 class CMdlLook;
 
 namespace nw4r {
@@ -32,8 +30,6 @@ namespace g3d {
 class ScnObj;
 class ScnGroup;
 class ScnMdlExpand;
-class ResTev;
-struct ResMdlData;
 }
 } // namespace nw4r
 

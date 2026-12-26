@@ -1,7 +1,5 @@
 #pragma once
 
-class CActInput;
-
 #include <types.h>
 #include "kyoshin/cfsys/CfObjectImplBase.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
@@ -11,7 +9,7 @@ class CActInput;
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/scn/IScnItemModelCallback.hpp"
-#include "kyoshin/cf/CfChainPick.hpp"
+#include "kyoshin/cf/CfPartyCommandPick.hpp"
 
 namespace ml { struct CMat34; }
 namespace cf { class CfObjectActor; }

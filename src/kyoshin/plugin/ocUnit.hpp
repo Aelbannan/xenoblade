@@ -1,20 +1,6 @@
 #pragma once
 
-#include <cstring>
-#include "kyoshin/CUIWindowManager.hpp"
-
 #include "monolib/vm/yvm2.h"
-#include "kyoshin/cf/object/CActorParam.hpp"
-#include "kyoshin/cf/object/CObjectParam.hpp"
-#include "kyoshin/cf/object/CfObject.hpp"
-#include "kyoshin/cf/object/CfObjectMove.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/MenuUtil.hpp"
-
-#include "kyoshin/cf/object/CfObjectColl.hpp"
-
-#include "kyoshin/CArtsSelectContainer.hpp"
-#include "kyoshin/plugin/ocBdat.hpp"
 
 void ocUnitRegist();
 

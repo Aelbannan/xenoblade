@@ -2,7 +2,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CArtsParam.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 
 #include <types.h>
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -235,12 +235,12 @@ namespace cf {
     };
 
     struct CtrlObjectParamEntry : CtrlObjectParamEntryHead {
-        CtrlObjectParamEntry() : mParam(&mObjParam, &mStatusTable) {}
+        CtrlObjectParamEntry() : mParam(&mObjParam, &mSkillTable) {}
 
         CActorParam mParam;      // 0x17C
         CObjectParam mObjParam;  // 0x34FC
         // Skill trees and links.
-        CActorParamStatusTable mStatusTable;  // 0x3534
+        CActorParamSkillTable mSkillTable;  // 0x3534
 
         // name-guess: item of an equipment slot. An access without the function changes CItemBlock::compactAllKinds and
         // equipItem.
@@ -248,7 +248,7 @@ namespace cf {
         // name-guess; an access without the function changes CArtsSlots::getSelectedLevel.
         CtrlObjectParamArtsTable* getArtsTable() { return &artsTable; }
         // name-guess (as in CActorParam); an access without the function changes CPassiveSkillLine::updateOwnTree.
-        CActorParamStatusTable* getStatusTable() { return &mStatusTable; }
+        CActorParamSkillTable* getSkillTable() { return &mSkillTable; }
 
         // Resolved bdat resource for an equip slot (equipped row, else the
         // base part row; 0xFFFF = empty).

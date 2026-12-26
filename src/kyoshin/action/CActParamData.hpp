@@ -170,7 +170,6 @@ struct CActParamTrack {
 struct ActParamEventRec;
 struct ActParamStream;
 struct ActParamNameRec;
-struct ActParamEffectRec;
 struct ActParamRequestRec;
 struct ActParamSoundRec;
 struct ActParamCamShakeRec;

@@ -1,7 +1,8 @@
 #include "kyoshin/CBgTex.hpp"
 
-#include "kyoshin/CPresentWin.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/CPresentWin.hpp"
 #include "monolib/device.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/util/MemManager.hpp"

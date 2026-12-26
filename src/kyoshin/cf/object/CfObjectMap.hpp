@@ -14,22 +14,15 @@
 #include "monolib/scn/CWalkerSet.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "kyoshin/cf/CfRes.hpp"
-namespace cf { class IResInfo; }
 class IScnEnvCtl;  // env-light controller interface (libs/monolib/src/scn/IScnEnvCtl.hpp)
 
-class CScn;
 class CScnItemId;
-class CView;
 
 #include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 namespace cf {
     class CfObjectMap;
-}
-
-namespace cf {
-class CfMapEffectManager;
 }
 
 // ---- data symbols

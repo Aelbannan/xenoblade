@@ -27,6 +27,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Hints for the reconstruction of Colony 6: a list of the rows of CL6_hintlist that
 // the current state of the colony has unlocked.
@@ -225,5 +226,3 @@ public:
     /* 0x150 */ CCol6Scene mScene;
     /* 0x1C0 */ u8 pad_1C0[0x80];
 };
-
-#include "kyoshin/cf/CfGameManagerData.hpp"

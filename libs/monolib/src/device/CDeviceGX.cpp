@@ -9,7 +9,6 @@ using namespace ml;
 
 #include <decomp.h>
 #include <revolution/GX.h>
-class CDesktop;
 int CDeviceGX::gxHeapSize = 0x00200000;
 const char* CDeviceGX::sGpCostName = "GPCost";
 

@@ -1,6 +1,24 @@
 // The character model of the equipment screens.
 
+#include "kyoshin/ResToken.hpp"
+#include <stdio.h>
+#include "kyoshin/CPartyMemBudget.hpp"
+#include "monolib/core/CSchedule.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
+#include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
+#include "monolib/scn/CScnItemCamera.hpp"
+#include "kyoshin/action/CActParamAnim.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "libs/monolib/src/scn/CScnItemAnim.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/cf/CfRes.hpp"
+#include "kyoshin/cf/IActParamEvent.hpp"
 #include "kyoshin/menu/parts/CModelDispEquip.hpp"
+#include <cstdlib>
+#include "kyoshin/cf/CMcaFile.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/work/CEventFile.hpp"
 
@@ -8,7 +26,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 // Default camera eye and target of the display.
 static ml::CVec3 equipCameraPos(0.0f, 1.5f, 5.0f);

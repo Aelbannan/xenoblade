@@ -81,7 +81,7 @@ enum QuestState {
     QUEST_STATE_FINISHED_B = 0xFF
 };
 
-// Groups for getFlagInRange (CFlagBuffer.hpp): the first flag and how many there are.
+// Groups for getFlagInRange (CQuestData.hpp): the first flag and how many there are.
 enum GameFlagRange {
     FLAG_RANGE_SCENARIO = FLAG_SCENARIO << 16 | 1,
     FLAG_RANGE_POPULAR = FLAG_POPULAR << 16 | 7,

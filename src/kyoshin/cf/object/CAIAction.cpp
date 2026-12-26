@@ -3,10 +3,9 @@
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
-#include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
@@ -21,9 +20,8 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
 #include <cstring>
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "monolib/scn/ScnColi.hpp"
@@ -606,9 +604,9 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             int cut = 0;
             if (mOwner->isStatusActive(cf::BATTLE_STATUS_SPIKE_CUT))
                 cut = mOwner->findStatusEntry(cf::BATTLE_STATUS_SPIKE_CUT)->mValue;
-            if (mOwner->getStatusTable() != nullptr) {
+            if (mOwner->getSkillTable() != nullptr) {
                 s32 val;
-                if (mOwner->getStatusTable()->GetSum(cf::SKILL_SPIKE_DAMAGE_CUT, &val))
+                if (mOwner->getSkillTable()->GetSum(cf::SKILL_SPIKE_DAMAGE_CUT, &val))
                     cut += val;
             }
             switch (kinds[i]) {

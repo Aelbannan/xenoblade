@@ -9,6 +9,8 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/MenuUtil.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "kyoshin/CTaskGame.hpp"
 
 // A window with a message.
 class CSystemWindow : public IUIWindow, public IWorkEvent, public IScnRender {
@@ -38,8 +40,3 @@ public:
         SYS_WIN_STATE_CLOSING = 3
     };
 };
-
-#include "monolib/scn/CScn.hpp"
-
-#include "kyoshin/CTaskGame.hpp"
-

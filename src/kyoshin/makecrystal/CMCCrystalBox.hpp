@@ -16,10 +16,11 @@
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-class CBaseCur;
+#include "kyoshin/KyoshinHeap.hpp"
+#include "kyoshin/cf/CItem.hpp"
 class CEventFile;
 
-namespace nw4r { namespace lyt { class AnimTransform; class ArcResourceAccessor; class Layout; class Pane; } }
+namespace nw4r { namespace lyt { class AnimTransform; class ArcResourceAccessor; class Layout; } }
 
 // name-guess: skill id and summed value, used to order the skill list of the placed
 // crystals.
@@ -305,7 +306,3 @@ public:
 };
 
 extern BdatHeader* gpCrystalBoxSkillBdat;
-
-
-#include "kyoshin/KyoshinHeap.hpp"
-#include "kyoshin/cf/CItem.hpp"

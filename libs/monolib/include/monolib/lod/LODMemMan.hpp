@@ -8,8 +8,6 @@
 
 class CEventFile;
 class CFileHandle;
-class CScn;
-class CLight;
 
 // name-guess (all records of this header and their members).
 
@@ -307,9 +305,7 @@ struct LODPoolBlock {
 
 namespace nw4r {
 namespace g3d {
-class ResFile;
 class ResTexPlttInfo;
-class ScnProc;
 }
 }
 
@@ -362,7 +358,6 @@ public:
                                nw4r::g3d::ResTexPlttInfo** texPlttInfos);
     void setupPool(int elemCount, int typeCount, int fileSize);
 
-    static void drawTranslucentProc(nw4r::g3d::ScnProc* proc, bool opa);
     static void freeBlock(LODMemMan* memMan, LODBlockHeader* data);
     static void freePoolBlock(LODPoolBlock* list, LODBlockHeader* data);
     static LODBlockHeader* allocatePoolBlock(LODPoolBlock* list, u32 size, int id);

@@ -307,7 +307,7 @@ struct CfNandEntryHead {
 struct CfNandWorkEntry {
     CfNandEntryHead head;                   // 0x000
     cf::CActorStats battleParams; // 0x17C
-    CPcKizunaCompact kizuna;                // 0x1F4
+    CActorSkillSave kizuna;                // 0x1F4
     u32 mUsedExp;                               // 0x2A0: CActorParam +0x1600
     u32 mExp;                               // 0x2A4: CActorParam +0x1604
     u32 mAp;                               // 0x2A8: CActorParam +0x1608

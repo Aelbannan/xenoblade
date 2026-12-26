@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/cf/CVisionSub.hpp"
+#include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/realtimeevt/CREvtEffect.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/IResInfo.hpp"

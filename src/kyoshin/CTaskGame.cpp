@@ -19,7 +19,7 @@
 #include "kyoshin/menu/MenuSnd.hpp"
 #include "kyoshin/cf/CTaskGameCf.hpp"
 #include "kyoshin/CTaskGameEvt.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadTask.hpp"
 #include "kyoshin/CGame.hpp"

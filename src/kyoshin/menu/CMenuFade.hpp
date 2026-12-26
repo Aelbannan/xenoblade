@@ -8,6 +8,7 @@
 #include <nw4r/lyt.h>
 
 #include "monolib/scn/IScnRender.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // The screen fades to a colour and back. "Fade in" below is that of the coloured layer, for which the screen goes.
 class CMenuFade : public IUICf, public IWorkEvent, public IScnRender {
@@ -61,5 +62,3 @@ public:
     u8 pad95[3];                                // 0x95-0x97
     s32 mColor;                                 // 0x98 a Color
 };
-
-#include "kyoshin/cf/CfGameManagerData.hpp"

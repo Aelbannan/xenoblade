@@ -7,12 +7,6 @@
 struct BdatHeader;
 struct CfHikariItemRecord;
 
-namespace cf { class CActorState; }
-
-// Battle-status word probe: tests the actor's status flags against `id`
-// (raw bitmask window outside [0x800,0x807], per-category dispatch inside).
-// `flags` points at the actor's u32 flag word.
-bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id);
 
 // An item on the map.
 struct CfMapItem {

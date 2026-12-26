@@ -8,15 +8,13 @@
 #include "monolib/scn/CLight.hpp"
 #include "monolib/util/CFlag.hpp"
 #include "monolib/scn/ScnColi.hpp"
-#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
+#include "libs/monolib/src/scn/LightDraw.hpp"
 #include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "libs/monolib/src/scn/CScnBlend.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 #include "libs/monolib/src/scn/IScnEnvCtl.hpp"
 
 class CScnBloomBase;
-class CScnVirtualLight;
-class CScnCameraMan;
 class CLightEnv;
 class CScnEnvLgtData;
 namespace nw4r { namespace g3d { class ScnRoot; } }

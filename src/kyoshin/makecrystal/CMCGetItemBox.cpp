@@ -20,8 +20,6 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
-namespace nw4r { namespace lyt { class AnimTransform; } }
-
 #include "kyoshin/CTagProcessor.hpp"
 
 BdatHeader* sItemMesATable = nullptr;

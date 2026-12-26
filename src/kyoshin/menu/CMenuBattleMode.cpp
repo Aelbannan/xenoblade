@@ -7,7 +7,6 @@
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CVisionSub.hpp"
 #include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScn.hpp"

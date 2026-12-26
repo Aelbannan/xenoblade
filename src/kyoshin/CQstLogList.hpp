@@ -16,8 +16,6 @@
 #include "kyoshin/QstData.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-namespace nw4r { namespace math { struct VEC3; } }
-
 // One row of the quest log's sort menu.
 struct CQstLogListEntry {
     CQstLogListEntry(s8 filter = -1, u8 sortKind = 0, const char* text = nullptr);

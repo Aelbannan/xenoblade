@@ -2,7 +2,6 @@
 #include "monolib/core/CView.hpp"
 #include "monolib/core/CDesktop.hpp"
 #include "monolib/core/CProc.hpp"
-#include "monolib/core/CDesktop.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/device/CGXCache.hpp"
 #include "monolib/device/CDevice.hpp"

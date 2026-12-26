@@ -1,5 +1,5 @@
 #pragma once
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 
 struct CTagProcessor;
@@ -15,10 +15,12 @@ struct CTagProcessor;
 #include "kyoshin/CNumSelect.hpp"
 #include "kyoshin/CItemBoxGridSubMenu.hpp"
 #include "kyoshin/CExchangeWin.hpp"
-#include "kyoshin/CPresentWinClass.hpp"
+#include "kyoshin/CPresentWin.hpp"
 #include "kyoshin/CSysWin.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CColorS10.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/CErrMes.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 class CFileHandle;
 class CEventFile;
 namespace nw4r { namespace lyt {
@@ -362,7 +364,3 @@ public:
     };
 };
 
-namespace cf { class CfObjectMove; class CfObjectPc; }
-#include "kyoshin/CErrMes.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
-#include "kyoshin/KyoshinHeap.hpp"

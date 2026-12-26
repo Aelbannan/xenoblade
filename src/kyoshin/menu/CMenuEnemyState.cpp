@@ -7,7 +7,7 @@
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CVision.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CColorS10.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
@@ -18,8 +18,6 @@
 
 #include "monolib/scn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
-#include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
-#include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceVI.hpp"

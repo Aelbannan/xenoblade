@@ -6,7 +6,7 @@
 #include "kyoshin/CBgTex.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/CProcess.hpp"
-#include "kyoshin/makecrystal/CMakeCrystalWinClass.hpp"
+#include "kyoshin/makecrystal/CMakeCrystalWin.hpp"
 
 class CScn;
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 
 #include "kyoshin/CUIBattleManager.hpp"
@@ -76,7 +76,7 @@ struct CMenuBattlePlayerStateSlot {
         mTensionMaxLowLoopAnim = nullptr;
         mTensionMaxLowOutAnim = nullptr;
         mCharaId = 0;
-        mActorStatusTable = nullptr;
+        mSkillTable = nullptr;
         mLevel = 0;
         mHp = 0;
         mMaxHp = 0;
@@ -138,7 +138,7 @@ struct CMenuBattlePlayerStateSlot {
     // +0x74 rewards
     CMenuBattleRewardQueue mRewards;
     u8 mCharaId; // +0x204: character of the member
-    cf::CActorParamStatusTable* mActorStatusTable; // +0x208: actor status table (getStatusTable)
+    cf::CActorParamSkillTable* mSkillTable; // +0x208: skills of the actor (getSkillTable)
     u32 mLevel; // +0x20C
     u32 mHp; // +0x210: current HP
     u32 mMaxHp; // +0x214: current max HP

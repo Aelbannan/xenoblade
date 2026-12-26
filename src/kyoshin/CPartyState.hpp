@@ -10,6 +10,7 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include <stdio.h>
 
 // +0x34: the cursor ("curs22"), defined in CCur.cpp.
 
@@ -93,7 +94,4 @@ struct CPartyStateFiveFloats {
 
 
 
-#include <stdio.h>
-
 // Character-data lookup.
-

@@ -4,12 +4,11 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 
 
-#include "kyoshin/cf/CVisionSub.hpp"
+#include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 #include "kyoshin/cf/CfGameFlag.hpp"
 
 

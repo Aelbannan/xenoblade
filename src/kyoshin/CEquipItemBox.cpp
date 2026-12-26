@@ -1,9 +1,9 @@
 #include <stdio.h>
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/cf/CItemImpl.hpp"
@@ -142,7 +142,7 @@ void CEquipItemGrid::rebuild(u8 kind, u8 pcId, u8 pieceKind) {
                     // Heavy and medium armor need their equip skill.
                     BdatHeader* armors = ::cf::CfBdat::spItmEquipListFileData;
                     u8 armType = BdatGetU8Direct(armors, "arm_type", BdatGetItemId(obj->mWord.mId));
-                    cf::CActorParamStatusTable* status = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mStatusTable;
+                    cf::CActorParamSkillTable* status = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable;
                     if (armType == ARM_TYPE_HEAVY) {
                         if (!status->TestBit(cf::SKILL_WEARS_HEAVY_ARMOUR)) cell->mEquipable = 0;
                     } else if (armType == ARM_TYPE_MEDIUM) {

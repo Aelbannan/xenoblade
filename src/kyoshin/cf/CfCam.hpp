@@ -17,8 +17,6 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
 
-class CScn;
-
 // Tuning tables and shared camera state, defined in CfCam.cpp. The names are descriptive guesses.
 extern float cfCamYawSpeeds[5];
 extern float cfCamPitchSpeeds[5];

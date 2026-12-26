@@ -33,7 +33,7 @@ FLIP_READY_UNITS = [
     "main/kyoshin/cf/CTaskREvtSequence",
     "main/kyoshin/cf/CfResBuffer",
     "main/kyoshin/COccCulling",
-    "main/kyoshin/CtrlWork",
+    "main/kyoshin/CMapSounds",
     "main/kyoshin/CPartyStateWin",
     "main/kyoshin/CEquipChange",
     "main/kyoshin/CItemBoxGridSubMenu",

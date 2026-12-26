@@ -9,9 +9,7 @@ struct ActParamStream;
 
 namespace nw4r {
 namespace g3d {
-struct ResMdlData;  // forward decl (full type in nw4r/g3d/res/g3d_resmdl.h)
 struct ResFileData;
-class ScnMdlSimple; // owner of the world-matrix array at +0xEC
 }
 }
 

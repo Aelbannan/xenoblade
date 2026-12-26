@@ -10,7 +10,7 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/CArtsSelectContainer.hpp"
+#include "kyoshin/CScriptObjectTable.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/plugin/pluginCfs.hpp"
 #include "kyoshin/plugin/pluginArgs.hpp"

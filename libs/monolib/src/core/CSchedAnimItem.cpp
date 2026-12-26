@@ -5,7 +5,7 @@
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/core/CScheduleItem.hpp"
 #include "monolib/effect/CEffectObj.hpp"
-#include "monolib/effect/EffectScene.hpp"
+#include "monolib/effect/EffectNode.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 #include "monolib/core/CEffectPool.hpp"
 #include "monolib/scn/CScn.hpp"

@@ -3,8 +3,9 @@
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CColorS10.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -23,7 +24,7 @@
 #include <nw4r/math.h>
 #include <revolution/GX.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -498,7 +499,7 @@ void CMenuBattlePlayerState::Move() {
             }
 
             slot->mCharaId = static_cast<u8>(actor->mDataIndex);
-            slot->mActorStatusTable = actor->getStatusTable();
+            slot->mSkillTable = actor->getSkillTable();
 
             {
                 u32 level = actor->getLevel();
@@ -777,9 +778,9 @@ void CMenuBattlePlayerState::refreshHpText(CMenuBattlePlayerStateSlot* slot) {
 // The gauge of the chosen passive skill row: its points against the cost of the next skill.
 void CMenuBattlePlayerState::updateSkillGauge(CMenuBattlePlayerStateSlot* slot) {
     u32 cost = 0;
-    u8 row = slot->mActorStatusTable->mActiveSlot;
+    u8 row = slot->mSkillTable->mActiveSlot;
     for (u8 i = 1; i < 6; i++) {
-        if (slot->mActorStatusTable->slots[row].entries[i].word == 0) {
+        if (slot->mSkillTable->slots[row].entries[i].word == 0) {
             if (slot->mCharaId <= 8) {
                 u8 id = row * 5 + i + (slot->mCharaId - 1) * 25;
                 cost = static_cast<u8>(BdatGetU8ByTableKey("BTL_PSVskill", "point_PP", id));
@@ -789,7 +790,7 @@ void CMenuBattlePlayerState::updateSkillGauge(CMenuBattlePlayerStateSlot* slot) 
         }
     }
 
-    f32 points = slot->mActorStatusTable->mRowSp[row];
+    f32 points = slot->mSkillTable->mRowSp[row];
     f32 needed = cost;
     bool valid = points && needed;
     f32 ratio = valid ? points / needed : 0.0f;

@@ -185,4 +185,3 @@ extern u16 gSoundSlotIdCounter;
 extern u8 gSoundIsPositionalOff;
 
 
-class CScn;

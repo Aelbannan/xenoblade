@@ -129,3 +129,7 @@ namespace cf{
         }
     };
 }
+
+// Both are empty; CBattleManager calls them. name-guess
+void suddenCommuStubUpdate(u32* state);
+void suddenCommuStubHit(u32* state, cf::CfObjectActor* actor);

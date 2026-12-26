@@ -13,6 +13,7 @@
 
 #include "types.h"
 #include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/cf/CfMapObjList.hpp"
 
 // One of the two sets of conditions of step 2 (columns r1_.. and r2_..); 0 means no condition.
 struct CfGimmickObjectCond {
@@ -260,5 +261,3 @@ public:
 };
 
 } // namespace cf
-
-#include "kyoshin/cf/CfMapObjList.hpp"

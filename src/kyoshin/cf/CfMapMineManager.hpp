@@ -5,7 +5,7 @@
 
 #include <types.h>
 #include <string.h>
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
@@ -21,15 +21,12 @@
 
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CUICfManager.hpp"
-class CScn;
 #include "monolib/util/MemManager.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CfMapObjList.hpp"
 #include "kyoshin/cf/CItem.hpp"
-class CfObjectManager;
-struct CfSpawnRecord;
 
 // The name of a mined crystal, announced a little later.
 struct MineMsg {

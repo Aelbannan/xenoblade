@@ -1,14 +1,17 @@
 #pragma once
 
-namespace cf { class CfObjectMove; class CfObjectActor; }
 #include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/CamShake.hpp" // CamShakeParams
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-namespace cf { class CActParamAnimGame; }
-
 #include "kyoshin/action/CActParamData.hpp"
+#include "kyoshin/cf/CfMapItemManager.hpp"
+#include <string.h>
+#include "kyoshin/cf/CtrlMoveBase.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/IActParamEvent.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // Action event that starts an effect (CfObjectImplMove::onEffect).
 struct ActParamEffectRec {
@@ -21,9 +24,6 @@ struct ActParamEffectRec {
     u8 mCount;                    // 0x0f frame step of the effect, 0 = as it is
 };
 
-#include "kyoshin/cf/CfMapItemManager.hpp"
-
-
 // Action event that shakes the camera (CfObjectImplMove::onCamShake).
 struct ActParamCamShakeRec {
     ActParamRecHead mHead;
@@ -32,10 +32,6 @@ struct ActParamCamShakeRec {
     CamShakeParams shake;         // 0x0c shake next to the camera
     f32 mRange;                   // 0x40 0 = by the size of the model
 };
-
-#include <string.h>
-#include "kyoshin/cf/CtrlMoveBase.hpp"
-#include "kyoshin/cf/object/CBattleState.hpp"
 
 // Action event that plays a sound (CfObjectImplMove::onSound).
 struct ActParamSoundRec {
@@ -48,6 +44,3 @@ struct ActParamSoundRec {
     u16 range;                    // 0x10 (0 = default 30)
     char boneName[1];             // 0x12 (NUL-terminated)
 };
-
-#include "kyoshin/cf/IActParamEvent.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"

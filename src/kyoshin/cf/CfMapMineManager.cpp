@@ -14,7 +14,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 
 #include <types.h>
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include <decomp.h>
 #include <string.h>
 #include <math.h>
@@ -176,13 +176,13 @@ int CfMapMineManager::MakeCrystal(MinePoint* pt, CItemData* item, u8* isGood) {
     BdatValue rankType = getBdatStringColumnValue(table, "rank_type_up", kindRow);
     u32 rank = rankType.b;
 
-    cf::CActorParamStatusTable* status;
+    cf::CActorParamSkillTable* status;
     int* id;
     int bonus = 0;
     id = cf::CtrlObjectParamWork::getSlots()->ids.all;
     for (int i = 0; i < 9; i++, id++) {
         if (1 <= *id && *id <= 8) {
-            status = &cf::CtrlObjectParamWork::getCharEntry((u16)*id)->mStatusTable;
+            status = &cf::CtrlObjectParamWork::getCharEntry((u16)*id)->mSkillTable;
             if (status != nullptr && status->TestBit(SKILL_MINE_CHANCE_UP)) {
                 bonus += status->SumValues(SKILL_MINE_CHANCE_UP);
             }

@@ -5,7 +5,8 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include <nw4r/snd/snd_BasicSound.h>
-class CScnItemModel; // fwd; real owner of parent+0x98 model (hot header)
+#include "kyoshin/cf/IResInfo.hpp"  // ResInfoEntry, ResInfoEntry::findEntryById
+#include "kyoshin/cf/CMcaFile.hpp"
 
 namespace cf {
 
@@ -44,11 +45,4 @@ public:
 };
 
 } // namespace cf
-
-#include "kyoshin/cf/IResInfo.hpp"  // ResInfoEntry, ResInfoEntry::findEntryById
-
-namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
-#include "kyoshin/cf/CMcaFile.hpp"
-class CScn;
-#include "kyoshin/cf/CfSoundMan.hpp"
 

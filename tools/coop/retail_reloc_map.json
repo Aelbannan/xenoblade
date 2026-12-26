@@ -2413,7 +2413,7 @@
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_8066B078",
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       }
     },
@@ -2426,7 +2426,7 @@
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_8066B074",
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       }
     },
@@ -2439,7 +2439,7 @@
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_8066B070",
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       }
     },
@@ -2504,7 +2504,7 @@
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_8066B060",
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       }
     },
@@ -2517,7 +2517,7 @@
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_8066B058",
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       }
     },
@@ -2530,7 +2530,7 @@
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_8066B05C",
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       }
     },
@@ -2569,7 +2569,7 @@
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_8066B07C",
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       }
     },
@@ -2608,7 +2608,7 @@
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_8066B080",
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       }
     },
@@ -26923,7 +26923,7 @@
         "retail_symbol": "lbl_eu_806688B0",
         "scoped": true,
         "units": [
-          "main/kyoshin/CPcKizunaChart"
+          "main/kyoshin/cf/object/CActorParamSkillSlots"
         ]
       }
     },
@@ -26937,7 +26937,7 @@
         "retail_symbol": "lbl_eu_8050DB18",
         "scoped": true,
         "units": [
-          "main/kyoshin/CPcKizunaChart"
+          "main/kyoshin/cf/object/CActorParamSkillSlots"
         ]
       }
     },
@@ -35426,7 +35426,7 @@
         "retail_symbol": "@20617",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35440,7 +35440,7 @@
         "retail_symbol": "@20614",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35454,7 +35454,7 @@
         "retail_symbol": "@20616",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35468,7 +35468,7 @@
         "retail_symbol": "@20662",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35482,7 +35482,7 @@
         "retail_symbol": "@20892",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35496,7 +35496,7 @@
         "retail_symbol": "@21442",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35510,7 +35510,7 @@
         "retail_symbol": "@21019",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35524,7 +35524,7 @@
         "retail_symbol": "@21145",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35538,7 +35538,7 @@
         "retail_symbol": "@21498",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35552,7 +35552,7 @@
         "retail_symbol": "@21499",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35566,7 +35566,7 @@
         "retail_symbol": "@21500",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35580,7 +35580,7 @@
         "retail_symbol": "@21501",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35594,7 +35594,7 @@
         "retail_symbol": "@21502",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35608,7 +35608,7 @@
         "retail_symbol": "@21503",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35622,7 +35622,7 @@
         "retail_symbol": "@21504",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35636,7 +35636,7 @@
         "retail_symbol": "@21505",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -35650,7 +35650,7 @@
         "retail_symbol": "@20613",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfCamEvent_1"
+          "main/kyoshin/cf/CfCamEventManager"
         ]
       }
     },
@@ -37285,7 +37285,7 @@
         "retail_symbol": "lbl_eu_80666EB8",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfObjectEnumList"
+          "main/kyoshin/cf/CfObjEnumList"
         ]
       }
     },
@@ -37299,7 +37299,7 @@
         "retail_symbol": "lbl_eu_80666EBC",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfObjectEnumList"
+          "main/kyoshin/cf/CfObjEnumList"
         ]
       }
     },
@@ -37313,7 +37313,7 @@
         "retail_symbol": "lbl_eu_80666ED8",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfObjectEnumList"
+          "main/kyoshin/cf/CfObjEnumList"
         ]
       }
     },
@@ -37327,7 +37327,7 @@
         "retail_symbol": "@STRING@FSqrt__Q24nw4r4mathFf@0",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/CfObjectEnumList"
+          "main/kyoshin/cf/CfObjEnumList"
         ]
       }
     },
@@ -39754,7 +39754,7 @@
         "retail_symbol": "lbl_eu_80668A90",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/chain/CChainTimer"
+          "main/kyoshin/cf/chain/CVisionTell"
         ]
       }
     },
@@ -39768,7 +39768,7 @@
         "retail_symbol": "lbl_eu_80668A94",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/chain/CChainTimer"
+          "main/kyoshin/cf/chain/CVisionTell"
         ]
       }
     },
@@ -39782,7 +39782,7 @@
         "retail_symbol": "lbl_eu_80668A98",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/chain/CChainTimer"
+          "main/kyoshin/cf/chain/CVisionTell"
         ]
       }
     },
@@ -39796,7 +39796,7 @@
         "retail_symbol": "lbl_eu_80668AA0",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/chain/CChainTimer"
+          "main/kyoshin/cf/chain/CVisionTell"
         ]
       }
     },
@@ -39810,7 +39810,7 @@
         "retail_symbol": "lbl_eu_80668AA8",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/chain/CChainTimer"
+          "main/kyoshin/cf/chain/CVisionTell"
         ]
       }
     },
@@ -39824,7 +39824,7 @@
         "retail_symbol": "lbl_eu_80668AB0",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/chain/CChainTimer"
+          "main/kyoshin/cf/chain/CVisionTell"
         ]
       }
     },
@@ -39838,7 +39838,7 @@
         "retail_symbol": "lbl_eu_80668AB8",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/chain/CChainTimer"
+          "main/kyoshin/cf/chain/CVisionTell"
         ]
       }
     },
@@ -39852,7 +39852,7 @@
         "retail_symbol": "lbl_eu_80668AC0",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/chain/CChainTimer"
+          "main/kyoshin/cf/chain/CVisionTell"
         ]
       }
     },
@@ -39866,7 +39866,7 @@
         "retail_symbol": "lbl_eu_80668AC4",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/chain/CChainTimer"
+          "main/kyoshin/cf/chain/CVisionTell"
         ]
       }
     },
@@ -39880,7 +39880,7 @@
         "retail_symbol": "lbl_eu_80668AC8",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/chain/CChainTimer"
+          "main/kyoshin/cf/chain/CVisionTell"
         ]
       }
     },
@@ -45329,7 +45329,7 @@
         "retail_symbol": "visionCallbackMarkSlotFFFFSecond",
         "scoped": true,
         "units": [
-          "main/kyoshin/CtrlWork"
+          "main/kyoshin/CMapSounds"
         ]
       },
       "R_PPC_ADDR16_LO": {
@@ -45341,7 +45341,7 @@
         "retail_symbol": "visionCallbackMarkSlotFFFFSecond",
         "scoped": true,
         "units": [
-          "main/kyoshin/CtrlWork"
+          "main/kyoshin/CMapSounds"
         ]
       }
     },
@@ -45411,7 +45411,7 @@
         "retail_symbol": "lbl_eu_806688C8",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/object/CActorParamStatusTable"
+          "main/kyoshin/cf/object/CActorParamSkillTable"
         ]
       }
     },
@@ -45425,7 +45425,7 @@
         "retail_symbol": "lbl_eu_806688D0",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/object/CActorParamStatusTable"
+          "main/kyoshin/cf/object/CActorParamSkillTable"
         ]
       }
     },
@@ -45439,7 +45439,7 @@
         "retail_symbol": "lbl_eu_806688D4",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/object/CActorParamStatusTable"
+          "main/kyoshin/cf/object/CActorParamSkillTable"
         ]
       }
     },
@@ -45453,7 +45453,7 @@
         "retail_symbol": "lbl_eu_806688D8",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/object/CActorParamStatusTable"
+          "main/kyoshin/cf/object/CActorParamSkillTable"
         ]
       }
     },
@@ -45467,7 +45467,7 @@
         "retail_symbol": "lbl_eu_806688DC",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/object/CActorParamStatusTable"
+          "main/kyoshin/cf/object/CActorParamSkillTable"
         ]
       }
     },
@@ -45481,7 +45481,7 @@
         "retail_symbol": "lbl_eu_806688E0",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/object/CActorParamStatusTable"
+          "main/kyoshin/cf/object/CActorParamSkillTable"
         ]
       }
     },
@@ -45495,7 +45495,7 @@
         "retail_symbol": "lbl_eu_806688E8",
         "scoped": true,
         "units": [
-          "main/kyoshin/cf/object/CActorParamStatusTable"
+          "main/kyoshin/cf/object/CActorParamSkillTable"
         ]
       }
     },
@@ -45657,7 +45657,7 @@
         "retail_symbol": "@3893",
         "scoped": true,
         "units": [
-          "main/kyoshin/BattleGaugeTierVoiceGate"
+          "main/kyoshin/cf/voice/cvsys/TpVoice"
         ]
       }
     },
@@ -45671,7 +45671,7 @@
         "retail_symbol": "@3894",
         "scoped": true,
         "units": [
-          "main/kyoshin/BattleGaugeTierVoiceGate"
+          "main/kyoshin/cf/voice/cvsys/TpVoice"
         ]
       }
     },
@@ -50815,7 +50815,7 @@
         "retail_symbol": "lbl_eu_8066AEA8",
         "scoped": true,
         "units": [
-          "main/monolib/src/coli/CColiProc"
+          "main/monolib/src/coli/CColiWork"
         ]
       }
     },
@@ -52260,7 +52260,7 @@
         "retail_symbol": "lbl_eu_8066B4B0",
         "scoped": true,
         "units": [
-          "main/monolib/src/core/GradBands"
+          "main/monolib/src/core/ViewBands"
         ]
       }
     },
@@ -52279,7 +52279,7 @@
         "retail_symbol": "lbl_eu_8066B448",
         "scoped": true,
         "units": [
-          "main/monolib/src/core/GradBands"
+          "main/monolib/src/core/ViewBands"
         ]
       }
     },
@@ -52298,7 +52298,7 @@
         "retail_symbol": "lbl_eu_8066B4B8",
         "scoped": true,
         "units": [
-          "main/monolib/src/core/GradBands"
+          "main/monolib/src/core/ViewBands"
         ]
       }
     },
@@ -52312,7 +52312,7 @@
         "retail_symbol": "lbl_eu_8066B4A0",
         "scoped": true,
         "units": [
-          "main/monolib/src/core/GradBands"
+          "main/monolib/src/core/ViewBands"
         ]
       }
     },
@@ -52326,7 +52326,7 @@
         "retail_symbol": "lbl_eu_8066B444",
         "scoped": true,
         "units": [
-          "main/monolib/src/core/GradBands"
+          "main/monolib/src/core/ViewBands"
         ]
       }
     },
@@ -53052,7 +53052,7 @@
         "retail_symbol": "lbl_eu_8066B0FC",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53066,7 +53066,7 @@
         "retail_symbol": "lbl_eu_8066B100",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53080,7 +53080,7 @@
         "retail_symbol": "lbl_eu_8066B104",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53094,7 +53094,7 @@
         "retail_symbol": "lbl_eu_8066B108",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53108,7 +53108,7 @@
         "retail_symbol": "lbl_eu_8066B10C",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53122,7 +53122,7 @@
         "retail_symbol": "lbl_eu_8066B110",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53136,7 +53136,7 @@
         "retail_symbol": "jumptable_eu_8056FC10",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       },
       "R_PPC_ADDR16_LO": {
@@ -53148,7 +53148,7 @@
         "retail_symbol": "jumptable_eu_8056FC10",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53162,7 +53162,7 @@
         "retail_symbol": "lbl_eu_8066B114",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53176,7 +53176,7 @@
         "retail_symbol": "lbl_eu_8066B118",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53190,7 +53190,7 @@
         "retail_symbol": "lbl_eu_8066B11C",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53204,7 +53204,7 @@
         "retail_symbol": "lbl_eu_8066B120",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53218,7 +53218,7 @@
         "retail_symbol": "lbl_eu_8066B128",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53232,7 +53232,7 @@
         "retail_symbol": "lbl_eu_8066B12C",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53246,7 +53246,7 @@
         "retail_symbol": "lbl_eu_8066B130",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53260,7 +53260,7 @@
         "retail_symbol": "lbl_eu_8066B134",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53274,7 +53274,7 @@
         "retail_symbol": "@8860",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53288,7 +53288,7 @@
         "retail_symbol": "lbl_eu_8066B124",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53302,7 +53302,7 @@
         "retail_symbol": "lbl_eu_8066B0D8",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53316,7 +53316,7 @@
         "retail_symbol": "lbl_eu_8066B0DC",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53330,7 +53330,7 @@
         "retail_symbol": "lbl_eu_8066B0E0",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53344,7 +53344,7 @@
         "retail_symbol": "lbl_eu_8066B0E4",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53358,7 +53358,7 @@
         "retail_symbol": "lbl_eu_8066B0E8",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53372,7 +53372,7 @@
         "retail_symbol": "lbl_eu_8066B0F0",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53386,7 +53386,7 @@
         "retail_symbol": "lbl_eu_8066B0F8",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectScene"
+          "main/monolib/src/effect/EffectNode"
         ]
       }
     },
@@ -53400,7 +53400,7 @@
         "retail_symbol": "@9349",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectNode"
+          "main/monolib/src/effect/EffectNodeList"
         ]
       }
     },
@@ -53414,7 +53414,7 @@
         "retail_symbol": "lbl_eu_8066B144",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectNode"
+          "main/monolib/src/effect/EffectNodeList"
         ]
       }
     },
@@ -53428,7 +53428,7 @@
         "retail_symbol": "lbl_eu_8066B148",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectNode"
+          "main/monolib/src/effect/EffectNodeList"
         ]
       }
     },
@@ -53442,7 +53442,7 @@
         "retail_symbol": "@9547",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectNode"
+          "main/monolib/src/effect/EffectNodeList"
         ]
       }
     },
@@ -53456,7 +53456,7 @@
         "retail_symbol": "@8165",
         "scoped": true,
         "units": [
-          "main/monolib/src/effect/EffectNode"
+          "main/monolib/src/effect/EffectNodeList"
         ]
       }
     },
@@ -53966,7 +53966,7 @@
         "retail_symbol": "lbl_eu_8066A5C4",
         "scoped": true,
         "units": [
-          "main/monolib/src/lod/CLODCacheManagerS"
+          "main/monolib/src/lod/LODCurve"
         ]
       }
     },
@@ -53980,7 +53980,7 @@
         "retail_symbol": "lbl_eu_8066A5C8",
         "scoped": true,
         "units": [
-          "main/monolib/src/lod/CLODCacheManagerS"
+          "main/monolib/src/lod/LODCurve"
         ]
       }
     },
@@ -53994,7 +53994,7 @@
         "retail_symbol": "lbl_eu_8066A5D0",
         "scoped": true,
         "units": [
-          "main/monolib/src/lod/CLODCacheManagerS"
+          "main/monolib/src/lod/LODCurve"
         ]
       }
     },
@@ -56361,7 +56361,7 @@
         "retail_symbol": "sLgtWorkBlobSetters",
         "scoped": true,
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       },
       "R_PPC_ADDR16_LO": {
@@ -56373,7 +56373,7 @@
         "retail_symbol": "sLgtWorkBlobSetters",
         "scoped": true,
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       }
     },
@@ -56387,7 +56387,7 @@
         "retail_symbol": "lbl_eu_8056FA68",
         "scoped": true,
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       },
       "R_PPC_ADDR16_LO": {
@@ -56399,7 +56399,7 @@
         "retail_symbol": "lbl_eu_8056FA68",
         "scoped": true,
         "units": [
-          "main/monolib/src/scn/CScnEnvLgtWork"
+          "main/monolib/src/scn/CScnEnvLgtAnim"
         ]
       }
     },
@@ -65082,7 +65082,7 @@
         "retail_addend": 0,
         "retail_symbol": "lbl_eu_806688B8",
         "units": [
-          "main/kyoshin/cf/object/CActorParamStatusTable"
+          "main/kyoshin/cf/object/CActorParamSkillTable"
         ]
       }
     },

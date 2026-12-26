@@ -1,7 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 
 #include <types.h>
 #include "kyoshin/CBaseCur.hpp"
@@ -12,10 +12,13 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include <monolib/work/CEventFile.hpp>
 #include "kyoshin/MenuUtil.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CColorS10.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
+#include "kyoshin/CErrMes.hpp"
+#include "kyoshin/cf/CItem.hpp"
 
 namespace nw4r {
 namespace math {
@@ -276,8 +279,6 @@ struct CEquipItemBoxSlotDef {
 };
 
 
-#include "kyoshin/KyoshinHeap.hpp"
-
 extern CColorS10 equipItemBox_tabLayoutBlack;
 extern CColorS10 equipItemBox_tabLayoutWhite;
 extern CColorS10 equipItemBox_tabOtherBlack;
@@ -304,7 +305,3 @@ extern CColorS10 equipItemBox_fixedGemMarkBlack;
 extern CColorS10 equipItemBox_fixedGemMarkWhite;
 
 
-#include "kyoshin/CErrMes.hpp"
-#include "kyoshin/cf/CItem.hpp"
-
-namespace cf { class CfObject; class CfObjectPc; }

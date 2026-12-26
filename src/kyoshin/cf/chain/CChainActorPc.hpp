@@ -3,6 +3,7 @@
 #include <types.h>
 #include "kyoshin/cf/chain/CChainActor.hpp"
 #include "kyoshin/cf/chain/CChainVoice.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 namespace cf {
 // A party member in a chain attack.
@@ -39,7 +40,5 @@ public:
     CChainEffect mEffect; // 0x74
 };
 }
-
-#include "kyoshin/cf/object/CBattleState.hpp"
 
 void fillChainStock();

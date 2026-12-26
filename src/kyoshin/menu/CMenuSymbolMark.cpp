@@ -19,7 +19,7 @@
 #include <types.h>
 #include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/MenuUtil.hpp"
-#include "kyoshin/CArtsSelectContainer.hpp"
+#include "kyoshin/CScriptObjectTable.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"

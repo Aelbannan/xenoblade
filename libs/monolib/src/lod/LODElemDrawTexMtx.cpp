@@ -4,7 +4,7 @@
 #include <types.h>
 #include <revolution/MTX.h>
 #include <nw4r/math/math_triangular.h>
-#include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
+#include "libs/monolib/src/lod/LODElemDraw.hpp"
 #include "monolib/lod/LODMemMan.hpp"
 
 using namespace LOD;

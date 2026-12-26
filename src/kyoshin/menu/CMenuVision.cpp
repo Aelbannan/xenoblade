@@ -4,7 +4,7 @@
 #include <nw4r/ut/ut_PackedFont.h>
 
 #include "kyoshin/menu/CMenuVision.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CColorS10.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
 #include "kyoshin/CTaskGame.hpp"

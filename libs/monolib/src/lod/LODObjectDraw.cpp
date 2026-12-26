@@ -4,7 +4,7 @@
 #include "monolib/lod/LODMemMan.hpp"
 #include "monolib/lod/LODManager.hpp"
 #include "monolib/lod/LODGXState.hpp"
-#include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
+#include "libs/monolib/src/lod/LODElemDraw.hpp"
 #include "libs/monolib/src/lod/LODObjectDraw.hpp"
 #include "monolib/scn/CScnColiHandle.hpp"
 

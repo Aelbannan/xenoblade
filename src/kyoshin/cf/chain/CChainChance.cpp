@@ -1,6 +1,6 @@
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/chain/CChainActorList.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
@@ -19,8 +19,6 @@ namespace cf { class CfObjectActor; }
 #include <new>
 #include <cstring>
 #include "kyoshin/Award.hpp"
-#include "kyoshin/cf/chain/CChainCombo.hpp"
-#include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
@@ -134,8 +132,8 @@ int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
     u16 base = sTensionChances[objA->getTensionLevel()];
     u16 affinity = cf::CfGameManager::getAffinity(objA->mDataIndex, objB->mDataIndex);
     u16 capped = affinity;
-    u16 bonus = objA->getStatusTable() != nullptr
-                    ? objA->getStatusTable()->SumValues(cf::SKILL_CHAIN_CHANCE_UP)
+    u16 bonus = objA->getSkillTable() != nullptr
+                    ? objA->getSkillTable()->SumValues(cf::SKILL_CHAIN_CHANCE_UP)
                     : 0;
     int step = mIsPerfect ? 20 : 0;
     mIsPerfect = 0;

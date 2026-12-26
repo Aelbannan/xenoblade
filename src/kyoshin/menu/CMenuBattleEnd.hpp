@@ -1,6 +1,14 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/work/CProcess.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
+#include "monolib/scn/IScnRender.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "kyoshin/IUIWindow.hpp"
+#include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -9,14 +17,6 @@ class AnimTransform;
 }
 class CScn;
 class CProcess;
-
-#include "monolib/work/CProcess.hpp"
-#include "monolib/lib/CLayoutRegion.hpp"
-#include "monolib/scn/IScnRender.hpp"
-#include "monolib/work/IWorkEvent.hpp"
-#include "kyoshin/IUIWindow.hpp"
-#include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/MenuUtil.hpp"
 
 // One message that waits.
 struct BattleEndEntry {
@@ -68,5 +68,3 @@ public:
     u8  _padB6[2];
     u32 mNumber;                            // 0xB8
 };
-
-#include "kyoshin/cf/CfGameManagerData.hpp"

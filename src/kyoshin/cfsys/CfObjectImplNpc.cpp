@@ -1,5 +1,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
-#include "kyoshin/cfsys/CfObjectImplNpc.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cfsys/CfObjectImplMove.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"

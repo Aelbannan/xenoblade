@@ -5,10 +5,10 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 #include "kyoshin/cf/CfCamBase.hpp"
 #include <types.h>
-#include "kyoshin/CtrlWork.hpp"
+#include "kyoshin/CMapSounds.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CInfoCf.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "nw4r/g3d/res/g3d_resfile.h"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -45,7 +45,6 @@
 #include "libs/monolib/src/scn/IScnEnvCtl.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/realtimeevt/CREvtLight.hpp"
-#include "nw4r/g3d/res/g3d_resfile.h"
 #include "nw4r/g3d/res/g3d_resdict.h"
 #include "nw4r/g3d/res/g3d_resuser.h"
 #include "nw4r/db/db_assert.h"

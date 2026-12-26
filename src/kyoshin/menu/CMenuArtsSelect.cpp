@@ -16,18 +16,16 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CColorS10.hpp"
 #include "kyoshin/CQuestWindow.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/core/CPadManager.hpp"
-#include "monolib/work/CProcess.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 
-#include "kyoshin/CUIBattleManager.hpp"
 #include <nw4r/math.h>
 #include <types.h>
 
@@ -47,9 +45,8 @@
 #include <stdio.h>
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/CSuddenCommu.hpp"
 
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/menu/CMenuPTGauge.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -70,10 +67,8 @@ static const s16 sModeTextIds[5] = {1, 2, 3, 4, 1};
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
-#include "kyoshin/menu/CMenuPTGauge.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/menu/CMenuSelectShop.hpp"
-#include "kyoshin/CUICfManager.hpp"
 
 CMenuArtsSelect::CMenuArtsSelect(CScn* scn)
     : mScn(scn), mAccessor(nullptr), mSelState(), mBaseLayout(nullptr),

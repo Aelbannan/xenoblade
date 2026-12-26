@@ -260,7 +260,7 @@ u16 CfNandWorkBuf::pack() {
         out->mTension = tension;
         out->mInWater = inWater;
         std::memset(out->tail, 0, sizeof(out->tail));
-        out->kizuna.pack(&src->mStatusTable);
+        out->kizuna.pack(&src->mSkillTable);
     }
 
     // The queued awards go into the tail of entry 0, at an even address.
@@ -648,7 +648,7 @@ int CfNandSaveImage::apply() {
             entry->mParam.setExpAndAp(saved->mUsedExp, saved->mExp, saved->mAp);
             entry->mParam.mTension = saved->mTension;
             gNandInWater = gmSavedInWater = saved->mInWater != 0;
-            saved->kizuna.unpack(&entry->mStatusTable);
+            saved->kizuna.unpack(&entry->mSkillTable);
             entry->refreshCharEntry(0);
         }
         CfNandWorkEntry* first = &work->entry[0];
@@ -774,7 +774,7 @@ int CfNandSaveImage::apply() {
             entry->mParam.setExpAndAp(saved->mUsedExp, saved->mExp, saved->mAp);
             entry->mParam.mTension = saved->mTension;
             gNandInWater = gmSavedInWater = saved->mInWater != 0;
-            saved->kizuna.unpack(&entry->mStatusTable);
+            saved->kizuna.unpack(&entry->mSkillTable);
         }
         CfNandProgressArea* progress = &oldImage->progress;
         setPlayTime(&progress->playTime);

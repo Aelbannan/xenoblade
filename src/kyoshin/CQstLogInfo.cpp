@@ -1,7 +1,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CQstLogInfo.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CTagProcessor.hpp"
 #include "kyoshin/MenuUtil.hpp"

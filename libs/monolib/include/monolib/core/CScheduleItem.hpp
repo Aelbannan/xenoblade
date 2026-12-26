@@ -1,10 +1,8 @@
 #pragma once
 
 #include <types.h>
-#include "monolib/effect/EffectNode.hpp"
+#include "monolib/effect/EffectNodeList.hpp"
 #include "monolib/effect/EffResType.hpp"
-
-struct CEffectObj; // effect object (monolib/effect/CEffectObj.hpp)
 
 struct CSchedule;
 struct ScheduleEntry;

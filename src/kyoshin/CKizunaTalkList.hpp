@@ -12,6 +12,7 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include <revolution/TPL.h>
+#include "kyoshin/CColorS10.hpp"
 
 // A row of the list.
 class TalkListEntry {
@@ -131,8 +132,6 @@ public:
         KIZUNA_TALK_STATE_OUT = 5
     };
 };
-
-#include "kyoshin/CItemBoxGrid_Color.hpp"
 
 extern BdatHeader* sKizunaTalkBdatData;   // CBdat::getFP("JNL_kizunalist")
 extern CColorS10 sKizunaTalkClosedBlack;

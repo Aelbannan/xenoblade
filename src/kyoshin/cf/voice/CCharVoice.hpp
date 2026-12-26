@@ -6,7 +6,6 @@
 #include <nw4r/math/math_types.h>
 
 // Opaque sound-system / scene types referenced through pointers only.
-struct CVoiceSndMgr;        // sound-manager singleton (gmScene)
 
 namespace cf {
 

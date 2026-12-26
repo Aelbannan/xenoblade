@@ -18,7 +18,6 @@
 // The outfits of an event that does not show the equipment (usesFixedOutfits), by character. name-guess
 static const u32 sFixedOutfits[12] = {0, 2, 3, 2, 2, 2, 3, 2, 4};
 
-#include "kyoshin/cf/CTaskREvtSequence.hpp"
 
 // Resource token of a part of a character, see packPcToken.
 static inline u32 packToken(u32 kind, u32 charaId, u32 variant, u32 part) {

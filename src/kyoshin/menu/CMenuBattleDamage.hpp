@@ -10,6 +10,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/MenuUtil.hpp"
 #include <types.h>
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -94,5 +95,3 @@ extern CMenuBattleDamage* spBattleDamageMenu;
 
 // Owner: CBattleState.cpp (bdat "name" column of the buff list).
 const char* getTelopString(int index);
-
-#include "kyoshin/cf/CfGameManagerData.hpp"

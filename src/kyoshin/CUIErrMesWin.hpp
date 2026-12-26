@@ -12,16 +12,13 @@
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include <nw4r/math/math_types.h>
 #include "kyoshin/MenuUtil.hpp"
-
-namespace cf { class CfObjectMove; class CfObjectActor; }
+#include "monolib/scn/CScn.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 class CUIErrMesWin;
 extern CUIErrMesWin* spErrMesWin;  // the open window
 
 class CScn;
-
-#include "monolib/scn/CScn.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // Shows one message of MNU_sysmes until it is confirmed.
 class CUIErrMesWin : public CTTask<CUIErrMesWin>, public IWorkEvent, public IScnRender {

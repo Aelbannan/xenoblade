@@ -11,12 +11,7 @@
 #include <monolib/math/CCol4.hpp>
 #include <revolution/MTX.h>
 
-namespace nw4r { namespace math { struct MTX34; } }
-namespace cf { class CfObject; class CfCamFollow; }
-class CTaskColiManager;
-class CScnItemCamera;
-class CScnItem;
-class CScn;
+namespace cf { class CfObject; }
 
 ml::CVec3 camAddRotated(const ml::CVec3& base, const ml::CVec3& offset, float yaw);
 bool camIsFighting(cf::CfObject* obj);

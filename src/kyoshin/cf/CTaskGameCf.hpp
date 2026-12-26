@@ -5,6 +5,8 @@
 
 #include "monolib/util/FixStr.hpp"
 #include "monolib/work.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 class CTaskGame;
 
@@ -74,11 +76,3 @@ namespace cf{
 
 } //namespace cf
 
-#include "kyoshin/cf/CfGameManagerData.hpp"
-
-class CScnNw4r;
-class CView;
-
-class CUIBattleManager;
-namespace cf { struct CtrlObjectParamSlots; }
-#include "kyoshin/cf/CfGameFlag.hpp"

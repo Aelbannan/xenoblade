@@ -4,7 +4,6 @@
 
 #include <types.h>
 namespace nw4r { namespace g3d { struct ResFileData; } }
-class CActParamAnim;
 class CActInput;
 struct ResInfoEntry;
 #include "kyoshin/cf/object/CfObjectModel.hpp"
@@ -12,7 +11,6 @@ struct ResInfoEntry;
 
 namespace cf {
 class CfObjectEff;
-class CtrlNpc;
 class CActParamAnimGame;
 class CfObjectMove;
 }

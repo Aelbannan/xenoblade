@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 
 #include <types.h>
 #include "kyoshin/cf/object/CBattleState.hpp"
@@ -16,7 +16,7 @@ namespace cf { struct CtrlObjectParamEntry; }
 
 namespace cf {
 
-    class CActorParamStatusTable;
+    class CActorParamSkillTable;
 
     // The elements of one tolerance column, see resistsElement.
     struct CElemTolerance {
@@ -424,7 +424,7 @@ namespace cf {
             ACTOR_FLAG_OUT_OF_BATTLE = 0x8000000
         };
 
-        CActorParam(CObjectParam* objParam, CActorParamStatusTable* statusTable);
+        CActorParam(CObjectParam* objParam, CActorParamSkillTable* statusTable);
         CActorParam& operator=(CActorParam& src); // name-guess
     #pragma region vtable
         // Slots that set or read a value are named after its BDAT column (CfObjectEne loads the enemy table), the
@@ -572,8 +572,8 @@ namespace cf {
         virtual CAttackSet* getAttackSet2(); //0x284 (+0x2740 block)
         virtual CAttackSet* getAttackSet(); //0x288
         virtual CActorParam* getActorParam(); //0x28C: returns this
-        virtual CActorParamStatusTable* getStatusTable() { return mStatusTable; } //0x290
-        virtual CActorParamStatusTable* getStatusTable2(); //0x294
+        virtual CActorParamSkillTable* getSkillTable() { return mSkillTable; } //0x290
+        virtual CActorParamSkillTable* getSkillTable2(); //0x294
         virtual CActorMove* getMove(); //0x298: the move at the current index
         virtual CActorMove* getMoveAt(int index); //0x29C: indexed entry into mMoves
         virtual CActorMove* getMoveSnapshot(); //0x2A0: copy of the move as it started
@@ -635,8 +635,8 @@ namespace cf {
     bool isDoubleAttackRoll(s32 roll) { return roll < (s32)getDoubleAttackRate(); } // the move's 0-99 roll against the byte at +0x183A
 
         CObjectParam* mObjectParam;
-        CActorParamStatusTable* mStatusTable;
-        CActorParamStatusTable* statusTable() { return mStatusTable; } // name-guess
+        CActorParamSkillTable* mSkillTable;
+        CActorParamSkillTable* statusTable() { return mSkillTable; } // name-guess
         s32 mSize;
         float mScale;
         u32 mFamily;         // Family
@@ -806,7 +806,7 @@ inline int cf::CActorParam::getMoveIndex() {
 }
 inline cf::CActorMove* cf::CActorParam::getMoveSnapshot() { return &this->mMoveSnapshot; }
 inline cf::CActorMove* cf::CActorParam::getMoveAt(int index) { return &this->mMoves[index]; }
-inline cf::CActorParamStatusTable* cf::CActorParam::getStatusTable2() { return this->mStatusTable; }
+inline cf::CActorParamSkillTable* cf::CActorParam::getSkillTable2() { return this->mSkillTable; }
 inline cf::CAttackSet* cf::CActorParam::getAttackSet2() { return &this->mAttackSet; }
 inline void cf::CActorParam::setAttackSet(const cf::CAttackSet* src) {
     this->mAttackSet = *src;
@@ -845,11 +845,11 @@ inline cf::CActorStats* cf::CActorParam::getTableStats2() { return &this->mTable
 inline void cf::CActorParam::setTableStats(const cf::CActorStats* src) {
     this->mTableStats = *src;
 }
-// Experience, arts points and skill points (the last ones go to the status table, if there is one).
+// Experience, arts points and skill points (the last ones go to the skill table, if there is one).
 inline void cf::CActorParam::gainExpApSp(u32 val, u32 argA, u32 argB) {
     this->addExp(val);
     this->addAp(argA);
-    cf::CActorParamStatusTable* table = this->mStatusTable;
+    cf::CActorParamSkillTable* table = this->mSkillTable;
     if (table != nullptr) {
         table->AddRowSp(table->mActiveSlot, argB);
     }
@@ -939,3 +939,8 @@ inline float cf::CActorParam::getChestHeight() { return this->mChestHeight; }
 inline u8 cf::CActorParam::getIconType() {
     return this->mIconType;
 }
+
+// Battle-status word probe: tests the actor's status flags against `id`
+// (raw bitmask window outside [0x800,0x807], per-category dispatch inside).
+// `flags` points at the actor's u32 flag word.
+bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id);

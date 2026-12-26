@@ -2,6 +2,10 @@
 #include <types.h>
 #include "kyoshin/MenuUtil.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
+#include "kyoshin/IUIWindow.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "monolib/scn/IScnRender.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 namespace nw4r { namespace lyt {
     class AnimTransform;
@@ -9,7 +13,6 @@ namespace nw4r { namespace lyt {
 
 class CProcess;
 class CScn;
-namespace cf { class CHelpManager; }
 
 // One window that waits to open.
 struct CMenuUpdateEntry {
@@ -22,11 +25,6 @@ struct CMenuUpdateEntry {
     CMenuUpdateEntry(u32 type, u32 id, u32 target, u32 delta)
         : mType(type), mId(id), mTarget(target), mDelta(delta) {}
 };
-
-#include "kyoshin/IUIWindow.hpp"
-#include "monolib/work/IWorkEvent.hpp"
-#include "monolib/scn/IScnRender.hpp"
-#include "kyoshin/CUICfManager.hpp"
 
 class CMenuUpdate : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
@@ -76,7 +74,6 @@ class IUIWindow;
 class CScn;
 
 CScn* CfRes_getGameScene();
-#include "kyoshin/cf/CfGameFlag.hpp"
 
 BdatHeader* getBuffTable();
 f32 getSceneFadeRemain(CScn* scene);

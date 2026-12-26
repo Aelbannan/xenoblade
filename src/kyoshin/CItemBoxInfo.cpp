@@ -8,7 +8,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include <cstring>
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
@@ -71,7 +71,7 @@ CColorS10 itemBoxInfo_itemValueOffWhite(0x80, 0x80, 0x80, 0);
 // The slots of the equipment: SLOT_HEAD to SLOT_WEAPON.
 typedef cf::CtrlObjectParamEquipStats EquipSlots;
 
-namespace nw4r { namespace lyt { class Layout; class DrawInfo; class AnimTransform; } }
+namespace nw4r { namespace lyt { class DrawInfo; } }
 
 // Text about the skill in a slot: $1 in the caption stands for the value, $2 for the chance at
 // the rank of the gem (columns percent_E to percent_S).
@@ -492,7 +492,7 @@ CItemBoxArmourRec CItemBoxInfo::BuildArmourRec(u16 item) {
         rec.equipable[(u8)i] = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, buf, id) != 0;
         if (rec.equipable[(u8)i] == 0) continue;
         cf::CtrlObjectParamEntry* member = cf::CtrlObjectParamWork::getCharEntry((u8)pcId);
-        cf::CActorParamStatusTable* skills = &member->mStatusTable;
+        cf::CActorParamSkillTable* skills = &member->mSkillTable;
         // Medium and heavy armour also need the member's skill for it.
         if ((u8)armType == ARM_TYPE_HEAVY) {
             if (skills->TestBit(cf::SKILL_WEARS_HEAVY_ARMOUR) == 0) {
@@ -3011,9 +3011,9 @@ s32 CItemBoxInfo::SumGemBonus(u16 member, u32 skillId, CItemData* candidate, s32
     return (u32)sum;
 }
 s32 CItemBoxInfo::GetSkillBonus(u16 member, u32 skillId) {
-    cf::CActorParamStatusTable* obj;
+    cf::CActorParamSkillTable* obj;
     s32 result = 0;
-    obj = &cf::CtrlObjectParamWork::getCharEntry(member)->mStatusTable;
+    obj = &cf::CtrlObjectParamWork::getCharEntry(member)->mSkillTable;
     if (obj->TestBit(skillId) != 0) {
         result = obj->SumValues(skillId);
     }
@@ -3615,7 +3615,7 @@ CItemBoxArmourRec CItemBoxInfo2::BuildArmourRec(u16 item) {
         rec.equipable[(u8)i] = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, buf, id) != 0;
         if (rec.equipable[(u8)i] == 0) continue;
         cf::CtrlObjectParamEntry* member = cf::CtrlObjectParamWork::getCharEntry((u8)pcId);
-        cf::CActorParamStatusTable* skills = &member->mStatusTable;
+        cf::CActorParamSkillTable* skills = &member->mSkillTable;
         // Medium and heavy armour also need the member's skill for it.
         if ((u8)armType == ARM_TYPE_HEAVY) {
             if (skills->TestBit(cf::SKILL_WEARS_HEAVY_ARMOUR) == 0) {
@@ -5308,7 +5308,7 @@ s32 CItemBoxInfo2::CalcDamageHigh(u16 member, s32 damage, u16 itemId) {
 }
 
 u32 CItemBoxInfo2::GetSkillBonus2D(u32 member) {
-    cf::CActorParamStatusTable* obj = &cf::CtrlObjectParamWork::getCharEntry((u8)member)->mStatusTable;
+    cf::CActorParamSkillTable* obj = &cf::CtrlObjectParamWork::getCharEntry((u8)member)->mSkillTable;
     if (obj->TestBit(cf::SKILL_WEAPON_DAMAGE_UP) != 0) {
         return obj->SumValues(cf::SKILL_WEAPON_DAMAGE_UP);
     }
@@ -5400,9 +5400,9 @@ s32 CItemBoxInfo2::GetGemEffect(u16 pcId, u32 skillId, u16 itemId) {
 }
 
 u32 CItemBoxInfo2::GetSkillBonus(u16 member, u32 skillId) {
-    cf::CActorParamStatusTable* obj;
+    cf::CActorParamSkillTable* obj;
     u32 result = 0;
-    obj = &cf::CtrlObjectParamWork::getCharEntry(member)->mStatusTable;
+    obj = &cf::CtrlObjectParamWork::getCharEntry(member)->mSkillTable;
     if (obj->TestBit(skillId) != 0) {
         result = obj->SumValues(skillId);
     }

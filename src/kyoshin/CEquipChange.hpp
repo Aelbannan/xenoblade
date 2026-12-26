@@ -144,10 +144,10 @@ public:
 };
 
 // Skill of one equipped gem.
-struct CEqChCursorRec {
-    CEqChCursorRec() : mSkillId(0), mValue(0) {}
-    CEqChCursorRec(u16 skillId, int value) : mSkillId(skillId), mValue(value) {}
-    void set(const CEqChCursorRec& other);
+struct CEqChGemSkill {
+    CEqChGemSkill() : mSkillId(0), mValue(0) {}
+    CEqChGemSkill(u16 skillId, int value) : mSkillId(skillId), mValue(value) {}
+    void set(const CEqChGemSkill& other);
 
     u16 mSkillId;
     int mValue;

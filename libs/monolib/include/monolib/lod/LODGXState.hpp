@@ -12,7 +12,6 @@ void setLodElementAlpha(s32 value);
 // LOD material/vertex-format state setters.
 struct LodTexSel;
 namespace LOD {
-class LODElemDraw;
 // GX state of the draw code (name-guess). Most of them are entries of the tables in
 // LODGXState.cpp, which a LodStateRec or LodTexSel indexes.
 struct LODGXState {

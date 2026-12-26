@@ -9,7 +9,6 @@
 
 class CScnItemCamera;
 struct CPad;
-namespace nw4r { namespace math { struct VEC3; } }
 
 namespace cf {
 

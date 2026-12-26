@@ -7,7 +7,8 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
-#include "kyoshin/cf/CtrlPlayerObj.hpp"
+#include "kyoshin/menu/CMenuZeal.hpp"
+#include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/object/CActorState.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfHikariItemManager.hpp"
@@ -33,7 +34,7 @@ char sMapItemPerScratchKey[] = "itm?Per";
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 #include "kyoshin/CMainMenu.hpp"
 
 // Set by CfGameManager; read by updateMapItems.

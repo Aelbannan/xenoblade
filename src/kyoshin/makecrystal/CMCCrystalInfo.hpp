@@ -5,7 +5,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "kyoshin/MenuUtil.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CColorS10.hpp"
 #include "kyoshin/makecrystal/CMCCrystalData.hpp"
 
 // What ShowCrystal shows of a crystal.

@@ -1,7 +1,16 @@
 // Like CScnFilterMan, this file was built with inlining off.
 
 #include <types.h>
-#include "libs/monolib/src/scn/CScnVirtualLight.hpp"
+#include "monolib/scn/CScnVirtualLight.hpp"
+#include "monolib/scn/CScnItemPool.hpp"
+#include "monolib/scn/CScnRoot.hpp"
+#include "monolib/scn/CVirtualLightDir.hpp"
+#include "monolib/scn/CVirtualLightPoint.hpp"
+#include "monolib/scn/CVirtualLightSpot.hpp"
+#include "monolib/scn/CScnEnvLgtData.hpp"
+#include "monolib/math/CAttrTransform.hpp"
+#include "libs/monolib/src/scn/CVirtualLightAmb.hpp"
+#include "libs/monolib/src/scn/LightDraw.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"

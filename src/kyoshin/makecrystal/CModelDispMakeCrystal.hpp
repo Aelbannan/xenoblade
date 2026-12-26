@@ -28,12 +28,8 @@ class CMCCrystalParamTable;
 class CScn;
 struct SchedResData;
 
-namespace cf { class CfObjEnumList; }
-
 namespace nw4r { namespace lyt { class DrawInfo; } }
 class CMCEffStart;
-
-namespace cf { class IResInfo; }
 
 // One file of a character: its handle while it loads, then its data.
 struct CMCMemberFile {

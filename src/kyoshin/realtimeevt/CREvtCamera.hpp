@@ -8,7 +8,6 @@
 
 namespace nw4r {
 namespace g3d {
-struct ChrAnmResult;
 struct ResFileData;
 }
 } // namespace nw4r::g3d

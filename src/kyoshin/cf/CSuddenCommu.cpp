@@ -1,7 +1,7 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include <types.h>
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 
@@ -15,7 +15,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/CCharEffect.hpp" // setSignal (cue release)
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -120,7 +120,7 @@ void CSuddenCommu::succeed() {
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
         if (player == nullptr) continue;
-        cf::CActorParamStatusTable* obj = player->statusTable();
+        cf::CActorParamSkillTable* obj = player->statusTable();
         if (obj == nullptr) continue;
 
         s32 stat;
@@ -401,7 +401,7 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
     }
     if (type == TYPE_EVADE) {
         thresh = sType2Thresholds[player->getTensionLevel()];
-        cf::CActorParamStatusTable* obj = player->statusTable();
+        cf::CActorParamSkillTable* obj = player->statusTable();
         if (obj != nullptr) {
             s32 v;
             if (obj->GetSum(cf::SKILL_EVADE_COMMU_UP, &v)) thresh += v;

@@ -4,7 +4,7 @@
 #include "nw4r_g3d.mch"
 #include <types.h>
 #include "monolib/lod/LODManager.hpp"
-#include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
+#include "libs/monolib/src/lod/LODElemDraw.hpp"
 #include "libs/monolib/src/lod/LODObjectDraw.hpp"
 #include "monolib/lod/LODGXState.hpp"
 #include "monolib/coli/ColiQueryState.hpp"   // OSSetGQR5, Coli_GetWorkArea
@@ -226,7 +226,7 @@ void LOD::LODManager::setupFile(LODFileHeader* file) {
         true, false, 0);
     mXluProc = nw4r::g3d::ScnProc::Construct(
         getScnAllocP(mScene), &size,
-        &LOD::LODMemMan::drawTranslucentProc,
+        &LOD::LODManager::drawTranslucentProc,
         false, true, 0);
     mOpaProc->SetUserData(this);
     mXluProc->SetUserData(this);
@@ -1706,7 +1706,7 @@ void LOD::LODManager::drawOpaqueProc(nw4r::g3d::ScnProc* proc, bool opa) {
 }
 
 // Draw callback of the translucent pass.
-void LOD::LODMemMan::drawTranslucentProc(nw4r::g3d::ScnProc* proc, bool opa) {
+void LOD::LODManager::drawTranslucentProc(nw4r::g3d::ScnProc* proc, bool opa) {
     if (!opa) {
         CScn* scn = CScn::getCurrentScene();
         CScnRootNw4r* root = getScnRootPtr(scn);

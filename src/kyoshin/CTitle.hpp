@@ -9,6 +9,8 @@
 #include <nw4r/lyt.h>
 #include <revolution/gx/GXTypes.h>
 #include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/CTitleAHelp.hpp"
 
 class ITitleMenu;
 
@@ -165,6 +167,3 @@ public:
 
     static void onSlotHeadersRead(u32 type, u32 slot, u32 ok, s32 result, void* payload);
 }; // sizeof 0x88
-
-#include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/CTitleAHelp.hpp"

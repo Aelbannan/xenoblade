@@ -12,7 +12,6 @@
 // after the other. Also plays the music stream and the voices.
 
 class CView;
-class CWorkThread;
 class CScnNw4r;
 class CTaskGameEvt;
 class CTaskGamePic;

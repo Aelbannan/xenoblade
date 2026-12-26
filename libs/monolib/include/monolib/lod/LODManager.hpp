@@ -9,14 +9,12 @@
 #include "monolib/lod/LODMemMan.hpp"
 #include "monolib/lod/LODSwing.hpp"
 
-class CEventFile;   // global (retail mangles P10CEventFile)
-class CFileHandle;
+class CLight;
 class CScn;
 class CScnItem;
 
 namespace nw4r {
 namespace g3d {
-class ScnObj;
 class ScnMdl;
 class ScnProc;
 class ScnGroup;
@@ -187,6 +185,7 @@ public:
     void updateAnimElements();
     void collectLights(const nw4r::math::MTX34* viewMtx);
     static void drawOpaqueProc(nw4r::g3d::ScnProc* proc, bool opa);
+    static void drawTranslucentProc(nw4r::g3d::ScnProc* proc, bool opa);
 
 public:
     /* 0x000 */ nw4r::g3d::ResFile mResFile;  // textures of the file

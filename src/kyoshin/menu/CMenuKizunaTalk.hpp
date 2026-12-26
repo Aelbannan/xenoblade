@@ -10,6 +10,8 @@
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 
 class CProcess;
 namespace nw4r {
@@ -74,9 +76,5 @@ public:
         KIZUNA_TALK_QUESTION = 2 // whether to begin the talk
     };
 };
-
-#include "kyoshin/cf/CfGameManagerData.hpp"
-
-#include "kyoshin/KyoshinHeap.hpp"
 
 extern BdatHeader* sKizunaBdatTable;

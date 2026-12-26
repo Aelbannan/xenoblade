@@ -9,13 +9,11 @@
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/CModelDisp.hpp"
 #include "kyoshin/CPartyState.hpp"
-#include "kyoshin/menu/parts/CModelDispEquipClass.hpp"
+#include "kyoshin/menu/parts/CModelDispEquip.hpp"
 #include "kyoshin/CEquipChange.hpp"
 #include "kyoshin/CSysWin.hpp"
 class CScn;
 class IScnRender;
-
-namespace nw4r { namespace lyt { class DrawInfo; } }
 
 class CMenuPTState;
 
@@ -93,9 +91,3 @@ private:
     void StateEquipModelIn();
     void RefreshTitleHelp();
 };
-
-#include "monolib/util/MemManager.hpp"
-#include "monolib/lib/CLayoutRegion.hpp"
-#include "kyoshin/CItemBoxInfo.hpp"
-#include "kyoshin/MenuUtil.hpp"
-

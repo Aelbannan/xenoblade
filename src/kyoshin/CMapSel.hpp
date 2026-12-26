@@ -6,6 +6,9 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/work/CEventFile.hpp"
+#include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
+#include <stdio.h>
 
 namespace nw4r { namespace lyt { class Layout; class AnimTransform; class DrawInfo; class ArcResourceAccessor; } }
 class CFileHandle;
@@ -72,9 +75,3 @@ public:
         MAP_SEL_STATE_CLOSING = 5
     };
 };
-
-#include "kyoshin/CMapSel.hpp"
-#include "kyoshin/MenuUtil.hpp"
-
-#include "kyoshin/plugin/ocBdat.hpp"
-#include <stdio.h>

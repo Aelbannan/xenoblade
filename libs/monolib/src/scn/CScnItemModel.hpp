@@ -4,7 +4,7 @@ class CScnItemAnim;
 
 #include <types.h>
 #include <monolib/scn/CScnItem.hpp>
-#include "libs/monolib/src/scn/IScnPolyShadow.hpp"
+#include "libs/monolib/src/scn/CScnMaruShadowNw4r.hpp"
 #include "libs/monolib/src/scn/IEffectAct.hpp"
 #include "monolib/scn/IScnItemModelCallback.hpp"
 #include "libs/monolib/src/scn/CScnChrAnm.hpp"
@@ -17,7 +17,6 @@ class CScnItemAnim;
 #include <nw4r/g3d/res/g3d_resfile.h>
 
 
-class CScnItemPool;
 class CScnItemModel;
 class CScnItemModelNw4r;
 

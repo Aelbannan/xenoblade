@@ -6,7 +6,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
 #include "monolib/effect/EffectDrawCtx.hpp"
-#include "monolib/effect/EffectScene.hpp"
+#include "monolib/effect/EffectNode.hpp"
 #include "libs/monolib/src/effect/CETrailLight.hpp"
 
 // Blend two colors.

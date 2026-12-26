@@ -155,7 +155,7 @@ timeout 60 lldb --batch -o "process launch --stop-at-entry" -o "breakpoint set -
   - `process launch` never returned.
   - After the timeout, **every new wibo process on the machine** hung in uninterruptible state
     `U`/`UN`, and `kill -9` had no effect. That included the running wave's ninja builds (the
-    first stuck process, pid 95168, was `CChainTimer.cpp`), a byte-identical copy of wibo
+    first stuck process, pid 95168, was `CVisionTell.cpp`), a byte-identical copy of wibo
     started from `/tmp`, and `wibo mwcceppc.exe -help`.
   - Plain Rosetta (`arch -x86_64 /usr/bin/true`) still worked, so the damage is specific to
     the 32-bit-code-under-Rosetta path that wibo uses.

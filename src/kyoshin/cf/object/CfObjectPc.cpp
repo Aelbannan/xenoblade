@@ -1,6 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -99,7 +99,7 @@ void cf::CfObjectPc::loadRow() {
     // The entry is looked up twice.
     cf::CtrlObjectParamEntry* statusEntry = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
-    mStatusTable = &statusEntry->mStatusTable;
+    mSkillTable = &statusEntry->mSkillTable;
     data->refreshCharEntry(0);
     this->refreshActionTable();
     this->setRunSpeed(gCharacterGravity);
@@ -291,7 +291,7 @@ void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
     if (mAp > 99999999) {
         mAp = 99999999;
     }
-    cf::CActorParamStatusTable* skills = this->getStatusTable();
+    cf::CActorParamSkillTable* skills = this->getSkillTable();
     skills->AddRowSp(skills->mActiveSlot, sp);
     int levelled = 0;
     // One level at a time, for as long as the experience is enough.

@@ -20,9 +20,8 @@
 #include <nw4r/g3d/res/g3d_restex.h>
 #include "monolib/lod/LODGXState.hpp"
 #include "monolib/lod/LODManager.hpp"
-#include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
+#include "libs/monolib/src/lod/LODElemDraw.hpp"
 #include "libs/monolib/src/lod/LODObjectDraw.hpp"
-#include "monolib/lod/LODManager.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "libs/monolib/src/scn/CScnItemLight.hpp"

@@ -12,7 +12,7 @@
 #include "monolib/core/CEffectPool.hpp"
 #include "monolib/effect/CERand.hpp"
 
-#include "monolib/effect/EffectScene.hpp"
+#include "monolib/effect/EffectNode.hpp"
 #include "libs/monolib/src/effect/CETrailLight.hpp"
 #include "monolib/core/TexMtxSrc.hpp"
 #include <revolution/MTX.h>
@@ -342,8 +342,8 @@ void CEffectObj::update(f32 delta) {
         if (!this->mObjFlags.mSpawning) {
             return;
         }
-        EffectScene* node;
-        EffectNode* chain = &SchedFx_FetchByHandle(this->mParentHandle)->mNodeHead;
+        EffectNode* node;
+        EffectNodeList* chain = &SchedFx_FetchByHandle(this->mParentHandle)->mNodeHead;
         for (node = chain->fetchHeadNode(); node != nullptr; node = chain->stepNextNode()) {
             f32 time = node->mTime;
             s16 start = this->mStartFrame;
@@ -421,7 +421,7 @@ inline bool CEffectObj::updateEmitMtx(s32 parentNode, ml::CMat34& pos, ml::CMat3
     if (parentNode < 0) {
         if (!this->refreshBinds(this->mTime <= 1.0f, nullptr)) return false;
     } else {
-        EffectScene* parent = SchedNode_FetchByIndex(parentNode);
+        EffectNode* parent = SchedNode_FetchByIndex(parentNode);
         if (parent == nullptr) return false;
         if (parent->mPoolIndex < 0) return false;
         if (!this->refreshBinds(1, parent)) return false;
@@ -443,7 +443,7 @@ inline void CEffectObj::updateNodes() {
         valid = this->updateEmitMtx(-1, pos, posScaled, target, targetScaled);
     }
 
-    for (EffectScene* node = this->mNodeHead.fetchHeadNode(); node != nullptr;
+    for (EffectNode* node = this->mNodeHead.fetchHeadNode(); node != nullptr;
          node = this->mNodeHead.stepNextNode()) {
         if (this->mObjFlags.mIsChild) {
             valid = this->updateEmitMtx(node->mParentIndex, pos, posScaled, target, targetScaled);
@@ -496,7 +496,7 @@ void CEffectObj::stepNodeTimes() {
 // parameters of each say what is refreshed, `force` refreshes all of it, and a stopped effect
 // leaves the target alone. `node` is the node a child effect spawns from. Returns 1 when both
 // binds have something to follow.
-s32 CEffectObj::refreshBinds(u32 force, EffectScene* node) {
+s32 CEffectObj::refreshBinds(u32 force, EffectNode* node) {
     s32 state = CSchedEmitterParams::getRefresh(this->mSourceData);
     if (force != 0) state = SCHED_REFRESH_ALL;
     this->mSourceBind.refreshPlayer();
@@ -553,11 +553,11 @@ static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const CSchedEmit
 // Places a new node: draws its start and its target from the shapes of the emitter and of the
 // target. It heads for its own target, or along the line of the two centres when the target is a
 // point. The curves of a child effect are first set to the age of the node it spawns from.
-void CEffectObj::placeNode(EffectScene* node, const ml::CMat34& posScaled,
+void CEffectObj::placeNode(EffectNode* node, const ml::CMat34& posScaled,
                                    const ml::CMat34& targetScaled, const ml::CMat34& posMtx,
                                    const ml::CMat34& targetMtx) {
     if (node->mParentIndex >= 0) {
-        EffectScene* ref = SchedNode_FetchByIndex(node->mParentIndex);
+        EffectNode* ref = SchedNode_FetchByIndex(node->mParentIndex);
         if (ref == nullptr) return;
         f32 time = ref->mTime;
         mSource.mFrame = time - 1.0f;

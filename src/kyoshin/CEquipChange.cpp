@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/MenuUtil.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
@@ -912,7 +912,7 @@ void CEquipChange::RefreshEquipment() {
 
     u8 slotCount = 0;
     u8 recCount = 0;
-    CEqChCursorRec recs[8];
+    CEqChGemSkill recs[8];
 
     headId = obj->equip.items[EquipSlots::SLOT_HEAD];
     bodyId = obj->equip.items[EquipSlots::SLOT_BODY];
@@ -967,7 +967,7 @@ void CEquipChange::RefreshEquipment() {
                     CItemData* gem = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
                     if (gem != nullptr) {
                         mSlotMarks[slotCount++] = GEM_MARK_SET;
-                        recs[recCount++].set(CEqChCursorRec(BdatGetItemId(gem->mWord.mId),
+                        recs[recCount++].set(CEqChGemSkill(BdatGetItemId(gem->mWord.mId),
                                                             gem->getImpl()->getSkillValue(gem)));
                         int rank = gem->getImpl()->getRank(gem);
                         char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - ((u8)rank - 1));
@@ -992,7 +992,7 @@ void CEquipChange::RefreshEquipment() {
                         skillId = rec->mSlot.mId;
                         s16 value = rec->mWord.mValue;
                         mSlotMarks[slotCount++] = GEM_MARK_FIXED;
-                        recs[recCount++].set(CEqChCursorRec(skillId, value));
+                        recs[recCount++].set(CEqChGemSkill(skillId, value));
                         char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - (rec->mWord.mRank - 1));
                         sprintf(text, "%s%s", BdatGetStrDirect(list, "name", skillId), rankName);
                         u8 atr = BdatGetU8Direct(list, "atr_type", skillId);
@@ -1061,7 +1061,7 @@ void CEquipChange::RefreshEquipment() {
                     CItemData* gem = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
                     if (gem != nullptr) {
                         mSlotMarks[slotCount++] = GEM_MARK_SET;
-                        recs[recCount++].set(CEqChCursorRec(BdatGetItemId(gem->mWord.mId),
+                        recs[recCount++].set(CEqChGemSkill(BdatGetItemId(gem->mWord.mId),
                                                             gem->getImpl()->getSkillValue(gem)));
                         int rank = gem->getImpl()->getRank(gem);
                         char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - ((u8)rank - 1));
@@ -1086,7 +1086,7 @@ void CEquipChange::RefreshEquipment() {
                         skillId = rec->mSlot.mId;
                         s16 value = rec->mWord.mValue;
                         mSlotMarks[slotCount++] = GEM_MARK_FIXED;
-                        recs[recCount++].set(CEqChCursorRec(skillId, value));
+                        recs[recCount++].set(CEqChGemSkill(skillId, value));
                         char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - (rec->mWord.mRank - 1));
                         sprintf(text, "%s%s", BdatGetStrDirect(list, "name", skillId), rankName);
                         u8 atr = BdatGetU8Direct(list, "atr_type", skillId);
@@ -1126,7 +1126,7 @@ void CEquipChange::RefreshEquipment() {
     }
 }
 
-void CEqChCursorRec::set(const CEqChCursorRec& other) {
+void CEqChGemSkill::set(const CEqChGemSkill& other) {
     mSkillId = other.mSkillId;
     mValue = other.mValue;
 }

@@ -10,7 +10,7 @@
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/math/CMat34.hpp"
-#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
+#include "libs/monolib/src/scn/LightDraw.hpp"
 #include <new>
 #include <string.h>
 

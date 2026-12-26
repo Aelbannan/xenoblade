@@ -1,6 +1,6 @@
 #include <types.h>
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
-#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
+#include "libs/monolib/src/scn/LightDraw.hpp"
 #include "monolib/math/CVec2.hpp"
 
 CVirtualLightObj::CVirtualLightObj() {

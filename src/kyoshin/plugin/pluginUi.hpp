@@ -3,13 +3,7 @@
 // Script commands of the plugin "ui": windows, fades and messages.
 
 #include <types.h>
-#include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/CTaskGameEff.hpp"
-#include "kyoshin/MenuUtil.hpp"
 #include "monolib/vm/yvm2.h"
-#include "kyoshin/CUICfManager.hpp"
-#include "kyoshin/plugin/ocBdat.hpp"
-
 
 // name-guess: kinds of the three party members in the object lists.
 struct CfSlotTable {
@@ -17,10 +11,7 @@ struct CfSlotTable {
 };
 extern const CfSlotTable pluginTrustEffectSlots;
 
-
 void pluginUiRegist();
-
-#include "kyoshin/cf/CfGameFlag.hpp"
 
 int winTalkNoName(VMThread* pThread);
 int fadeIn_1(VMThread* pThread);

@@ -11,7 +11,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnTexWorkMan.hpp"
 #include "monolib/scn/ExtendedTexObj.hpp"
-#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
+#include "libs/monolib/src/scn/LightDraw.hpp"
 
 // Defined in MemManager.cpp.
 void operator delete(void* p) throw();

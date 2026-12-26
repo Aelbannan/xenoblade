@@ -6,7 +6,7 @@
 #include <new>
 #include <monolib/coli/CColiObject.hpp>
 #include <monolib/coli/CColiProc.hpp>
-#include <monolib/lod/CLODCacheManagerS.hpp>
+#include <monolib/lod/LODCurve.hpp>
 #include <monolib/lod/LODMemMan.hpp>
 #include <monolib/math/CMat34.hpp>
 #include <monolib/math/CVec3.hpp>

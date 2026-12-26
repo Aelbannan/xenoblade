@@ -10,7 +10,7 @@
 #include "kyoshin/action/CActParamData.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/ResToken.hpp"
-#include "kyoshin/OrderConfigVoice.hpp"
+#include "kyoshin/cf/voice/cvsys/EncounterVoice.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/util/reslist.hpp"

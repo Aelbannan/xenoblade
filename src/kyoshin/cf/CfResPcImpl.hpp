@@ -13,14 +13,12 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
-
-namespace cf { class IResInfo; }
+#include <nw4r/snd/snd_BasicSound.h>
+#include "kyoshin/cf/object/CfObjectModel.hpp"
+#include "kyoshin/cf/CMcaFile.hpp"
 
 namespace cf {
-class CfGameManager;
 class CfObjectMove;
-class CfObjectImpl;  // kyoshin/cfsys/CfObjectImpl.hpp
-class CfObjectModel;
 
 // Resource driver of a playable character.
 class CfResPcImpl : public CfResImpl {
@@ -79,24 +77,7 @@ public:
 
 } // namespace cf
 
-#include <nw4r/snd/snd_BasicSound.h>
-namespace nw4r { namespace math { struct VEC3; } }
 
-namespace cf {
-
-} // namespace cf
-
-#include "kyoshin/cf/object/CfObjectModel.hpp"
-
-// Where the player is, written by CfResBuffer::changeMap.
-
-
-class CScn;
-class CMcaFile;
-
-namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
-#include "kyoshin/cf/CMcaFile.hpp"
 
 // name-guess: 32.2 (ft/s^2). Defined in CfObjectPc.cpp.
 extern const float gCharacterGravity;
-

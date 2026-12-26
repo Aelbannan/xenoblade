@@ -9,7 +9,7 @@
 #include "monolib/core/CEffectPool.hpp"
 
 // Second texture of the effects below: which one (mIndex negative: none), its wrap mode, and the
-// scroll and repeat that calcMtx makes a matrix of. Made by the render functions of EffectScene.
+// scroll and repeat that calcMtx makes a matrix of. Made by the render functions of EffectNode.
 struct TexMtxSrc {
     // Default source: no wrap, zero scroll, unit repeat.
     void init(CResEntry* res, s8 index) {
@@ -47,7 +47,6 @@ struct TexMtxSrc {
 };
 
 class CScn;
-struct CDrawCtx;
 class IRandomizer;
 namespace ml { struct CMat44; struct CCol4; }
 

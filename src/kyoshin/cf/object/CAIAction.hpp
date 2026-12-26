@@ -6,12 +6,12 @@
 #include <string.h>
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/cf/object/CAIActionSlot.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
+#include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
+#include "kyoshin/plugin/ocBdat.hpp"
 
 namespace cf {
-
-class CAttackParam;
 
 // One action of an entry of the AI table; installEntry turns it into a CAIActionEntry.
 struct CAIActionSubEntry {
@@ -135,7 +135,3 @@ extern void clearAIActionTable();
 // Which actions the AI takes, by character.
 extern cf::CAIActionTable* gAIActionTable;
 
-namespace cf { class CObjectState; struct CBattleStateEntry; }
-
-#include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
-#include "kyoshin/plugin/ocBdat.hpp"

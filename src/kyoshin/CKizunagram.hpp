@@ -7,7 +7,7 @@
 #include <nw4r/lyt.h>
 #include "monolib/lib/CLayoutRegion.hpp"
 #include <revolution/gx/GXTypes.h>
-#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CColorS10.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/math/CVec3.hpp"

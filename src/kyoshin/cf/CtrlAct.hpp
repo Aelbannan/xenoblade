@@ -11,7 +11,9 @@
 #include "monolib/math/CMat33.hpp"
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CtrlPlayerObj.hpp"
+#include "kyoshin/menu/CMenuZeal.hpp"
+#include "kyoshin/cf/CtrlMoveBase.hpp"
+#include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectParam.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
@@ -19,11 +21,10 @@
 namespace cf {
 class CtrlAct;
 class CfObjectActor;
-class CActParamAnimGame;
 class CBattleState;
 struct CBattleStateEntry;
 struct CBattleStateGem;
-class CActorParamStatusTable;
+class CActorParamSkillTable;
 struct CActorMove;
 struct CActorStats;
 struct CActorStatRates;
@@ -31,7 +32,7 @@ struct CActorStatRates;
 using cf::CBattleState;
 using cf::CBattleStateEntry;
 using cf::CBattleStateGem;
-using cf::CActorParamStatusTable;
+using cf::CActorParamSkillTable;
 using cf::CActorMove;
 using cf::CActorStats;
 using cf::CActorStatRates;
@@ -180,4 +181,3 @@ public:
 };
 } // namespace cf
 
-#include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus

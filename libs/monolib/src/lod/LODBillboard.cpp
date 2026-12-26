@@ -3,7 +3,7 @@
 #include <nw4r/math/math_types.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/lod/LODMemMan.hpp"
-#include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
+#include "libs/monolib/src/lod/LODElemDraw.hpp"
 #include "libs/monolib/src/lod/LODObjectDraw.hpp"
 
 namespace LOD {

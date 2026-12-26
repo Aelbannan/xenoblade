@@ -14,6 +14,7 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CQstLogList.hpp"
 #include "kyoshin/CQstLogInfo.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // The quest log: the list of the quests and the page of one.
 class CMenuQuestLog : public IUICf, public IScnRender {
@@ -63,5 +64,3 @@ public:
         QUEST_LOG_STATE_CLOSED = 10
     };
 };
-
-#include "kyoshin/cf/CfGameManagerData.hpp"

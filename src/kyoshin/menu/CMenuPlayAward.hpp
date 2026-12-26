@@ -18,6 +18,8 @@ class CScn;
 
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 
 // Award menu: background, title bar and the list of awards.
 class CMenuPlayAward : public IUICf, public IScnRender {
@@ -55,6 +57,3 @@ public:
 
     u8 mState; // 0x1160 a State
 };
-
-#include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/KyoshinHeap.hpp"

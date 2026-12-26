@@ -9,7 +9,7 @@
 #include "kyoshin/CUIBattleManager.hpp"
 #include <types.h>
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"

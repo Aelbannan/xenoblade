@@ -21,7 +21,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CfGameFlag.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"

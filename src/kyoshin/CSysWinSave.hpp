@@ -10,6 +10,10 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/MenuUtil.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // A window with a question and two answers, for the save menu.
 class CSysWinSave : public IUIWindow, public IWorkEvent, public IScnRender {
@@ -42,11 +46,3 @@ public:
     u8  mState;                    // 0xDC SYS_WIN_SAVE_STATE_*
     s8  mCursor;                   // 0xDD selected answer, 0 or 1
 };
-
-#include "monolib/scn/CScn.hpp"
-
-#include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/CUICfManager.hpp"
-
-#include "kyoshin/cf/CfGameManagerData.hpp"
-

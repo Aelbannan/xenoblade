@@ -3,7 +3,7 @@
 #include <types.h>
 #include "monolib/core/CLytBind.hpp"
 #include "monolib/core/CSchedAnimItem.hpp"
-#include "monolib/effect/EffectNode.hpp"
+#include "monolib/effect/EffectNodeList.hpp"
 #include "monolib/effect/EffResType.hpp"
 
 struct CSchedule;
@@ -62,7 +62,7 @@ struct ToneTable {
     f32 mSpeedRange;  // 0x08: random part of the speed of the time, half of it up and half down
 };
 
-// Effect object: emits nodes (EffectScene) and draws them. Kept in a pool, see
+// Effect object: emits nodes (EffectNode) and draws them. Kept in a pool, see
 // SchedFx_FetchByHandle.
 struct CEffectObj {
     // name-guess: values of mType, what the object emits. The nodes of TYPE_NODES_UPRIGHT always stand, those of
@@ -116,9 +116,9 @@ struct CEffectObj {
     };
     s16 mPoolIndex;          // 0x1e: index in the pool (negative = free)
     s16 mParentHandle;            // 0x20: effect object whose nodes spawn this one's (-1 = none)
-    u8 mTimerSlot;           // 0x22: index in EffectScene::mSpawnTimers of the parent's nodes
+    u8 mTimerSlot;           // 0x22: index in EffectNode::mSpawnTimers of the parent's nodes
     s8 mPriority;            // 0x23: signed draw priority
-    EffectNode mNodeHead;    // 0x24: the nodes
+    EffectNodeList mNodeHead;    // 0x24: the nodes
     u32 mTexWrap0;           // 0x40: texmap 0 wrap mode
     u32 mTexWrap1;           // 0x44: texmap 1 wrap mode
     s32 mRotOrder;           // 0x48: euler rotation order
@@ -186,14 +186,14 @@ struct CEffectObj {
     bool updateEmitMtx(s32 parentNode, ml::CMat34& pos, ml::CMat34& posScaled, ml::CMat34& target,
                        ml::CMat34& targetScaled);
 
-    // Out-of-line accessors (EffectScene).
+    // Out-of-line accessors (EffectNode).
     s32 getType() const;
     s32 getNodeStyle() const;
 
     s32 init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* sched, s32 parent, u8 timerSlot);
     void renderInScene();
     void renderOnTop();
-    s32 refreshBinds(u32 force, EffectScene* node);
+    s32 refreshBinds(u32 force, EffectNode* node);
     // Lifecycle / render passes (CEffectObj).
     void clear();
     void release();
@@ -205,6 +205,6 @@ struct CEffectObj {
     void updateFrame();
     void stepNodeTimes();
     void pickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3* in, const ml::CVec3* refPos);
-    void placeNode(EffectScene* node, const ml::CMat34& posScaled,
+    void placeNode(EffectNode* node, const ml::CMat34& posScaled,
                            const ml::CMat34& targetScaled, const ml::CMat34& posMtx, const ml::CMat34& targetMtx);
 };                           // size 0x22C

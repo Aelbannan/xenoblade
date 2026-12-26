@@ -10,6 +10,7 @@
 #include "kyoshin/CBgTex.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 class CScn;
 
@@ -48,5 +49,3 @@ public:
         SHOP_BUY_STATE_CLOSING = 3
     };
 };
-
-#include "kyoshin/cf/CfGameManagerData.hpp"

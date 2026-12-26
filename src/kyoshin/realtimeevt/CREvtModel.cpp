@@ -6,7 +6,7 @@
 #include "kyoshin/realtimeevt/CREvtModelObj.hpp"
 #include "kyoshin/realtimeevt/CREvtModelPc.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
-#include "libs/monolib/src/scn/IScnPolyShadow.hpp"
+#include "libs/monolib/src/scn/CScnMaruShadowNw4r.hpp"
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include <nw4r/g3d/res/g3d_resanmchr.h>
 #include <nw4r/g3d/res/g3d_resdict.h>

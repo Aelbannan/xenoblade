@@ -14,6 +14,10 @@
 #include <nw4r/ut/ut_TagProcessorBase.h>
 #include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
+#include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 class CScn;
 
@@ -72,13 +76,6 @@ extern const char* TalkWinPaneName[4];
 
 // Places on the screen for <POS=...>.
 extern ml::CVec3 TalkWinPos[16];
-
-#include "monolib/scn/CScn.hpp"
-#include "monolib/scn/CScnItemCamera.hpp"
-
-#include "kyoshin/CTaskGame.hpp"
-
-#include "kyoshin/cf/CfGameManagerData.hpp"
 
 extern u8 gTalkWinTailOff; // the tail is hidden; never read
 extern u32 gTalkWinLiveCount;  // number of open talk windows

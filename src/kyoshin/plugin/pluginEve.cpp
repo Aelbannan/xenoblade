@@ -9,7 +9,7 @@
 #include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CfAward.hpp"
 #include "kyoshin/cf/CfResBuffer.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CQuestData.hpp"
 
 
 

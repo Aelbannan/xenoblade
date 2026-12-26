@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CColorS10.hpp"
 #include <types.h>
 
 #include "monolib/work/CProcess.hpp"
@@ -8,9 +8,10 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/IUIWindow.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/menu/CBattleChainMenuState.hpp"
+#include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -19,8 +20,6 @@ class AnimTransform;
 }
 
 class CScn;
-
-#include "kyoshin/CTaskGame.hpp"
 
 // The counter and the type of a running battle chain.
 class CMenuBattleChain : public IUIWindow, public IWorkEvent, public IScnRender {
@@ -79,8 +78,6 @@ public:
     void countUp();
     static CMenuBattleChain* sInstance;
 }; // size: 0xA0
-
-#include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Battle-chain pane colour records (set by the static initialiser, passed as pairs to PaneSetTevColorsByName). name-guess
 extern CColorS10 chainIconBlackT1;
@@ -157,4 +154,3 @@ extern u32 chainTextWhiteT3;
 extern u32 chainTextColorT3;
 extern u32 chainTextWhiteT8;
 extern u32 chainTextColorT8;
-

@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-#include "kyoshin/OrderConfigVoice.hpp"
+#include "kyoshin/cf/voice/cvsys/EncounterVoice.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 

@@ -1,7 +1,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CPcKizunagram.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 
 #include "monolib/device/CDeviceFile.hpp"

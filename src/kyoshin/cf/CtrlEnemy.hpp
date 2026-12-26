@@ -6,14 +6,13 @@
 
 #include "kyoshin/cf/CtrlAct.hpp"
 #include "kyoshin/cf/CtrlMoveEne.hpp"
+#include "kyoshin/cf/CfObjEnumList.hpp"  // filterInCone
 
 namespace ml {
 struct CVec3;
 }
 
 namespace cf {
-
-class CtrlMoveBase;
 
 // The controller of an enemy.
 class CtrlEnemy : public CtrlAct {
@@ -40,11 +39,3 @@ public:
 };
 
 } // namespace cf
-
-
-
-#include "kyoshin/CGimmickGlobal.hpp"
-#include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"
-
-#include "kyoshin/cf/CfObjectEnumList.hpp"  // filterInCone

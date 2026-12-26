@@ -4,8 +4,9 @@
 #include <monolib/scn/CScnItem.hpp>
 #include "monolib/scn/CScn.hpp"
 #include <monolib/util/FixStr.hpp>
-#include "libs/monolib/src/scn/CScnItemLightNw4r.hpp"
-#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
+#include <nw4r/g3d/g3d_scnroot.h>
+#include "monolib/scn/CScnRootNw4r.hpp"
+#include "libs/monolib/src/scn/LightDraw.hpp"
 
 namespace nw4r {
 namespace g3d {

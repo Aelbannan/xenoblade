@@ -506,16 +506,16 @@ void CMenuVision::restartSlots(int flags) {
 
     if (flags & PICTURE_TIME) {
         // Picture 4 breaks together with picture 5.
-        CMenuVisionEntry& e5 = CMenuVision::sInstance->mEntries[5];
-        if (e5.mState == CMenuVisionEntry::STATE_IDLE) {
+        CMenuVisionEntry& entry = CMenuVision::sInstance->mEntries[5];
+        if (entry.mState == CMenuVisionEntry::STATE_IDLE) {
             return;
         }
-        if (e5.mState == CMenuVisionEntry::STATE_BRIGHT_OUT) {
+        if (entry.mState == CMenuVisionEntry::STATE_BRIGHT_OUT) {
             return;
         }
-        e5.startBreak();
-        CMenuVisionEntry& e4 = CMenuVision::sInstance->mEntries[4];
-        e4.enableBreak();
+        entry.startBreak();
+        CMenuVisionEntry& barEntry = CMenuVision::sInstance->mEntries[4];
+        barEntry.enableBreak();
         CMenuVision::sInstance->mEntries[4].mAnimBreak->SetFrame(0.0f);
         CMenuVision::sInstance->mEntries[4].mState = CMenuVisionEntry::STATE_BREAK;
         f32 t = 0.0f;
@@ -532,7 +532,7 @@ void CMenuVision::restartSlots(int flags) {
             t += 1.0f;
         }
         t = 8.0f * t;
-        e5.mTimer = t;
+        entry.mTimer = t;
         CMenuVision::sInstance->mEntries[4].mTimer = t;
     }
 }

@@ -15,8 +15,7 @@ struct MTX34;
 
 // Effect-act joint reference (0x0C): an effect act, the joint name it is
 // looked up by (IEffectAct::getNodeMtx) and the resolved joint
-// matrix. The out-of-line ctor and the four helpers are core/GradBands.cpp
-// (retail keeps them together right after DbgZeroTriple's address).
+// matrix. The functions are in core/CAnimPlayerRef.cpp.
 struct CAnimPlayerRef {
     CAnimPlayerRef();
 

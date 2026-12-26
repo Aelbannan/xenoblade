@@ -315,7 +315,7 @@ void CPcEffect07::tick() {
 }
 
 // Per-frame update: for each active slot, push the transform's translation and
-// rotation into the effect object through its SetPos/SetRot virtuals.
+// rotation into the effect object through its setPos/setRot virtuals.
 void CPcEffect07::update() {
     for (int i = 0; i < 3; i++) {
         PcEffectEntry* e = &mEntries[i];

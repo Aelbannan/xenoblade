@@ -17,14 +17,14 @@ namespace nw4r { namespace lyt { class DrawInfo; } }
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
 
-CColorS10 sPane1Color0(0);
-CColorS10 sPane1Color1(0);
-CColorS10 sPane1Alpha0(0xd2, 0x28, 0x14, 0);
-CColorS10 sPane1Alpha1(0xd2, 0x28, 0x14, 0);
-CColorS10 sPane2Color0(0);
-CColorS10 sPane2Color1(0);
-CColorS10 sPane2Alpha0(0xff, 0xff, 0xfa, 0);
-CColorS10 sPane2Alpha1(0xd2, 0x28, 0x14, 0);
+CColorS10 sSkillNameBlack(0);
+CColorS10 sSkillNameWhite(0);
+CColorS10 sCursorSkillNameBlack(0xd2, 0x28, 0x14, 0);
+CColorS10 sCursorSkillNameWhite(0xd2, 0x28, 0x14, 0);
+CColorS10 sSkillValueBlack(0);
+CColorS10 sSkillValueWhite(0);
+CColorS10 sCursorSkillValueBlack(0xff, 0xff, 0xfa, 0);
+CColorS10 sCursorSkillValueWhite(0xd2, 0x28, 0x14, 0);
 
 CMCCrystalInfo::CMCCrystalInfo()
     : mFileHandle1(nullptr), mFileHandle2(nullptr), mArcResAccessor(nullptr), mIconArcResAccessor(nullptr), mLayout(nullptr),
@@ -149,7 +149,7 @@ void CMCCrystalInfo::ShowItem(u16 itemNo, CItemData* item) {
     }
 }
 
-void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
+void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 fromCursor) {
     u32 idx;
 
     // Name of the skill.
@@ -159,22 +159,22 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
     sprintf(buf, "txt_listname%02d", idx);
     LayoutSetTextBoxFmtValue(mLayout, buf, msgName, nullptr);
     PaneMatSetTevColorsByName(mLayout, buf,
-        (dimmed ? &sPane1Alpha0 : &sPane1Color0),
-        (dimmed ? &sPane1Alpha1 : &sPane1Color1));
+        (fromCursor ? &sCursorSkillNameBlack : &sSkillNameBlack),
+        (fromCursor ? &sCursorSkillNameWhite : &sSkillNameWhite));
 
     // Its value.
     sprintf(buf, "txt_listvalue%02d", idx);
     setLayoutTextBoxNumber(mLayout, buf, value);
     PaneMatSetTevColorsByName(mLayout, buf,
-        (dimmed ? &sPane2Alpha0 : &sPane2Color0),
-        (dimmed ? &sPane2Alpha1 : &sPane2Color1));
+        (fromCursor ? &sCursorSkillValueBlack : &sSkillValueBlack),
+        (fromCursor ? &sCursorSkillValueWhite : &sSkillValueWhite));
 
     sprintf(buf, "txt_listpara%02d", idx);
     LayoutSetTextBoxFmtValue(mLayout, buf,
         BdatTouchStringCell("MNU_item", "name", 0x21), nullptr);
     PaneMatSetTevColorsByName(mLayout, buf,
-        (dimmed ? &sPane2Alpha0 : &sPane2Color0),
-        (dimmed ? &sPane2Alpha1 : &sPane2Color1));
+        (fromCursor ? &sCursorSkillValueBlack : &sSkillValueBlack),
+        (fromCursor ? &sCursorSkillValueWhite : &sSkillValueWhite));
 
     // Picture of its element.
     TPLPalette* res = nullptr;
@@ -463,17 +463,17 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         // The two text colours of the list come from its first row.
         nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()
             ->FindPaneByName("txt_listname01", true);
-        sPane1Color0 = PaneMatGetS16Quad(pane1, 0);
-        sPane1Color1 = PaneMatGetS16Quad(pane1, 1);
-        sPane1Alpha0.a = sPane1Color0.a;
-        sPane1Alpha1.a = sPane1Color1.a;
+        sSkillNameBlack = PaneMatGetS16Quad(pane1, 0);
+        sSkillNameWhite = PaneMatGetS16Quad(pane1, 1);
+        sCursorSkillNameBlack.a = sSkillNameBlack.a;
+        sCursorSkillNameWhite.a = sSkillNameWhite.a;
 
         nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()
             ->FindPaneByName("txt_listvalue01", true);
-        sPane2Color0 = PaneMatGetS16Quad(pane2, 0);
-        sPane2Color1 = PaneMatGetS16Quad(pane2, 1);
-        sPane2Alpha0.a = sPane2Color0.a;
-        sPane2Alpha1.a = sPane2Color1.a;
+        sSkillValueBlack = PaneMatGetS16Quad(pane2, 0);
+        sSkillValueWhite = PaneMatGetS16Quad(pane2, 1);
+        sCursorSkillValueBlack.a = sSkillValueBlack.a;
+        sCursorSkillValueWhite.a = sSkillValueWhite.a;
 
         activateIfReady();
         mFileHandle1 = nullptr;

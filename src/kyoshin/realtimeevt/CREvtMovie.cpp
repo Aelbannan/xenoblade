@@ -22,7 +22,7 @@ CREvtMovie::~CREvtMovie() {
     CTaskREvent::stopMovie();
 }
 
-// releasePrevAnim: if scriptData->counter == currentTick + 1, stop playback.
+// Stops a movie that still runs in the step before that of this one (mCounter).
 void CREvtMovie::releasePrevAnim() {
     if (mScriptData->mCounter == CTaskREvtSequence::getStepIndex() + 1) {
         CTaskREvent::stopMovie();
@@ -40,7 +40,7 @@ void cf::CREvtMovie::playMovie(bool paused) {
 }
 
 // CREvtMovie::startPlayback: Build SFD path and start playback
-// If scriptData->counter == currentTick and not already playing,
+// If mCounter is the current step and no movie is there yet,
 // builds "/ev/realtime/" + scriptName + ".sfd" and starts playback
 void cf::CREvtMovie::startPlayback() {
     if (this->mScriptData->mCounter != CTaskREvtSequence::getStepIndex()) return;
@@ -53,7 +53,7 @@ void cf::CREvtMovie::startPlayback() {
 }
 
 // CREvtMovie::updateFrame: Build SFD path and start playback (with timing checks)
-// Checks counter (currentTick + 1), timing, and memory availability
+// In the step before that of the movie, less than 25 frames from its end, when the memory is enough
 void cf::CREvtMovie::updateFrame() {
     if (this->mScriptData->mCounter != CTaskREvtSequence::getStepIndex() + 1) return;
 

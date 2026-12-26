@@ -473,7 +473,7 @@ int cf::CCharVoiceMan::enqueueFaintVoice(cf::CfObjectActor* actor) {
     return -1;
 }
 // Battle/interact pending-voice hook: on the first pass run the state probe
-// (CCharVoiceMan_TryPlayCharVoice); if it fires, latch byte 0x228 so later passes fall through
+// (CfObjectActor::tryPlayCharVoice); if it fires, set mBattleVoiceLatched so later passes fall through
 // to the plain battle-voice node enqueue instead.
 void cf::CCharVoiceMan::hookPendingBattleVoice(cf::CfObjectActor* actor) {
     if (gmGameFlags & GAME_FLAG_EVENT)

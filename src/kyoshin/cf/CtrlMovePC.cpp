@@ -729,12 +729,12 @@ void cf::CtrlMovePC::tickBattle() {
 //  - clear: steering update. If the stored facing is degenerate, reset the
 //    tick counter; otherwise probe a ray from the object forward and either
 //    rotate the stored facing (counter-gated) or steer to a spot beside the
-//    object (moveBaseRoute).
+//    object (followRoute).
 //  - set: timed nudge of mDetourPos toward a fixed step with arrival gates,
 //    then a two-iteration candidate-spot search around the object (probe
-//    point + facing offset) committing through moveBaseRoute.
+//    point + facing offset) committing through followRoute.
 // Common tail drives the move task contact handling (wall slide) or the
-// steering helper moveBaseUpdate.
+// steering helper updateMove.
 // ============================================================================
 int cf::CtrlMovePC::updateWalk() {
     u16 level;
@@ -950,7 +950,7 @@ int cf::CtrlMovePC::enterApproach() {
 // Counts ticks in the state; on timeout transitions. Depending on the mode
 // flags it either scans the party for a member blocking the path (bail out
 // toward updateFollow) or runs the walk-speed selection, obstacle probe and
-// steering (setMoveFacing) logic below.
+// steering (setFacing) logic below.
 // ============================================================================
 int cf::CtrlMovePC::updateApproach() {
     if (mCounters[7]++ > 12) {
@@ -1201,7 +1201,7 @@ int cf::CtrlMovePC::facingSinCosUpdate() {
 // Picks the goal from mFixedGoal/mPos, computes the delta to the object position,
 // scans the party for the closest member (to bail toward), then applies the
 // distance-gated state transitions and finally steers the facing direction
-// toward the movement vector (setMoveFacing).
+// toward the movement vector (setFacing).
 // ============================================================================
 int cf::CtrlMovePC::steerToGoal() {
     if (!(mWayFlags & WAY_CLIMBING)) {
@@ -1624,7 +1624,7 @@ int cf::CtrlMovePC::updateReposition() {
 // Chooses a new state-fn ptmf from mMoveFlags/mWayFlags and the current approach
 // distance; when no transition happened (flag stays 1) it runs the steering
 // logic: turn toward the target, collision-check the goal, and lerp the
-// velocity toward the facing direction (moveBaseLerp).
+// velocity toward the facing direction (lerpVelocity).
 // ============================================================================
 int cf::CtrlMovePC::tickState() {
     int hold = 1;
@@ -1844,7 +1844,7 @@ f32 cf::CtrlMovePC::probeGoalAngle() {
 // request bits from distance thresholds. Finally, if a reposition is pending,
 // it walks an angle/ring probe grid around the character (index mCounters[16],
 // low 3 bits = direction step, high bits = ring radius), raycasts each
-// candidate, and on a valid free ground spot commits it via moveBaseRoute.
+// candidate, and on a valid free ground spot commits it via followRoute.
 // ============================================================================
 void cf::CtrlMovePC::updatePairFollow() {
     if (mWayFlags & WAY_PAIR_SPOT_ACTIVE) {

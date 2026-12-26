@@ -15,7 +15,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "libs/monolib/src/scn/CScnItemId.hpp"
-#include "monolib/scn/CScnItemCamera.hpp"  // Scn_HasCamItem result (mTransform.mLocalMat)
+#include "monolib/scn/CScnItemCamera.hpp"
 
 // Loads the map of the resource id; 1 when there is none.
 int cf::CfObjectMap::initialize(CfObjectImpl* impl) {

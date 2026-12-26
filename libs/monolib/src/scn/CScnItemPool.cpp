@@ -142,7 +142,7 @@ CScnItemList* CScnItemPool::getSubPoolForKind(s32 kind) {
 
 // CScnItemPool::releaseItemByKind: releases `item` from the pool per its kind.
 //  kind 1 (model): the scene root drops the model from its attach queue (unqueueModel);
-//          vfuncCC(); model->setVisible(0); recycle onto sub-pool 0xAC
+//          model->releaseParts(); model->setVisible(0); onto mReleasedModels
 //          (deleted by deleteReleasedModels after the frame).
 //  kind 2 (anim): destroy in place; clear small-slot flag at (item-mAnimSlots)/0x58.
 //  kind 4 (camera): destroy in place; clear big-slot flag at (item-mCameraSlots)/0x3A8.

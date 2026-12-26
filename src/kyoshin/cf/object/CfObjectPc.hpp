@@ -17,7 +17,6 @@ namespace cf { class CfResPcImpl; }
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-// Imports used by CfObjectPc_refreshGauge.
 // cf::CfSoundMan lives on kyoshin/cf/CfSoundMan.hpp (single definition;
 // include it where playActorSound is needed).
 

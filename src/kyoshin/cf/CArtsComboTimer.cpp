@@ -7,7 +7,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene
-#include "kyoshin/cf/object/CAIAction.hpp"   // getObjectAt / isBattleStatusActive
+#include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

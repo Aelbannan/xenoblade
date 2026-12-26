@@ -21,11 +21,11 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
-// Colours of the "txt_sysmes03" pane, and of a value that changes with the next level.
-CColorS10 sArtsPaneTevColorA(0);
-CColorS10 sArtsPaneTevColorB(0);
-CColorS10 sArtsChangeColorA(0xff, 0xff, 0xfa, 0);
-CColorS10 sArtsChangeColorB(0x25, 0x8a, 0xce, 0);
+// TEV colours of a value of the next level: the layout's own, and when it differs from now. name-guess
+CColorS10 sArtsNextValueBlack(0);
+CColorS10 sArtsNextValueWhite(0);
+CColorS10 sArtsChangedValueBlack(0xff, 0xff, 0xfa, 0);
+CColorS10 sArtsChangedValueWhite(0x25, 0x8a, 0xce, 0);
 
 // Table that GetGemSkillValue reads the limit of a skill from.
 
@@ -410,16 +410,16 @@ void CArtsInfo::BindAllPanes() {
     LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value10_02", "", nullptr);
     LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value11_02", "", nullptr);
 
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value02_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value03_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value04_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value05_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value06_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value07_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value08_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value09_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value10_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value11_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value02_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value03_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value04_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value05_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value06_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value07_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value08_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value09_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value10_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value11_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
 }
 
 // Shows the art: name with level, AP, text and the rows of its up to ten tags.
@@ -761,7 +761,7 @@ void CArtsInfo::FmtRowRecast(u8 tag, int row) {
         DotToCommaDE(tag, nextText);
         LayoutSetTextBoxText(mpNextLayout, paneName, nextText, nullptr);
         if (fv != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -821,7 +821,7 @@ void CArtsInfo::FmtRowStTime(u8 tag, int row) {
         DotToCommaDE(tag, text);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -857,7 +857,7 @@ void CArtsInfo::FmtRowStrDamage(u8 tag, int row, u8 artsId) {
         sprintf(text, "%d%s%d", nextDamageLow, nextSeparator, nextDamageHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -890,7 +890,7 @@ void CArtsInfo::FmtRowEthDamage(u8 tag, int row) {
         sprintf(text, "%d%s%d", damageLow, nextSeparator, damageHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -939,7 +939,7 @@ void CArtsInfo::FmtRowStrDamageOverTime(u8 tag, int row) {
         sprintf(text, "%d%s%d", nextTickLow, nextSeparator, nextTickHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -1017,7 +1017,7 @@ void CArtsInfo::FmtRowEthDamageOverTime(u8 tag, int row) {
         sprintf(text, "%d%s%d", damageLow, nextSeparator, nextDamageHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -1038,7 +1038,7 @@ void CArtsInfo::FmtRow09(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1069,7 +1069,7 @@ void CArtsInfo::FmtRowEthRates(u8 tag, int row) {
         sprintf(text, "%d%s%d", nextValueLow, nextSeparator, nextValueHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -1094,7 +1094,7 @@ void CArtsInfo::FmtRowMaxHpStVal(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nextValue, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (value != nextValue) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1128,7 +1128,7 @@ void CArtsInfo::FmtRowMaxHpRates(u8 tag, int row) {
         sprintf(text, "%d%s%d", nextValueLow, nextSeparator, nextValueHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -1155,7 +1155,7 @@ void CArtsInfo::FmtRowRates(u8 tag, int row) {
         sprintf(text, "%d%s%d", nextRateLow, nextSeparator, nextRateHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -1176,7 +1176,7 @@ void CArtsInfo::FmtRow0E(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1198,7 +1198,7 @@ void CArtsInfo::FmtRow0F(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1220,7 +1220,7 @@ void CArtsInfo::FmtRowStValTimes10(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1250,7 +1250,7 @@ void CArtsInfo::FmtRowStValTenths(u8 tag, int row) {
         DotToCommaDE(tag, text);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1285,7 +1285,7 @@ void CArtsInfo::FmtRowStVal2PlusHalfLevel(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1513,7 +1513,7 @@ void CArtsInfo::FmtRowOnePlusStVal(u8 tag, int row) {
         DotToCommaDE(tag, text);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1550,7 +1550,7 @@ void CArtsInfo::FmtRow24(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1572,7 +1572,7 @@ void CArtsInfo::FmtRowLevel(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (level != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1613,7 +1613,7 @@ void CArtsInfo::FmtRowStValFrom5(u8 tag, int row) {
         sprintf(text, "%d%s%d", 5, nextSeparator, nxt);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1779,12 +1779,12 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         mpNextLayout->GetRootPane()->FindPaneByName("nul_meswin", true)->SetVisible(false);
         pane = mpNextLayout->GetRootPane()->FindPaneByName("txt_value02_02", true);
 
-        sArtsPaneTevColorA = PaneMatGetS16Quad(pane, 0);
-        sArtsPaneTevColorB = PaneMatGetS16Quad(pane, 1);
+        sArtsNextValueBlack = PaneMatGetS16Quad(pane, 0);
+        sArtsNextValueWhite = PaneMatGetS16Quad(pane, 1);
 
         // The change colours keep the pane's original alpha.
-        sArtsChangeColorA.a = sArtsPaneTevColorA.a;
-        sArtsChangeColorB.a = sArtsPaneTevColorB.a;
+        sArtsChangedValueBlack.a = sArtsNextValueBlack.a;
+        sArtsChangedValueWhite.a = sArtsNextValueWhite.a;
 
         mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();

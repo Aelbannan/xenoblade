@@ -36,20 +36,21 @@
 #include "kyoshin/menu/CMenuItem.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 
-CMenuGetItemColor gItemMultiPaneColor00(0, 0, 0, 0);
-CMenuGetItemColor gItemMultiPaneColor01(0, 0, 0, 0);
-CMenuGetItemColor gItemMultiPaneColor02(0x80, 0x80, 0x80, 0);
-CMenuGetItemColor gItemMultiPaneColor03(0x80, 0x80, 0x80, 0);
-CMenuGetItemColor gItemMultiPaneColor04(0, 0, 0, 0);
-CMenuGetItemColor gItemMultiPaneColor05(0, 0, 0, 0);
-CMenuGetItemColor gItemMultiPaneColor06(0xff, 0xff, 0xfa, 0);
-CMenuGetItemColor gItemMultiPaneColor07(0x80, 0x80, 0x80, 0);
-CMenuGetItemColor gItemMultiPaneColor08(0, 0, 0, 0);
-CMenuGetItemColor gItemMultiPaneColor09(0, 0, 0, 0);
-CMenuGetItemColor gItemMultiPaneColor0A(0x12, 0xa3, 0xe7, 0);
-CMenuGetItemColor gItemMultiPaneColor0B(0xff, 0xff, 0xff, 0);
-CMenuGetItemColor gItemMultiPaneColor0C(0xb3, 0x09, 0xc0, 0);
-CMenuGetItemColor gItemMultiPaneColor0D(0xff, 0xff, 0xff, 0);
+// TEV colours of the text panes: labels, values, and the gem marks or rank in txt_numNN. name-guess
+CMenuGetItemColor gItemMultiLabelBlack(0, 0, 0, 0);
+CMenuGetItemColor gItemMultiLabelWhite(0, 0, 0, 0);
+CMenuGetItemColor gItemMultiLabelMutedBlack(0x80, 0x80, 0x80, 0);
+CMenuGetItemColor gItemMultiLabelMutedWhite(0x80, 0x80, 0x80, 0);
+CMenuGetItemColor gItemMultiValueBlack(0, 0, 0, 0);
+CMenuGetItemColor gItemMultiValueWhite(0, 0, 0, 0);
+CMenuGetItemColor gItemMultiValueMutedBlack(0xff, 0xff, 0xfa, 0);
+CMenuGetItemColor gItemMultiValueMutedWhite(0x80, 0x80, 0x80, 0);
+CMenuGetItemColor gItemMultiNumberBlack(0, 0, 0, 0);
+CMenuGetItemColor gItemMultiNumberWhite(0, 0, 0, 0);
+CMenuGetItemColor gItemMultiGemSlotMarkBlack(0x12, 0xa3, 0xe7, 0);
+CMenuGetItemColor gItemMultiGemSlotMarkWhite(0xff, 0xff, 0xff, 0);
+CMenuGetItemColor gItemMultiFixedGemMarkBlack(0xb3, 0x09, 0xc0, 0);
+CMenuGetItemColor gItemMultiFixedGemMarkWhite(0xff, 0xff, 0xff, 0);
 u32 gItemMultiClosePaneWord;
 CMenuGetItemMulti* gpItemMultiInstance;
 BdatHeader* gpItemMultiSkillBdat;
@@ -422,24 +423,24 @@ void CMenuGetItemMulti::Init() {
 
     nw4r::lyt::Pane* rectPane = mLayout->GetRootPane()->FindPaneByName(
         "txt_num01", true);
-    gItemMultiPaneColor08 = PaneMatGetS16Quad(rectPane, 0);
-    gItemMultiPaneColor09 = PaneMatGetS16Quad(rectPane, 1);
-    gItemMultiPaneColor0A.a = gItemMultiPaneColor08.a;
-    gItemMultiPaneColor0B.a = gItemMultiPaneColor09.a;
-    gItemMultiPaneColor0C.a = gItemMultiPaneColor08.a;
-    gItemMultiPaneColor0D.a = gItemMultiPaneColor09.a;
+    gItemMultiNumberBlack = PaneMatGetS16Quad(rectPane, 0);
+    gItemMultiNumberWhite = PaneMatGetS16Quad(rectPane, 1);
+    gItemMultiGemSlotMarkBlack.a = gItemMultiNumberBlack.a;
+    gItemMultiGemSlotMarkWhite.a = gItemMultiNumberWhite.a;
+    gItemMultiFixedGemMarkBlack.a = gItemMultiNumberBlack.a;
+    gItemMultiFixedGemMarkWhite.a = gItemMultiNumberWhite.a;
 
     rectPane = mLayout->GetRootPane()->FindPaneByName("txt_para01", true);
-    gItemMultiPaneColor00 = PaneMatGetS16Quad(rectPane, 0);
-    gItemMultiPaneColor01 = PaneMatGetS16Quad(rectPane, 1);
-    gItemMultiPaneColor02.a = gItemMultiPaneColor00.a;
-    gItemMultiPaneColor03.a = gItemMultiPaneColor01.a;
+    gItemMultiLabelBlack = PaneMatGetS16Quad(rectPane, 0);
+    gItemMultiLabelWhite = PaneMatGetS16Quad(rectPane, 1);
+    gItemMultiLabelMutedBlack.a = gItemMultiLabelBlack.a;
+    gItemMultiLabelMutedWhite.a = gItemMultiLabelWhite.a;
 
     rectPane = mLayout->GetRootPane()->FindPaneByName("txt_value02", true);
-    gItemMultiPaneColor04 = PaneMatGetS16Quad(rectPane, 0);
-    gItemMultiPaneColor05 = PaneMatGetS16Quad(rectPane, 1);
-    gItemMultiPaneColor06.a = gItemMultiPaneColor04.a;
-    gItemMultiPaneColor07.a = gItemMultiPaneColor05.a;
+    gItemMultiValueBlack = PaneMatGetS16Quad(rectPane, 0);
+    gItemMultiValueWhite = PaneMatGetS16Quad(rectPane, 1);
+    gItemMultiValueMutedBlack.a = gItemMultiValueBlack.a;
+    gItemMultiValueMutedWhite.a = gItemMultiValueWhite.a;
 
     if (mItems.mCount != 0) {
         CItemData* entry = &mItems.mItems[0];
@@ -495,7 +496,7 @@ void CMenuGetItemMulti::Init() {
 
                 sprintf(itemPaneName, "txt_num%02d", mVisibleItemCount + 1);
                 LayoutSetTextBoxFmtValue(mLayout, itemPaneName, "", nullptr);
-                PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor08, &gItemMultiPaneColor09);
+                PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiNumberBlack, &gItemMultiNumberWhite);
 
                 switch ((int)((entry->mBits >> 16) & 0xF)) {
                 case ITEM_KIND_WEAPON:
@@ -508,15 +509,15 @@ void CMenuGetItemMulti::Init() {
                         u32 slotCount = (u8)entry->getImpl()->getSlotNum(entry);
                         if (slotCount != 0) {
                             LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getGemSlotMarkText(), nullptr);
-                            PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor0A,
-                                         &gItemMultiPaneColor0B);
+                            PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiGemSlotMarkBlack,
+                                         &gItemMultiGemSlotMarkWhite);
                             for (u8 slot = 0; slot < slotCount; ++slot) {
                                 if ((s16)entry->getImpl()->getSlotGemId(entry, slot) == -1) {
                                     CItemRec* gem = entry->getImpl()->getSlotGem(entry, slot);
                                     if (gem != nullptr && gem->mSlot.mEnabled) {
                                         LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getFixedGemMarkText(), nullptr);
-                                        PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor0C,
-                                                     &gItemMultiPaneColor0D);
+                                        PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiFixedGemMarkBlack,
+                                                     &gItemMultiFixedGemMarkWhite);
                                         break;
                                     }
                                 }
@@ -532,8 +533,8 @@ void CMenuGetItemMulti::Init() {
                                        BdatTouchStringCell("MNU_item",
                                                     "name",
                                                     30 - ((u8)rankCount - 1)), nullptr);
-                        PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor08,
-                                     &gItemMultiPaneColor09);
+                        PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiNumberBlack,
+                                     &gItemMultiNumberWhite);
                     }
                     break;
                 }
@@ -620,8 +621,8 @@ void CMenuGetItemMulti::Init() {
 
             sprintf(initialItemPaneName, "txt_num%02d", sourceIndex + 1);
             LayoutSetTextBoxFmtValue(mLayout, initialItemPaneName, "", nullptr);
-            PaneMatSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiPaneColor08,
-                         &gItemMultiPaneColor09);
+            PaneMatSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiNumberBlack,
+                         &gItemMultiNumberWhite);
 
             switch (category) {
             case ITEM_KIND_WEAPON:
@@ -635,8 +636,8 @@ void CMenuGetItemMulti::Init() {
                         itemTable, "jwl_slot", (u16)tableId);
                     if (slotCount != 0) {
                         LayoutSetTextBoxFmtValue(mLayout, initialItemPaneName, getGemSlotMarkText(), nullptr);
-                        PaneMatSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiPaneColor0A,
-                                     &gItemMultiPaneColor0B);
+                        PaneMatSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiGemSlotMarkBlack,
+                                     &gItemMultiGemSlotMarkWhite);
                         for (u8 slot = 0; slot < slotCount; ++slot) {
                             char slotPaneName[32];
                             sprintf(slotPaneName, "jwl_skill%d", slot + 1);
@@ -645,7 +646,7 @@ void CMenuGetItemMulti::Init() {
                                 LayoutSetTextBoxFmtValue(mLayout, initialItemPaneName,
                                                getFixedGemMarkText(), nullptr);
                                 PaneMatSetTevColorsByName(mLayout, initialItemPaneName,
-                                             &gItemMultiPaneColor0C, &gItemMultiPaneColor0D);
+                                             &gItemMultiFixedGemMarkBlack, &gItemMultiFixedGemMarkWhite);
                                 break;
                             }
                         }
@@ -661,8 +662,8 @@ void CMenuGetItemMulti::Init() {
                                    BdatTouchStringCell("MNU_item",
                                                 "name",
                                                 30 - (rankCount - 1)), nullptr);
-                    PaneMatSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiPaneColor08,
-                                 &gItemMultiPaneColor09);
+                    PaneMatSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiNumberBlack,
+                                 &gItemMultiNumberWhite);
                 }
                 break;
             }
@@ -1011,8 +1012,8 @@ void CMenuGetItemMulti::RefreshList() {
 
             sprintf(paneName, "txt_num%02d", i + 1);
             LayoutSetTextBoxFmtValue(mLayout, paneName, "", nullptr);
-            PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor08,
-                         &gItemMultiPaneColor09);
+            PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
+                         &gItemMultiNumberWhite);
 
             switch ((int)((entry->mBits >> 16) & 0xF)) {
             case ITEM_KIND_WEAPON:
@@ -1024,15 +1025,15 @@ void CMenuGetItemMulti::RefreshList() {
                 u8 slotCount = (u8)entry->getImpl()->getSlotNum(entry);
                 if (slotCount != 0) {
                     LayoutSetTextBoxFmtValue(mLayout, paneName, getGemSlotMarkText(), nullptr);
-                    PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0A,
-                                 &gItemMultiPaneColor0B);
+                    PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiGemSlotMarkBlack,
+                                 &gItemMultiGemSlotMarkWhite);
                     for (u8 slot = 0; slot < slotCount; ++slot) {
                         if ((s16)entry->getImpl()->getSlotGemId(entry, slot) == -1) {
                             CItemRec* gem = entry->getImpl()->getSlotGem(entry, slot);
                             if (gem != nullptr && gem->mSlot.mEnabled) {
                                 LayoutSetTextBoxFmtValue(mLayout, paneName, getFixedGemMarkText(), nullptr);
-                                PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0C,
-                                             &gItemMultiPaneColor0D);
+                                PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiFixedGemMarkBlack,
+                                             &gItemMultiFixedGemMarkWhite);
                                 break;
                             }
                         }
@@ -1047,8 +1048,8 @@ void CMenuGetItemMulti::RefreshList() {
                                BdatTouchStringCell("MNU_item",
                                             "name",
                                             30 - ((u8)rankCount - 1)), nullptr);
-                PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor08,
-                             &gItemMultiPaneColor09);
+                PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
+                             &gItemMultiNumberWhite);
                 break;
             }
             }
@@ -1124,8 +1125,8 @@ void CMenuGetItemMulti::RefreshList() {
 
             sprintf(paneName, "txt_num%02d", i + 1);
             LayoutSetTextBoxFmtValue(mLayout, paneName, "", nullptr);
-            PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor08,
-                         &gItemMultiPaneColor09);
+            PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
+                         &gItemMultiNumberWhite);
 
             switch (category) {
             case ITEM_KIND_WEAPON:
@@ -1138,15 +1139,15 @@ void CMenuGetItemMulti::RefreshList() {
                                              tableId);
                 if (slotCount != 0) {
                     LayoutSetTextBoxFmtValue(mLayout, paneName, getGemSlotMarkText(), nullptr);
-                    PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0A,
-                                 &gItemMultiPaneColor0B);
+                    PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiGemSlotMarkBlack,
+                                 &gItemMultiGemSlotMarkWhite);
                     for (u8 slot = 0; slot < slotCount; ++slot) {
                         char slotPaneName[32];
                         sprintf(slotPaneName, "jwl_skill%d", slot + 1);
                         if (BdatGetU16Direct(itemTable, slotPaneName, tableId) != 0) {
                             LayoutSetTextBoxFmtValue(mLayout, paneName, getFixedGemMarkText(), nullptr);
-                            PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0C,
-                                         &gItemMultiPaneColor0D);
+                            PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiFixedGemMarkBlack,
+                                         &gItemMultiFixedGemMarkWhite);
                             break;
                         }
                     }
@@ -1161,8 +1162,8 @@ void CMenuGetItemMulti::RefreshList() {
                                BdatTouchStringCell("MNU_item",
                                             "name",
                                             30 - (rankCount - 1)), nullptr);
-                PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor08,
-                             &gItemMultiPaneColor09);
+                PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
+                             &gItemMultiNumberWhite);
                 break;
             }
             }
@@ -1479,13 +1480,13 @@ void CMenuGetItemMulti::ShowEquipped(u16 itemId,
     LayoutSetTextBoxFmtValue(mLayout, "txt_para24", "", nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para25", "", nullptr);
 
-    PaneMatSetTevColorsByName(mLayout, "txt_para01", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
-    PaneMatSetTevColorsByName(mLayout, "txt_para10", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
-    PaneMatSetTevColorsByName(mLayout, "txt_para11", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
-    PaneMatSetTevColorsByName(mLayout, "txt_para04", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
-    PaneMatSetTevColorsByName(mLayout, "txt_para08", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
-    PaneMatSetTevColorsByName(mLayout, "txt_para22", &gItemMultiPaneColor02, &gItemMultiPaneColor03);
-    PaneMatSetTevColorsByName(mLayout, "txt_para23", &gItemMultiPaneColor02, &gItemMultiPaneColor03);
+    PaneMatSetTevColorsByName(mLayout, "txt_para01", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para10", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para11", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para04", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para08", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para22", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para23", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
 
     FillRankSlots(itemId, data);
 }
@@ -1608,13 +1609,13 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(u16 itemId, CItemData* data) {
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_para25", rankSuffix, nullptr);
 
-    PaneMatSetTevColorsByName(mLayout, "txt_para01", &gItemMultiPaneColor02, &gItemMultiPaneColor03);
-    PaneMatSetTevColorsByName(mLayout, "txt_para10", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
-    PaneMatSetTevColorsByName(mLayout, "txt_para11", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
-    PaneMatSetTevColorsByName(mLayout, "txt_para04", &gItemMultiPaneColor02, &gItemMultiPaneColor03);
-    PaneMatSetTevColorsByName(mLayout, "txt_para08", &gItemMultiPaneColor02, &gItemMultiPaneColor03);
-    PaneMatSetTevColorsByName(mLayout, "txt_para22", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
-    PaneMatSetTevColorsByName(mLayout, "txt_para23", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
+    PaneMatSetTevColorsByName(mLayout, "txt_para01", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para10", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para11", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para04", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para08", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para22", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneMatSetTevColorsByName(mLayout, "txt_para23", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
 
     FillRankSlots(itemId, data);
 }

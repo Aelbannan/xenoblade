@@ -338,7 +338,7 @@ void* findArchiveFile(void* archive, int type, u32* out) {
     return ret;
 }
 
-// The CfRes_try functions hand their arguments to the CfRes singleton and return 0 when
+// The try functions hand their arguments to the CfRes singleton and return 0 when
 // there is none yet.
 int cf::CfRes::tryLoadMap(int mapId, int areaId, int priority) {
     int ret = 0;

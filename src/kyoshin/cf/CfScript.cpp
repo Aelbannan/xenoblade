@@ -21,7 +21,7 @@ const char* CfScriptManager::spDirPointer = "/script/jp/";
 // Per-frame handler of the loaded script, indexed by mWaitCount.
 CfScriptPMF CfScriptManager::sWaitHandlers[2] = { &CfScript::waitLoad, &CfScript::update };
 
-// Path of the current script (set by InitPath).
+// Path of the current script (set by initPath).
 ml::FixStr<64> CfScriptManager::sPathBuffer(CfScriptManager::spDirPointer);
 
 #pragma dont_inline on  // noinline-ok: retail calls the slot members and the name assignment out of line up to makeName, and inlines them after it

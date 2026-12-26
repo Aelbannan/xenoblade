@@ -32,8 +32,6 @@ namespace cf {
 class CfMapEffectManager;
 }
 
-// Real C++ declaration from monolib/scn/CScnTimeApi.hpp.
-
 // ---- data symbols
 
 namespace cf {

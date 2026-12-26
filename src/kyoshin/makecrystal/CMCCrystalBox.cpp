@@ -206,7 +206,7 @@ void CMCCrystalData::sortIdOrder() {
     }
 }
 
-// Sorts by mHalf04, smallest first.
+// Sorts by the age of the items, the newest first.
 void CMCCrystalData::sortKeyOrder() {
     u16 o = 0;
     while (o < count - 1) {

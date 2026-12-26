@@ -8840,3 +8840,12 @@ Leads that are still open: the camera flags; the methods of `CChainCamera` in `C
 - `CREvtMovie::mStartedPaused` was the wrong way round, it is `mPlaying`. The comments of the four value filters of `CfObjEnumList` said the opposite of the code.
 - Refused, every form changes the code: the operators of `yvm2.c`, the chain cases of `CAIAction`, `CDeviceFile::findInPack`, the cone tests of `LODManager`, closing the gaps in `CMenuGetItem`, the text functions of `code_80135FDC`, `CGimmickGlobal::teardownAll`, the story mark of `CMiniMap`, the vectors of `CActParamAnim`.
 - With this round the folding is finished: copies that are left were tried, stand in `-O4,s` units, or are declarations and file layouts. Not tried: the clear and release of `CEffectObj`, the skip of a proc in `CColiProc`, the start of the `LODBillboard` draw, the setters `CMat34` and `CMat44` share.
+
+### Batch 173: leftovers, the end of the cleanup rounds
+
+- The colour pairs of seven more files are called Black and White, unused members of the menus of batch 168 are `pad_NN`, `CFloorMap::ScrollUp` and its siblings are `MoveView...` after what they do. Stale comments in 68 files are corrected.
+- `readButtons` of the main menu: its callers declare their locals in the order the code had before the helper, not in that of the parameters as the note of batch 172 says.
+- The switch that picks the picture of a crystal (`atr_type`) stands 14 times in the tree. Only one of its units is `-O4,p`, and that one has a helper already, so the copies stay.
+- Checked for the closing list: every `-O4,p` file with copied blocks was worked on. The round announced at batch 171 was batch 172; `CItemBoxInfo.hpp` (84 lines) is declarations of two classes.
+- Casts and `void*`: the reasons for the ones that stay were measured in the type rounds. They are downcasts, resources of any kind, lists whose stride is known only at run time, allocators, file and task interfaces, and forms without the cast that change the code.
+- Not a goal and not built: jp and eu.

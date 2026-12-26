@@ -138,7 +138,7 @@ void CTensionGauge::setThresholds(u8 level1, u8 level2, u8 level3) {
     mThresholds[3] = level3;
 }
 
-// Changes the scale and keeps the filled share. Dead-stripped from retail, only inlined into resetArtsStatus. Evidence:
+// Changes the scale and keeps the filled share. Dead-stripped from retail, only inlined into updateStats. Evidence:
 // the constant of a signed int to float conversion stands here in the pool, in front of the literals of the CActorParam
 // constructor.
 void CTensionGauge::setScale(f32 scale) {
@@ -795,7 +795,7 @@ void cf::CActorParam::applyDamage(
 }
 
 // Dead-stripped from retail, only inlined. Evidence: 0.5 and -0.5 stand in the pool between the last literal of
-// updateStatusEntries and the 0.7f of resetArtsStatus.
+// updateStatusEntries and the first of updateStats.
 int roundToInt(float x) {
     return (int)(x + (x > 0.0f ? 0.5 : -0.5));
 }

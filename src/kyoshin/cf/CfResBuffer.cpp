@@ -184,11 +184,9 @@ int CfResBuffer::handleMapChangeEvent(u16 landmarkId, u32, u32*, u32) {
     return 0;
 }
 
-// cleanupMgrSlotTable2 - slot cleanup for the manager's second inner object: gated
-// on the inner +0x82C bit 2 flag, the game-manager event-flag bit 5 and
-// token matching the inner +0x830 word. Each of the three record groups
-// (handles at inner+0x834/+0x934/+0xA34, counts at +0xE4C/+0xE4E/+0xE50)
-// is reset via CfRes::tryDelegateLoad1(handle, 4). Returns 0.
+// cleanupMgrSlotTable2 - for the second file of the manager, when bit 2 of its flags is clear, an event is loaded
+// ahead (GAME_FLAG_EVENT_PRELOADED) and `token` is that of the file: hands each entry of its first three
+// sets to CfRes::tryDelegateLoad1(handle, 4). Returns 0.
 int CfResBuffer::cleanupMgrSlotTable2(u32 isEvent, u32 token) {
     cf::CfTFile* file = mManager->mFiles[1];
     if (!(file->mFlags & 0x4) && (gmGameFlags & GAME_FLAG_EVENT_PRELOADED) && token == file->mToken) {
@@ -215,11 +213,9 @@ int CfResBuffer::cleanupMgrSlotTable2(u32 isEvent, u32 token) {
     return 0;
 }
 
-// cleanupMgrSlots - slot cleanup: when the inner manager's +0x82C flag bit 2
-// is clear, walks the 8-byte slot records (count at inner+0xE56) and, for
-// each live handle, ensures the manager global is initialized
-// (KyoshinHeap::allocObjBuffer(0x200000) when KyoshinHeap::getObjBuffer() reports empty) and resets
-// the slot via CfRes::tryLoadMapObj(handle, 4); then runs refreshMapAreaEvents, the
+// cleanupMgrSlots - for the first file of the manager, when bit 2 of its flags is clear: hands each entry of
+// its set5 to CfRes::tryLoadMapObj(handle, 4), after making sure that there is an object buffer
+// (KyoshinHeap::allocObjBuffer(0x200000)). Then runs refreshMapAreaEvents, the
 // manager's syncMapObjects and gmStartPop, and returns 0.
 int CfResBuffer::cleanupMgrSlots() {
     cf::CfTFile* file = mManager->mFiles[0];

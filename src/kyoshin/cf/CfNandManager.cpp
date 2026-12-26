@@ -41,7 +41,7 @@ enum CfNandCaptureState {
 };
 unsigned short gCfNandCaptureState;
 unsigned short gNandTeardownFlag;
-// name-guess: read from the save image in NandRestore, copied to PAUSE_FLAG_SAVE_EVENT and cleared by CfGameManager
+// name-guess: read from the save image in CfNandSaveImage::apply, copied to PAUSE_FLAG_SAVE_EVENT and cleared by CfGameManager
 // after the load
 unsigned short gCfNandRestoredEventFlag;
 u32 gNandDirEntryCount;  // name-guess: number of entries that nand.readdir found

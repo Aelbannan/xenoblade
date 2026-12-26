@@ -52,15 +52,15 @@ inline void MenuEnemyPanel::setKind(const cf::CfObject* object) {
 CMenuEnemyState* CMenuEnemyState::sInstance;
 
 // TEV colour pairs (black, white) of the target marker: the layout's own, then
-// enemy, event and NPC. The alphas are copied from the layout's pair in Init.
-CColorS10 sEnemyColorQuad0(0, 0, 0, 0);
-CColorS10 sEnemyColorQuad1(0, 0, 0, 0);
-CColorS10 sEnemyColorQuad2(120, 0, 0, 0);
-CColorS10 sEnemyColorQuad3(255, 90, 50, 0);
-CColorS10 sEnemyColorQuad4(84, 67, 0, 0);
-CColorS10 sEnemyColorQuad5(255, 255, 0, 0);
-CColorS10 sEnemyColorQuad6(0, 35, 110, 0);
-CColorS10 sEnemyColorQuad7(70, 180, 255, 0);
+// enemy, NPC and point. name-guess. The alphas are copied from the layout's pair in Init.
+CColorS10 sMarkerDefaultBlack(0, 0, 0, 0);
+CColorS10 sMarkerDefaultWhite(0, 0, 0, 0);
+CColorS10 sMarkerEnemyBlack(120, 0, 0, 0);
+CColorS10 sMarkerEnemyWhite(255, 90, 50, 0);
+CColorS10 sMarkerNpcBlack(84, 67, 0, 0);
+CColorS10 sMarkerNpcWhite(255, 255, 0, 0);
+CColorS10 sMarkerPointBlack(0, 35, 110, 0);
+CColorS10 sMarkerPointWhite(70, 180, 255, 0);
 
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -343,14 +343,14 @@ void CMenuEnemyState::Init() {
         if (i == 0) {
             nw4r::lyt::Pane* pane = (*pLayout2)->GetRootPane()
                 ->FindPaneByName("pic_crs00", true);
-            sEnemyColorQuad0 = PaneMatGetS16Quad(pane, 0);
-            sEnemyColorQuad1 = PaneMatGetS16Quad(pane, 1);
-            sEnemyColorQuad2.a = sEnemyColorQuad0.a;
-            sEnemyColorQuad3.a = sEnemyColorQuad1.a;
-            sEnemyColorQuad4.a = sEnemyColorQuad0.a;
-            sEnemyColorQuad5.a = sEnemyColorQuad1.a;
-            sEnemyColorQuad6.a = sEnemyColorQuad0.a;
-            sEnemyColorQuad7.a = sEnemyColorQuad1.a;
+            sMarkerDefaultBlack = PaneMatGetS16Quad(pane, 0);
+            sMarkerDefaultWhite = PaneMatGetS16Quad(pane, 1);
+            sMarkerEnemyBlack.a = sMarkerDefaultBlack.a;
+            sMarkerEnemyWhite.a = sMarkerDefaultWhite.a;
+            sMarkerNpcBlack.a = sMarkerDefaultBlack.a;
+            sMarkerNpcWhite.a = sMarkerDefaultWhite.a;
+            sMarkerPointBlack.a = sMarkerDefaultBlack.a;
+            sMarkerPointWhite.a = sMarkerDefaultWhite.a;
         }
 
         panel->bsPic = (*pLayout2)->GetRootPane()
@@ -773,14 +773,14 @@ static inline void getDetectTexture(TPLPalette*& tex, cf::CfObjectActor* actor) 
 // name-guess: getMarkerColors. The colours for enemies, persons and places; others keep the ones given.
 static inline void getMarkerColors(const MenuEnemyPanel* panel, CColorS10& black, CColorS10& white) {
     if (panel->isEnemy != 0) {
-        black = sEnemyColorQuad2;
-        white = sEnemyColorQuad3;
+        black = sMarkerEnemyBlack;
+        white = sMarkerEnemyWhite;
     } else if (panel->isNpc != 0) {
-        black = sEnemyColorQuad4;
-        white = sEnemyColorQuad5;
+        black = sMarkerNpcBlack;
+        white = sMarkerNpcWhite;
     } else if (panel->isPoint != 0) {
-        black = sEnemyColorQuad6;
-        white = sEnemyColorQuad7;
+        black = sMarkerPointBlack;
+        white = sMarkerPointWhite;
     }
 }
 
@@ -824,8 +824,8 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     positionPanel(panel, posA, posB);
 
     // The marker is tinted by what the target is.
-    CColorS10 black = sEnemyColorQuad0;
-    CColorS10 white = sEnemyColorQuad1;
+    CColorS10 black = sMarkerDefaultBlack;
+    CColorS10 white = sMarkerDefaultWhite;
     getMarkerColors(panel, black, white);
     PaneMatSetTevColors(panel->cursorPic, &black, &white);
 
@@ -1459,8 +1459,8 @@ void CMenuEnemyState::refreshMenu() {
         positionPanel(panel, posA, posB);
 
         // The marker is tinted by what the target is.
-        CColorS10 black = sEnemyColorQuad0;
-        CColorS10 white = sEnemyColorQuad1;
+        CColorS10 black = sMarkerDefaultBlack;
+        CColorS10 white = sMarkerDefaultWhite;
         getMarkerColors(panel, black, white);
         PaneMatSetTevColors(panel->cursorPic, &black, &white);
 
@@ -1540,8 +1540,8 @@ void CMenuEnemyState::refreshMenu() {
         positionPanel(panel, posA, posB);
 
         // The marker is tinted by what the target is.
-        CColorS10 black = sEnemyColorQuad0;
-        CColorS10 white = sEnemyColorQuad1;
+        CColorS10 black = sMarkerDefaultBlack;
+        CColorS10 white = sMarkerDefaultWhite;
         getMarkerColors(panel, black, white);
         PaneMatSetTevColors(panel->cursorPic, &black, &white);
 

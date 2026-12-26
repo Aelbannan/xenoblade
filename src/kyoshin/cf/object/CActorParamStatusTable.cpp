@@ -156,7 +156,7 @@ void cf::CActorParamStatusTable::AddRowSp(int index, int value) {
     }
 }
 
-// Set mValues888[index] to value, clamped to [0, 999999].
+// Set mRowSp[index] to value, clamped to [0, 999999].
 void cf::CActorParamStatusTable::SetRowSp(int index, int value) {
     mRowSp[index] = value;
     if (value < 0) {

@@ -125,7 +125,7 @@ void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
         this->setCurrentStats(
             data->mParam.getTableStats());
         // Copies the arts entry INTO this object's CActorParam (opposite
-        // direction of syncArtsEntry).
+        // direction of release).
         *this->getActorParam() = data->mParam;
     }
 }

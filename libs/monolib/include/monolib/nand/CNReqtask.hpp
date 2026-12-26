@@ -8,7 +8,7 @@
 //
 // The static members wrap the asynchronous NAND API: each call marks the
 // subsystem busy, and the completion callback stores the result and clears
-// the flag again. Tasks poll isBusy()/getResult() from update().
+// the flag again. Tasks poll sBusy and sResult from update().
 class CNReqtask {
 public:
     // name-guess: result of update()

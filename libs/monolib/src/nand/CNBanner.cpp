@@ -157,9 +157,7 @@ bool CNBanner::load() {
 
 // --- task-block destructor ------------------------------------------------
 
-// Destroys the banner data block (the object held at +0x000 of a
-// CNReqtaskSaveBannerData). Same teardown as the member destructor but without
-// the object-delete scaffold: it always frees the dynamic buffer alone.
+// Cancels the reads that still run and frees the banner. The destructor calls it too.
 void CNBanner::unload() {
     if (this->mBusy != 0) {
         CDeviceFile::cancelJobsForPath(this->mBannerPath.c_str());

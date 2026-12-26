@@ -22,13 +22,13 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// Colours of the cursor panes.
-CColorS10 sEquipCursorSrcColorA(0);
-CColorS10 sEquipCursorSrcColorB(0);
-CColorS10 sEquipCursorColorA0(0x12, 0xa3, 0xe7, 0);
-CColorS10 sEquipCursorColorB0(0xff, 0xff, 0xff, 0);
-CColorS10 sEquipCursorColorA1(0xb3, 0x9, 0xc0, 0);
-CColorS10 sEquipCursorColorB1(0xff, 0xff, 0xff, 0);
+// TEV colours of txt_numNN: its own, a gem slot, a slot with a fixed gem. name-guess
+CColorS10 sEquipNumberBlack(0);
+CColorS10 sEquipNumberWhite(0);
+CColorS10 sEquipGemSlotMarkBlack(0x12, 0xa3, 0xe7, 0);
+CColorS10 sEquipGemSlotMarkWhite(0xff, 0xff, 0xff, 0);
+CColorS10 sEquipFixedGemMarkBlack(0xb3, 0x9, 0xc0, 0);
+CColorS10 sEquipFixedGemMarkWhite(0xff, 0xff, 0xff, 0);
 nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 
 CEquipChange::CEquipChange()
@@ -941,7 +941,7 @@ void CEquipChange::RebuildCursorList() {
         u8 slotNum = weapon->getImpl()->getSlotNum(weapon);
         if (slotNum != 0) {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", getGemSlotMarkText(), nullptr);
-            PaneMatSetTevColorsByName(mpLayout, "txt_num00", &sEquipCursorColorA0, &sEquipCursorColorB0);
+            PaneMatSetTevColorsByName(mpLayout, "txt_num00", &sEquipGemSlotMarkBlack, &sEquipGemSlotMarkWhite);
         }
 
         for (u8 i = 0; i < 3; i++) {
@@ -1005,7 +1005,7 @@ void CEquipChange::RebuildCursorList() {
                         case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", nullptr)); break;
                         }
                         LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", getFixedGemMarkText(), nullptr);
-                        PaneMatSetTevColorsByName(mpLayout, "txt_num00", &sEquipCursorColorA1, &sEquipCursorColorB1);
+                        PaneMatSetTevColorsByName(mpLayout, "txt_num00", &sEquipFixedGemMarkBlack, &sEquipFixedGemMarkWhite);
                     } else {
                         mSlotMarks[slotCount++] = 1;
                         sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 42));
@@ -1054,7 +1054,7 @@ void CEquipChange::RebuildCursorList() {
                 char numPane[0x20];
                 sprintf(numPane, "txt_num%02d", i + 1);
                 LayoutSetTextBoxFmtValue(mpLayout, numPane, getGemSlotMarkText(), nullptr);
-                PaneMatSetTevColorsByName(mpLayout, numPane, &sEquipCursorColorA0, &sEquipCursorColorB0);
+                PaneMatSetTevColorsByName(mpLayout, numPane, &sEquipGemSlotMarkBlack, &sEquipGemSlotMarkWhite);
                 s16 gemId = item->getImpl()->getSlotGemId(item, 0);
                 if (gemId != -1) {
                     CItemData* gem = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
@@ -1099,7 +1099,7 @@ void CEquipChange::RebuildCursorList() {
                         case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", nullptr)); break;
                         }
                         LayoutSetTextBoxFmtValue(mpLayout, numPane, getFixedGemMarkText(), nullptr);
-                        PaneMatSetTevColorsByName(mpLayout, numPane, &sEquipCursorColorA1, &sEquipCursorColorB1);
+                        PaneMatSetTevColorsByName(mpLayout, numPane, &sEquipFixedGemMarkBlack, &sEquipFixedGemMarkWhite);
                     } else {
                         mSlotMarks[slotCount++] = 1;
                         sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 42));
@@ -1239,13 +1239,13 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
 
         // Colours of the highlight, taken from the layout.
         nw4r::lyt::Pane* number = mpLayout->GetRootPane()->FindPaneByName("txt_num01", true);
-        sEquipCursorSrcColorA = PaneMatGetS16Quad(number, 0);
-        sEquipCursorSrcColorB = PaneMatGetS16Quad(number, 1);
+        sEquipNumberBlack = PaneMatGetS16Quad(number, 0);
+        sEquipNumberWhite = PaneMatGetS16Quad(number, 1);
         // The tint colours keep the layout's alpha.
-        sEquipCursorColorA0.a = sEquipCursorSrcColorA.a;
-        sEquipCursorColorB0.a = sEquipCursorSrcColorB.a;
-        sEquipCursorColorA1.a = sEquipCursorSrcColorA.a;
-        sEquipCursorColorB1.a = sEquipCursorSrcColorB.a;
+        sEquipGemSlotMarkBlack.a = sEquipNumberBlack.a;
+        sEquipGemSlotMarkWhite.a = sEquipNumberWhite.a;
+        sEquipFixedGemMarkBlack.a = sEquipNumberBlack.a;
+        sEquipFixedGemMarkWhite.a = sEquipNumberWhite.a;
 
         // Creates the cursors.
         mCur14 = CCur14(mArcResAcc);

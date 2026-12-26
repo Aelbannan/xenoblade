@@ -704,7 +704,7 @@ int makeParty(VMThread* pThread) {
     return 0;
 }
 
-// Defined out of class: cfCam_nop2194 calls it.
+// Defined out of class: CfCamFollow::trackSlope calls it.
 float cf::CfObject::getRotY() {
     return this->mRot.y;
 }

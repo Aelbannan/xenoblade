@@ -151,7 +151,7 @@ public:
     // 0x7C4
     u8 mReady;
     // 0x7C5-0x7C7
-    u8 gap7C5[3];
+    u8 pad_7C5[3];
     // 0x7C8
     f32 mPcBarWidth;
     // 0x7CC
@@ -175,7 +175,7 @@ public:
     // 0x834
     u8 mPulseFalling; // name-guess
     // 0x835-0x837
-    u8 unk835[3];
+    u8 pad_835[3];
     // 0x838
     f32 mPulseValue; // name-guess
 

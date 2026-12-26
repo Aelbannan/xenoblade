@@ -31,8 +31,6 @@ struct CVec3;
 // The current map (CfObjectMove::setPos tests for map 4, area 1).
 #include "monolib/scn/ScnColi.hpp" // ScnColi_slopeCos45
 
-// Imports only CfObjectMove.cpp needs live in CfObjectMoveImports.hpp.
-
 namespace cf {
     // CfObjectMove::mActFlags as bitfields.
     struct CfActBits {
@@ -149,7 +147,7 @@ namespace cf {
         virtual void initWalk(const ml::CVec3* vec); //0x1F4
         virtual void loopMotion(int motionId); //0x1F8
         virtual void corpMotion(int a, int b, int c); //0x1FC
-        virtual int isActor() { return 0; } //0x200 (tested != 0 in syncReloadObjectNameScale)
+        virtual int isActor() { return 0; } //0x200 (tested != 0 in CfResReloadImpl::setupModel)
         virtual void startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e); //0x204
         virtual void killEffect(u32 slot); //0x208
         virtual void stopEffect(u32 flag); //0x20C
@@ -225,11 +223,7 @@ namespace cf {
             cf::CActParamAnimGame* mAnimTarget;
         };
         CActParamAnimGame mAnimGame; // 0xD0-0x60B primary anim target (mTarget[0] once setupModel runs)
-        // 0x60C-0x6BF collision node. Its
-        // field_0x24[3..5] (0x63C) is the extent the camera follow limit
-        // reads (CamEvtSolveAimPair); field_0xa8 (0x6B4) the behaviour flags;
-        // field_0xac (0x6B8) is set to 2 when the region attaches
-        // (CfResObjImpl); field_0xb2 (0x6BE) the chain actor's 0x64/0xEC.
+        // 0x60C-0x6BF collision node. CfResObjImpl sets its mFilter to 2.
         CColiNode mColi;
         CActInput* mController;  // 0x6C0 what moves the object (CtrlPc/CtrlNpc/CtrlEnemy/CtrlRemote, owned)
         u32 mActId;              // 0x6C4 act that runs, 1 = wait (startAct)

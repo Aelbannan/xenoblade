@@ -6,7 +6,7 @@
 #include "kyoshin/menu/CMenuBattleChain.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 
-// name-guess: named by payoutChainCombo; chances of 5, 20 and 75 percent.
+// name-guess: after CChainCombo::payout; chances of 5, 20 and 75 percent.
 static int sChainComboPayoutValues[3] = {0x708, 0x4b0, 0x258};
 
 namespace cf{

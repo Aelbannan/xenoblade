@@ -184,7 +184,7 @@ void CScn::copyProjMtx(ml::CMat44& out, s32 id) {
 }
 
 // Get the camera item handle, lazily creating id -1 when missing; returns
-// the item's local matrix (+0x9C, sibling Scn_GetCamItemCC returns the
+// the item's local matrix (+0x9C, getCameraMtxInv returns the
 // inverse at +0xCC).
 ml::CMat34* CScn::getCameraMtx(s32 id) const {
     CScnItemCamera* r = getCameraMan()->findItem(id);

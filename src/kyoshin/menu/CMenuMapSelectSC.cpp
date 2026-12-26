@@ -241,23 +241,23 @@ void CMenuMapSelectSC::handleInput() {
         } else if ((pad->mPressedButtonFlags & PAD_INPUT_FLAG_PLUS) != 0) {
             mFloorMap.ToggleLegend();
         } else {
-            // No button pressed: scroll with the held d-pad, or snap the
-            // cursor back onto the current row when nothing is held.
+            // No button pressed: move the view with the held stick; when nothing
+            // is held the map goes to the landmark under the cursor.
             u32 flag = 1;
             if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_UP) != 0) {
-                mFloorMap.ScrollDown();
+                mFloorMap.MoveViewUp();
                 flag = 0;
             }
             if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) != 0) {
-                mFloorMap.ScrollUp();
+                mFloorMap.MoveViewDown();
                 flag = 0;
             }
             if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_LEFT) != 0) {
-                mFloorMap.ScrollRight();
+                mFloorMap.MoveViewLeft();
                 flag = 0;
             }
             if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_RIGHT) != 0) {
-                mFloorMap.ScrollLeft();
+                mFloorMap.MoveViewRight();
                 flag = 0;
             }
             if (flag != 0) {
@@ -335,19 +335,19 @@ void CMenuMapSelectSC::handleInput() {
             } else {
                 u32 flag = 1;
                 if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_UP) != 0) {
-                    mFloorMap.ScrollDown();
+                    mFloorMap.MoveViewUp();
                     flag = 0;
                 }
                 if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) != 0) {
-                    mFloorMap.ScrollUp();
+                    mFloorMap.MoveViewDown();
                     flag = 0;
                 }
                 if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_LEFT) != 0) {
-                    mFloorMap.ScrollRight();
+                    mFloorMap.MoveViewLeft();
                     flag = 0;
                 }
                 if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_RIGHT) != 0) {
-                    mFloorMap.ScrollLeft();
+                    mFloorMap.MoveViewRight();
                     flag = 0;
                 }
                 if (flag != 0) {

@@ -556,7 +556,7 @@ static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const CSchedEmit
 }
 
 // emitUpdate: effect-object emission update. When the scene node index is
-// valid, refreshes the six anim records with (nodeTime - 1.0), then
+// valid, refreshes the six anim records with (mTime of that node - 1.0), then
 // emits two emission vectors (mode/scale from the anim A/B entry headers), builds a
 // direction vector (either the difference of the two matrix translations or
 // of the emission vectors), normalizes it, and hands the packet to

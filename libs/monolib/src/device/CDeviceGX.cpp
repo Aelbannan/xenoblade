@@ -12,9 +12,6 @@ using namespace ml;
 class CDesktop;
 int CDeviceGX::gxHeapSize = 0x00200000;
 const char* CDeviceGX::someString = "GPCost";
-// (DECOMP_FORCEACTIVE removed: every anchor below is referenced by real
-// code/data, and the anchor stub's name embeds a line number, which made
-// UNIT_RULES drop matching fragile.)
 
 // Static members are declared once in CDeviceGX.hpp and defined here.
 

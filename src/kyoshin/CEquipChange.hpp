@@ -143,13 +143,13 @@ struct CEqChCursorRec {
     int mValue;
 };
 
-// Color/sound palette entries initialised by __sinit_\CEquipChange_cpp.
-extern CColorS10 sEquipCursorSrcColorA;
-extern CColorS10 sEquipCursorSrcColorB;
-extern CColorS10 sEquipCursorColorA0;
-extern CColorS10 sEquipCursorColorB0;
-extern CColorS10 sEquipCursorColorA1;
-extern CColorS10 sEquipCursorColorB1;
+// TEV colours of txt_numNN: its own, a gem slot, a slot with a fixed gem.
+extern CColorS10 sEquipNumberBlack;
+extern CColorS10 sEquipNumberWhite;
+extern CColorS10 sEquipGemSlotMarkBlack;
+extern CColorS10 sEquipGemSlotMarkWhite;
+extern CColorS10 sEquipFixedGemMarkBlack;
+extern CColorS10 sEquipFixedGemMarkWhite;
 
 extern nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 

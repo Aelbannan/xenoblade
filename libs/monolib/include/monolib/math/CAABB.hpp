@@ -4,7 +4,7 @@
 
 namespace ml {
     // Axis-aligned box, used by CScnItemModel (that this is retail's CAABB is a guess).
-    // An array of two points because CScnItemModelNw4r::updateShadowPos picks the
+    // An array of two points because CScnItemModelNw4r::initBound picks the
     // components of each corner from them by index.
     class CAABB {
     public:

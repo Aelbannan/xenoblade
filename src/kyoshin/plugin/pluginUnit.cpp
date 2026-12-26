@@ -293,10 +293,7 @@ static PluginFuncData sPluginUnitCommands[13] = {
     { nullptr, nullptr },
 };
 
-// Script command: teach a learnable art to the player. Looks up an art-id
-// mapping in the bdat table ("ac_p" / "u" columns), resolves the actor slot
-// via CtrlObjectParamWork::getCharEntry, then dispatches the learn to the actor-param handler
-// CtrlObjectParam_ClaimArtsSlotRow with the original art id.
+// Script command: the character that an art belongs to (column "pc" of the table pc_arts) learns it.
 int learnArts(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     BdatHeader* fp = CBdat::getInstance()->getFP("pc_arts");

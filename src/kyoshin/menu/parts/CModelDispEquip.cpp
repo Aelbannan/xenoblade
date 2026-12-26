@@ -15,7 +15,7 @@
 static ml::CVec3 equipCameraPos(0.0f, 1.5f, 5.0f);
 static ml::CVec3 equipCameraTarget(0.0f, 1.0f, 0.0f);
 
-// The two idle animations picked at random by ModelDispEquip_TickAnim.
+// The two idle animations picked at random by TickAnim.
 static u32 equipSignAnimTable[2] = {0x7, 0x12};
 
 CModelDispEquip::CModelDispEquip(CScn* scene, s32 equipSlot)

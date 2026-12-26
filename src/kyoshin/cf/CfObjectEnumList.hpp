@@ -153,7 +153,6 @@ public:
 } // namespace cf
 
 
-// sColiManager / ColiQuerySegment come from the monolib coli headers.
 #include "monolib/coli/ColiShape.hpp"
 
 // Whether `pos` lies within `range` of `origin` and inside the sector of width

@@ -29,10 +29,10 @@
 
 u8 sCurrentMapId;
 BdatHeader* spFloorDataTable;
-CColorS10 sFloorRowColor0(0xFFFFFFFF);
-CColorS10 sFloorRowColor1(0xFFFFFFFF);
-CColorS10 sFoundRowColor0(0xA08C23FF);
-CColorS10 sFoundRowColor1(0xD9C043FF);
+CColorS10 sFloorRowBlack(0xFFFFFFFF);
+CColorS10 sFloorRowWhite(0xFFFFFFFF);
+CColorS10 sFoundRowBlack(0xA08C23FF);
+CColorS10 sFoundRowWhite(0xD9C043FF);
 // Per-map "markerlistNNNN" BDAT table names, indexed by map id - 1.
 const char* markerNameTable[28] = {
     "markerlist0000", "markerlist0101", "markerlist0201", "markerlist0301",
@@ -204,10 +204,10 @@ void CFloorMapCursor::Init() {
 
     // Read the floor-row pane's two material colours; the found-floor colours
     // take their alpha from them.
-    sFloorRowColor0 = PaneMatGetS16QuadByName(mpLayout, "pic_flr01", 0);
-    sFloorRowColor1 = PaneMatGetS16QuadByName(mpLayout, "pic_flr01", 1);
-    sFoundRowColor0.a = sFloorRowColor0.a;
-    sFoundRowColor1.a = sFloorRowColor1.a;
+    sFloorRowBlack = PaneMatGetS16QuadByName(mpLayout, "pic_flr01", 0);
+    sFloorRowWhite = PaneMatGetS16QuadByName(mpLayout, "pic_flr01", 1);
+    sFoundRowBlack.a = sFloorRowBlack.a;
+    sFoundRowWhite.a = sFloorRowWhite.a;
 
     // Re-seat each row cursor on the shared accessor and load its layout.
     mFloorCur = CFloorCur(mArcResAcc);
@@ -415,9 +415,9 @@ void CFloorMapCursor::RefreshFloorRows() {
         char buf2[0x20];
         sprintf(buf2, "pic_flr%02d", k);
         if (found)
-            PaneMatSetTevColorsByName(mpLayout, buf2, &sFoundRowColor0, &sFoundRowColor1);
+            PaneMatSetTevColorsByName(mpLayout, buf2, &sFoundRowBlack, &sFoundRowWhite);
         else
-            PaneMatSetTevColorsByName(mpLayout, buf2, &sFloorRowColor0, &sFloorRowColor1);
+            PaneMatSetTevColorsByName(mpLayout, buf2, &sFloorRowBlack, &sFloorRowWhite);
     }
 
     // Shows the rows that are used.
@@ -2215,8 +2215,8 @@ void CFloorMap::CursorPageDown() {
     playUISound(1);
 }
 
-// name-guess: CFloorMap::ScrollDown. The cursor follows to the landmark in the middle.
-void CFloorMap::ScrollDown() {
+// name-guess: CFloorMap::MoveViewUp. The cursor follows to the landmark in the middle.
+void CFloorMap::MoveViewUp() {
     if (mAskActive) return;
     if (mAskWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;
@@ -2229,8 +2229,8 @@ void CFloorMap::ScrollDown() {
     mSnapPending = 1;
 }
 
-// name-guess: CFloorMap::ScrollUp
-void CFloorMap::ScrollUp() {
+// name-guess: CFloorMap::MoveViewDown
+void CFloorMap::MoveViewDown() {
     if (mAskActive) return;
     if (mAskWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;
@@ -2244,8 +2244,8 @@ void CFloorMap::ScrollUp() {
     mSnapPending = 1;
 }
 
-// name-guess: CFloorMap::ScrollRight
-void CFloorMap::ScrollRight() {
+// name-guess: CFloorMap::MoveViewLeft
+void CFloorMap::MoveViewLeft() {
     if (mAskActive) return;
     if (mAskWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;
@@ -2263,8 +2263,8 @@ void CFloorMap::ScrollRight() {
     mSnapPending = 1;
 }
 
-// name-guess: CFloorMap::ScrollLeft
-void CFloorMap::ScrollLeft() {
+// name-guess: CFloorMap::MoveViewRight
+void CFloorMap::MoveViewRight() {
     if (mAskActive) return;
     if (mAskWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;

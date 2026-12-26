@@ -904,11 +904,10 @@ void cf::CfObjectImplWalker::tryStartBattle() {
     mTalkStep = PARTY_TALK_STEP_0;
 }
 
-// Enemy-side battle arts state machine: scans the fight-capable actor list
-// for a free talk source, then advances the bdat-driven battle step counter
-// (field_388) through its six states. Returns 1 when a step was taken.
+// The talk with an NPC who exchanges items, step by step (mTalkStep). When nobody talks any more it goes to
+// the last step, which clears the talk. Always returns 1.
 int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
-    // Resolve the global actor and its talk-source manager.
+    // The NPC is the target of the player.
     BdatHeader* npcTable;
     cf::CfObjectMove* mgr =
         static_cast<cf::CfObjectMove*>(findObjectById((int)CfObjectSelectorData::getInstance()->getTargetId()))->getNpc();
@@ -985,7 +984,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
         }
         break;
     case PARTY_TALK_STEP_3: {
-        // Queue the follow-up event with fixed flags (last arg on stack).
+        // The present of the NPC.
         BdatValue ev = getBdatStringColumnValue(
             npcTable, "present", (int)mgr->mDataIndex);
         CUIWindowManager::createGetItemMulti(ev.h, 0, 0, 0, 0, 1, 0, 1, 0);
@@ -1001,7 +1000,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
         mTalkStep++;
         break;
     case PARTY_TALK_STEP_5:
-        // Reset every battle-step field and drop the local flag bit.
+        // Clears the members of the talk and the flag for it.
         mTalkId = 0;
         mTalkStep = PARTY_TALK_STEP_0;
         mTalkRow = 0;

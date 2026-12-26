@@ -118,7 +118,7 @@ public:
         return (mStyleFlags & STYLE_MOVE_ANYWHERE) != 0 && (mStateFlags & STATE_FIT_PARENT) == 0 && (mStateFlags & STATE_NO_FRAME) == 0;
     }
 
-    static ml::CCol4 sSplitBorderColor;  // split-line colour (CViewFrame::drawSplitBorder)
+    static ml::CCol4 sSplitBorderColor;  // colour of the title bar (CViewFrame::mTitleBarColor)
     static ml::CCol4 sFrameColor;
     static CView* sCurrentView;
 

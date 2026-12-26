@@ -82,7 +82,7 @@ void cf::CfMapMineManager::resetAll() {
 }
 
 // ---------------------------------------------------------------------------
-// mineReleasePoints - release every point's scene objects and reset state.
+// ReleasePoints - release every point's scene objects and reset state.
 // ---------------------------------------------------------------------------
 void CfMapMineManager::ReleasePoints() {
     for (MineIter it = mPoints.begin(); it != mPoints.end(); ++it) {
@@ -126,7 +126,7 @@ int CfMapMineManager::FillPointFromRow(u32 rowId, MinePoint* pt, int isNew) {
 }
 
 // ---------------------------------------------------------------------------
-// mineRespawnPoint - (re)spawn the scene object for a mine point.
+// RespawnPoint - (re)spawn the scene object for a mine point.
 // ---------------------------------------------------------------------------
 int CfMapMineManager::RespawnPoint(MinePoint* pt) {
     if (pt->mMapId != gmMapId || pt->mAreaId != gmAreaId) {
@@ -157,7 +157,7 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
 }
 
 // ---------------------------------------------------------------------------
-// mineDropItem - generate a collectible item drop for a mine point.
+// DropItem - generate a collectible item drop for a mine point.
 // ---------------------------------------------------------------------------
 // Fills the caller's crystal item record (crs_type 1 = normal, 2 = rare drop).
 int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
@@ -280,7 +280,7 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
 }
 
 // ---------------------------------------------------------------------------
-// mineScanPoints - main per-frame point scan: spawn/despawn and insert new.
+// ScanPoints - goes through the table: spawns or hides the known points and adds the new ones.
 // ---------------------------------------------------------------------------
 void CfMapMineManager::ScanPoints() {
     BdatHeader* file = cf::CfBdat::getCurMineList();
@@ -312,7 +312,7 @@ void CfMapMineManager::ScanPoints() {
 }
 
 // ---------------------------------------------------------------------------
-// mineUpdatePoint - per-point update: timers, respawn, LOD registration.
+// UpdatePoint - per-point update: timers, respawn, LOD registration.
 // ---------------------------------------------------------------------------
 void CfMapMineManager::UpdatePoint(MinePoint* pt) {
     u32 area = gmMapId;
@@ -337,9 +337,9 @@ void CfMapMineManager::UpdatePoint(MinePoint* pt) {
 }
 
 // ---------------------------------------------------------------------------
-// mineFindNearestPoint - find the nearest activatable point to a position.
+// findNearestPoint - find the nearest activatable point to a position.
 // ---------------------------------------------------------------------------
-// For each point: refresh timers via mineUpdatePoint, gate on the player-id
+// For each point: refresh timers via UpdatePoint, gate on the player-id
 // bdat range, then compare horizontal distance (X/Z only; Y is only used as
 // an absolute threshold of 50).
 reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoint>& points,
@@ -394,7 +394,7 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
 }
 
 // ---------------------------------------------------------------------------
-// mineUpdateMsgRing - advance message-ring timers, pop the oldest when expired.
+// UpdateMsgRing - advance message-ring timers, pop the oldest when expired.
 // ---------------------------------------------------------------------------
 void CfMapMineManager::UpdateMsgRing() {
     f32 dt = cf::CfRes::getScene()->getFrameDelta();
@@ -556,7 +556,7 @@ void CfMapMineManager::UpdateAll() {
 }
 
 // ---------------------------------------------------------------------------
-// minePlayCollectSfx - play a collection sound effect based on drop kind.
+// PlayCollectSfx - play a collection sound effect based on drop kind.
 // ---------------------------------------------------------------------------
 void CfMapMineManager::PlayCollectSfx(u32 kind, const ml::CVec3* pos) {
     int sfx = 0;

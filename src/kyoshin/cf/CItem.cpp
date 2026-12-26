@@ -261,7 +261,7 @@ const char* cf::ItemConsImpl::getQuestName(CItemData* rec) {
     return result;
 }
 
-// Same as CItemRec_lookup8C but using the sItemNameColumnA column pointer.
+// The same as ItemConsImpl::getName.
 const char* cf::ItemEquipImpl::getName(CItemData* rec) {
     u32 v = rec->mBits;
     const char* col = sItemNameColumnA;
@@ -294,9 +294,7 @@ const char* cf::ItemEquipImpl::getQuestName(CItemData* rec) {
     return result;
 }
 
-// Build the sort scratch buffer for rec: lazily zero the shared buffer,
-// then collect the per-category impl counts (vtable slots 0x4C/0x80/0x78/
-// 0x08) plus the packed mAttrBits bits and hand them to buildCrystalName.
+// The name of a crystal, put together by buildCrystalName from its skill, rank, enemy and grade.
 const char* cf::ItemCrystalImpl::getName(CItemData* rec) {
     static ml::FixStr<64> sName;
     u32 skillId = rec->getImpl()->getSlotSkillId(rec, 0);
@@ -317,10 +315,7 @@ u32 cf::ItemImpl::getSlotSkillId(CItemData* item, u32 idx) { return 0; }
 // Crystals have no quest name: fall back to the built display name.
 const char* cf::ItemCrystalImpl::getQuestName(CItemData* item) { return getName(item); }
 
-// Lazy-init the shared sort scratch buffer, then collect the per-category
-// impl counts (vtable slots 0x4C/0x80/0x78/0x08) plus the packed mAttrBits
-// bits and hand them to buildCrystalName. Same shape as CItem_sortBuf but with
-// its own guard/buffer pair.
+// The same as ItemCrystalImpl::getName, with a buffer of its own.
 const char* cf::ItemDropCrystalImpl::getName(CItemData* rec) {
     static ml::FixStr<64> sName;
     u32 skillId = rec->getImpl()->getSlotSkillId(rec, 0);
@@ -345,7 +340,7 @@ const char* cf::ItemPurifyCrystalImpl::getName(CItemData* rec) {
     return sName.c_str();
 }
 
-// Byte-identical twin of CItemRec_lookup88 (same column pointer).
+// The same as ItemConsImpl::getName.
 const char* cf::ItemKessyouImpl::getName(CItemData* rec) {
     u32 v = rec->mBits;
     const char* col = sItemNameColumnA;
@@ -358,7 +353,7 @@ const char* cf::ItemKessyouImpl::getName(CItemData* rec) {
     return result;
 }
 
-// Same as CItemRec_lookup88 but using the sItemNameColumnB column pointer.
+// The same as ItemConsImpl::getQuestName.
 const char* cf::ItemKessyouImpl::getQuestName(CItemData* rec) {
     u32 v = rec->mBits;
     const char* col = sItemNameColumnB;
@@ -421,7 +416,7 @@ void cf::ItemEquipImpl::setup(CItemData* item) {
     }
 }
 
-// Refresh an item slot from its BDAT row (same family as CItem_refRow2):
+// Refresh an item slot from its BDAT row:
 // resolve the family's kind/row ids, refresh the +0x16 name byte and the
 // mAttrBits name bits, roll a random amount for the impl state (setRank), then
 // build a shuffled 8-entry slot table (slot ids offset by the category's
@@ -614,7 +609,7 @@ void cf::ItemPurifyCrystalImpl::setSlotSkill(CItemData* obj, int index, u16 valu
 // Refresh the item-slot word of rec: re-derive the item-name id from BDAT
 // (column +0x4A) when the family id is non-zero, pack it into bits 5-15,
 // refresh the per-category impl state via setRank, then rebuild the 8-byte
-// record at mBody (memset when family is 0, else via CItemRec_packFromBdat with
+// record at mBody (memset when family is 0, else via CItemRec::packFromBdat with
 // the +0x4A/+0x51 column values).
 void cf::ItemKessyouImpl::setup(CItemData* rec) {
     rec->mWord.mRow = CItem_itemRowOf(rec->mWord.mId);
@@ -1262,20 +1257,14 @@ void CItemData::enableFamFlag(u32 family) {
     mAttr.mState = 1;
 }
 
-// Whether one record holds a number of the items (CItemData::field_06): kinds 10-13.
+// Whether one record holds a number of the items (CItemData::mNum): kinds 10-13.
 static inline bool isStackedKind(u32 kind) {
     bool isStacked = false;
     if (kind - 10 <= 3) isStacked = true;
     return isStacked;
 }
 
-// Create/locate an item record for the family id: when the +0xBD name column
-// is in [0x0A, 0x0D] the record is located by family scan (falling back to a
-// free record), otherwise a free record is found via CItemBlock::findFreeItem. The
-// amount (*pOut2) and the record's per-kind rank fields are bumped, the
-// record is (re)initialized via CItemData_initFromFamily, and kind-3 records get their
-// +0x42 name byte re-derived through the impl vtable. Returns the record.
-// Bump the rank field of every non-empty record of the item kinds 2..13.
+// Raises the age of every item of the kinds 2 to 13.
 static inline void CItem_bumpKindRanks() {
     s32 i;
     s32 kind;
@@ -1293,6 +1282,9 @@ static inline void CItem_bumpKindRanks() {
     }
 }
 
+// Adds `num` of an item. The kinds 10 to 13 are counted up on the item that is there already, to 99 at most;
+// the others, and the first of these, take a free place and *pOutIndex is its number. *pOutAdded is how many were
+// added. nullptr when there is no room.
 CItemData* CItemBlock::findOrCreateItem(u16 family, s16* pOutIndex, u32 num, u32* pOutAdded) {
     *pOutIndex = -1;
     *pOutAdded = 0;
@@ -1614,7 +1606,7 @@ s32 CItemBlock::rebuildTables() {
 // Puts the item into the item block. name-guess. Looks up a record for the family/row in obj: when the BDAT name
 // column (string column +0xBD) is in [0x0A, 0x0D] the record is created
 // directly via CItemBlock::findOrCreateItem; otherwise a free record is found via
-// CItemData_findFreeRec, every family-kind record's rank field is bumped, and the
+// CItemData::findFreeRec, the age of every item is raised, and the
 // record is copied into the slot. *pOut receives the slot index (or -1 when
 // no record exists); the created record pointer is returned.
 CItemData* CItemData::addToItemBlock(s16* pOut) {
@@ -1643,8 +1635,7 @@ CItemData* CItemData::addToItemBlock(s16* pOut) {
     } else {
         r = findFreeRec(&stride, &out1);
         if (r != nullptr) {
-            // Bump the rank field of every non-empty family-kind record so
-            // the re-ranked families stay in sync with the item block.
+            // Every other item gets one older.
             for (kind = ITEM_KIND_WEAPON; kind < ITEM_KIND_ARTS + 1; kind++) {
                 CItemBlock::getKindList(kind, &count, &stride2);
                 n = count;
@@ -1718,8 +1709,7 @@ s32 CItemBlock::consumeFamily(u32 family, s32 count) {
 // per-family item-name prefix, then resolve the three name parts (family
 // name, item name, sub-name) from BDAT columns and concatenate them in a
 // console-language-specific order (some languages weave the prefix in
-// between the parts). The running lengths are tracked per stage and the
-// final length is written to buf->mLen.
+// between the parts).
 
 char sItemSortNamePrefix[3] = "\xC2\xB6"; // UTF-8 pilcrow
 
@@ -1939,8 +1929,7 @@ s32 CItemFour::rollThreeColAlt(u32 row, u32 unused, BdatHeader* bdat, u32 low) {
     return 0;
 }
 
-// Same item-roll helper as CItem_rollTwoCol but operating on the
-// sIdCol/sRateCol column strings.
+// The same as rollTwoCol with the columns uni_equip1 to uni_equip4.
 s32 CItemFour::rollTwoColAlt(u32 row, u32 unused, BdatHeader* bdat, u32 low) {
     CItemFour* block = this;
     static char* sIdCol = "uni_equip1";
@@ -1971,7 +1960,7 @@ s32 CItemFour::rollTwoColAlt(u32 row, u32 unused, BdatHeader* bdat, u32 low) {
 // Try each of the eight numbered sub-columns for one item roll: mutate the
 // two column-name strings' last character with the iteration digit, read the
 // BDAT name/percent columns, and on a passing roll build a 52-byte item
-// record (CItemData_initFromFamily + setup), tag its low flag bits, append it to block's
+// record (CItemData::initFromFamily + setup), tag its low flag bits, append it to block's
 // record array, and stop. Returns 1 when a record was appended.
 s32 CItemFour::rollSubColumns(u32 item,
                                                   u32 count, BdatHeader* handle, u32 x) {
@@ -2002,7 +1991,7 @@ s32 CItemFour::rollSubColumns(u32 item,
 // Roll up to maxCount items for the shared four-record block: mutate the two
 // column-name strings' last character with the iteration digit, read the
 // BDAT name/percent columns, and on a passing roll build a 52-byte item
-// record (CItemData_initFromFamily + setup) and append it to block's record array.
+// record (CItemData::initFromFamily + setup) and append it to block's record array.
 // forceA/forceB and the second-iteration guarantee force a 100% roll.
 void CItemFour::rollForced(u32 row, s32 maxCount,
                               u32 forceA, u32 randomize, u32 forceB) {
@@ -2056,7 +2045,7 @@ static inline s32 CItemFour_pickWeighted(const u16* probs) {
 // per-item probability columns: read the four u8 percent weights (columns
 // +0xF9/+0x103/+0x10B/+0x117), then repeatedly pick a column by weighted
 // roll (retrying up to 100 times), roll the matching kind's record
-// (CItem_rollThreeColAlt / CItem_rollThreeCol / CItem_rollTwoColPick / CItem_rollSubColumns), and
+// (rollThreeColAlt / rollThreeCol / rollTwoColPick / rollSubColumns), and
 // dedupe the last two records when they share the same family id.
 void CItemFour::rollWeighted4(u32 item, u32 count, u32 row) {
     BdatHeader* handle = ::cf::CfBdat::spCurDropRarListFileData;
@@ -2192,7 +2181,7 @@ void CItemFour::clearSharedBox() {
     sCItemFourSharedBlock.mCount = 0;
 }
 
-// Roll one item-box entry (type 1: fixed pick via CItem_rollForced, type 2:
+// Roll one item-box entry (type 1: fixed pick via CItemFour::rollForced, type 2:
 // weighted dispatch via CItemFour::rollWeighted4, type 3: random via CItemFour::rollWeighted4B)
 // into the shared four-record block, gated on three non-zero BDAT columns
 // and a free slot. Returns whether the block's record count changed.
@@ -2217,7 +2206,7 @@ s32 CItemFour::rollBoxEntry(s32 type, u32 row) {
 
 // Create the item box contents for the given box id: scan the +0x13A name
 // column rows for a match, then for each of the four +0x140 sub-columns
-// build a 52-byte item record (CItemData_initFromFamily + setup) and append it to the
+// build a 52-byte item record (CItemData::initFromFamily + setup) and append it to the
 // shared four-record block. Refreshes the block and re-syncs it afterwards.
 // Returns 1 when any record was created.
 s32 CItemFour::createBoxContents(u32 id) {

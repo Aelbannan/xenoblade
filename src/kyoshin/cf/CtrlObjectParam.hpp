@@ -61,7 +61,7 @@ namespace cf {
         struct {
             int arr1[3];  // +0x00..0x0B: the battle members (slot type 1)
             int arr2[6];  // +0x0C..0x23: the reserve members (slot type 2)
-            int arr3[3];  // +0x24..0x2F: trailing ids (updatePartyList listC)
+            int arr3[3];  // +0x24..0x2F: trailing ids (updatePartyList)
         };
         int all[12];
     };  // 0x30
@@ -85,7 +85,7 @@ namespace cf {
         // The party row ids; callers walk them as one array. name-guess
         int* getIds() { return ids.all; }
 
-        u8  field_00;                // +0x00 (cleared by CtrlObjectParam_Init)
+        u8  field_00;                // +0x00 (cleared by clear)
         CtrlObjectParamPartyIds ids; // +0x04..0x33
         u32 field_34[12];            // +0x34..0x63 (zeroed by clear)
     };  // 0x64
@@ -147,7 +147,7 @@ namespace cf {
     };
 
     // One 0x49-byte arts row: per-art learn state indexed by pc_arts idx, a
-    // dirty byte, and the art palette slots CtrlObjectParam_ClaimArtsSlotRow
+    // dirty byte, and the art palette slots claimArtsSlotRow
     // stamps (eight per palette; type 1 uses the second palette for cols > 7).
     struct CtrlObjectParamArtsRow {
         // name-guess; an access without the function changes learnArtsSlots.
@@ -320,7 +320,7 @@ namespace cf {
     // The save data being played.
     struct CtrlObjectParamWork {
         CtrlObjectParamWork() { resetWorkBuffer(); }
-        // name-guess; an access without the function changes FindCharByItemInst.
+        // name-guess; an access without the function changes findCharByItem.
         CtrlObjectParamPartyIds* getPartyIds() { return &party.ids; }
         void resetWorkBuffer();
 

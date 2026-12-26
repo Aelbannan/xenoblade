@@ -21,7 +21,7 @@ public:
 } // namespace cf
 
 // Award / achievement helpers (bodies in CfAward.cpp). Each one bumps or
-// tests story/collection flags and queues the matching SysWinLog award event.
+// tests story/collection flags and raises the matching award (raiseAward).
 
 void awardNamedCount(int val);
 // Counts a talk with an NPC, and a reply in a talk between party members. name-guess

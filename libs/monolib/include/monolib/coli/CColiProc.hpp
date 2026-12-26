@@ -5,7 +5,7 @@
 #include <monolib/math/CVec3.hpp>
 #include <monolib/coli/coli_types.hpp>
 
-// Collision spec file (CColiNode::mpTarget): the shapes that follow the bones of
+// Collision spec file (CColiNode::mpSpec): the shapes that follow the bones of
 // a model. Each section is an (offset, count) pair, the offset from the start of
 // the file. The later sections are the tables of the mesh shapes.
 struct CColiProcTarget {

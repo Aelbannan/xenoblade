@@ -31,10 +31,10 @@ public:
     virtual ~CScnItemCamera();
 
     virtual void update();                          // 0x0C (empty)
-    virtual void apply();                           // 0x14 (retail ScnCamViewReg)
+    virtual void apply();                           // 0x14
     virtual const char* getName() { return mName.c_str(); } // 0x18
     virtual bool testSphere(const ml::CSphere* sphere) = 0; // 0x20
-    virtual void rebuild();                         // 0x24 (retail ScnCamRebuild)
+    virtual void rebuild();                         // 0x24
 
     void shiftBy(const ml::CVec3* v);
     void pointAt(const ml::CVec3& eye, const ml::CVec3& target, f32 roll);

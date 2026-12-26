@@ -82,7 +82,7 @@ public:
 
 } // namespace cf
 
-// State functions, indexed by mState (dispatchReloadState).
+// State functions, indexed by mState (CfResReloadImpl::update).
 typedef void (cf::CfResReloadImpl::*CfResReloadImplPMF)();
 
 namespace cf { class CfObjectMove; }

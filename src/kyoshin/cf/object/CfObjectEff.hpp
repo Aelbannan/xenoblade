@@ -37,13 +37,13 @@ public:
     CfObjectModel* mTargetObject; // 0xA0 - target (setTargetObject)
     u16 mEffectFlags; // EffectFlag
     u16 mCountDown;
-    ResInfoEntry* mResEntry;  // 0xA8 - source object (createEffect_)
+    ResInfoEntry* mResEntry;  // 0xA8 - entry of the effect file, for the kinds 0xF to 0x11 (createEffect)
     IEffectAct* mCasterAct;    // 0xAC - partner effect act (setCaster)
-    IObjectInfo* mListener;   // 0xB0 - owner told by OnScheduleDelete / releaseMoveTargets (IObjectInfo::releaseEffect)
-    u8 mIsCreated;             // 0xB4 - effect bound flag (createEffect_)
+    IObjectInfo* mListener;   // 0xB0 - owner told by OnScheduleDelete / release (IObjectInfo::releaseEffect)
+    u8 mIsCreated;             // 0xB4 - effect bound flag (createEffect)
     u8 _padB5[0xB8 - 0xB5];
     IEffectAct* mParkedAct;    // 0xB8 - parked partner (parkEffectAct)
-    CScn* mSceneOverride;          // 0xBC - effect scene override (createEffect_)
+    CScn* mSceneOverride;          // 0xBC - scene for the effect in place of the game's (createEffect), never set
 
     void setResEntry(ResInfoEntry* source) { mResEntry = source; } // name-guess
 

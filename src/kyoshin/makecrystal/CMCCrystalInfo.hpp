@@ -41,7 +41,7 @@ public:
     void PlayBox();
     void PlayBoxBack();
     void ShowItem(u16 itemNo, CItemData* item);
-    void FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed);
+    void FillSlot(u8 idxBase, u16 skillId, u16 value, u8 fromCursor);
     void ClearSlots();
     nw4r::math::VEC3 GetListPanePos(u32 paneIdx);
     void StepIn();
@@ -96,13 +96,13 @@ public:
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
-// Text colours of the list, taken from the layout.
-extern CColorS10 sPane1Color0;
-extern CColorS10 sPane1Color1;
-extern CColorS10 sPane1Alpha0;
-extern CColorS10 sPane1Alpha1;
-extern CColorS10 sPane2Color0;
-extern CColorS10 sPane2Color1;
-extern CColorS10 sPane2Alpha0;
-extern CColorS10 sPane2Alpha1;
+// TEV colours of name and value in a row of the list: the layout's own, and for the crystal under the cursor. name-guess
+extern CColorS10 sSkillNameBlack;
+extern CColorS10 sSkillNameWhite;
+extern CColorS10 sCursorSkillNameBlack;
+extern CColorS10 sCursorSkillNameWhite;
+extern CColorS10 sSkillValueBlack;
+extern CColorS10 sSkillValueWhite;
+extern CColorS10 sCursorSkillValueBlack;
+extern CColorS10 sCursorSkillValueWhite;
 

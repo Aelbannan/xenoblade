@@ -89,13 +89,9 @@ inline void CETrail::SPLINE::eval(int i, CETrailVertex& a, CETrailVertex& b) con
     hermite(b.m_pos, m_posB, m_tanB, m_buffer[i]);
 }
 
-// us-804da1e8 - trail segment builder (called from CETrail::drawStrip).
-// Signature recovered from the CETrail::drawStrip call site:
-//   EffFxBuildTrailSegments(&m_strip, this, color, m_mode != 2, mode != 0,
-//                 &m_color, &m_scale);
 // Rebuilds the strip vertices from the trail points. With at least two
-// segments per point it walks the points, fetches the neighbour nodes through
-// EffFxShuffleNodeLinks (prev, cur, next, next2) and evaluates a cubic Hermite
+// segments per point it walks the points, fetches the neighbours through
+// getNeighbours (prev, cur, next, next2) and evaluates a cubic Hermite
 // curve per edge (control points cur/next, Catmull-Rom tangents) with the
 // weights from SPLINE::allocTable; otherwise it copies the points as-is.
 // Vertex alpha fades with the point age; texture u follows the age.
@@ -267,8 +263,7 @@ static inline void Trail_SendPos(const ml::CVec3& pos) {
 // CETrail::drawStrip: draw the trail strip
 // ---------------------------------------------------------------------------
 void CETrail::drawStrip(s32 mode, u8* color) {
-    // Gate: retail materializes the flag per branch and negates a  test
-    // (cror + cntlzw), with the alpha converted to f32 (fsubs).
+    // Nothing to draw without a buffer, with fewer than two points or when it is transparent.
     bool draw;
     if (m_strip.m_verts == nullptr) {
         draw = false;

@@ -281,19 +281,19 @@ inline void CMenuMapSelect::updateHelpRow() {
 inline void CMenuMapSelect::scrollFloorMap(const CPad* pad) {
     u32 idle = 1;
     if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_UP) != 0) {
-        mFloorMap.ScrollDown();
+        mFloorMap.MoveViewUp();
         idle = 0;
     }
     if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) != 0) {
-        mFloorMap.ScrollUp();
+        mFloorMap.MoveViewDown();
         idle = 0;
     }
     if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_LEFT) != 0) {
-        mFloorMap.ScrollRight();
+        mFloorMap.MoveViewLeft();
         idle = 0;
     }
     if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_LSTICK_RIGHT) != 0) {
-        mFloorMap.ScrollLeft();
+        mFloorMap.MoveViewRight();
         idle = 0;
     }
     if (idle != 0) {
@@ -392,8 +392,8 @@ void CMenuMapSelect::handleFloorMapInput() {
                 closeMainMenu();
             }
         } else {
-            // No button pressed: scroll with the held d-pad, or snap the
-            // cursor back onto the current row when nothing is held.
+            // No button pressed: move the view with the held stick; when nothing
+            // is held the map goes to the landmark under the cursor.
             scrollFloorMap(pad);
         }
     } else {
@@ -441,8 +441,8 @@ void CMenuMapSelect::handleFloorMapInput() {
                 closeMainMenu();
             }
         } else {
-            // No button pressed: scroll with the held d-pad, or snap the
-            // cursor back onto the current row when nothing is held.
+            // No button pressed: move the view with the held stick; when nothing
+            // is held the map goes to the landmark under the cursor.
             scrollFloorMap(pad);
         }
     }

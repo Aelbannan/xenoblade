@@ -52,7 +52,7 @@ namespace cf {
         virtual const char* getObjectName();       //0x98 (also CBattleState 0x10, CObjectParam 0x40)
         virtual CfObjectActor* getOwner() { return this; } //0x9C
         virtual const CfObjectActor* getOwner() const { return this; } //0xA0
-        virtual void revive(int val);   //0xAC (resetActorState)
+        virtual void revive(int val);   //0xAC
         virtual void setScale(float val);   //0xE8
         virtual float getScale();           //0xF0
         virtual void setHp(float val);      //0x118

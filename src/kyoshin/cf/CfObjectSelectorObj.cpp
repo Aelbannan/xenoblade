@@ -167,7 +167,7 @@ void cf::CfObjectSelectorData::resetState() {
 }
 
 // CfObjectSelectorData::frameUpdate: per-frame selector update. Refreshes both inner request
-// lists, honours pending clear flags on the 0xC174 / 0x9108 state words,
+// lists, gives up a unit that has lost its target,
 // then rebuilds the candidate list (mList2) and either confirms the
 // current selection, scans for it, or resets the singleton's primary
 // request when no valid candidate survives.

@@ -191,7 +191,7 @@ enum MpfStateFlag {
 };
 
 extern u32 MpfTevZModeFlags;                       // MpfStateFlag: what is set up
-// Defined in mpfsys/MpfDrawStateGX.cpp (pushLayerDraw / setupMapView publish them).
+// Defined in mpfsys/MpfDrawStateGX.cpp (pushLayerDraw / drawMapLayer publish them).
 extern u32* sMpfDispListBitMaskTable;              // 256-bit layer flag array (MpfDrawState::mFlags)
 extern f32 sBillboardProbeScaleA;                  // 1 / |view axis|^2
 extern f32 sBillboardProbeScaleB;                  // 2 * tan(fov / 2)

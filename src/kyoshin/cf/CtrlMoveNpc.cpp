@@ -26,7 +26,7 @@ CtrlMoveNpc::CtrlMoveNpc(CtrlNpc* owner) : CtrlMoveBase(owner) {
 
 }
 
-// beginNpcMove - pick a movement target, initialise move fields and
+// beginMove - take the place to go to, initialise move fields and
 // set the state fn. Approached-fraction is clamped into [0, max].
 namespace cf {
 

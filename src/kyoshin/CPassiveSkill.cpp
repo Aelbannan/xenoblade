@@ -705,8 +705,7 @@ void UI::CPassiveSkillInfo::setSelfHint() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", text, nullptr);
 }
 
-// Set the cursor's skill-name pane text using message 136 from the shared string table
-// (variant of CPassiveSkillCur_setNameMsg135's 135 lookup).
+// Shows the hint for the friend page in the same place, message 136 of the key help.
 void UI::CPassiveSkillInfo::setFriendHint() {
     char* text = BdatTouchStringCell("MNU_kyeassign", "help", 0x88);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", text, nullptr);

@@ -534,8 +534,8 @@ Counted by `tools/coop/style_scan.py` in `src/kyoshin`, `include/kyoshin` and `l
 | dup-tree | the same over all files together (one ceiling for the tree) | 7311 | - |
 | bare-case | bare numbers as `case` labels, in switches with three or more | 1060 | 67 |
 | raw-mask | hex literals of one or two bits used with `&` or `\|` | 61 | 30 |
-| temp-name | locals and parameters named `v0`, `t1`, `tmp`, `arg`, `param` | 68 | 23 |
-| offset-name | members and variables named by an offset or address | 150 | 87 |
+| temp-name | locals and parameters named `v0`, `t1`, `tmp`, `arg`, `param` | 66 | 22 |
+| offset-name | members and variables named by an offset or address | 144 | 86 |
 | bool-as-int | `is/has/can/should` functions that do not return `bool` (not gated) | 1133 | 428 |
 
 - **dup-block**: `src/kyoshin/CItemBoxInfo.cpp` 2060, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 224, `libs/monolib/src/coli/CColiMoverState.cpp` 222, `libs/monolib/src/lod/LODObjectDraw.cpp` 208, `src/kyoshin/cf/CBattleManager.cpp` 198, `src/kyoshin/CEquipItemBox.cpp` 184, `src/kyoshin/CPassiveSkill.cpp` 182, `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp` 170, `src/kyoshin/CFloorMap.cpp` 156, `src/kyoshin/menu/CMenuGetItemMulti.cpp` 146
@@ -559,7 +559,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | 12 | 6 | `src/kyoshin/CItemBoxInfo.cpp` 1331-1342, `src/kyoshin/CItemBoxInfo.cpp` 1428-1439, `src/kyoshin/CItemBoxInfo.cpp` 1512-1523, `src/kyoshin/CItemBoxInfo.cpp` 4090-4101, `src/kyoshin/CItemBoxInfo.cpp` 4184-4195, `src/kyoshin/CItemBoxInfo.cpp` 4269-4280 |
 | 20 | 4 | `src/kyoshin/CItemBoxInfo.cpp` 1710-1729, `src/kyoshin/CItemBoxInfo.cpp` 2304-2323, `src/kyoshin/CItemBoxInfo.cpp` 4419-4438, `src/kyoshin/CItemBoxInfo.cpp` 4886-4905 |
 | 58 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 2667-2739, `src/kyoshin/CItemBoxInfo.cpp` 5140-5211 |
-| 54 | 2 | `src/kyoshin/cf/CfCam.cpp` 1001-1056, `src/kyoshin/cf/CfCam.cpp` 1074-1129 |
+| 54 | 2 | `src/kyoshin/cf/CfCam.cpp` 1000-1055, `src/kyoshin/cf/CfCam.cpp` 1073-1128 |
 | 53 | 2 | `src/kyoshin/CEquipItemBox.cpp` 1810-1867, `src/kyoshin/CEquipItemBox.cpp` 1871-1928 |
 | 50 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 3102-3152, `src/kyoshin/CItemBoxInfo.cpp` 5470-5520 |
 | 16 | 4 | `src/kyoshin/CArtsInfo.cpp` 1026-1041, `src/kyoshin/CArtsInfo.cpp` 1164-1179, `src/kyoshin/CArtsInfo.cpp` 1186-1201, `src/kyoshin/CArtsInfo.cpp` 1538-1553 |
@@ -714,7 +714,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CBgTex.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/CCol6Invite.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CCol6System.cpp | 52 | 0 | 0 | 0 | 0 | 2 |
-| src/kyoshin/CCol6System.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
+| src/kyoshin/CCol6System.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CCollepedia.cpp | 0 | 8 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CCollepedia.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CEquipChange.cpp | 76 | 0 | 0 | 0 | 0 | 7 |
@@ -728,7 +728,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CFlagBuffer.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/CFlagBuffer.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/CFloorMap.cpp | 156 | 40 | 0 | 0 | 0 | 8 |
-| src/kyoshin/CFloorMap.hpp | 0 | 0 | 0 | 0 | 3 | 8 |
+| src/kyoshin/CFloorMap.hpp | 0 | 0 | 0 | 0 | 1 | 8 |
 | src/kyoshin/CGame.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CGameOption.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/CGimmickGlobal.cpp | 26 | 0 | 0 | 0 | 0 | 0 |
@@ -1037,7 +1037,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/menu/CMenuCollepedia.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuCollepedia.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuEnemyState.cpp | 38 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/menu/CMenuEnemyState.hpp | 0 | 0 | 0 | 0 | 3 | 1 |
+| src/kyoshin/menu/CMenuEnemyState.hpp | 0 | 0 | 0 | 0 | 2 | 1 |
 | src/kyoshin/menu/CMenuFade.cpp | 0 | 3 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuFade.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuGCItem.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
@@ -1047,7 +1047,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/menu/CMenuGetItem.cpp | 56 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/menu/CMenuGetItem.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/menu/CMenuGetItemMulti.cpp | 146 | 19 | 0 | 0 | 0 | 1 |
-| src/kyoshin/menu/CMenuGetItemMulti.hpp | 0 | 0 | 0 | 0 | 3 | 1 |
+| src/kyoshin/menu/CMenuGetItemMulti.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/menu/CMenuItem.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuItem.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuItemExchange.cpp | 32 | 0 | 0 | 0 | 0 | 0 |
@@ -1090,7 +1090,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/menu/CMenuTutorialList.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuUpdate.cpp | 0 | 5 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuUpdate.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/menu/CMenuVision.cpp | 0 | 59 | 0 | 2 | 0 | 1 |
+| src/kyoshin/menu/CMenuVision.cpp | 0 | 59 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuVision.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/MenuSnd.cpp | 0 | 0 | 0 | 1 | 1 | 3 |
 | src/kyoshin/menu/MenuSnd.hpp | 0 | 0 | 0 | 0 | 2 | 3 |
@@ -17182,7 +17182,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -17600,7 +17599,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -31449,7 +31448,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -31695,7 +31694,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -33133,8 +33132,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "src/kyoshin/menu/CMenuVision.hpp": {
   "asm_insn_shim": 0,

@@ -228,8 +228,8 @@ void CActParamAnim::addMove(const ml::CVec3& dir) {
 
 // Dead-stripped from retail. Evidence: retail emits CVec3's copy constructor
 // between addMove's operators and getAnimPlayRate, and the first function left
-// that uses it (blendAnimHeading) comes much later. That it is the getter
-// beside setAnimPosVec is a guess.
+// that uses it (updateInputMove) comes much later. That it is the getter
+// beside setAnimVelocity is a guess.
 // name-guess
 ml::CVec3 CActParamAnim::getVelocity() {
     return mVelocity;
@@ -909,8 +909,8 @@ inline BOOL CActParamAnim::testInputFlag(u32 mask) const {
     return !isAnimStopped() && (owner->mInputFlags & mask) != 0;
 }
 
-// The startFlag*Anim gates: start `action` when the anim is running and the
-// owner has the given flag set, unless it asks for an action.
+// The next four start `action` when the input goes in the direction of their name, unless it asks for an
+// action.
 int CActParamAnim::startIfMoveForward(u32 action) {
     if (testInputFlag(CActInput::INPUT_FORWARD) && (mInput->mInputFlags & CActInput::INPUT_ACTION) == 0) {
         startAnimDual(action);

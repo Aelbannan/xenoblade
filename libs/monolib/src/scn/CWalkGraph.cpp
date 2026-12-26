@@ -766,9 +766,9 @@ s32 CWalkGraph::seedPathTable(u16* out, u16* dist,
 }
 
 // stepToBestNeighbor -- for each of `count` outputs, walk the edge list of node
-// `start` and pick the first neighbour that lies inside the [baseIndex,
-// limit) range, has its bit set in `bits`, and whose weight beats the current
-// node's weight; that neighbour becomes the next start.
+// `start` and pick the first neighbour that lies in the node range of `info`, has
+// its bit set in `bits`, and whose weight is lower than that of the current
+// node; that neighbour becomes the next start.
 void CWalkGraph::stepToBestNeighbor(u16* out, const u16* weights,
     const u32* bits, s32 start, s32 count, const ScnNodeRef& info) {
     // per-output greedy step: take the first lighter flagged neighbour of

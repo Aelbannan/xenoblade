@@ -24,11 +24,11 @@ struct CFloorMapMarkerEntry {
     CFloorMapMarkerEntry() {}
     u16 id; // +0x00 row of landmarklist
     u8 type; // +0x02 category of the landmark
-    u8 _03;      // +0x03
+    u8 pad_03; // +0x03
     nw4r::math::VEC3 pos; // +0x04
     char* name; // +0x10
     u8 flag; // +0x14 the landmark is out of the scenario's range
-    u8 _15[0x18 - 0x15];
+    u8 pad_15[0x18 - 0x15];
 };
 
 // One floor of the map with its landmarks.
@@ -387,10 +387,10 @@ public:
     void CursorDown();
     void CursorPageUp();
     void CursorPageDown();
-    void ScrollDown();
-    void ScrollUp();
-    void ScrollRight();
-    void ScrollLeft();
+    void MoveViewUp();
+    void MoveViewDown();
+    void MoveViewLeft();
+    void MoveViewRight();
     void OpenRowWindow();
     u32 IsScrolling();
     u16 GetSelectedLandmark();
@@ -414,10 +414,11 @@ public:
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-extern CColorS10 sFloorRowColor0;
-extern CColorS10 sFloorRowColor1;
-extern CColorS10 sFoundRowColor0;
-extern CColorS10 sFoundRowColor1;
+// TEV colours of the floor rows; found: a part of that floor is uncovered. name-guess
+extern CColorS10 sFloorRowBlack;
+extern CColorS10 sFloorRowWhite;
+extern CColorS10 sFoundRowBlack;
+extern CColorS10 sFoundRowWhite;
 
 // Current floor BDAT table (CBdat::getFP("minimaplistNNNN")), set per map id.
 extern BdatHeader* spFloorDataTable;

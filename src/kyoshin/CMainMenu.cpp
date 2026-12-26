@@ -439,7 +439,7 @@ void CMainMenu::handleInput() {
         }
     }
 
-    bool left, right, decide, cancel, openLog;
+    bool openLog, left, right, decide, cancel;
     readButtons(pad, left, right, decide, cancel, openLog);
 
     if (left) {
@@ -639,7 +639,7 @@ void CMainMenu::handleSubInput() {
             return;
         }
     }
-    bool left, right, decide, cancel, openLog;
+    bool openLog, left, right, decide, cancel;
     readButtons(pad, left, right, decide, cancel, openLog);
 
     if (left) {

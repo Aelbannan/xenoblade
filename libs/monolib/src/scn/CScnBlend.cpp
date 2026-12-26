@@ -62,7 +62,7 @@ void CScnBlend::setHalfSize(u32 enable) {
 
 
 // ============================================================================
-// Blend_DrawFilter - full-screen blend filter draw (CScnBlend vtable slot).
+// CScnBlend::drawFilter - full-screen blend filter draw.
 // Skips when the alpha of the colour is 0.
 // With flag bit0 clear the quad is drawn straight into the frame; with bit0
 // set the current view is first rendered into a texture (halved when bit1 is

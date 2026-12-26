@@ -77,8 +77,8 @@ public:
 
     CfRes() {}
     virtual bool OnFileEvent(CEventFile* ev);
-    bool onFileEventDone(CEventFile* ev, u32 field); // name-guess: memberized from CfRes_onFileEventDone
-    void initArchiveTables(CScn* scene); // name-guess: memberized from CfRes_initArchiveTables
+    bool onFileEventDone(CEventFile* ev, u32 field); // name-guess
+    void initArchiveTables(CScn* scene); // name-guess
     void destroyResList();
 
     // Files of a resource token.

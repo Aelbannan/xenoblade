@@ -41,7 +41,7 @@ struct WalkSpawnDesc {
     u32 offEdges;    // 0x1C relative pointer
     u32 pad_20;
     u32 offField24;    // 0x24 relative pointer; the data is not read
-    u32 offRef;        // 0x28 relative pointer to a DescRef block
+    u32 offRef;        // 0x28 relative pointer to a WalkDescRef
     f32 waypointCellSize; // 0x2C quantized waypoint cell size (name-guess)
     f32 vertClearanceMargin; // 0x30 added to 1.0f in init for the base vertical clearance (name-guess)
 };

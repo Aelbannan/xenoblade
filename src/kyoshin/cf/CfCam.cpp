@@ -11,7 +11,7 @@
 #include "kyoshin/cf/CmTextProc.hpp" // textDebugPrint
 #include "monolib/coli/ColiShape.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "monolib/scn/CScn.hpp" // CScn::getFrameDelta / Scn_SetTimeScale
+#include "monolib/scn/CScn.hpp" // CScn::getFrameDelta
 #include "monolib/util/MemManager.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -185,7 +185,7 @@ void cf::CfCam::initCamConsts(int heightType, int resetAngles) {
     reloadDefaults(heightType, resetAngles);
 }
 // name-guess, stripped. Evidence: its callees isZero, abs, length and `*= float` stand here, between initCamConsts and
-// sineBlend, though nothing before updateLiftOffset calls them. What it did with them is a guess: shorten a vector that
+// camSineBlend, though nothing before updateLiftOffset calls them. What it did with them is a guess: shorten a vector that
 // is longer than the limit.
 void cfCam_limitLength(ml::CVec3& vec, f32 limit) {
     if (!vec.isZero()) {
@@ -741,8 +741,7 @@ void cf::CfCamFollow::startTransition(const ml::CVec3* argA, const ml::CVec3* ar
 ml::CVec3 cf::CfCamFollow::localToWorld(const ml::CVec3& pos) {
     return mScnCamera->getLocalMtx() * pos;
 }
-// cfCam_padAbsent: remote-pad availability query; forwards the controller id to
-// the pad-state check and returns whether it reported "not present" (== 0).
+// Whether the pad may turn the camera both ways: neither CAM_NO_PAD_X nor CAM_NO_PAD_Y is set.
 bool cf::CfCam::isModeOff() {
     return testFlag(CAM_NO_PAD_X | CAM_NO_PAD_Y) == 0;
 }

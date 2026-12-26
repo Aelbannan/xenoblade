@@ -763,7 +763,6 @@ void ResInfoTable::initWork() {
     }
 }
 
-// CfRes_resetAllEntries (0x7C) - reset entries
 void ResInfoTable::resetAllEntries() {
     // Cancel every pending device read and drop the cached base.
     for (int i = 0; i < 0x82; i++) {
@@ -779,8 +778,6 @@ void ResInfoTable::resetAllEntries() {
         entries[i].mSoundData = nullptr;
     }
 }
-
-// CfRes_initHighGrid, 80067E78, 80067F10, 80067FE0, 80068078, 80068110, 80068254 - loop over entries
 
 // Resets the counters of the low grid, and data and counters of the high grid.
 void ResInfoTable::initHighGrid() {
@@ -892,7 +889,6 @@ void ResInfoTable::updateFlaggedGrid() {
 
 #pragma dont_inline on  // noinline-ok: retail calls the inline flag helpers of this stretch out of line
 
-// CfRes_tickIfFlagged (0xD4) - flag handling
 void ResInfoTable::tickIfFlagged() {
     bool lowMemory, waitPop;
     bool unloadSoon = checkMask(2) != 0;
@@ -923,7 +919,7 @@ ResInfoEntry* ResInfoTable::getPcEntry(int pc, int type) {
 }
 
 
-// CfRes_findGridEntry (0xD0) - search entry
+// Searches the id in [start, end).
 ResInfoEntry* ResInfoTable::findEntryInRange(u32 id, u32* outIdx, u32* outVal, int start, int end) {
     *outIdx = 0;
     *outVal = -1;
@@ -950,14 +946,12 @@ ResInfoEntry* ResInfoTable::findEntryInRange(u32 id, u32* outIdx, u32* outVal, i
     return nullptr;
 }
 
-// CfRes_findLowEntryOrMark (0x58)
 ResInfoEntry* ResInfoTable::findLowEntryOrMark(u32 id, u32* outIdx, u32* outVal) {
     ResInfoEntry* r = findEntryInRange(id, outIdx, outVal, 0x59, 0x61);
     if (r == nullptr) orFlags(2);
     return r;
 }
 
-// CfRes_findHighEntry (0xC) - wrapper
 ResInfoEntry* ResInfoTable::findHighEntry(u32 id, u32* outIdx, u32* outVal) {
     return findEntryInRange(id, outIdx, outVal, 0x61, 0x81);
 }
@@ -1065,7 +1059,7 @@ bool ResInfoTable::updateGrids(bool unloadSoon) {
     return any;
 }
 
-// CfRes_findIdInRange (0x68) - search id in [start, end)
+// Searches the id in [start, end).
 ResInfoEntry* ResInfoTable::findIdInRange(u32 id, int start, int end) {
     int i = findIdIndex(id, start, end);
     // -1 (not found) fails the unsigned <= 0x81 test; a found index must be

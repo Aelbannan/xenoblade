@@ -94,8 +94,7 @@ int cf::CfObject::getAngleState(cf::CfObject* target) {
     ml::CVec3* rawPos = target->getPosVector();
     nw4r::math::VEC3* pos = *rawPos;
 
-    // diff = targetPos - thisPos via VEC3::operator- (paired-single block),
-    // then element-copied to a Vec for the angle computation below.
+    // From this object to the target.
     nw4r::math::VEC3 toTarget = *pos - *static_cast<nw4r::math::VEC3*>(mPos);
     Vec diff;
     diff.x = toTarget.x;

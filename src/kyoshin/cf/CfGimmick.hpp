@@ -24,7 +24,7 @@ namespace cf {
 
 class CfGameManager;
 
-// Area of a gimmick (0x48): its inverted matrix (CfGimmick_BuildColliderMtx), the extents from the table, and the kind
+// Area of a gimmick (0x48): its inverted matrix (BuildColliderMtx), the extents from the table, and the kind
 // that selects the test in gGimmickCheckers.
 struct CfGimmickCollider {
     /* 0x00 */ ml::CMat34 matrix;  // 3x4 placement matrix (inverted)
@@ -92,9 +92,9 @@ public:
     virtual void scriptFinish();                                 // +0x1C, script setGimmick(id, 2)
     virtual void updateColliderMatrix();               // +0x20
 
-    /* 0x04 */ ml::CVec3 mPos;  // bdat area position (CfGimmick_LoadBdatAreaPos)
-    /* 0x10 */ ml::CVec3 mRot;  // bdat area rotation (CfGimmick_LoadBdatAreaRotation)
-    /* 0x1C */ CfGimmickCollider mCollider;  // area collider (CfGimmick_BuildColliderMtx)
+    /* 0x04 */ ml::CVec3 mPos;  // bdat area position (LoadBdatAreaPos)
+    /* 0x10 */ ml::CVec3 mRot;  // bdat area rotation (LoadBdatAreaRotation)
+    /* 0x1C */ CfGimmickCollider mCollider;  // area collider (updateColliderMatrix)
     /* 0x64 */ u16 mRowId;       // row in the bdat table; also the gimmick's save flag (FLAG_GIMMICK + id)
     /* 0x66 */ u16 mRectype;     // RectypeFlag
     /* 0x68 */ u16 mMapObjId;    // mapOBJ
@@ -156,7 +156,7 @@ public:
     // Fade the three players out or in over `frames`; 0 at once. name-guess
     static void fadeOutParty(float frames);
     static void fadeInParty(float frames);
-    // Whether every enemy of the group is dead (or absent). name-guess, as is CfGimmick_UpdatePartyState.
+    // Whether every enemy of the group is dead (or absent). name-guess, as is updatePartyState.
     static int isEnemyGroupDead(u32 groupId);
     static CfObjectPoint* spawnNamedObject(const char* name, int other, const ml::CVec3* point);
     static int postName(int index);
@@ -208,7 +208,7 @@ extern ml::CVec3 gGimmickPlayerPos;
 // How far the screen is faded in (1 minus the alpha of the fade colour).
 extern f32 gGimmickFadeRate;
 
-// Bdat table data used by CfGimmick::lookupName / CfGimmick_LoadBdatAreaPos columns.
+// Bdat table data used by CfGimmick::lookupName / CfGimmick::LoadBdatAreaPos columns.
 extern char* gGimmickBdatColumns[];
 // Returned when CfGimmick::lookupName cannot fetch a column row.
 extern const char* gGimmickFallbackName[2];

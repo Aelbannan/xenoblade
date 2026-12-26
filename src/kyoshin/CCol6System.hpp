@@ -224,7 +224,7 @@ public:
     /* 0xD8 */ CSysWin mConfirmWin;
     /* 0x114 */ CSysWin mMessageWin;
     /* 0x150 */ CCol6Scene mScene;
-    /* 0x1C0 */ u8 unk1C0[0x80];
+    /* 0x1C0 */ u8 pad_1C0[0x80];
 };
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

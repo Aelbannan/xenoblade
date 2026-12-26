@@ -16,7 +16,7 @@ struct ResFileData;
 } // namespace nw4r::g3d
 
 // Model record of the realtime-event sequence (the type-3 table at
-// CTaskREvtSequence::field_0xD4). CREvtModel::create picks the model class
+// CTaskREvtSequence::mModelParams). CREvtModel::create picks the model class
 // from mKind and keeps the record in mParam.
 struct CREvtModelParam : CREvtRecord {
     /* 0x08 */ u8 pad_08[0x0C - 0x08];

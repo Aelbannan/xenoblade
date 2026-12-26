@@ -1496,9 +1496,7 @@
   "src/kyoshin/CCol6System.cpp": {
    "dup_block": 52
   },
-  "src/kyoshin/CCol6System.hpp": {
-   "offset_name": 1
-  },
+  "src/kyoshin/CCol6System.hpp": {},
   "src/kyoshin/CCollepedia.cpp": {
    "bare_case": 8,
    "c_style_ptr_cast": 1
@@ -1536,7 +1534,7 @@
    "reinterpret_cast": 1
   },
   "src/kyoshin/CFloorMap.hpp": {
-   "offset_name": 3
+   "offset_name": 1
   },
   "src/kyoshin/CGame.cpp": {
    "offset_name": 1
@@ -2544,7 +2542,7 @@
    "dup_block": 38
   },
   "src/kyoshin/menu/CMenuEnemyState.hpp": {
-   "offset_name": 3
+   "offset_name": 2
   },
   "src/kyoshin/menu/CMenuFade.cpp": {
    "bare_case": 3
@@ -2564,7 +2562,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/menu/CMenuGetItemMulti.hpp": {
-   "offset_name": 3
+   "offset_name": 1
   },
   "src/kyoshin/menu/CMenuItem.cpp": {},
   "src/kyoshin/menu/CMenuItem.hpp": {},
@@ -2653,8 +2651,7 @@
   },
   "src/kyoshin/menu/CMenuUpdate.hpp": {},
   "src/kyoshin/menu/CMenuVision.cpp": {
-   "bare_case": 59,
-   "temp_name": 2
+   "bare_case": 59
   },
   "src/kyoshin/menu/CMenuVision.hpp": {},
   "src/kyoshin/menu/CMenuZeal.cpp": {

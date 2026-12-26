@@ -53,8 +53,6 @@ static inline bool isPartyMember(int type) {
     return slotsContain(partySlots(), type);
 }
 
-// CtrlObjectParam_ResetWorkBuffer is now cf::CtrlObjectParamWork::resetWorkBuffer().
-
 cf::CtrlObjectParamWork* spCtrlObjectParamWork;
 
 cf::CtrlObjectParamWork* cf::CtrlObjectParamWork::getInstance() { return spCtrlObjectParamWork; }
@@ -665,7 +663,7 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
             mParam.setIconType(getBdatStringColumnValue(bdat, "icon_type", mCharaId).b);
             cf::CActorStats* record =
                 mParam.getTableStats();
-            // Arts-stat record init (column offsets mirror CtrlObjectParam_RampEntryArtsLevel).
+            // The stats of the character table, as in setTableLevel.
             record->level = getBdatStringColumnValue(bdat, "lv", mCharaId).b;
             record->maxHp = (f32)(u32)getBdatStringColumnValue(bdat, "hp", mCharaId).h;
             record->hp = record->maxHp;

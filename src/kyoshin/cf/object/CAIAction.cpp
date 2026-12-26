@@ -2328,7 +2328,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
         break;
     }
 
-    // ---- .L_80153344 : common pre-dispatch check ------------------------
+    // ---- common pre-dispatch check ------------------------
     if (holder.get()->mObjList.mCount == 0) {
         return 0;
     }
@@ -2818,7 +2818,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
         break;
     }
 
-    // ---- .L_801541A4 : epilogue checks ---------------------------------
+    // ---- epilogue checks ---------------------------------
     if (sel >= cf::CAIActionEntry::AI_ACTION_CANDIDATE_9 &&
         sel <= cf::CAIActionEntry::AI_ACTION_CANDIDATE_10) {
         if (holder.get()->mObjList.mCount != countBefore) {

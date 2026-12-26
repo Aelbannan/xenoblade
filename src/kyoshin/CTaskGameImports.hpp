@@ -24,7 +24,7 @@ class DrawInfo;
 namespace cf {
 class CfObject; // reslist<cf::CfObject*> instantiation in CTaskGame.cpp
 class CfObjEnumList; // enum list holder target (CfObjectEnumList.hpp)
-class CTaskGameCf; // task created by CTaskGame::moveStartMission (create__Q22cf11CTaskGameCfFv)
+class CTaskGameCf; // task created by CTaskGame::moveStartMission
 }
 
 #include "kyoshin/CTaskGame.hpp"

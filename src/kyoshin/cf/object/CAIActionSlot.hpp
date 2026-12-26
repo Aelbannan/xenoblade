@@ -44,7 +44,7 @@ struct CAIActionEntry {
 
     // name-guess: values of mCond1 and mCond2, named after the tests in CAIAction::judgeAction and targetQuery.
     enum ConditionType {
-        AI_ACTION_COND_ALLY_COUNT = 1, // mCondValue is the number; _MIN: at least, _MAX: at most; without: exactly
+        AI_ACTION_COND_ALLY_COUNT = 1, // the value of the condition is the number; _MIN: at least, _MAX: at most; without: exactly
         AI_ACTION_COND_ALLY_COUNT_MIN = 2,
         AI_ACTION_COND_ALLY_COUNT_MAX = 3,
         AI_ACTION_COND_OPPONENT_COUNT = 4, // living opponents
@@ -59,7 +59,7 @@ struct CAIActionEntry {
         AI_ACTION_COND_ATTACK_DELAY = 14, // the wait of the attack
         AI_ACTION_COND_RING_MARKED = 15,
         AI_ACTION_COND_RING_NOT_MARKED = 16,
-        AI_ACTION_COND_TARGET_IN_FRONT = 17, // within mCondValue and in front of the owner
+        AI_ACTION_COND_TARGET_IN_FRONT = 17, // within the value of the condition and in front of the owner
         AI_ACTION_COND_TARGET_AT_SIDE = 18,
         AI_ACTION_COND_TARGET_BEHIND = 19,
         AI_ACTION_COND_DISTANCE_MIN = 20,

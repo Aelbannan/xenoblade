@@ -1583,7 +1583,7 @@ int cf::CfObjectMove::loadMotion(u32 motionId) {
 }
 } // namespace cf
 
-// Inlined into the CfObject_armAnimSlot* functions, the copy here is stripped. Evidence: CfResImpl::requestWeapon
+// Inlined into the equipWeapon functions, the copy here is stripped. Evidence: CfResImpl::requestWeapon
 // stands right after requestMotion.
 void cf::CfObjectMove::requestWeapon(u32 id, u32 hand) {
     mRes->requestWeapon(id, hand);

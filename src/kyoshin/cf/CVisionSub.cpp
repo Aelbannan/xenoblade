@@ -90,8 +90,7 @@ int cf::CVisionSub::getVisionDamage() {
     return mMove.getRoundedDamage();
 }
 
-/// Returns whether neither the actor's self object id nor its own id word
-/// matches the engaged target id (field_04).
+/// Returns whether mTargetId is neither the target of the actor nor the actor itself.
 int cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
     void* target = (void*)mTargetId;
     int result = 0;
